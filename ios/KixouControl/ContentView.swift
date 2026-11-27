@@ -6,11 +6,17 @@ struct ContentView: View {
 
     var body: some View {
         TabView {
-            DashboardTab()
+            DashboardView()
                 .tabItem { Label("Dashboard", systemImage: "bolt.fill") }
+
+            ControlsView()
+                .tabItem { Label("Contrôles", systemImage: "slider.horizontal.3") }
 
             NetworkTab()
                 .tabItem { Label("Hotspot", systemImage: "wifi") }
+
+            AppsTerminalView()
+                .tabItem { Label("Apps", systemImage: "terminal.fill") }
 
             SystemTab()
                 .tabItem { Label("Système", systemImage: "gearshape.fill") }
@@ -50,81 +56,36 @@ struct ContentView: View {
     }
 }
 
-struct DashboardTab: View {
-    @EnvironmentObject var api: KixouAPI
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Profils de puissance") {
-                    HStack(spacing: 10) {
-                        ProfileButton(title: "ULTRA-ECO", color: .green, active: api.snapshot.profile == "ULTRA_ECO") {
-                            Task { await api.setProfile("ULTRA_ECO") }
-                        }
-                        ProfileButton(title: "LIGHT-ECO", color: .orange, active: api.snapshot.profile == "LIGHT_ECO") {
-                            Task { await api.setProfile("LIGHT_ECO") }
-                        }
-                        ProfileButton(title: "STOCK", color: .blue, active: api.snapshot.profile == "STOCK_GAMING" || api.snapshot.profile == "STOCK") {
-                            Task { await api.setProfile("STOCK_GAMING") }
-                        }
-                    }
-                }
-
-                Section("Télémétrie") {
-                    LabeledContent("CPU", value: String(format: "%.0f°C • %.1f W", api.snapshot.cpu_temp_c ?? 0, api.snapshot.cpu_power_w ?? 0))
-                    LabeledContent("GPU", value: String(format: "%.0f°C • %.1f W", api.snapshot.gpu_temp_c ?? 0, api.snapshot.gpu_power_w ?? 0))
-                    LabeledContent("Hotspot", value: String(format: "%.1f Mbps • %d clients", api.snapshot.hotspot_total_mbps ?? 0, api.snapshot.active_clients_count ?? 0))
-                }
-
-                if let s = api.savings {
-                    Section("Économies estimées (0.25 €/kWh)") {
-                        LabeledContent("Puissance économisée", value: String(format: "%.1f W", s.saved_w))
-                        LabeledContent("Par jour", value: String(format: "%.2f kWh (%.2f €)", s.saved_kwh_day, s.saved_eur_day))
-                        LabeledContent("Par mois", value: String(format: "%.2f €", s.saved_eur_month))
-                    }
-                }
-            }
-            .navigationTitle("Kixou Control")
-        }
-    }
-}
-
-struct ProfileButton: View {
-    let title: String
-    let color: Color
-    let active: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.caption.bold())
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(active ? color : color.opacity(0.2))
-                .foregroundColor(active ? .white : color)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 struct NetworkTab: View {
     @EnvironmentObject var api: KixouAPI
-    @State private var wifiSSID = "Bbox-Kixou"
-    @State private var wifiPass = ""
     @State private var newMac = ""
 
     var body: some View {
         NavigationStack {
             List {
-                Section("QR Code Wi-Fi Hotspot") {
-                    TextField("SSID", text: $wifiSSID)
-                    SecureField("Mot de passe", text: $wifiPass)
+                Section("Contrôle Hotspot") {
+                    LabeledContent("État", value: api.hotspotInfo.state ?? "Inconnu")
+                    LabeledContent("SSID", value: api.hotspotInfo.ssid ?? "-")
                     HStack {
+                        Button("Démarrer") { Task { await api.hotspotAction("start") } }
                         Spacer()
-                        QRCodeView(payload: "WIFI:T:WPA;S:\(wifiSSID);P:\(wifiPass);;")
+                        Button("Redémarrer") { Task { await api.hotspotAction("restart") } }
                         Spacer()
+                        Button("Couper", role: .destructive) { Task { await api.hotspotAction("stop") } }
+                    }
+                    .buttonStyle(.bordered)
+                    Button("Générer SSID Bbox aléatoire") {
+                        Task { await api.hotspotAction("generate-bbox") }
+                    }
+                }
+
+                if let ssid = api.hotspotInfo.ssid, !ssid.isEmpty {
+                    Section("QR Code Wi-Fi") {
+                        HStack {
+                            Spacer()
+                            QRCodeView(payload: "WIFI:T:WPA;S:\(ssid);P:\(api.hotspotInfo.passphrase ?? "");;")
+                            Spacer()
+                        }
                     }
                 }
 
@@ -152,18 +113,14 @@ struct NetworkTab: View {
                 }
 
                 Section("Latence réseau") {
-                    Button("Tester Ping (1.1.1.1)") {
-                        Task { await api.runPing() }
-                    }
+                    Button("Tester Ping (1.1.1.1)") { Task { await api.runPing() } }
                     if let p = api.pingResult {
                         LabeledContent("Résultat", value: p.ok ? "\(p.latency_ms ?? 0) ms" : "Échec")
                     }
                 }
 
                 Section("Journal Hotspot") {
-                    Button("Actualiser les événements") {
-                        Task { await api.fetchHotspotEvents() }
-                    }
+                    Button("Actualiser") { Task { await api.fetchHotspotEvents() } }
                     ForEach(api.events) { ev in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ev.message).font(.subheadline)
@@ -174,6 +131,7 @@ struct NetworkTab: View {
             }
             .navigationTitle("Hotspot & Réseau")
             .task {
+                await api.fetchHotspotInfo()
                 await api.fetchHotspotEvents()
                 await api.fetchWhitelist()
             }
@@ -192,6 +150,12 @@ struct SystemTab: View {
                         .keyboardType(.decimalPad)
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
+                }
+
+                Section("Alimentation PC") {
+                    Button("Verrouiller session Windows") { Task { await api.systemLock() } }
+                    Button("Mettre en veille") { Task { await api.systemSleep() } }
+                    Button("Redémarrer le PC", role: .destructive) { Task { await api.systemReboot() } }
                 }
 
                 Section("Diagnostic Restauration (Dry-Run)") {

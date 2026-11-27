@@ -1,49 +1,6 @@
 import Foundation
 import Combine
-
-struct TelemetrySnapshot: Codable {
-    var profile: String?
-    var cpu_temp_c: Double?
-    var gpu_temp_c: Double?
-    var cpu_power_w: Double?
-    var gpu_power_w: Double?
-    var hotspot_total_mbps: Double?
-    var active_clients_count: Int?
-}
-
-struct HotspotEvent: Codable, Identifiable {
-    var id: String { "\(timestamp)-\(type)-\(message)" }
-    let timestamp: String
-    let type: String
-    let message: String
-}
-
-struct PingResult: Codable {
-    let target: String
-    let ok: Bool
-    let latency_ms: Int?
-}
-
-struct DryRunCheck: Codable, Identifiable {
-    var id: String { name }
-    let name: String
-    let ok: Bool
-    let detail: String
-}
-
-struct DryRunResult: Codable {
-    let ok: Bool
-    let checks: [DryRunCheck]
-}
-
-struct EnergySavings: Codable {
-    let current_w: Double
-    let baseline_w: Double
-    let saved_w: Double
-    let saved_kwh_day: Double
-    let saved_eur_day: Double
-    let saved_eur_month: Double
-}
+import UIKit
 
 @MainActor
 final class KixouAPI: ObservableObject {
@@ -53,12 +10,20 @@ final class KixouAPI: ObservableObject {
     @Published var serverPort: String {
         didSet { UserDefaults.standard.set(serverPort, forKey: "kixou_port") }
     }
+
     @Published var snapshot = TelemetrySnapshot()
+    @Published var hotspotInfo = HotspotInfo()
     @Published var events: [HotspotEvent] = []
+    @Published var whitelist: [String] = []
     @Published var pingResult: PingResult?
     @Published var dryRun: DryRunResult?
     @Published var savings: EnergySavings?
-    @Published var whitelist: [String] = []
+    @Published var processes: [ProcessItem] = []
+    @Published var apps: [RemoteAppItem] = []
+    @Published var nightActive = false
+    @Published var clipboardText = ""
+    @Published var terminalOutput = ""
+    @Published var screenImage: UIImage?
     @Published var exportedConfigText: String?
     @Published var isConnected = false
     @Published var lastError: String?
@@ -71,9 +36,7 @@ final class KixouAPI: ObservableObject {
         startPolling()
     }
 
-    var baseURL: String {
-        "http://\(serverHost):\(serverPort)"
-    }
+    var baseURL: String { "http://\(serverHost):\(serverPort)" }
 
     func startPolling() {
         timer?.invalidate()
@@ -92,8 +55,7 @@ final class KixouAPI: ObservableObject {
         guard let url = URL(string: "\(baseURL)/api/telemetry") else { return }
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
-            let decoded = try JSONDecoder().decode(TelemetrySnapshot.self, from: data)
-            self.snapshot = decoded
+            self.snapshot = try JSONDecoder().decode(TelemetrySnapshot.self, from: data)
             self.isConnected = true
             self.lastError = nil
         } catch {
@@ -102,13 +64,81 @@ final class KixouAPI: ObservableObject {
         }
     }
 
+    // MARK: - Power & System
     func setProfile(_ profile: String) async {
         await postJSON(path: "/api/profile", body: ["profile": profile])
         await fetchTelemetry()
     }
 
-    func emergencyShutdown() async {
-        await postJSON(path: "/api/system/emergency-shutdown", body: [:])
+    func emergencyShutdown() async { await postJSON(path: "/api/system/emergency-shutdown", body: [:]) }
+    func systemSleep() async { await postJSON(path: "/api/system/sleep", body: [:]) }
+    func systemLock() async { await postJSON(path: "/api/system/lock", body: [:]) }
+    func systemReboot() async { await postJSON(path: "/api/system/reboot", body: [:]) }
+
+    func toggleNightMode(_ enable: Bool) async {
+        await postJSON(path: "/api/night/toggle", body: ["active": enable])
+        await fetchNightStatus()
+    }
+
+    func fetchNightStatus() async {
+        if let res: NightStatus = await getJSON(path: "/api/night/status") {
+            self.nightActive = res.active ?? false
+        }
+    }
+
+    func setGpuLimit(watts: Int) async {
+        await postJSON(path: "/api/limits/gpu", body: ["power_limit_w": watts])
+    }
+
+    func resetLimits() async {
+        await postJSON(path: "/api/limits/reset", body: [:])
+    }
+
+    // MARK: - Display, Peripherals & Media
+    func setScreen(on: Bool) async { await postJSON(path: on ? "/api/display/screen-on" : "/api/display/screen-off", body: [:]) }
+    func setHardLock(_ locked: Bool) async { await postJSON(path: "/api/display/hard-lock", body: ["locked": locked]) }
+    func setBrightness(_ level: Int) async { await postJSON(path: "/api/display/brightness", body: ["level": level]) }
+    func setAudioMute(_ muted: Bool) async { await postJSON(path: "/api/peripherals/audio-mute", body: ["muted": muted]) }
+    func setBluetooth(_ disabled: Bool) async { await postJSON(path: "/api/peripherals/bluetooth", body: ["disabled": disabled]) }
+    func setWebcam(_ disabled: Bool) async { await postJSON(path: "/api/peripherals/webcam", body: ["disabled": disabled]) }
+    func setRgbBlackout(_ off: Bool) async { await postJSON(path: "/api/peripherals/rgb-blackout", body: ["off": off]) }
+    func setMouseBlock(_ blocked: Bool) async { await postJSON(path: "/api/peripherals/mouse-block", body: ["blocked": blocked]) }
+    func setKeyboardBlock(_ blocked: Bool) async { await postJSON(path: "/api/peripherals/keyboard-block", body: ["blocked": blocked]) }
+    func setVolume(_ vol: Int) async { await postJSON(path: "/api/media/volume", body: ["level": vol]) }
+    func sendMediaKey(_ key: String) async { await postJSON(path: "/api/media/key", body: ["key": key]) }
+
+    // MARK: - Clipboard & Screen Peek
+    func fetchClipboard() async {
+        guard let url = URL(string: "\(baseURL)/api/clipboard") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let txt = obj["text"] as? String {
+            self.clipboardText = txt
+        }
+    }
+
+    func pushClipboard(_ text: String) async {
+        await postJSON(path: "/api/clipboard", body: ["text": text])
+    }
+
+    func fetchScreenFrame() async {
+        guard let url = URL(string: "\(baseURL)/api/screen/frame") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let img = UIImage(data: data) {
+            self.screenImage = img
+        }
+    }
+
+    // MARK: - Hotspot & Network
+    func fetchHotspotInfo() async {
+        if let info: HotspotInfo = await getJSON(path: "/api/hotspot/info") {
+            self.hotspotInfo = info
+        }
+    }
+
+    func hotspotAction(_ action: String) async {
+        await postJSON(path: "/api/hotspot/\(action)", body: [:])
+        await fetchHotspotInfo()
     }
 
     func fetchHotspotEvents() async {
@@ -116,30 +146,6 @@ final class KixouAPI: ObservableObject {
         if let (data, _) = try? await URLSession.shared.data(from: url),
            let decoded = try? JSONDecoder().decode([String: [HotspotEvent]].self, from: data) {
             self.events = decoded["events"] ?? []
-        }
-    }
-
-    func runPing(target: String = "1.1.1.1") async {
-        guard let url = URL(string: "\(baseURL)/api/network/ping?target=\(target)") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode(PingResult.self, from: data) {
-            self.pingResult = decoded
-        }
-    }
-
-    func runRestoreDryRun() async {
-        guard let url = URL(string: "\(baseURL)/api/system/restore-dryrun") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode(DryRunResult.self, from: data) {
-            self.dryRun = decoded
-        }
-    }
-
-    func fetchSavings() async {
-        guard let url = URL(string: "\(baseURL)/api/energy/savings?kwh_price=0.25") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode(EnergySavings.self, from: data) {
-            self.savings = decoded
         }
     }
 
@@ -157,12 +163,64 @@ final class KixouAPI: ObservableObject {
         await fetchWhitelist()
     }
 
+    func runPing(target: String = "1.1.1.1") async {
+        self.pingResult = await getJSON(path: "/api/network/ping?target=\(target)")
+    }
+
+    // MARK: - Apps, Processes & Terminal
+    func fetchApps() async {
+        guard let url = URL(string: "\(baseURL)/api/apps/list") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [RemoteAppItem]].self, from: data) {
+            self.apps = decoded["apps"] ?? []
+        }
+    }
+
+    func launchApp(_ id: String) async { await postJSON(path: "/api/apps/launch/\(id)", body: [:]); await fetchApps() }
+    func killApp(_ id: String) async { await postJSON(path: "/api/apps/kill/\(id)", body: [:]); await fetchApps() }
+
+    func fetchProcesses() async {
+        guard let url = URL(string: "\(baseURL)/api/processes/top") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [ProcessItem]].self, from: data) {
+            self.processes = decoded["processes"] ?? []
+        }
+    }
+
+    func killProcess(pid: Int) async { await postJSON(path: "/api/processes/kill", body: ["pid": pid]); await fetchProcesses() }
+    func shedBloat() async { await postJSON(path: "/api/processes/shed-bloat", body: [:]); await fetchProcesses() }
+    func restoreBloat() async { await postJSON(path: "/api/processes/restore-bloat", body: [:]); await fetchProcesses() }
+
+    func runTerminal(_ cmd: String) async {
+        guard let url = URL(string: "\(baseURL)/api/terminal/exec") else { return }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["command": cmd])
+        if let (data, _) = try? await URLSession.shared.data(for: req),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let out = (obj["stdout"] as? String ?? "") + "\n" + (obj["stderr"] as? String ?? "")
+            self.terminalOutput = out.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    // MARK: - Diagnostics, Savings & Config
+    func runRestoreDryRun() async { self.dryRun = await getJSON(path: "/api/system/restore-dryrun") }
+    func fetchSavings() async { self.savings = await getJSON(path: "/api/energy/savings?kwh_price=0.25") }
+
     func exportConfig() async {
         guard let url = URL(string: "\(baseURL)/api/config/export") else { return }
         if let (data, _) = try? await URLSession.shared.data(from: url),
            let text = String(data: data, encoding: .utf8) {
             self.exportedConfigText = text
         }
+    }
+
+    // MARK: - Helpers
+    private func getJSON<T: Decodable>(path: String) async -> T? {
+        guard let url = URL(string: "\(baseURL)\(path)") else { return nil }
+        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
     }
 
     private func postJSON(path: String, body: [String: Any]) async {
