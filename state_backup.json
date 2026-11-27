@@ -1,0 +1,21 @@
+{
+    "boot_mode": "STOCK_RESTORE",
+    "original_power_scheme_guid": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+    "eco_power_scheme_guid": "6e102fcf-3c94-47a2-a9b2-44067a9e2264",
+    "disabled_pnp_instances": [],
+    "wake_disabled_devices": [],
+    "disabled_secondary_adapters": [],
+    "hard_lock_screen": false,
+    "input_blocked": false,
+    "original_gpu_clocks": {
+        "core": null,
+        "memory": null,
+        "power_limit": 160
+    },
+    "last_saved_timestamp": 1795806160.159609,
+    "original_pbutton_action": 3,
+    "original_sbutton_action": 1,
+    "power_button_locked": false,
+    "chassis_led_off": false,
+    "network_mode": "LAN_ONLY"
+}

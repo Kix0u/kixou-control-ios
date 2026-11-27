@@ -1,0 +1,319 @@
+"""
+Kixou Control Center - Low-Overhead Live Screen Streamer & Remote Touch Clicker
+Captures screen frames using mss + Pillow with 0.0% idle overhead (only captures on demand).
+Supports Wake & Peek, coordinate touch-to-click, and remote keyboard shortcuts.
+"""
+
+import io
+import time
+import ctypes
+import logging
+from typing import Dict, Any, Optional, Tuple
+import mss
+from PIL import Image
+
+logger = logging.getLogger("Kixou.ScreenStreamer")
+
+# Win32 Mouse & Keyboard Constants
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_WHEEL = 0x0800
+KEYEVENTF_KEYUP = 0x0002
+
+VK_BACK = 0x08
+VK_TAB = 0x09
+VK_RETURN = 0x0D
+VK_ESCAPE = 0x1B
+VK_SPACE = 0x20
+VK_MENU = 0x12  # Alt
+VK_F4 = 0x73
+VK_LWIN = 0x5B
+VK_D = 0x44
+
+
+class ScreenStreamer:
+    """Manages on-demand screen capture, resolution downscaling, and Win32 input translation."""
+
+    def __init__(self):
+        self._last_capture_time = 0.0
+        self._cached_frame_bytes: Optional[bytes] = None
+
+    def get_monitors_info(self) -> list:
+        """Returns the list of detected monitors from mss."""
+        with mss.mss() as sct:
+            return sct.monitors  # [0] = all combined, [1] = primary, [2] = secondary...
+
+    def capture_frame(self, monitor_idx: int = 1, quality_preset: str = "medium",
+                      wake_and_peek: bool = False) -> Tuple[bytes, str]:
+        """
+        Captures a frame on-demand and returns (image_bytes, mime_type).
+        Handles D3 screen sleep with 'Wake & Peek' and graceful fallback placeholder.
+        """
+        if wake_and_peek:
+            self._brief_display_wake()
+
+        img = None
+        try:
+            with mss.mss() as sct:
+                monitors = sct.monitors
+                idx = min(monitor_idx, len(monitors) - 1) if monitor_idx < len(monitors) else 1
+                bbox = monitors[idx]
+                sct_img = sct.grab(bbox)
+                img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
+        except Exception as e:
+            logger.debug(f"Direct mss capture failed ({e}), attempting Pillow fallback...")
+            try:
+                from PIL import ImageGrab
+                img = ImageGrab.grab()
+            except Exception as e2:
+                logger.debug(f"Pillow ImageGrab failed ({e2}). Generating D3 standby placeholder.")
+                img = self._generate_sleep_placeholder()
+
+        # Apply quality & resolution presets
+        target_width = 1280
+        jpeg_quality = 70
+
+        if quality_preset == "low":
+            target_width = 854
+            jpeg_quality = 50
+        elif quality_preset == "medium":
+            target_width = 1280
+            jpeg_quality = 70
+        elif quality_preset == "high":
+            target_width = 1920
+            jpeg_quality = 85
+
+        if img.width > target_width:
+            scale = target_width / float(img.width)
+            target_height = int(img.height * scale)
+            img = img.resize((target_width, target_height), Image.Resampling.BILINEAR)
+
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
+        self._cached_frame_bytes = buf.getvalue()
+        self._last_capture_time = time.time()
+
+        if wake_and_peek:
+            self._restore_display_sleep()
+
+        return self._cached_frame_bytes, "image/jpeg"
+
+    def _generate_sleep_placeholder(self) -> Image.Image:
+        """Generates an OLED dark placeholder when screens are asleep in D3 mode."""
+        img = Image.new("RGB", (1280, 720), color=(5, 7, 10))
+        from PIL import ImageDraw
+        draw = ImageDraw.Draw(img)
+        # Draw elegant standby banner
+        draw.rectangle([340, 260, 940, 460], outline=(0, 240, 255), width=2)
+        text1 = "KIXOU CONTROL CENTER - SCREEN D3 STANDBY"
+        text2 = "Display buffer asleep to conserve power."
+        text3 = "Tap [Peek Desktop] in Safari to capture active frame."
+        draw.text((440, 310), text1, fill=(0, 240, 255))
+        draw.text((470, 350), text2, fill=(142, 142, 147))
+        draw.text((430, 390), text3, fill=(0, 255, 136))
+        return img
+
+    def _brief_display_wake(self) -> None:
+        """Briefly wakes the GPU framebuffer to grab a live frame."""
+        try:
+            from core.peripheral_manager import HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_ON
+            ctypes.windll.user32.SendMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_ON)
+            ctypes.windll.user32.mouse_event(0x0001, 1, 0, 0, 0)
+            ctypes.windll.user32.mouse_event(0x0001, -1, 0, 0, 0)
+            time.sleep(0.3)
+        except Exception:
+            pass
+
+    def _restore_display_sleep(self) -> None:
+        """Restores physical monitor sleep after peek."""
+        try:
+            from core.peripheral_manager import HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF
+            ctypes.windll.user32.SendMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
+        except Exception:
+            pass
+
+    # -------------------------------------------------------------------------
+    # Remote Touch & Mouse Clicker
+    # -------------------------------------------------------------------------
+    def click_at(self, x_pct: float, y_pct: float, button: str = "left",
+                 double: bool = False, monitor_idx: int = 1) -> bool:
+        """
+        Translates percentage (0.0 to 100.0) coordinates from Safari into screen pixels
+        and executes physical Win32 mouse click.
+        """
+        try:
+            with mss.mss() as sct:
+                monitors = sct.monitors
+                idx = min(monitor_idx, len(monitors) - 1) if monitor_idx < len(monitors) else 1
+                m = monitors[idx]
+
+                pixel_x = int(m["left"] + (x_pct / 100.0) * m["width"])
+                pixel_y = int(m["top"] + (y_pct / 100.0) * m["height"])
+
+                user32 = ctypes.windll.user32
+                user32.SetCursorPos(pixel_x, pixel_y)
+
+                if button == "left":
+                    down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+                elif button == "right":
+                    down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
+                else:
+                    down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+
+                user32.mouse_event(down, 0, 0, 0, 0)
+                user32.mouse_event(up, 0, 0, 0, 0)
+
+                if double:
+                    time.sleep(0.08)
+                    user32.mouse_event(down, 0, 0, 0, 0)
+                    user32.mouse_event(up, 0, 0, 0, 0)
+
+                logger.info(f"[+] Remote {button} click at ({pixel_x}, {pixel_y}) [{x_pct:.1f}%, {y_pct:.1f}%]")
+                return True
+        except Exception as e:
+            logger.error(f"Click translation error: {e}")
+            return False
+
+    # -------------------------------------------------------------------------
+    # Remote Keyboard Shortcuts & Text Input
+    # -------------------------------------------------------------------------
+    def send_key_shortcut(self, key_action: str) -> bool:
+        """Executes common remote shortcuts (enter, esc, alt_f4, win_d, etc.)."""
+        try:
+            user32 = ctypes.windll.user32
+            k = key_action.lower()
+
+            if k == "enter":
+                user32.keybd_event(VK_RETURN, 0, 0, 0)
+                user32.keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "esc":
+                user32.keybd_event(VK_ESCAPE, 0, 0, 0)
+                user32.keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "space":
+                user32.keybd_event(VK_SPACE, 0, 0, 0)
+                user32.keybd_event(VK_SPACE, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "backspace":
+                user32.keybd_event(VK_BACK, 0, 0, 0)
+                user32.keybd_event(VK_BACK, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "tab":
+                user32.keybd_event(VK_TAB, 0, 0, 0)
+                user32.keybd_event(VK_TAB, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "alt_f4":
+                user32.keybd_event(VK_MENU, 0, 0, 0)
+                user32.keybd_event(VK_F4, 0, 0, 0)
+                user32.keybd_event(VK_F4, 0, KEYEVENTF_KEYUP, 0)
+                user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+            elif k == "win_d":
+                user32.keybd_event(VK_LWIN, 0, 0, 0)
+                user32.keybd_event(VK_D, 0, 0, 0)
+                user32.keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
+                user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+            return True
+        except Exception as e:
+            logger.error(f"Key shortcut error: {e}")
+            return False
+
+    # -------------------------------------------------------------------------
+    # Trackpad (relative pointer), buttons, wheel & display topology
+    # -------------------------------------------------------------------------
+    def move_relative(self, dx: float, dy: float) -> bool:
+        """Moves the hardware cursor relatively (trackpad mode)."""
+        try:
+            class POINT(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+            point = POINT()
+            user32 = ctypes.windll.user32
+            if not user32.GetCursorPos(ctypes.byref(point)):
+                return False
+            user32.SetCursorPos(int(point.x + dx), int(point.y + dy))
+            return True
+        except Exception as exc:
+            logger.debug(f"Relative move error: {exc}")
+            return False
+
+    def click_current(self, button: str = "left") -> bool:
+        """Clicks at the current cursor position (trackpad tap)."""
+        try:
+            user32 = ctypes.windll.user32
+            if button == "right":
+                down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
+            else:
+                down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+            user32.mouse_event(down, 0, 0, 0, 0)
+            user32.mouse_event(up, 0, 0, 0, 0)
+            return True
+        except Exception as exc:
+            logger.debug(f"Click current error: {exc}")
+            return False
+
+    def mouse_button(self, button: str = "left", pressed: bool = True) -> bool:
+        """Presses or releases a mouse button (drag & drop support)."""
+        try:
+            user32 = ctypes.windll.user32
+            if button == "right":
+                flag = MOUSEEVENTF_RIGHTDOWN if pressed else MOUSEEVENTF_RIGHTUP
+            else:
+                flag = MOUSEEVENTF_LEFTDOWN if pressed else MOUSEEVENTF_LEFTUP
+            user32.mouse_event(flag, 0, 0, 0, 0)
+            return True
+        except Exception as exc:
+            logger.debug(f"Mouse button error: {exc}")
+            return False
+
+    def scroll(self, clicks: float) -> bool:
+        """Scrolls the wheel. Positive = up, negative = down (1 click = 120)."""
+        try:
+            amount = int(max(-20.0, min(20.0, clicks)) * 120)
+            ctypes.windll.user32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, amount, 0)
+            return True
+        except Exception as exc:
+            logger.debug(f"Scroll error: {exc}")
+            return False
+
+    def set_display_mode(self, mode: str) -> bool:
+        """Windows projection modes: extend, clone, internal, external."""
+        mode = (mode or "").lower()
+        flags = {
+            "extend": "/extend",
+            "clone": "/clone",
+            "duplicate": "/clone",
+            "internal": "/internal",
+            "external": "/external",
+        }
+        flag = flags.get(mode)
+        if not flag:
+            return False
+        try:
+            import subprocess
+            subprocess.run(["DisplaySwitch.exe", flag], check=False, timeout=8)
+            logger.info(f"[+] Display topology set to {mode}.")
+            return True
+        except Exception as exc:
+            logger.warning(f"DisplaySwitch error: {exc}")
+            return False
+
+    def send_text_string(self, text: str) -> bool:
+        """Types a string of text remotely via SendInput / SendKeys."""
+        try:
+            import pyautogui  # fallback if installed
+            pyautogui.write(text, interval=0.01)
+            return True
+        except Exception:
+            # Fallback to PowerShell SendKeys
+            try:
+                escaped = text.replace('"', '`"').replace("'", "''")
+                ps = f'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait("{escaped}")'
+                import subprocess
+                subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False)
+                return True
+            except Exception as e:
+                logger.error(f"Send text error: {e}")
+                return False
+
+
+# Singleton instance
+screen_streamer = ScreenStreamer()

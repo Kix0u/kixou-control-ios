@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "telegram_token": "",
+  "telegram_chat": "",
+  "discord_webhook": "",
+  "ntfy_topic": "",
+  "ntfy_server": "https://ntfy.sh",
+  "events": {
+    "thermal": true,
+    "intruder": true,
+    "hotspot": true,
+    "client_join": false,
+    "boot": true
+  }
+}

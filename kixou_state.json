@@ -1,0 +1,15 @@
+{
+  "night_schedule": {
+    "schedule_enabled": false,
+    "start_time": "23:30",
+    "end_time": "07:00",
+    "restore_mode": "STOCK_RESTORE",
+    "enabled": false
+  },
+  "night_mode_active": true,
+  "qos_settings": {
+    "enabled": false,
+    "cap_preset": "100kbps",
+    "wu_paused": true
+  }
+}

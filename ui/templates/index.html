@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Kixou Control Center</title>
+
+  <!-- iOS 18 Safari PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kixou Remote">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Kixou Control Center — remote power, hotspot and hardware control.">
+
+  <link rel="manifest" href="/static/manifest.json?v={{ asset_version }}">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/css/dashboard.css?v={{ asset_version }}">
+
+  <script>
+    window.KIXOU_ENDPOINTS = {
+      lan_ip: "{{ lan_ip }}",
+      hotspot_ip: "{{ hotspot_ip }}",
+      lan_url: "http://{{ lan_ip }}:8080",
+      hotspot_url: "http://{{ hotspot_ip }}:8080",
+      mdns_url: "http://kixou.local:8080",
+      mac: "{{ ethernet_mac }}",
+      category: "{{ network_category }}",
+      mode: "{{ network_mode }}"
+    };
+    window.KIXOU_VERSION = "{{ asset_version }}";
+  </script>
+</head>
+<body class="ios-app">
+  <div class="app-shell">
+
+    <div class="boot-bar" id="boot-bar" aria-hidden="true"></div>
+
+    <!-- ================= HEADER ================= -->
+    <header class="header-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title">Kixou Control Center</div>
+          <div class="brand-subtitle">Ryzen 5900X • RTX 4060 Ti • Wi-Fi 6</div>
+        </div>
+      </div>
+
+      <div class="header-pills">
+        <button type="button" id="btn-emergency-shutdown" title="Éteindre le PC instantanément (shutdown /s /f /t 0)" style="background:#dc2626;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 0 12px rgba(220,38,38,0.45);">
+          ⏻ ARRÊT URGENCE
+        </button>
+        <div class="connection-pill" id="connection-pill">
+          <span class="status-dot" id="connection-dot"></span>
+          <span id="connection-text" class="status-label">CONNEXION</span>
+        </div>
+        <div class="network-route-pill" id="network-route-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="8" rx="2"></rect>
+            <rect x="2" y="14" width="20" height="8" rx="2"></rect>
+            <line x1="6" y1="6" x2="6.01" y2="6"></line>
+            <line x1="6" y1="18" x2="6.01" y2="18"></line>
+          </svg>
+          <span id="network-route-text">DÉTECTION…</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="offline-banner" id="offline-banner" role="status" hidden>
+      <span class="offline-dot"></span>
+      <span>Serveur injoignable — reconnexion automatique…</span>
+    </div>
+
+    <div class="toast-shelf" id="toast-container" aria-live="polite"></div>
+
+    <!-- ================= PROFILES ================= -->
+    <div class="profiles-bar" role="group" aria-label="Profil de puissance">
+      <button type="button" class="profile-btn eco" id="btn-profile-ultra">
+        <span class="btn-primary-txt">ULTRA-ECO</span>
+        <span class="btn-sub-txt">22 threads parked</span>
+      </button>
+      <button type="button" class="profile-btn light" id="btn-profile-light">
+        <span class="btn-primary-txt">LIGHT-ECO</span>
+        <span class="btn-sub-txt">6 threads actifs</span>
+      </button>
+      <button type="button" class="profile-btn stock" id="btn-profile-stock">
+        <span class="btn-primary-txt">STOCK</span>
+        <span class="btn-sub-txt">Gaming complet</span>
+      </button>
+    </div>
+
+    <!-- ================= MAIN ================= -->
+    <main class="app-main" id="app-main-scroller">
+
+      <!-- ============ TAB 1 : TELEMETRY ============ -->
+      <section class="tab-pane active" id="tab-telemetry">
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <span class="card-title">Scènes</span>
+            </div>
+            <span class="tech-badge" id="scene-active-badge">AUCUNE</span>
+          </div>
+          <div class="scene-grid" id="scene-grid">
+            <button type="button" class="scene-btn" data-scene="gaming">
+              <span class="scene-glyph">🎮</span>
+              <span class="scene-name">Gaming</span>
+              <span class="scene-hint">Stock complet</span>
+            </button>
+            <button type="button" class="scene-btn" data-scene="work">
+              <span class="scene-glyph">💼</span>
+              <span class="scene-name">Travail</span>
+              <span class="scene-hint">Light eco</span>
+            </button>
+            <button type="button" class="scene-btn" data-scene="night">
+              <span class="scene-glyph">🌙</span>
+              <span class="scene-name">Nuit</span>
+              <span class="scene-hint">Silence total</span>
+            </button>
+            <button type="button" class="scene-btn" data-scene="away">
+              <span class="scene-glyph">🛡️</span>
+              <span class="scene-name">Absence</span>
+              <span class="scene-hint">Ultra eco</span>
+            </button>
+            <button type="button" class="scene-btn" data-scene="stream">
+              <span class="scene-glyph">📡</span>
+              <span class="scene-name">Stream</span>
+              <span class="scene-hint">Latence min.</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card highlight">
+            <div class="kpi-header">
+              <span class="kpi-label">Wall Power</span>
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            </div>
+            <div class="kpi-value"><span id="val-total-power">--</span><span class="kpi-unit">W</span></div>
+            <div class="kpi-subtext">Baseline stock : 115 W</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Énergie économisée</span>
+              <svg viewBox="0 0 24 24" class="icon-sm accent-green" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div class="kpi-value text-green"><span id="val-wh-saved">0.0</span><span class="kpi-unit">Wh</span></div>
+            <div class="kpi-subtext">Delta cumulé</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">CPU Package</span>
+              <svg viewBox="0 0 24 24" class="icon-sm" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+            </div>
+            <div class="kpi-value"><span id="val-cpu-power">--</span><span class="kpi-unit">W</span></div>
+            <div class="kpi-subtext">Vcore <span id="val-vcore">--</span> V · <span id="val-cpu-temp">--</span> °C</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">GPU Board</span>
+              <svg viewBox="0 0 24 24" class="icon-sm accent-orange" aria-hidden="true"><polygon points="6 2 18 2 18 6 6 6 6 2"></polygon><rect x="3" y="6" width="18" height="16" rx="2"></rect></svg>
+            </div>
+            <div class="kpi-value"><span id="val-gpu-power">--</span><span class="kpi-unit">W</span></div>
+            <div class="kpi-subtext"><span id="val-gpu-pstate">P8</span> · <span id="val-gpu-temp">--</span> °C · <span id="val-gpu-clocks">--</span></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Threads parked</span>
+              <span class="tech-badge">C6 SLEEP</span>
+            </div>
+            <div class="kpi-value"><span id="val-parked-cores">22</span><span class="kpi-unit">/ 24</span></div>
+            <div class="kpi-subtext">Deep hardware sleep</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-label">Hotspot Wi-Fi 6</span>
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
+            </div>
+            <div class="kpi-value"><span id="val-hotspot-mbps">--</span><span class="kpi-unit">Mbps</span></div>
+            <div class="kpi-subtext"><span id="val-hotspot-clients">1</span> client(s) actif(s)</div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-orange" aria-hidden="true"><polygon points="6 2 18 2 18 6 6 6 6 2"></polygon><rect x="3" y="6" width="18" height="16" rx="2"></rect></svg>
+              <span class="card-title">Limites matérielles</span>
+            </div>
+            <span class="tech-badge" id="limits-active-badge">—</span>
+          </div>
+          <div class="card-sub-hint">Indépendant des profils. Les valeurs sont rechargées après chaque changement de profil ou redémarrage.</div>
+
+          <div class="slider-block spaced">
+            <div class="slider-meta">
+              <span class="slider-name">Power limit GPU</span>
+              <span class="slider-value" id="val-gpu-limit">— W</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-gpu-limit" min="60" max="200" step="5" value="160" disabled>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">CPU max (%)</span>
+              <span class="slider-value" id="val-cpu-limit">100 %</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-cpu-limit" min="5" max="100" step="5" value="100" disabled>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">CPU Boost</div>
+              <div class="switch-desc">Désactiver réduit les pics de consommation</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-cpu-boost"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary btn-compact" id="btn-apply-limits">Appliquer</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-reset-limits">Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Consommation</span>
+            <div class="chart-legend">
+              <span class="legend-dot cyan"></span><span>Wall</span>
+              <span class="legend-dot green"></span><span>CPU</span>
+              <span class="legend-dot orange"></span><span>GPU</span>
+            </div>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-power" class="chart-canvas"></canvas></div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Températures (°C)</span>
+            <div class="chart-legend">
+              <span class="legend-dot cyan"></span><span>CPU</span>
+              <span class="legend-dot orange"></span><span>GPU</span>
+              <span class="legend-dot purple"></span><span>NVMe</span>
+            </div>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-temps" class="chart-canvas"></canvas></div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Débit Hotspot</span>
+            <div class="chart-legend">
+              <span class="legend-dot green"></span><span>Down</span>
+              <span class="legend-dot cyan"></span><span>Up</span>
+            </div>
+          </div>
+          <div class="chart-wrapper"><canvas id="chart-net" class="chart-canvas"></canvas></div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Ryzen 9 5900X Silicon Matrix</span>
+            <span class="tech-badge green">ZEN 3 · 12C/24T</span>
+          </div>
+
+          <div class="ccd-header">CCD 0 — Cores 0..5 (Threads 0..11)</div>
+          <div class="threads-6col">
+            {% for i in range(12) %}
+            <div class="thread-tile {% if i < 2 %}active{% else %}parked{% endif %}" id="thread-cell-{{ i }}">
+              <div class="thread-id">T{{ i }}</div>
+              <div class="thread-usage">{% if i < 2 %}2%{% else %}0%{% endif %}</div>
+              <div class="thread-state">{% if i < 2 %}1800M{% else %}C6{% endif %}</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="ccd-header spaced">CCD 1 — Cores 6..11 (Threads 12..23) [FULL C6]</div>
+          <div class="threads-6col">
+            {% for i in range(12, 24) %}
+            <div class="thread-tile parked" id="thread-cell-{{ i }}">
+              <div class="thread-id">T{{ i }}</div>
+              <div class="thread-usage">0%</div>
+              <div class="thread-state">C6</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span class="card-title">Thermal Watchdog</span>
+            </div>
+            <span class="tech-badge green" id="watchdog-status-pill">PROTECTED</span>
+          </div>
+
+          <div id="watchdog-alert-banner" class="alert-strip" hidden></div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Seuil d'alerte (CPU/GPU)</span>
+              <span class="slider-value" id="val-watchdog-warn">70 °C / 72 °C</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-watchdog-warn" min="55" max="85" step="1" value="70">
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Clamp critique</span>
+              <span class="slider-value" id="val-watchdog-crit">80 °C / 82 °C</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-watchdog-crit" min="65" max="90" step="1" value="80">
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Arrêt d'urgence (15 s)</span>
+              <span class="slider-value" id="val-watchdog-emerg">90 °C / 88 °C</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-watchdog-emerg" min="75" max="95" step="1" value="90">
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Auto-kill des tâches runaway (&gt;80 % CPU &gt;30 s)</div>
+              <div class="switch-desc">Termine automatiquement les processus arrière-plan hors contrôle</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-watchdog-autokill">
+              <span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary" id="btn-save-watchdog"><span class="btn-text">Enregistrer</span></button>
+            <button type="button" class="action-btn secondary" id="btn-clear-watchdog-log"><span class="btn-text">Vider le log</span></button>
+          </div>
+
+          <div class="log-stream" id="watchdog-events-log">
+            <div class="log-placeholder">Aucun incident thermique détecté.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2 : NIGHT & CUTOFFS ============ -->
+      <section class="tab-pane" id="tab-night">
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Silent Night Mode</span>
+            <span class="tech-badge purple" id="badge-night-mode">READY</span>
+          </div>
+
+          <button type="button" class="night-action-btn" id="btn-toggle-night">
+            <svg viewBox="0 0 24 24" class="icon accent-purple" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <span class="night-hero-txt" id="text-night-toggle">ACTIVER LE MODE NUIT</span>
+          </button>
+
+          <div class="feature-checklist">
+            <div class="check-item"><span class="check-bullet"></span><span>Écrans coupés (hard-lock)</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>Ryzen verrouillé 1.8 GHz (22 threads C6)</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>RTX 4060 Ti verrouillée P8 (210/405 MHz, 0 RPM)</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>RGB &amp; LEDs éteintes (#000000)</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>Codec audio Realtek muet (D3 sleep)</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>Clavier &amp; souris gelés</span></div>
+            <div class="check-item"><span class="check-bullet"></span><span>Hotspot Wi-Fi 6 &amp; serveur Safari actifs</span></div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Scheduler minuit</span>
+            <span class="tech-badge">24/7</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Automatisation quotidienne</div>
+              <div class="switch-desc">Active et libère le mode silencieux selon l'horaire</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-night-schedule">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="input-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="input-night-start">Début</label>
+              <input type="time" class="ios-input" id="input-night-start" value="23:30">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-night-end">Fin</label>
+              <input type="time" class="ios-input" id="input-night-end" value="07:00">
+            </div>
+          </div>
+
+          <div class="form-group spaced">
+            <label class="form-label" for="select-night-restore">Action au réveil</label>
+            <select class="ios-select" id="select-night-restore">
+              <option value="STOCK_RESTORE" selected>Restaurer 100 % stock + réveiller les écrans</option>
+              <option value="LIGHT_ECO">Rester en LIGHT-ECO</option>
+              <option value="SHUTDOWN">Arrêt complet</option>
+              <option value="SLEEP">Mise en veille</option>
+            </select>
+          </div>
+
+          <button type="button" class="action-btn primary full-width spaced" id="btn-save-night-schedule">
+            <span class="btn-text">Enregistrer l'horaire</span>
+          </button>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Écran &amp; moniteur</span></div>
+
+          <div class="btn-grid-2">
+            <button type="button" class="action-btn danger" id="btn-screen-off"><span class="btn-text">Éteindre</span></button>
+            <button type="button" class="action-btn success" id="btn-screen-on"><span class="btn-text">Réveiller</span></button>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Hard-lock écrans éteints</div>
+              <div class="switch-desc">Blackout persistant, ignore les réveils souris</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-hard-lock">
+              <span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Switch 60 Hz éco</div>
+              <div class="switch-desc">Réduit la charge du moteur d'affichage GPU</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-60hz">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Luminosité DDC/CI</span>
+              <span class="slider-value" id="val-brightness">50 %</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-brightness" min="0" max="100" step="1" value="50">
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Clavier &amp; souris</span></div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Souris — gel safe (Mode A)</div>
+              <div class="switch-desc">Win32 BlockInput + blocage des réveils</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-mouse-m1"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Souris — coupure USB (Mode B) <span class="tech-badge">0 W</span></div>
+              <div class="switch-desc">Désactivation PnP, capteur optique hors tension</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-mouse-m2"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Clavier — gel safe (Mode A)</div>
+              <div class="switch-desc">Gel d'entrée et désarmement des réveils</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-keyboard-m1"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Clavier — coupure USB (Mode B) <span class="tech-badge">0 W</span></div>
+              <div class="switch-desc">Désactivation composite, coupe RGB et switches</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-keyboard-m2"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Sous-systèmes</span></div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Webcam <span class="tech-badge">0 W</span></div>
+              <div class="switch-desc">Désactivation PnP caméra pour confidentialité &amp; énergie</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-webcam"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Radio Bluetooth <span class="tech-badge">0 W</span></div>
+              <div class="switch-desc">Désactivation PnP de l'adaptateur Bluetooth</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-bluetooth"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Muet audio DAC / haut-parleurs</div>
+              <div class="switch-desc">Le codec Realtek entre en D3 cold sleep</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-audio"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Cartes réseau secondaires <span class="tech-badge">0 W</span></div>
+              <div class="switch-desc">Désactive VMnet1, VMnet8 et Ethernet USB</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-secondary-nics"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Blackout RGB &amp; LEDs</div>
+              <div class="switch-desc">LEDs #000000, USB suspend, NVMe APST 100 ms</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-rgb"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Bouton d'allumage <span class="tech-badge" id="badge-power-button">ACTIVE</span></div>
+              <div class="switch-desc">Verrouille le bouton du boîtier (ne rien faire)</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-power-button-lock"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">LED bouton &amp; boîtier <span class="tech-badge" id="badge-chassis-led">ON</span></div>
+              <div class="switch-desc">Coupe l'éclairage du bouton et de la carte mère</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-chassis-led"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Média &amp; volume</span></div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Volume master</span>
+              <span class="slider-value" id="val-volume">50 %</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-volume" min="0" max="100" step="1" value="50">
+          </div>
+
+          <div class="btn-grid-4">
+            <button type="button" class="action-btn secondary btn-compact" id="btn-media-prev">Prev</button>
+            <button type="button" class="action-btn primary btn-compact" id="btn-media-play">Play</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-media-next">Next</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-media-mute">Mute</button>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-purple" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.63.7 1.08 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <span class="card-title">Règles automatiques</span>
+            </div>
+            <span class="tech-badge" id="automation-badge">OFF</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Moteur d'automatisation</div>
+              <div class="switch-desc">Les actions manuelles restent prioritaires 90 s</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-automation"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Inactivité → LIGHT-ECO</div>
+              <div class="switch-desc">Bascule après <span id="val-idle-minutes">15</span> min sans clavier/souris</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-rule-idle"><span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Seuil d'inactivité</span>
+              <span class="slider-value" id="val-idle-slider">15 min</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-idle-minutes" min="5" max="60" step="5" value="15">
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Hotspot vide → écrans off</div>
+              <div class="switch-desc">ULTRA-ECO après <span id="val-empty-minutes">30</span> min sans client</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-rule-empty"><span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Seuil sans client</span>
+              <span class="slider-value" id="val-empty-slider">30 min</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-empty-minutes" min="5" max="120" step="5" value="30">
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Réveil au retour d'un client</div>
+              <div class="switch-desc">Rallume les écrans et restaure le profil</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-rule-return" checked><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <button type="button" class="action-btn primary full-width spaced" id="btn-save-automation">Enregistrer les règles</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3 : NETWORK ============ -->
+      <section class="tab-pane" id="tab-hotspot">
+
+        <div class="card-section highlight-cyan">
+          <div class="card-title-row">
+            <span class="card-title">Double réseau (LAN &amp; Hotspot)</span>
+            <span class="tech-badge cyan" id="badge-network-mode">LAN + HOTSPOT</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Mode LAN uniquement</div>
+              <div class="switch-desc" id="desc-network-mode">Hotspot PC actif + accès LAN Bbox</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-lan-only-mode" {% if network_mode == 'LAN_ONLY' %}checked{% endif %}>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="mode-explainer" id="explainer-network-mode">
+            <div class="mode-opt {% if network_mode != 'LAN_ONLY' %}active{% endif %}" id="opt-lan-hotspot">
+              <div class="mode-opt-title">Mode 1 — LAN + Hotspot</div>
+              <div class="mode-opt-desc">Le PC diffuse son Wi-Fi 6 et reste joignable sur la Bbox. Roaming sans coupure.</div>
+            </div>
+            <div class="mode-opt {% if network_mode == 'LAN_ONLY' %}active{% endif %}" id="opt-lan-only">
+              <div class="mode-opt-title">Mode 2 — LAN uniquement</div>
+              <div class="mode-opt-desc">Coupe hotspot et carte Wi-Fi PC (<strong class="text-green">−2.5 à −4 W</strong>).</div>
+            </div>
+          </div>
+
+          <div class="kv-card spaced">
+            <div class="kv-row">
+              <span class="kv-key">LAN Bbox</span>
+              <span class="kv-val text-cyan font-mono" id="disp-lan-ip">http://{{ lan_ip }}:8080</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Hotspot PC</span>
+              <span class="kv-val text-green font-mono" id="disp-hotspot-ip">http://{{ hotspot_ip }}:8080</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Universel</span>
+              <span class="kv-val text-purple font-mono">http://kixou.local:8080</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Profil pare-feu Ethernet</span>
+            <span class="tech-badge" id="badge-network-category">{{ network_category }}</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Réseau privé (détection LAN)</div>
+              <div class="switch-desc">Débloque mDNS et le flux Safari sur le réseau domestique</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-network-category" {% if network_category == 'Private' %}checked{% endif %}>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Wake-on-LAN</span>
+            <span class="tech-badge green" id="badge-wol-status">PRÊT</span>
+          </div>
+
+          <div class="kv-card">
+            <div class="kv-row"><span class="kv-key">Contrôleur</span><span class="kv-val">Realtek 2.5GbE</span></div>
+            <div class="kv-row"><span class="kv-key">MAC Ethernet</span><span class="kv-val text-cyan font-mono" id="disp-ethernet-mac">{{ ethernet_mac }}</span></div>
+            <div class="kv-row"><span class="kv-key">Magic Packet</span><span class="kv-val">UDP 7 / 9 (broadcast)</span></div>
+          </div>
+
+          <button type="button" class="action-btn secondary full-width spaced" id="btn-rearm-wol">
+            <span class="btn-text">Ré-armer Wake-on-LAN</span>
+          </button>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Hotspot Wi-Fi 6</span>
+            <span class="tech-badge green">192.168.137.1</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Watchdog 24/7</div>
+              <div class="switch-desc">Relance automatiquement le partage si Windows le coupe</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-hotspot-autostart" checked><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="form-group spaced">
+            <label class="form-label" for="input-hotspot-ssid">SSID &amp; générateur Bbox</label>
+            <div class="input-with-action">
+              <input type="text" class="ios-input" id="input-hotspot-ssid" value="Bbox-2C63E0D4" autocomplete="off">
+              <button type="button" class="action-btn secondary btn-inline" id="btn-gen-bbox"><span class="btn-text">Générer</span></button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="select-hotspot-band">Bande Wi-Fi</label>
+            <select class="ios-select" id="select-hotspot-band">
+              <option value="5ghz" selected>5 GHz (débit max)</option>
+              <option value="2.4ghz">2.4 GHz (portée étendue)</option>
+            </select>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary" id="btn-apply-hotspot"><span class="btn-text">Appliquer</span></button>
+            <button type="button" class="action-btn secondary" id="btn-restart-hotspot"><span class="btn-text">Redémarrer</span></button>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">MAC Firewall &amp; intrusions</span>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-refresh-wifi">Scan ARP</button>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Whitelist stricte</div>
+              <div class="switch-desc">Bloque les appareils non approuvés au niveau pare-feu</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-strict-whitelist"><span class="toggle-track danger"></span>
+            </label>
+          </div>
+
+          <div class="table-container spaced">
+            <table class="ios-table">
+              <thead>
+                <tr><th>Client</th><th>IP / MAC</th><th>Statut</th><th>Action</th></tr>
+              </thead>
+              <tbody id="wifi-clients-tbody">
+                <tr><td colspan="4" class="table-empty">Scan ARP en cours…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Kernel QoS Limiter</span>
+            <span class="tech-badge green">DSCP 46 VIP</span>
+          </div>
+
+          <div class="kv-row">
+            <span class="kv-key">Priorité iPhone</span>
+            <span class="kv-val text-green">Expedited Forwarding (EF)</span>
+          </div>
+
+          <div class="form-group spaced">
+            <label class="form-label" for="select-qos-profile">Plafond arrière-plan PC</label>
+            <select class="ios-select" id="select-qos-profile">
+              <option value="uncapped">Sans plafond</option>
+              <option value="10mbps">Normal — 10 Mbps</option>
+              <option value="5mbps" selected>Streaming — 5 Mbps</option>
+              <option value="1mbps">Éco — 1 Mbps</option>
+              <option value="100kbps">Strict — 100 KB/s</option>
+            </select>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Pause Windows Update &amp; BITS</div>
+              <div class="switch-desc">Évite la saturation du lien par les updates</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-pause-updates"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="qos-meter-block spaced">
+            <div class="qos-meter-labels">
+              <span>Hotspot <b id="qos-hotspot-rate" class="text-cyan">0.0 Mbps</b></span>
+              <span>PC <b id="qos-pc-rate" class="text-orange">0.0 Mbps</b></span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="qos-split-bar" style="width:50%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4 : SCREEN & APPS ============ -->
+      <section class="tab-pane" id="tab-screen-apps">
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Écran distant &amp; tactile</span>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-screen-peek">Peek 3 s</button>
+          </div>
+
+          <div class="screen-canvas-wrapper" id="screen-wrapper">
+            <img id="screen-img" class="screen-render" alt="Écran distant" decoding="async">
+            <div class="touch-layer" id="screen-touch-overlay"></div>
+          </div>
+
+          <div class="screen-tool-row">
+            <select class="ios-select select-compact" id="select-screen-fps" aria-label="Fréquence">
+              <option value="0">Pause</option>
+              <option value="0.5">0.5 FPS</option>
+              <option value="1" selected>1 FPS</option>
+              <option value="2">2 FPS</option>
+              <option value="5">5 FPS</option>
+            </select>
+            <select class="ios-select select-compact" id="select-screen-quality" aria-label="Qualité">
+              <option value="low">Basse</option>
+              <option value="medium" selected>Normale</option>
+              <option value="high">Haute</option>
+            </select>
+            <button type="button" class="action-btn success btn-compact" id="btn-screen-refresh">Capture</button>
+          </div>
+
+          <div class="chips-scroll-shelf spaced">
+            <button type="button" class="touch-chip" data-key="enter">Enter</button>
+            <button type="button" class="touch-chip" data-key="esc">Esc</button>
+            <button type="button" class="touch-chip" data-key="space">Space</button>
+            <button type="button" class="touch-chip" data-key="backspace">Backspace</button>
+            <button type="button" class="touch-chip" data-key="alt_f4">Alt+F4</button>
+            <button type="button" class="touch-chip" data-key="win_d">Win+D</button>
+            <button type="button" class="touch-chip" data-key="tab">Tab</button>
+          </div>
+
+          <div class="input-with-action spaced">
+            <input type="text" class="ios-input" id="input-screen-text" placeholder="Texte à envoyer au PC…" autocomplete="off">
+            <button type="button" class="action-btn primary btn-inline" id="btn-screen-send-text">Envoyer</button>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"></rect><line x1="7" y1="18" x2="7" y2="21"></line><line x1="17" y1="21" x2="17" y2="18"></line></svg>
+              <span class="card-title">Trackpad &amp; multi-écrans</span>
+            </div>
+            <span class="tech-badge" id="trackpad-badge">RELATIF</span>
+          </div>
+
+          <div class="trackpad-surface" id="trackpad-surface">
+            <span class="trackpad-hint">1 doigt = pointeur · 2 doigts = scroll</span>
+          </div>
+
+          <div class="btn-grid-3 spaced">
+            <button type="button" class="action-btn secondary btn-compact" id="btn-trackpad-left">Clic G</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-trackpad-right">Clic D</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-trackpad-enter">Entrée</button>
+          </div>
+
+          <div class="slider-block spaced">
+            <div class="slider-meta">
+              <span class="slider-name">Sensibilité du pointeur</span>
+              <span class="slider-value" id="val-trackpad-sens">1.0×</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-trackpad-sens" min="0.3" max="3" step="0.1" value="1">
+          </div>
+
+          <div class="form-label spaced">Écran affiché &amp; capturé :</div>
+          <select class="ios-select" id="select-monitor-target" aria-label="Moniteur">
+            <option value="1">Écran 1</option>
+          </select>
+
+          <div class="form-label spaced">Disposition Windows :</div>
+          <div class="btn-grid-4">
+            <button type="button" class="touch-chip display-chip" data-mode="extend">Étendre</button>
+            <button type="button" class="touch-chip display-chip" data-mode="clone">Dupliquer</button>
+            <button type="button" class="touch-chip display-chip" data-mode="internal">Interne</button>
+            <button type="button" class="touch-chip display-chip" data-mode="external">Externe</button>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Lanceur d'applications</span></div>
+          <div class="apps-grid-2" id="apps-container">
+            <div class="table-empty">Chargement…</div>
+          </div>
+
+          <div class="input-grid-2 spaced">
+            <input type="text" class="ios-input" id="input-custom-app-name" placeholder="Nom de l'app" autocomplete="off">
+            <input type="text" class="ios-input" id="input-custom-app-path" placeholder="Chemin / exécutable" autocomplete="off">
+          </div>
+          <button type="button" class="action-btn primary full-width spaced" id="btn-add-custom-app">
+            <span class="btn-text">Ajouter une app</span>
+          </button>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">PowerShell distant</span>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-terminal-clear">Clear</button>
+          </div>
+
+          <div class="console-box">
+            <div class="console-cwd" id="terminal-cwd">C:\Users\valki&gt;</div>
+            <pre class="console-output" id="terminal-output">Kixou PowerShell prêt.</pre>
+          </div>
+
+          <div class="input-with-action spaced">
+            <input type="text" class="ios-input font-mono" id="input-terminal-cmd" placeholder="ex. nvidia-smi ou Get-Process" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="button" class="action-btn success btn-inline" id="btn-terminal-exec">Run</button>
+          </div>
+
+          <div class="chips-scroll-shelf spaced">
+            <button type="button" class="touch-chip term-chip" data-cmd="nvidia-smi">nvidia-smi</button>
+            <button type="button" class="touch-chip term-chip" data-cmd="Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 ProcessName,CPU">Top CPU</button>
+            <button type="button" class="touch-chip term-chip" data-cmd="ipconfig">ipconfig</button>
+            <button type="button" class="touch-chip term-chip" data-cmd="Get-Service | Where-Object Status -eq Running | Select-Object -First 6 Name">Services</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 5 : DROPZONE ============ -->
+      <section class="tab-pane" id="tab-dropzone">
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Dropzone Wi-Fi 6</span>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-open-dropzone-folder">Ouvrir le dossier</button>
+          </div>
+
+          <div class="storage-guard-tile">
+            <div class="storage-meta">
+              <span class="storage-title">NVMe (C:) libre</span>
+              <span class="storage-stats text-green" id="storage-guard-text">-- GB libres / -- GB</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="storage-guard-bar" style="width:20%"></div></div>
+            <div class="storage-hint">Upload bloqué sous 5 Go libres.</div>
+          </div>
+
+          <div class="dropzone-plate" id="dropzone-drop-area">
+            <input type="file" id="dropzone-file-input" multiple hidden>
+            <div class="dropzone-glyph">
+              <svg viewBox="0 0 24 24" class="icon accent-cyan" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="dropzone-main-text">Toucher ou déposer des fichiers</div>
+            <div class="dropzone-sub-text">Vidéos 4K, RAW, documents (Wi-Fi 6 local)</div>
+          </div>
+
+          <div id="upload-progress-container" class="upload-progress-shelf" hidden>
+            <div class="upload-meta">
+              <span id="upload-filename">Upload…</span>
+              <span id="upload-stats">0 % • 0 MB/s</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="upload-progress-bar" style="width:0%"></div></div>
+          </div>
+
+          <div class="card-title-row spaced">
+            <span class="card-title">Fichiers Kixou_Dropzone</span>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-refresh-files">Actualiser</button>
+          </div>
+
+          <div class="dropzone-files-stack" id="dropzone-files-container">
+            <div class="table-empty">Aucun fichier.</div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Presse-papiers bidirectionnel</span></div>
+
+          <div class="form-group">
+            <label class="form-label" for="text-pc-clipboard">Presse-papiers Windows actuel</label>
+            <textarea class="ios-textarea font-mono" id="text-pc-clipboard" rows="3" readonly placeholder="Toucher « Lire depuis le PC »…"></textarea>
+            <button type="button" class="action-btn primary full-width spaced" id="btn-get-clipboard">
+              <span class="btn-text">Lire depuis le PC</span>
+            </button>
+          </div>
+
+          <div class="form-group spaced">
+            <label class="form-label" for="text-send-clipboard">Envoyer du texte au PC</label>
+            <textarea class="ios-textarea" id="text-send-clipboard" rows="3" placeholder="Texte ou URL à copier dans Windows…"></textarea>
+            <button type="button" class="action-btn success full-width spaced" id="btn-send-clipboard">
+              <span class="btn-text">Copier dans Windows</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 6 : ENERGY ============ -->
+      <section class="tab-pane" id="tab-energy">
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-green" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+              <span class="card-title">Historique énergétique</span>
+            </div>
+            <span class="tech-badge green" id="energy-samples-badge">0 pt</span>
+          </div>
+
+          <div class="btn-grid-2">
+            <button type="button" class="action-btn secondary btn-compact energy-range active" data-days="1">24 h</button>
+            <button type="button" class="action-btn secondary btn-compact energy-range" data-days="7">7 jours</button>
+          </div>
+
+          <div class="energy-tiles spaced">
+            <div class="energy-tile">
+              <div class="energy-label">Aujourd'hui</div>
+              <div class="energy-value"><span id="val-energy-today">0.00</span><span class="energy-unit">kWh</span></div>
+              <div class="energy-sub" id="val-energy-today-cost">0.00 €</div>
+            </div>
+            <div class="energy-tile">
+              <div class="energy-label">7 jours</div>
+              <div class="energy-value"><span id="val-energy-week">0.00</span><span class="energy-unit">kWh</span></div>
+              <div class="energy-sub" id="val-energy-week-cost">0.00 €</div>
+            </div>
+            <div class="energy-tile">
+              <div class="energy-label">Moyenne</div>
+              <div class="energy-value"><span id="val-energy-avg">0</span><span class="energy-unit">W</span></div>
+              <div class="energy-sub" id="val-energy-peak">Pic 0 W</div>
+            </div>
+            <div class="energy-tile">
+              <div class="energy-label">Fenêtre</div>
+              <div class="energy-value"><span id="val-energy-window">0.00</span><span class="energy-unit">kWh</span></div>
+              <div class="energy-sub" id="val-energy-window-cost">0.00 €</div>
+            </div>
+          </div>
+
+          <div class="chart-wrapper energy-chart-wrapper"><canvas id="chart-energy" class="chart-canvas"></canvas></div>
+          <div class="chart-legend spaced">
+            <span class="legend-dot green"></span><span>Puissance moyenne (W)</span>
+          </div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row"><span class="card-title">Tarif &amp; export</span></div>
+          <div class="input-with-action">
+            <input type="number" class="ios-input" id="input-energy-tariff" min="0" max="2" step="0.0001" value="0.2516" inputmode="decimal">
+            <button type="button" class="action-btn primary btn-inline" id="btn-save-tariff">€/kWh</button>
+          </div>
+          <div class="card-sub-hint">Tarif utilisé pour convertir les kWh en euros. Stockage local SQLite, rétention 35 jours.</div>
+          <button type="button" class="action-btn secondary full-width spaced" id="btn-export-energy">Télécharger le CSV (7 j)</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 7 : SYSTEM ============ -->
+      <section class="tab-pane" id="tab-power-boot">
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Redémarrage orchestré</span></div>
+
+          <button type="button" class="action-btn success full-width" id="btn-reboot-eco">
+            <span class="btn-text">Reboot ULTRA-ECO + Hotspot</span>
+          </button>
+          <div class="card-sub-hint">Headless : hotspot, serveur web et ultra-éco avant ouverture de session, écrans éteints.</div>
+
+          <button type="button" class="action-btn primary full-width spaced" id="btn-reboot-stock-hs">
+            <span class="btn-text">Reboot STOCK + Hotspot</span>
+          </button>
+          <div class="card-sub-hint">Puissance gaming complète, hotspot et dashboard prêts au boot.</div>
+
+          <button type="button" class="action-btn secondary full-width spaced" id="btn-reboot-stock">
+            <span class="btn-text">Reboot standard (reset stock)</span>
+          </button>
+          <div class="card-sub-hint">Restaure 100 % des réglages d'usine Windows et périphériques.</div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Session &amp; alimentation</span></div>
+
+          <div class="btn-grid-3">
+            <button type="button" class="action-btn secondary" id="btn-sleep">Sleep</button>
+            <button type="button" class="action-btn secondary" id="btn-hibernate">Hibernate</button>
+            <button type="button" class="action-btn secondary" id="btn-lock">Lock</button>
+          </div>
+
+          <div class="form-label spaced">Arrêt programmable :</div>
+          <div class="btn-grid-4">
+            <button type="button" class="touch-chip timer-btn" data-seconds="900">15 m</button>
+            <button type="button" class="touch-chip timer-btn" data-seconds="1800">30 m</button>
+            <button type="button" class="touch-chip timer-btn" data-seconds="3600">1 h</button>
+            <button type="button" class="touch-chip timer-btn" data-seconds="7200">2 h</button>
+          </div>
+          <button type="button" class="action-btn secondary btn-compact full-width spaced" id="btn-cancel-shutdown">Annuler l'arrêt programmé</button>
+
+          <button type="button" class="action-btn danger full-width spaced" id="btn-shutdown-now">
+            <span class="btn-text">Éteindre immédiatement</span>
+          </button>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row"><span class="card-title">Gestionnaire de processus</span></div>
+
+          <div class="btn-grid-2">
+            <button type="button" class="action-btn primary" id="btn-shed-bloat"><span class="btn-text">Shed bloatware</span></button>
+            <button type="button" class="action-btn secondary" id="btn-restore-bloat"><span class="btn-text">Restaurer</span></button>
+          </div>
+
+          <div class="table-container spaced">
+            <table class="ios-table">
+              <thead><tr><th>Processus</th><th>CPU</th><th>RAM</th><th>Action</th></tr></thead>
+              <tbody id="process-tbody">
+                <tr><td colspan="4" class="table-empty">Chargement…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <span class="card-title">Diagnostics système</span>
+            <span class="tech-badge green" id="diag-conn-status">PRÊT</span>
+          </div>
+
+          <button type="button" class="action-btn primary full-width" id="btn-run-diagnostics">
+            <span class="btn-text">Lancer les diagnostics</span>
+          </button>
+
+          <div id="diagnostics-output" class="diagnostics-output" hidden>
+            <div class="diag-suite-card">
+              <div class="diag-suite-header"><span class="diag-suite-title">Ryzen 9 5900X &amp; parking</span><span class="tech-badge green" id="pill-cpu">—</span></div>
+              <div id="details-cpu" class="diag-suite-body"></div>
+            </div>
+            <div class="diag-suite-card">
+              <div class="diag-suite-header"><span class="diag-suite-title">RTX 4060 Ti &amp; NVML P8</span><span class="tech-badge green" id="pill-gpu">—</span></div>
+              <div id="details-gpu" class="diag-suite-body"></div>
+            </div>
+            <div class="diag-suite-card">
+              <div class="diag-suite-header"><span class="diag-suite-title">Périphériques &amp; PnP</span><span class="tech-badge green" id="pill-periph">—</span></div>
+              <div id="details-periph" class="diag-suite-body"></div>
+            </div>
+            <div class="diag-suite-card">
+              <div class="diag-suite-header"><span class="diag-suite-title">Boot &amp; failsafe</span><span class="tech-badge green" id="pill-boot">—</span></div>
+              <div id="details-boot" class="diag-suite-body"></div>
+            </div>
+            <div class="diag-suite-card">
+              <div class="diag-suite-header"><span class="diag-suite-title">Hotspot &amp; pare-feu Safari</span><span class="tech-badge green" id="pill-net">—</span></div>
+              <div id="details-net" class="diag-suite-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-orange" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span class="card-title">Alertes hors navigateur</span>
+            </div>
+            <span class="tech-badge" id="alerts-badge">OFF</span>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Activer les alertes</div>
+              <div class="switch-desc">Telegram, Discord, ntfy et Web Push</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-alerts"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="form-label spaced">Événements :</div>
+          <div class="alerts-event-grid">
+            <label class="check-chip"><input type="checkbox" id="alert-ev-thermal" checked><span>Thermique</span></label>
+            <label class="check-chip"><input type="checkbox" id="alert-ev-intruder" checked><span>Intrus Wi-Fi</span></label>
+            <label class="check-chip"><input type="checkbox" id="alert-ev-hotspot" checked><span>Hotspot</span></label>
+            <label class="check-chip"><input type="checkbox" id="alert-ev-client" ><span>Nouveau client</span></label>
+            <label class="check-chip"><input type="checkbox" id="alert-ev-boot" checked><span>Démarrage</span></label>
+          </div>
+
+          <div class="form-label spaced">Telegram :</div>
+          <input type="text" class="ios-input" id="input-tg-token" placeholder="Bot token (123456:ABC…)" autocomplete="off" spellcheck="false">
+          <input type="text" class="ios-input spaced-sm" id="input-tg-chat" placeholder="Chat ID" autocomplete="off" spellcheck="false">
+
+          <div class="form-label spaced">Discord :</div>
+          <input type="text" class="ios-input" id="input-discord-hook" placeholder="https://discord.com/api/webhooks/…" autocomplete="off" spellcheck="false">
+
+          <div class="form-label spaced">ntfy :</div>
+          <div class="input-grid-2">
+            <input type="text" class="ios-input" id="input-ntfy-topic" placeholder="kixou-alertes" autocomplete="off" spellcheck="false">
+            <input type="text" class="ios-input" id="input-ntfy-server" placeholder="https://ntfy.sh" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary btn-compact" id="btn-save-alerts">Enregistrer</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-test-alerts">Tester</button>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              <span class="card-title">PWA · HTTPS · Push</span>
+            </div>
+            <span class="tech-badge" id="pwa-badge">HTTP</span>
+          </div>
+          <div class="card-sub-hint" id="https-status-text">Vérification du certificat…</div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn secondary btn-compact" id="btn-generate-https">Générer le certificat</button>
+            <a class="action-btn secondary btn-compact" id="btn-download-ca" href="/api/https/ca" download="kixou-ca.crt">Télécharger CA</a>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary btn-compact" id="btn-enable-push">Activer les notifications</button>
+            <button type="button" class="action-btn success btn-compact" id="btn-install-pwa" hidden>Installer l'app</button>
+          </div>
+
+          <div class="chips-scroll-shelf spaced">
+            <span class="touch-chip" id="chip-push-state">Push : —</span>
+            <span class="touch-chip" id="chip-sw-state">SW : —</span>
+          </div>
+          <div class="card-sub-hint">Sur iPhone : ouvrir l'URL HTTPS, installer kixou-ca.crt (Réglages → Général → Info → Réglages de confiance des certificats), puis Partager → Sur l'écran d'accueil.</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= CONFIRMATION MODAL ================= -->
+    <div class="modal-backdrop" id="confirmation-modal" aria-hidden="true">
+      <div class="modal-surface" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-heading" id="modal-title">Confirmer</div>
+        <div class="modal-caption" id="modal-desc">Êtes-vous sûr ?</div>
+        <div class="modal-btn-row">
+          <button type="button" class="action-btn secondary" id="modal-btn-cancel">Annuler</button>
+          <button type="button" class="action-btn danger" id="modal-btn-confirm">Confirmer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM NAV ================= -->
+    <nav class="bottom-tab-bar" aria-label="Navigation">
+      <button type="button" class="tab-item active" data-target="tab-telemetry">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span>
+        <span class="tab-title">Power</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-night">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
+        <span class="tab-title">Night</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-hotspot">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg></span>
+        <span class="tab-title">Réseau</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-screen-apps">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></span>
+        <span class="tab-title">Écran</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-dropzone">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span>
+        <span class="tab-title">Fichiers</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-energy">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></span>
+        <span class="tab-title">Énergie</span>
+      </button>
+      <button type="button" class="tab-item" data-target="tab-power-boot">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>
+        <span class="tab-title">Système</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/js/dashboard.js?v={{ asset_version }}" defer></script>
+</body>
+</html>

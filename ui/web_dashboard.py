@@ -1,0 +1,1954 @@
+"""
+Kixou Control Center - FastAPI & WebSocket Server for iOS Safari Remote Control
+Hosts REST endpoints, WebSocket streaming telemetry, Bbox configurator,
+peripheral cutoffs, media remote, Dropzone file bridge, Thermal Watchdog,
+Silent Night Mode scheduler, Screen Streamer, App Launcher, Web Terminal,
+Wi-Fi Intruder Security, and Kernel QoS Bandwidth Limiter on port 8080.
+
+Performance architecture (v3):
+  * One shared WebSocket broadcaster for every connected client (1 snapshot/s).
+  * TTL cache around every slow WinRT / PowerShell / ARP / psutil sweep.
+  * GZip on text payloads, immutable caching for versioned static assets.
+  * Pre-rendered HTML shell with strong ETag -> reloads answer 304 with no body.
+  * Every blocking hardware call is pushed to a worker thread.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+import aiofiles
+import psutil
+from fastapi import FastAPI, File, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from core.telemetry_engine import telemetry_engine
+from core.network_fortress import network_fortress
+from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
+from core.gpu_optimizer import gpu_optimizer
+from core.peripheral_manager import peripheral_manager
+from core.system_shedder import system_shedder
+from core.boot_manager import BootManager, MODE_STOCK_RESTORE, MODE_HEADLESS_ECO, MODE_STOCK_HOTSPOT
+from core.self_diagnostics import self_diagnostics
+from core.file_dropzone import file_dropzone
+from core.thermal_watchdog import thermal_watchdog
+from core.night_scheduler import night_scheduler
+from core.screen_streamer import screen_streamer
+from core.app_terminal import app_terminal_manager
+from core.wifi_security import wifi_security
+from core.qos_limiter import qos_limiter
+from core.hardware_limits import hardware_limits
+from core.automation_engine import automation_engine
+from core.energy_history import energy_history
+from core.alert_hub import alert_hub
+from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
+
+logger = logging.getLogger("Kixou.WebDashboard")
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BASE_DIR / "ui" / "static"
+TEMPLATES_DIR = BASE_DIR / "ui" / "templates"
+
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# -----------------------------------------------------------------------------
+# Static asset fingerprint (cache busting for ?v=... URLs)
+# -----------------------------------------------------------------------------
+def _compute_asset_version() -> str:
+    digest = hashlib.md5()
+    try:
+        for entry in sorted(STATIC_DIR.rglob("*")):
+            if entry.is_file():
+                stat = entry.stat()
+                digest.update(entry.name.encode("utf-8", "ignore"))
+                digest.update(str(stat.st_mtime_ns).encode())
+                digest.update(str(stat.st_size).encode())
+    except Exception:
+        pass
+    return digest.hexdigest()[:10]
+
+
+ASSET_VERSION = _compute_asset_version()
+
+
+# -----------------------------------------------------------------------------
+# Tiny TTL cache for slow Windows calls
+# -----------------------------------------------------------------------------
+class TTLCache:
+    def __init__(self) -> None:
+        self._store: Dict[str, Tuple[float, Any]] = {}
+
+    def get(self, key: str) -> Any:
+        item = self._store.get(key)
+        if item is None:
+            return None
+        expires_at, value = item
+        if expires_at < time.monotonic():
+            self._store.pop(key, None)
+            return None
+        return value
+
+    def set(self, key: str, value: Any, ttl: float) -> Any:
+        self._store[key] = (time.monotonic() + max(0.0, ttl), value)
+        return value
+
+    def drop(self, *keys: str) -> None:
+        if not keys:
+            self._store.clear()
+            return
+        for key in keys:
+            self._store.pop(key, None)
+
+    def drop_prefix(self, prefix: str) -> None:
+        for key in [k for k in self._store if k.startswith(prefix)]:
+            self._store.pop(key, None)
+
+
+cache = TTLCache()
+
+
+async def cached_call(key: str, ttl: float, fn, *args, **kwargs) -> Any:
+    """Runs a blocking collector in a thread, memoized for `ttl` seconds."""
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    value = await asyncio.to_thread(fn, *args, **kwargs)
+    return cache.set(key, value, ttl)
+
+
+# -----------------------------------------------------------------------------
+# Network context (IP / MAC / category) refreshed in the background
+# -----------------------------------------------------------------------------
+DEFAULT_HOTSPOT_IP = "192.168.137.1"
+_net_ctx: Dict[str, Any] = {
+    "lan_ip": "",
+    "hotspot_ip": DEFAULT_HOTSPOT_IP,
+    "ethernet_mac": "",
+    "network_category": "Private",
+    "network_mode": "LAN_HOTSPOT",
+}
+
+
+def _refresh_net_ctx() -> None:
+    try:
+        lan_ip = network_fortress.get_true_lan_ip()
+    except Exception:
+        lan_ip = ""
+    try:
+        hotspot_ip = network_fortress.get_hotspot_ip() or DEFAULT_HOTSPOT_IP
+    except Exception:
+        hotspot_ip = DEFAULT_HOTSPOT_IP
+    try:
+        mac = network_fortress.get_ethernet_mac()
+    except Exception:
+        mac = ""
+    try:
+        category = network_fortress.get_network_category()
+    except Exception:
+        category = "Private"
+    _net_ctx.update({
+        "lan_ip": lan_ip or _net_ctx.get("lan_ip", ""),
+        "hotspot_ip": hotspot_ip,
+        "ethernet_mac": mac or _net_ctx.get("ethernet_mac", ""),
+        "network_category": category or "Private",
+        "network_mode": getattr(network_fortress, "_network_mode", "LAN_HOTSPOT"),
+    })
+
+
+async def _net_ctx_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_refresh_net_ctx)
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.debug(f"Network context refresh failed: {exc}")
+        await asyncio.sleep(30.0)
+
+
+# -----------------------------------------------------------------------------
+# Live snapshot (telemetry + every switch state) shared by WS and /api/telemetry
+# -----------------------------------------------------------------------------
+def _qos_split() -> Dict[str, Any]:
+    """One shared throughput sample per tick (WS + REST must not fight over deltas)."""
+    hit = cache.get("qos.split")
+    if hit is not None:
+        return hit
+    try:
+        value = qos_limiter.get_bandwidth_split()
+    except Exception:
+        value = {}
+    return cache.set("qos.split", value, 0.9)
+
+
+def build_snapshot() -> Dict[str, Any]:
+    snapshot = telemetry_engine.get_latest_telemetry()
+
+    snapshot["type"] = "telemetry"
+    snapshot["profile"] = cpu_optimizer.current_profile
+    snapshot["peripherals"] = peripheral_manager.get_status_dict()
+    snapshot["gpu_locked"] = bool(gpu_optimizer.is_locked)
+    snapshot["secondary_nics_disabled"] = bool(getattr(network_fortress, "_secondary_nics_disabled", False))
+    snapshot["night_mode"] = bool(night_scheduler.is_night_mode_active)
+    snapshot["watchdog_alert"] = thermal_watchdog._active_alert
+    snapshot["watchdog_event_count"] = len(thermal_watchdog.events)
+    snapshot["qos_enabled"] = bool(qos_limiter.qos_enabled)
+
+    qos = _qos_split()
+    snapshot["qos"] = {
+        "enabled": bool(qos.get("qos_enabled", qos_limiter.qos_enabled)),
+        "cap": qos.get("cap_preset", "uncapped"),
+        "wu_paused": bool(qos.get("wu_paused", False)),
+        "hotspot_mbps": qos.get("hotspot_mbps", 0.0),
+        "pc_mbps": qos.get("local_pc_mbps", 0.0),
+        "total_mbps": qos.get("total_wan_mbps", 0.0),
+    }
+
+    snapshot["endpoints"] = dict(_net_ctx)
+    snapshot["server"] = {"version": ASSET_VERSION}
+    snapshot["scene"] = automation_engine.last_scene
+    snapshot["automation_enabled"] = bool(automation_engine.config.get("enabled"))
+    snapshot["alerts_enabled"] = bool(alert_hub.config.get("enabled"))
+    return snapshot
+
+
+# -----------------------------------------------------------------------------
+# Single WebSocket broadcaster for all clients
+# -----------------------------------------------------------------------------
+class TelemetryHub:
+    def __init__(self) -> None:
+        self._clients: set[WebSocket] = set()
+        self._task: Optional[asyncio.Task] = None
+        self._wake = asyncio.Event()
+        self._send_lock: Optional[asyncio.Lock] = None
+        self._last_payload = ""
+        self._last_send_at = 0.0
+
+    # -- helpers -------------------------------------------------------------
+    @property
+    def client_count(self) -> int:
+        return len(self._clients)
+
+    def _lock(self) -> asyncio.Lock:
+        if self._send_lock is None:
+            self._send_lock = asyncio.Lock()
+        return self._send_lock
+
+    def _sync_engine(self) -> None:
+        try:
+            screen_on = not peripheral_manager._hard_lock_screen_active
+            telemetry_engine.set_active_listeners(self.client_count, screen_on)
+        except Exception:
+            pass
+
+    def _ensure_task(self) -> None:
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._run(), name="KixouTelemetryBroadcast")
+
+    async def _broadcast_once(self, force: bool = False) -> None:
+        if not self._clients:
+            return
+        async with self._lock():
+            try:
+                payload = json.dumps(build_snapshot(), separators=(",", ":"), default=str)
+            except Exception as exc:
+                logger.debug(f"Snapshot serialization failed: {exc}")
+                return
+            if not force and payload == self._last_payload and (time.monotonic() - self._last_send_at) < 5.0:
+                return
+            self._last_payload = payload
+            self._last_send_at = time.monotonic()
+            dead: List[WebSocket] = []
+            for ws in list(self._clients):
+                try:
+                    await ws.send_text(payload)
+                except Exception:
+                    dead.append(ws)
+            for ws in dead:
+                self._clients.discard(ws)
+            if dead:
+                self._sync_engine()
+
+    async def _run(self) -> None:
+        while self._clients:
+            await self._broadcast_once()
+            try:
+                await asyncio.wait_for(self._wake.wait(), timeout=1.0)
+            except asyncio.TimeoutError:
+                pass
+            self._wake.clear()
+
+    # -- public API ----------------------------------------------------------
+    async def connect(self, ws: WebSocket) -> None:
+        await ws.accept()
+        self._clients.add(ws)
+        self._sync_engine()
+        self._ensure_task()
+        self._wake.set()
+
+    def disconnect(self, ws: WebSocket) -> None:
+        self._clients.discard(ws)
+        self._sync_engine()
+        self._wake.set()
+
+    async def push_now(self) -> None:
+        """Used right after a hardware action to refresh every dashboard."""
+        if not self._clients:
+            return
+        self._ensure_task()
+        await self._broadcast_once(force=True)
+
+    async def stop(self) -> None:
+        self._clients.clear()
+        if self._task and not self._task.done():
+            self._task.cancel()
+        self._task = None
+
+
+hub = TelemetryHub()
+
+
+# -----------------------------------------------------------------------------
+# App + middleware
+# -----------------------------------------------------------------------------
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # First network probe (cheap psutil + one PowerShell call) before accepting load.
+    try:
+        await asyncio.to_thread(_refresh_net_ctx)
+    except Exception:
+        pass
+    net_task = asyncio.create_task(_net_ctx_loop(), name="KixouNetContext")
+    # Optional background engines: safe no-ops until explicitly configured.
+    try:
+        energy_history.start()
+        automation_engine.start()
+        alert_hub.start()
+    except Exception as exc:
+        logger.debug(f"Background engine start: {exc}")
+    logger.info(f"[+] Dashboard ready (assets v{ASSET_VERSION}).")
+    try:
+        yield
+    finally:
+        net_task.cancel()
+        energy_history.stop()
+        automation_engine.stop()
+        alert_hub.stop()
+        await hub.stop()
+
+
+app = FastAPI(
+    title="Kixou Control Center",
+    description="Ultra-Low-Power Hotspot & Safari Remote Control",
+    lifespan=lifespan,
+)
+
+# GZip first (outermost) so HTML/CSS/JS/JSON shrink on slow Wi-Fi links.
+app.add_middleware(GZipMiddleware, minimum_size=600, compresslevel=6)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+boot_manager = BootManager()
+
+
+@app.middleware("http")
+async def cache_policy_middleware(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/") or path.startswith("/ws"):
+        response.headers["Cache-Control"] = "no-store"
+    elif path == "/" or path.endswith(".html"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
+# -----------------------------------------------------------------------------
+# Request models
+# -----------------------------------------------------------------------------
+class ProfileRequest(BaseModel):
+    profile: str  # ULTRA_ECO, LIGHT_ECO, STOCK_GAMING
+
+class BrightnessRequest(BaseModel):
+    level: int    # 0 to 100
+
+class VolumeRequest(BaseModel):
+    level: int    # 0 to 100
+
+class MediaKeyRequest(BaseModel):
+    action: str   # playpause, next, prev, volup, voldown, mute
+
+class ToggleRequest(BaseModel):
+    enabled: Optional[bool] = None
+    enable: Optional[bool] = None
+
+    @property
+    def is_enabled(self) -> bool:
+        if self.enabled is not None:
+            return self.enabled
+        if self.enable is not None:
+            return self.enable
+        return True
+
+class HotspotConfigRequest(BaseModel):
+    ssid: str
+    passphrase: Optional[str] = None
+    band: Optional[str] = "5ghz"  # 5ghz, 2.4ghz, auto
+
+class RebootRequest(BaseModel):
+    mode: str     # STOCK_RESTORE, HEADLESS_ECO_HOTSPOT, STOCK_HOTSPOT
+
+class ShutdownRequest(BaseModel):
+    timer_seconds: int = 0
+
+class KillProcessRequest(BaseModel):
+    pid: int
+
+class ClipboardRequest(BaseModel):
+    text: str
+
+class WatchdogConfigRequest(BaseModel):
+    enabled: Optional[bool] = None
+    warn_cpu_c: Optional[float] = None
+    warn_gpu_c: Optional[float] = None
+    crit_cpu_c: Optional[float] = None
+    crit_gpu_c: Optional[float] = None
+    shutdown_cpu_c: Optional[float] = None
+    shutdown_gpu_c: Optional[float] = None
+    auto_kill_runaway: Optional[bool] = None
+
+class NetworkModeRequest(BaseModel):
+    mode: str = "LAN_HOTSPOT"
+    force: bool = False
+
+class NetworkCategoryRequest(BaseModel):
+    category: str = "Private"
+
+class NightConfigRequest(BaseModel):
+    schedule_enabled: Optional[bool] = None
+    enabled: Optional[bool] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    restore_mode: Optional[str] = None
+
+class ScreenClickRequest(BaseModel):
+    x_pct: float
+    y_pct: float
+    button: str = "left"
+    double: bool = False
+    monitor_idx: int = 1
+
+class ScreenKeyRequest(BaseModel):
+    action: Optional[str] = None
+    key: Optional[str] = None
+
+class ScreenTextRequest(BaseModel):
+    text: str
+
+class CustomAppRequest(BaseModel):
+    name: str
+    launch_path: str
+    icon: Optional[str] = "terminal"
+
+class TerminalExecRequest(BaseModel):
+    command: str
+    shell_type: Optional[str] = "powershell"
+
+class WifiTrustRequest(BaseModel):
+    mac: str
+    name: Optional[str] = None
+
+class WifiBlockRequest(BaseModel):
+    mac: str
+    ip: Optional[str] = ""
+
+class QosThrottleRequest(BaseModel):
+    preset: Optional[str] = None
+    profile: Optional[str] = None
+
+class OpenFileRequest(BaseModel):
+    filename: str
+
+class GpuLimitRequest(BaseModel):
+    watts: float
+
+class CpuLimitRequest(BaseModel):
+    max_percent: Optional[float] = None
+    boost: Optional[bool] = None
+
+class EnergyConfigRequest(BaseModel):
+    tariff_eur_kwh: float
+
+class ScreenMoveRequest(BaseModel):
+    dx: float
+    dy: float
+
+class ScreenScrollRequest(BaseModel):
+    amount: float
+
+class ScreenButtonRequest(BaseModel):
+    button: str = "left"
+    action: str = "click"  # click, down, up
+
+class DisplayModeRequest(BaseModel):
+    mode: str  # extend, clone, internal, external
+
+
+# -----------------------------------------------------------------------------
+# WebSocket telemetry endpoints
+# -----------------------------------------------------------------------------
+@app.websocket("/ws")
+@app.websocket("/ws/telemetry")
+async def websocket_endpoint(websocket: WebSocket):
+    await hub.connect(websocket)
+    try:
+        while True:
+            # Keep the socket open; client may send "ping"/visibility hints.
+            message = await websocket.receive_text()
+            if message in ("ping", '{"type":"ping"}'):
+                await websocket.send_text('{"type":"pong"}')
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        hub.disconnect(websocket)
+
+
+# -----------------------------------------------------------------------------
+# Health, bootstrap & telemetry
+# -----------------------------------------------------------------------------
+@app.get("/ping")
+@app.get("/api/health")
+async def health_check():
+    """Ultra-light ping used by the dashboard wake-up probe."""
+    return JSONResponse(
+        content={
+            "status": "ok",
+            "service": "Kixou Control Center",
+            "timestamp": time.time(),
+            "profile": cpu_optimizer.current_profile,
+            "night_mode": night_scheduler.is_night_mode_active,
+            "version": ASSET_VERSION,
+        },
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+    )
+
+
+@app.get("/api/telemetry")
+async def get_telemetry():
+    """HTTP fallback for browsers where the WebSocket cannot connect."""
+    return JSONResponse(content=build_snapshot(), headers={"Cache-Control": "no-store"})
+
+
+def _night_status() -> Dict[str, Any]:
+    status = night_scheduler.get_status()
+    cfg = dict(status.get("config", {}))
+    cfg.update({
+        "is_night_mode": bool(status.get("is_night_mode_active")),
+        "is_night_mode_active": bool(status.get("is_night_mode_active")),
+        "manual_override": bool(status.get("manual_override")),
+        "schedule_enabled": bool(cfg.get("schedule_enabled", False)),
+    })
+    return cfg
+
+
+def _qos_status() -> Dict[str, Any]:
+    qos = _qos_split()
+    return {
+        "qos_enabled": qos.get("qos_enabled", qos_limiter.qos_enabled),
+        "active_profile": qos.get("cap_preset", "uncapped"),
+        "cap_preset": qos.get("cap_preset", "uncapped"),
+        "updates_paused": qos.get("wu_paused", False),
+        "wu_paused": qos.get("wu_paused", False),
+        "hotspot_mbps": qos.get("hotspot_mbps", 0.0),
+        "pc_total_mbps": qos.get("local_pc_mbps", 0.0),
+        "total_wan_mbps": qos.get("total_wan_mbps", 0.0),
+    }
+
+
+@app.get("/api/bootstrap")
+async def get_bootstrap():
+    """Single compact payload for tab activation (replaces the heavy /api/status)."""
+    hs_cfg = await cached_call("hotspot.config", 20.0, network_fortress.get_hotspot_configuration)
+    hs_state = await cached_call("hotspot.state", 10.0, network_fortress.get_hotspot_operational_state)
+    hus = await cached_call("hotspot.clients", 10.0, network_fortress.get_connected_clients)
+    boot_state = await cached_call("boot.state", 10.0, boot_manager.load_state)
+    return {
+        "profile": cpu_optimizer.current_profile,
+        "peripherals": peripheral_manager.get_status_dict(),
+        "gpu_locked": bool(gpu_optimizer.is_locked),
+        "secondary_nics_disabled": bool(getattr(network_fortress, "_secondary_nics_disabled", False)),
+        "night": _night_status(),
+        "watchdog": thermal_watchdog.get_status(),
+        "qos": _qos_status(),
+        "hotspot": {
+            "state": hs_state,
+            "ssid": hs_cfg.get("ssid"),
+            "band": hs_cfg.get("band_label"),
+            "band_code": hs_cfg.get("band_code"),
+            "clients": hus,
+            "client_count": len(hus),
+        },
+        "network": dict(_net_ctx),
+        "boot": boot_state,
+        "version": ASSET_VERSION,
+    }
+
+
+@app.get("/api/status")
+async def get_full_status():
+    """Kept for compatibility; every slow probe is TTL-cached."""
+    hs_cfg = await cached_call("hotspot.config", 20.0, network_fortress.get_hotspot_configuration)
+    hus = await cached_call("hotspot.clients", 10.0, network_fortress.get_connected_clients)
+    boot_state = await cached_call("boot.state", 10.0, boot_manager.load_state)
+    return {
+        "telemetry": telemetry_engine.get_latest_telemetry(),
+        "profile": cpu_optimizer.current_profile,
+        "peripherals": peripheral_manager.get_status_dict(),
+        "gpu_locked": bool(gpu_optimizer.is_locked),
+        "secondary_nics_disabled": bool(getattr(network_fortress, "_secondary_nics_disabled", False)),
+        "night_mode": _night_status(),
+        "watchdog": thermal_watchdog.get_status(),
+        "qos": _qos_status(),
+        "hotspot": {
+            "state": await cached_call("hotspot.state", 10.0, network_fortress.get_hotspot_operational_state),
+            "ssid": hs_cfg.get("ssid"),
+            "band": hs_cfg.get("band_label"),
+            "clients": hus,
+            "gateway": DEFAULT_HOTSPOT_IP,
+        },
+        "network": dict(_net_ctx),
+        "boot": boot_state,
+    }
+
+
+# -----------------------------------------------------------------------------
+# Web view (pre-rendered, ETag'd, 304 on reload)
+# -----------------------------------------------------------------------------
+def _template_context() -> Dict[str, Any]:
+    return {
+        "hostname": "Kixou",
+        "cpu_name": "AMD Ryzen 9 5900X (12C/24T)",
+        "gpu_name": "NVIDIA GeForce RTX 4060 Ti",
+        "wifi_name": "MediaTek Wi-Fi 6 MT7921",
+        "wan_name": "Realtek Gaming 2.5GbE Family Controller",
+        "lan_ip": _net_ctx.get("lan_ip") or "192.168.1.60",
+        "hotspot_ip": _net_ctx.get("hotspot_ip") or DEFAULT_HOTSPOT_IP,
+        "ethernet_mac": _net_ctx.get("ethernet_mac") or "00:00:00:00:00:00",
+        "network_category": _net_ctx.get("network_category") or "Private",
+        "network_mode": _net_ctx.get("network_mode") or "LAN_HOTSPOT",
+        "asset_version": ASSET_VERSION,
+    }
+
+
+_html_cache: Dict[Tuple[Tuple[str, str], ...], Tuple[str, str]] = {}
+_html_template = templates.env.get_template("index.html")
+
+
+@app.get("/", response_class=HTMLResponse)
+@app.get("/index.html", response_class=HTMLResponse)
+async def serve_index(request: Request):
+    context = _template_context()
+    key = tuple(sorted((k, str(v)) for k, v in context.items()))
+    cached = _html_cache.get(key)
+    if cached is None:
+        html = _html_template.render(**context)
+        etag = '"' + hashlib.md5(html.encode("utf-8")).hexdigest()[:20] + '"'
+        cached = (html, etag)
+        _html_cache.clear()
+        _html_cache[key] = cached
+
+    html, etag = cached
+    headers = {
+        "ETag": etag,
+        "Cache-Control": "no-cache, must-revalidate",
+        "X-Kixou-Version": ASSET_VERSION,
+    }
+    client_etag = (request.headers.get("if-none-match") or "").strip()
+    if client_etag.startswith("W/"):
+        client_etag = client_etag[2:]
+    if client_etag and client_etag.strip('"') == etag.strip('"'):
+        return Response(status_code=304, headers=headers)
+    return HTMLResponse(content=html, headers=headers)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    icon = STATIC_DIR / "icon.png"
+    if icon.exists():
+        return FileResponse(str(icon), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+    return Response(status_code=204)
+
+
+# -----------------------------------------------------------------------------
+# Diagnostics
+# -----------------------------------------------------------------------------
+@app.post("/api/diagnostics/run")
+@app.get("/api/diagnostics/run")
+async def run_diagnostics_endpoint():
+    report = await cached_call("diagnostics", 5.0, self_diagnostics.run_all)
+    return JSONResponse(content=report, headers={"Cache-Control": "no-store"})
+
+
+# -----------------------------------------------------------------------------
+# Master power profiles
+# -----------------------------------------------------------------------------
+@app.post("/api/power/profile")
+@app.get("/api/network/hotspot/events")
+async def get_hotspot_events(limit: int = 50):
+    return {"events": network_fortress.get_hotspot_events(limit=limit)}
+
+
+@app.post("/api/system/emergency-shutdown")
+async def emergency_shutdown():
+    """Instant forced PC shutdown (0s delay)."""
+    subprocess.Popen(["shutdown", "/s", "/f", "/t", "0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {"status": "shutting_down"}
+
+
+@app.get("/api/system/restore-dryrun")
+async def restore_dryrun():
+    """Checks that emergency_restore scripts, state_backup.json and hotspot services are ready."""
+    checks = []
+    for fname in ("emergency_restore.bat", "emergency_restore.ps1", "state_backup.json"):
+        p = BASE_DIR / fname
+        checks.append({"name": fname, "ok": p.exists(), "detail": "Présent" if p.exists() else "Manquant"})
+
+    ps_svc = (
+        "Get-Service WlanSvc,icssvc,SharedAccess -ErrorAction SilentlyContinue | "
+        "ForEach-Object { \"$($_.Name)=$($_.Status)\" }"
+    )
+    try:
+        res = await asyncio.to_thread(
+            subprocess.run,
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_svc],
+            capture_output=True, text=True, timeout=5
+        )
+        for line in (res.stdout or "").splitlines():
+            if "=" in line:
+                svc, st = line.strip().split("=", 1)
+                checks.append({"name": f"Service {svc}", "ok": st.lower() == "running", "detail": st})
+    except Exception as exc:
+        checks.append({"name": "Services Windows", "ok": False, "detail": str(exc)})
+
+    return {"ok": all(c["ok"] for c in checks), "checks": checks}
+
+
+@app.get("/api/config/export")
+async def export_config():
+    """Exports state_backup.json and hotspot config as JSON."""
+    state = boot_mgr.load_state()
+    return {"version": 1, "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"), "state_backup": state}
+
+
+@app.post("/api/config/import")
+async def import_config(req: Request):
+    """Imports a previously exported JSON configuration into state_backup.json."""
+    try:
+        payload = await req.json()
+        state_data = payload.get("state_backup", payload) if isinstance(payload, dict) else None
+        if not isinstance(state_data, dict):
+            return JSONResponse(status_code=400, content={"error": "Format JSON invalide"})
+        boot_mgr.save_state(state_data)
+        return {"status": "ok"}
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+
+@app.get("/api/network/ping")
+async def network_ping(target: str = "1.1.1.1"):
+    """Measures round-trip latency in ms to a target IP/hostname."""
+    if not re.match(r"^[a-zA-Z0-9.\-]{1,64}$", target):
+        return JSONResponse(status_code=400, content={"error": "Cible invalide"})
+    try:
+        res = await asyncio.to_thread(
+            subprocess.run, ["ping", "-n", "1", "-w", "1000", target],
+            capture_output=True, text=True, timeout=3
+        )
+        m = re.search(r"[=<]\s*(\d+)\s*ms", res.stdout or "", re.IGNORECASE)
+        if res.returncode == 0 and m:
+            return {"target": target, "ok": True, "latency_ms": int(m.group(1))}
+        return {"target": target, "ok": False, "latency_ms": None}
+    except Exception as exc:
+        return {"target": target, "ok": False, "latency_ms": None, "error": str(exc)}
+
+
+@app.get("/api/network/hotspot/whitelist")
+async def get_hotspot_whitelist():
+    state = boot_mgr.load_state()
+    wl = [m.lower() for m in state.get("hotspot_mac_whitelist", []) if isinstance(m, str)]
+    clients = await asyncio.to_thread(network_fortress.get_connected_clients)
+    unknown = [c for c in clients if wl and (c.get("mac", "").lower() not in wl)]
+    return {"whitelist": wl, "clients": clients, "unknown_clients": unknown}
+
+
+@app.post("/api/network/hotspot/whitelist")
+async def set_hotspot_whitelist(req: Request):
+    body = await req.json()
+    macs = [str(m).strip().lower() for m in body.get("whitelist", []) if str(m).strip()]
+    state = boot_mgr.load_state()
+    state["hotspot_mac_whitelist"] = macs
+    boot_mgr.save_state(state)
+    return {"status": "ok", "whitelist": macs}
+
+
+@app.get("/api/energy/savings")
+async def get_energy_savings(kwh_price: float = 0.25):
+    """Estimates kWh and EUR saved compared to a 180W stock baseline."""
+    try:
+        snap = telemetry_engine.get_latest() or {}
+        cpu_w = float(snap.get("cpu_power_w", 0) or 0)
+        gpu_w = float(snap.get("gpu_power_w", 0) or 0)
+        current_w = cpu_w + gpu_w
+    except Exception:
+        current_w = 0.0
+    baseline_w = 180.0
+    saved_w = max(0.0, baseline_w - current_w) if current_w > 0 else 0.0
+    saved_kwh_per_day = (saved_w * 24.0) / 1000.0
+    saved_eur_per_day = saved_kwh_per_day * max(0.0, kwh_price)
+    return {
+        "current_w": round(current_w, 1),
+        "baseline_w": baseline_w,
+        "saved_w": round(saved_w, 1),
+        "saved_kwh_day": round(saved_kwh_per_day, 2),
+        "saved_eur_day": round(saved_eur_per_day, 2),
+        "saved_eur_month": round(saved_eur_per_day * 30.0, 2),
+        "kwh_price": kwh_price,
+    }
+
+
+@app.post("/api/profile")
+async def set_power_profile(req: ProfileRequest):
+    profile = req.profile.upper()
+    if profile not in (PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
+        return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
+
+    cpu_optimizer.current_profile = profile
+
+    def _apply():
+        # The Mobile Hotspot / ICS ("partage de connexion") must survive every switch.
+        hotspot_was_running = network_fortress.is_hotspot_running()
+        try:
+            if profile == PROFILE_ULTRA_ECO:
+                cpu_optimizer.apply_ultra_eco_mode()
+                gpu_optimizer.apply_p8_lockdown()
+                network_fortress.boost_and_protect_network()
+                network_fortress.set_secondary_nics_disabled(True)
+                peripheral_manager.set_power_button_lock(True)
+                peripheral_manager.set_chassis_power_led(True)
+            elif profile == PROFILE_LIGHT_ECO:
+                cpu_optimizer.apply_light_eco_mode()
+                gpu_optimizer.reset_to_stock()
+                network_fortress.set_secondary_nics_disabled(False)
+            else:
+                cpu_optimizer.apply_stock_mode()
+                gpu_optimizer.reset_to_stock()
+                network_fortress.set_secondary_nics_disabled(False)
+                peripheral_manager.set_power_button_lock(False)
+                peripheral_manager.set_chassis_power_led(False)
+
+            # Custom GPU/CPU limits must survive a profile switch.
+            hardware_limits.apply_saved(include_gpu=(profile != PROFILE_ULTRA_ECO))
+        finally:
+            network_fortress.ensure_hotspot_alive(hotspot_was_running)
+
+    queue_hardware_action(_apply)
+    return {"status": "ok", "profile": profile, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Display controls
+# -----------------------------------------------------------------------------
+@app.post("/api/display/power")
+async def toggle_display_power(data: dict):
+    state = str(data.get("state", "on")).lower()
+    if state == "off":
+        peripheral_manager._screen_off = True
+        queue_hardware_action(peripheral_manager.turn_off_monitors)
+    else:
+        peripheral_manager._screen_off = False
+        queue_hardware_action(peripheral_manager.turn_on_monitors)
+    return {"status": "ok", "state": state, "queued": True}
+
+
+@app.post("/api/display/screen-off")
+async def turn_off_screen():
+    peripheral_manager._screen_off = True
+    queue_hardware_action(peripheral_manager.turn_off_monitors)
+    return {"status": "ok", "queued": True}
+
+
+@app.post("/api/display/screen-on")
+async def turn_on_screen():
+    peripheral_manager._screen_off = False
+    queue_hardware_action(peripheral_manager.turn_on_monitors)
+    return {"status": "ok", "queued": True}
+
+
+@app.post("/api/display/hard-lock")
+@app.post("/api/display/hardlock")
+async def set_hard_lock_screen(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._hard_lock_screen_active = enabled
+    hub._sync_engine()
+    queue_hardware_action(peripheral_manager.set_hard_lock_screen, enabled)
+    return {"status": "ok", "hard_lock": enabled, "queued": True}
+
+
+@app.post("/api/display/brightness")
+async def set_brightness(req: BrightnessRequest):
+    level = max(0, min(100, req.level))
+    queue_hardware_action(peripheral_manager.set_monitor_brightness, level)
+    return {"status": "ok", "brightness": level, "queued": True}
+
+
+@app.post("/api/display/refresh-rate")
+async def toggle_refresh_rate(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._refresh_rate_60hz = enabled
+    queue_hardware_action(peripheral_manager.set_refresh_rate_60hz, enabled)
+    return {"status": "ok", "60hz": enabled, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Peripheral cutoffs
+# -----------------------------------------------------------------------------
+@app.post("/api/peripherals/mouse-block")
+@app.post("/api/peripherals/mouse_m1")
+async def toggle_mouse_block(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._mouse_blocked_mode1 = enabled
+    queue_hardware_action(peripheral_manager.set_input_block_mode1, enabled)
+    return {"status": "ok", "blocked": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/keyboard-block")
+@app.post("/api/peripherals/keyboard_m1")
+async def toggle_keyboard_block(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._keyboard_blocked_mode1 = enabled
+    queue_hardware_action(peripheral_manager.set_input_block_mode1, enabled)
+    return {"status": "ok", "blocked": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/mouse-cutoff")
+@app.post("/api/peripherals/mouse_m2")
+async def toggle_mouse_usb_cutoff(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._mouse_mode2_cut = enabled
+    queue_hardware_action(peripheral_manager.set_mouse_usb_cutoff_mode2, enabled)
+    return {"status": "ok", "cut": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/keyboard-cutoff")
+@app.post("/api/peripherals/keyboard_m2")
+async def toggle_keyboard_usb_cutoff(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._keyboard_mode2_cut = enabled
+    queue_hardware_action(peripheral_manager.set_keyboard_usb_cutoff_mode2, enabled)
+    return {"status": "ok", "cut": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/bluetooth")
+async def toggle_bluetooth(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._bluetooth_disabled = enabled
+    queue_hardware_action(peripheral_manager.set_bluetooth_disabled, enabled)
+    return {"status": "ok", "disabled": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/webcam")
+async def toggle_webcam(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._webcam_disabled = enabled
+    queue_hardware_action(peripheral_manager.set_webcam_disabled, enabled)
+    return {"status": "ok", "disabled": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/audio-mute")
+@app.post("/api/peripherals/audio")
+async def toggle_audio(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._audio_muted = enabled
+    queue_hardware_action(peripheral_manager.set_audio_muted, enabled)
+    return {"status": "ok", "muted": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/secondary-nics")
+async def toggle_secondary_nics(req: ToggleRequest):
+    enabled = req.is_enabled
+    network_fortress._secondary_nics_disabled = enabled
+    queue_hardware_action(network_fortress.set_secondary_nics_disabled, enabled)
+    return {"status": "ok", "disabled": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/rgb-blackout")
+@app.post("/api/peripherals/rgb")
+async def toggle_rgb_blackout(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._rgb_blackout = enabled
+    queue_hardware_action(peripheral_manager.set_rgb_blackout, enabled)
+    return {"status": "ok", "blackout": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/power-button-lock")
+@app.post("/api/peripherals/power-button")
+async def toggle_power_button_lock(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._power_button_locked = enabled
+    queue_hardware_action(peripheral_manager.set_power_button_lock, enabled)
+    return {"status": "ok", "power_button_locked": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/chassis-led")
+@app.post("/api/peripherals/power-led")
+async def toggle_chassis_led(req: ToggleRequest):
+    enabled = req.is_enabled
+    peripheral_manager._chassis_led_off = enabled
+    queue_hardware_action(peripheral_manager.set_chassis_power_led, enabled)
+    return {"status": "ok", "chassis_led_off": enabled, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Media & volume
+# -----------------------------------------------------------------------------
+@app.post("/api/media/volume")
+async def set_volume(req: VolumeRequest):
+    level = max(0, min(100, req.level))
+    queue_hardware_action(peripheral_manager.set_master_volume, level)
+    return {"status": "ok", "level": level, "queued": True}
+
+
+@app.post("/api/media/key")
+async def send_media_command(req: MediaKeyRequest):
+    action = req.action.strip().lower()
+    queue_hardware_action(peripheral_manager.send_media_key, action)
+    return {"status": "ok", "action": action, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Hotspot, Bbox configurator & network
+# -----------------------------------------------------------------------------
+@app.get("/api/hotspot/info")
+async def get_hotspot_info():
+    cfg = await cached_call("hotspot.config", 20.0, network_fortress.get_hotspot_configuration)
+    state = await cached_call("hotspot.state", 10.0, network_fortress.get_hotspot_operational_state)
+    clients = await cached_call("hotspot.clients", 10.0, network_fortress.get_connected_clients)
+    return {
+        "status": state,
+        "ssid": cfg.get("ssid"),
+        "band": cfg.get("band_label"),
+        "band_code": cfg.get("band_code"),
+        "clients": clients,
+        "client_count": len(clients),
+    }
+
+
+@app.post("/api/hotspot/start")
+async def start_hotspot():
+    success = await asyncio.to_thread(network_fortress.start_hotspot)
+    cache.drop_prefix("hotspot")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/hotspot/stop")
+async def stop_hotspot():
+    success = await asyncio.to_thread(network_fortress.stop_hotspot)
+    cache.drop_prefix("hotspot")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/hotspot/restart")
+async def restart_hotspot():
+    success = await asyncio.to_thread(network_fortress.restart_hotspot)
+    cache.drop_prefix("hotspot")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/hotspot/config")
+async def configure_hotspot(req: HotspotConfigRequest):
+    success = await asyncio.to_thread(
+        network_fortress.set_hotspot_configuration,
+        ssid=req.ssid,
+        passphrase=req.passphrase,
+        band=req.band,
+    )
+    cache.drop_prefix("hotspot")
+    return {"status": "ok" if success else "error", "ssid": req.ssid, "band": req.band}
+
+
+@app.post("/api/hotspot/generate-bbox")
+async def generate_bbox_hotspot(req: Optional[HotspotConfigRequest] = None):
+    passphrase = req.passphrase if req else None
+    band = req.band if req and req.band else "5ghz"
+    result = await asyncio.to_thread(network_fortress.apply_bbox_ssid, passphrase=passphrase, band=band)
+    cache.drop_prefix("hotspot")
+    return result
+
+
+@app.post("/api/hotspot/auto-start")
+async def toggle_hotspot_autostart(req: ToggleRequest):
+    enabled = req.is_enabled
+    await asyncio.to_thread(network_fortress.set_auto_start, enabled)
+    return {"status": "ok", "auto_start": enabled}
+
+
+@app.get("/api/network/endpoints")
+async def get_network_endpoints():
+    ctx = dict(_net_ctx)
+    lan_ip = ctx.get("lan_ip") or "192.168.1.60"
+    hotspot_ip = ctx.get("hotspot_ip") or DEFAULT_HOTSPOT_IP
+    return {
+        "status": "ok",
+        "lan_ip": lan_ip,
+        "hotspot_ip": hotspot_ip,
+        "lan_url": f"http://{lan_ip}:8080",
+        "hotspot_url": f"http://{hotspot_ip}:8080",
+        "mdns_url": "http://kixou.local:8080",
+        "mac": ctx.get("ethernet_mac", ""),
+        "category": ctx.get("network_category", "Private"),
+        "mode": ctx.get("network_mode", "LAN_HOTSPOT"),
+    }
+
+
+@app.post("/api/network/mode")
+async def set_network_mode_endpoint(req: NetworkModeRequest, request: Request):
+    lan_ip = _net_ctx.get("lan_ip") or "192.168.1.60"
+    client_ip = request.client.host if request.client else ""
+
+    # Safety guard: never silently cut the link the phone is currently using.
+    if "ONLY" in req.mode.upper() and not req.force and client_ip.startswith("192.168.137."):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "warning",
+                "code": "CONNECTED_VIA_HOTSPOT",
+                "client_ip": client_ip,
+                "lan_ip": lan_ip,
+                "lan_url": f"http://{lan_ip}:8080",
+                "message": (
+                    f"Vous êtes connecté via le Hotspot Wi-Fi ({client_ip}). "
+                    f"Basculez d'abord votre iPhone sur le Wi-Fi Bbox et ouvrez "
+                    f"http://{lan_ip}:8080 avant de couper le Wi-Fi du PC."
+                ),
+            },
+        )
+
+    success = await asyncio.to_thread(network_fortress.set_network_mode, req.mode)
+    _net_ctx["network_mode"] = getattr(network_fortress, "_network_mode", req.mode)
+    cache.drop_prefix("hotspot")
+    return {
+        "status": "ok" if success else "error",
+        "mode": _net_ctx["network_mode"],
+        "lan_url": f"http://{lan_ip}:8080",
+    }
+
+
+@app.post("/api/network/category")
+async def set_network_category_endpoint(req: NetworkCategoryRequest):
+    success = await asyncio.to_thread(network_fortress.set_network_category, req.category)
+    if success:
+        _net_ctx["network_category"] = req.category
+    return {"status": "ok" if success else "error", "category": _net_ctx.get("network_category")}
+
+
+@app.post("/api/network/wol")
+async def enable_wol_endpoint():
+    success = await asyncio.to_thread(network_fortress.enable_wake_on_lan)
+    return {"status": "ok" if success else "error", "mac": _net_ctx.get("ethernet_mac", "")}
+
+
+# -----------------------------------------------------------------------------
+# File Dropzone & Clipboard bridge
+# -----------------------------------------------------------------------------
+def _dropzone_files() -> List[Dict[str, Any]]:
+    files = file_dropzone.list_files()
+    for entry in files:
+        entry.setdefault("filename", entry.get("name", ""))
+        entry.setdefault("name", entry.get("filename", ""))
+        entry.setdefault("modified", entry.get("formatted_time", ""))
+    return files
+
+
+@app.get("/api/dropzone/guard")
+async def get_dropzone_guard():
+    return await asyncio.to_thread(file_dropzone.get_disk_guard_status)
+
+
+@app.get("/api/dropzone/list")
+@app.get("/api/dropzone/files")
+async def list_dropzone_files():
+    files, guard = await asyncio.gather(
+        asyncio.to_thread(_dropzone_files),
+        asyncio.to_thread(file_dropzone.get_disk_guard_status),
+    )
+    return {"files": files, "guard": guard}
+
+
+@app.post("/api/dropzone/upload")
+async def upload_dropzone_file(file: UploadFile = File(...)):
+    """Streaming chunked upload (1 MiB buffers) with a free-space guard."""
+    guard = await asyncio.to_thread(file_dropzone.get_disk_guard_status)
+    if not guard.get("can_upload", True):
+        return JSONResponse(
+            status_code=507,
+            content={"error": "Espace disque insuffisant sur Kixou (seuil de sécurité < 5 Go)."},
+        )
+
+    safe_name = Path(file.filename or "upload.bin").name
+    target_path = file_dropzone.target_dir / safe_name
+    try:
+        async with aiofiles.open(target_path, "wb") as out_file:
+            while chunk := await file.read(1024 * 1024):
+                await out_file.write(chunk)
+        logger.info(f"[+] Dropzone uploaded file: {safe_name}")
+        return {"status": "ok", "filename": safe_name, "size": target_path.stat().st_size}
+    except Exception as exc:
+        logger.error(f"Upload error: {exc}")
+        return JSONResponse(status_code=500, content={"error": str(exc)})
+
+
+@app.get("/api/dropzone/download/{filename}")
+async def download_dropzone_file(filename: str):
+    file_path = await asyncio.to_thread(file_dropzone.get_file_path, filename)
+    if not file_path:
+        return JSONResponse(status_code=404, content={"error": "Fichier introuvable"})
+    return FileResponse(
+        path=str(file_path),
+        filename=file_path.name,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{file_path.name}"'},
+    )
+
+
+@app.post("/api/dropzone/delete/{filename}")
+@app.delete("/api/dropzone/file/{filename}")
+async def delete_dropzone_file(filename: str):
+    success = await asyncio.to_thread(file_dropzone.delete_file, filename)
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/dropzone/open-folder")
+@app.post("/api/dropzone/open_folder")
+async def open_dropzone_folder():
+    success = await asyncio.to_thread(file_dropzone.open_folder_on_pc)
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/dropzone/execute/{filename}")
+@app.post("/api/dropzone/open-file/{filename}")
+async def execute_dropzone_file(filename: str):
+    success = await asyncio.to_thread(file_dropzone.execute_file_on_pc, filename)
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/dropzone/open_file")
+@app.post("/api/dropzone/open-file")
+async def execute_dropzone_file_body(req: OpenFileRequest):
+    success = await asyncio.to_thread(file_dropzone.execute_file_on_pc, req.filename)
+    return {"status": "ok" if success else "error"}
+
+
+@app.get("/api/clipboard")
+async def get_clipboard():
+    text = await asyncio.to_thread(file_dropzone.get_clipboard_text)
+    return {"text": text}
+
+
+@app.post("/api/clipboard")
+async def set_clipboard(req: ClipboardRequest):
+    success = await asyncio.to_thread(file_dropzone.set_clipboard_text, req.text)
+    return {"status": "ok" if success else "error"}
+
+
+# -----------------------------------------------------------------------------
+# Thermal Watchdog
+# -----------------------------------------------------------------------------
+@app.get("/api/watchdog/status")
+async def get_watchdog_status():
+    return await asyncio.to_thread(thermal_watchdog.get_status)
+
+
+@app.post("/api/watchdog/config")
+@app.post("/api/watchdog/thresholds")
+async def update_watchdog_config(req: WatchdogConfigRequest):
+    updates = {k: v for k, v in req.model_dump().items() if v is not None}
+    if updates:
+        await asyncio.to_thread(thermal_watchdog.save_config, updates)
+    return {"status": "ok", "config": thermal_watchdog.config}
+
+
+@app.post("/api/watchdog/clear-log")
+@app.post("/api/watchdog/clear_events")
+async def clear_watchdog_log():
+    await asyncio.to_thread(thermal_watchdog.clear_events)
+    return {"status": "ok"}
+
+
+# -----------------------------------------------------------------------------
+# Silent Night Mode
+# -----------------------------------------------------------------------------
+@app.get("/api/night/status")
+async def get_night_status():
+    return await asyncio.to_thread(_night_status)
+
+
+@app.post("/api/night/toggle")
+async def toggle_night_mode(req: ToggleRequest):
+    enabled = req.is_enabled
+    night_scheduler.is_night_mode_active = enabled
+    if enabled:
+        queue_hardware_action(night_scheduler.activate_night_mode, manual=True)
+    else:
+        queue_hardware_action(night_scheduler.exit_night_mode, manual=True)
+    return {"status": "ok", "night_mode": enabled, "queued": True}
+
+
+@app.post("/api/night/config")
+@app.post("/api/night/schedule")
+async def update_night_config(req: NightConfigRequest):
+    data = req.model_dump(exclude_none=True)
+    if "enabled" in data:
+        data["schedule_enabled"] = data.pop("enabled")
+    await asyncio.to_thread(night_scheduler.update_config, data)
+    return {"status": "ok", "config": night_scheduler.config}
+
+
+# -----------------------------------------------------------------------------
+# Screen streamer & remote input
+# -----------------------------------------------------------------------------
+def _quality_preset(value: str) -> str:
+    value = (value or "medium").strip().lower()
+    if value in ("low", "medium", "high"):
+        return value
+    try:
+        number = int(value)
+    except ValueError:
+        return "medium"
+    if number <= 45:
+        return "low"
+    if number <= 72:
+        return "medium"
+    return "high"
+
+
+@app.get("/api/screen/monitors")
+async def get_screen_monitors():
+    monitors = await cached_call("screen.monitors", 30.0, screen_streamer.get_monitors_info)
+    return {"monitors": monitors}
+
+
+@app.get("/api/screen/frame")
+async def get_screen_frame(monitor: int = 1, quality: str = "medium", peek: bool = False):
+    """Captures on demand: zero idle overhead when the tab is closed."""
+    frame_bytes, mime = await asyncio.to_thread(
+        screen_streamer.capture_frame,
+        monitor_idx=monitor,
+        quality_preset=_quality_preset(quality),
+        wake_and_peek=peek,
+    )
+    return Response(
+        content=frame_bytes,
+        media_type=mime,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
+@app.post("/api/screen/peek")
+async def peek_screen():
+    await asyncio.to_thread(
+        screen_streamer.capture_frame,
+        monitor_idx=1,
+        quality_preset="low",
+        wake_and_peek=True,
+    )
+    return {"status": "ok"}
+
+
+@app.post("/api/screen/click")
+async def remote_screen_click(req: ScreenClickRequest):
+    success = await asyncio.to_thread(
+        screen_streamer.click_at,
+        x_pct=req.x_pct,
+        y_pct=req.y_pct,
+        button=req.button,
+        double=req.double,
+        monitor_idx=req.monitor_idx,
+    )
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/screen/key")
+async def remote_screen_key(req: ScreenKeyRequest):
+    action = req.action or req.key or ""
+    success = await asyncio.to_thread(screen_streamer.send_key_shortcut, action)
+    return {"status": "ok" if success else "error", "action": action}
+
+
+@app.post("/api/screen/text")
+@app.post("/api/screen/type")
+async def remote_screen_text(req: ScreenTextRequest):
+    success = await asyncio.to_thread(screen_streamer.send_text_string, req.text)
+    return {"status": "ok" if success else "error"}
+
+
+# -----------------------------------------------------------------------------
+# Application launcher & terminal
+# -----------------------------------------------------------------------------
+@app.get("/api/apps/list")
+async def get_apps_list():
+    apps = await cached_call("apps.list", 1.5, app_terminal_manager.get_all_apps_status)
+    return {"apps": apps}
+
+
+@app.post("/api/apps/launch/{app_id}")
+async def launch_application(app_id: str):
+    success = await asyncio.to_thread(app_terminal_manager.launch_app, app_id)
+    cache.drop("apps.list")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/apps/close/{app_id}")
+@app.post("/api/apps/kill/{app_id}")
+async def close_application(app_id: str):
+    success = await asyncio.to_thread(app_terminal_manager.close_app, app_id)
+    cache.drop("apps.list")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/apps/custom/add")
+@app.post("/api/apps/custom")
+async def add_custom_app(req: CustomAppRequest):
+    entry = await asyncio.to_thread(app_terminal_manager.add_custom_app, req.name, req.launch_path, req.icon or "terminal")
+    cache.drop("apps.list")
+    return {"status": "ok", "app": entry}
+
+
+@app.post("/api/apps/custom/delete/{app_id}")
+@app.delete("/api/apps/custom/{app_id}")
+async def delete_custom_app(app_id: str):
+    success = await asyncio.to_thread(app_terminal_manager.delete_custom_app, app_id)
+    cache.drop("apps.list")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/terminal/exec")
+async def execute_terminal_command(req: TerminalExecRequest):
+    return await asyncio.to_thread(app_terminal_manager.execute_terminal_command, req.command, req.shell_type)
+
+
+@app.post("/api/terminal/kill")
+async def kill_terminal_command():
+    success = await asyncio.to_thread(app_terminal_manager.kill_running_command)
+    return {"status": "ok" if success else "error"}
+
+
+# -----------------------------------------------------------------------------
+# Wi-Fi intruder security
+# -----------------------------------------------------------------------------
+@app.get("/api/wifi/security")
+async def get_wifi_security_overview():
+    overview = await cached_call("wifi.overview", 3.0, wifi_security.get_security_overview)
+    return overview
+
+
+@app.post("/api/wifi/scan")
+async def scan_wifi_security():
+    clients = await asyncio.to_thread(wifi_security.scan_hotspot_clients)
+    cache.drop("wifi.overview", "hotspot.clients")
+    return {"status": "ok", "clients": clients, "client_count": len(clients)}
+
+
+@app.post("/api/wifi/trust")
+async def trust_wifi_device(req: WifiTrustRequest):
+    success = await asyncio.to_thread(wifi_security.trust_device, req.mac, req.name)
+    cache.drop("wifi.overview")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/wifi/block")
+async def block_wifi_device(req: WifiBlockRequest, request: Request):
+    client_ip = request.client.host if request.client else None
+    success = await asyncio.to_thread(wifi_security.block_device, req.mac, req.ip or "", client_ip)
+    cache.drop("wifi.overview")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/wifi/unblock")
+async def unblock_wifi_device(req: WifiTrustRequest):
+    success = await asyncio.to_thread(wifi_security.unblock_device, req.mac)
+    cache.drop("wifi.overview")
+    return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/wifi/strict-mode")
+@app.post("/api/wifi/whitelist")
+async def toggle_wifi_strict_mode(req: ToggleRequest):
+    enabled = req.is_enabled
+    wifi_security.strict_whitelist_mode = enabled
+    queue_hardware_action(wifi_security.set_strict_whitelist_mode, enabled)
+    cache.drop("wifi.overview")
+    return {"status": "ok", "strict_mode": enabled, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Kernel QoS limiter
+# -----------------------------------------------------------------------------
+@app.get("/api/qos/status")
+async def get_qos_status():
+    return await asyncio.to_thread(_qos_status)
+
+
+@app.post("/api/qos/vip")
+async def toggle_qos_vip(req: ToggleRequest):
+    enabled = req.is_enabled
+    qos_limiter.qos_enabled = enabled
+    queue_hardware_action(qos_limiter.set_qos_hotspot_priority, enabled)
+    return {"status": "ok", "qos_vip": enabled, "queued": True}
+
+
+@app.post("/api/qos/throttle")
+@app.post("/api/qos/game_throttling")
+async def set_qos_throttle(req: QosThrottleRequest):
+    cap = (req.preset or req.profile or "uncapped").lower()
+    qos_limiter.current_cap_preset = cap
+    queue_hardware_action(qos_limiter.set_background_throttle_cap, cap)
+    return {"status": "ok", "preset": cap, "queued": True}
+
+
+@app.post("/api/qos/pause-updates")
+async def toggle_pause_updates(req: ToggleRequest):
+    enabled = req.is_enabled
+    qos_limiter.windows_update_paused = enabled
+    queue_hardware_action(qos_limiter.set_pause_windows_updates, enabled)
+    return {"status": "ok", "paused": enabled, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# Power, boot & session
+# -----------------------------------------------------------------------------
+@app.post("/api/system/reboot")
+async def trigger_reboot(req: RebootRequest):
+    if req.mode not in (MODE_STOCK_RESTORE, MODE_HEADLESS_ECO, MODE_STOCK_HOTSPOT):
+        return JSONResponse(status_code=400, content={"error": f"Invalid reboot mode: {req.mode}"})
+    asyncio.create_task(_async_reboot(req.mode))
+    return {"status": "ok", "message": f"Reboot initiated in mode: {req.mode}"}
+
+
+async def _async_reboot(mode: str):
+    await asyncio.sleep(1.0)
+    await asyncio.to_thread(boot_manager.reboot_pc, mode)
+
+
+@app.post("/api/system/shutdown")
+async def trigger_shutdown(req: ShutdownRequest):
+    await asyncio.to_thread(boot_manager.shutdown_pc, req.timer_seconds)
+    return {"status": "ok", "timer_seconds": req.timer_seconds}
+
+
+@app.post("/api/system/shutdown-cancel")
+@app.post("/api/system/shutdown/cancel")
+async def cancel_shutdown():
+    await asyncio.to_thread(boot_manager.cancel_shutdown)
+    return {"status": "ok"}
+
+
+@app.post("/api/system/sleep")
+async def trigger_sleep():
+    asyncio.create_task(_async_sleep())
+    return {"status": "ok"}
+
+
+async def _async_sleep():
+    await asyncio.sleep(1.0)
+    await asyncio.to_thread(boot_manager.sleep_pc)
+
+
+@app.post("/api/system/hibernate")
+async def trigger_hibernate():
+    asyncio.create_task(_async_hibernate())
+    return {"status": "ok"}
+
+
+async def _async_hibernate():
+    await asyncio.sleep(1.0)
+    await asyncio.to_thread(boot_manager.hibernate_pc)
+
+
+@app.post("/api/system/lock")
+async def trigger_lock():
+    await asyncio.to_thread(boot_manager.lock_session)
+    return {"status": "ok"}
+
+
+# -----------------------------------------------------------------------------
+# Process manager
+# -----------------------------------------------------------------------------
+def _get_top_processes(limit: int = 25) -> List[Dict[str, Any]]:
+    procs: List[Dict[str, Any]] = []
+    for proc in psutil.process_iter(["pid", "name", "status"]):
+        try:
+            info = proc.info
+            with proc.oneshot():
+                cpu_percent = proc.cpu_percent(interval=None)
+                memory_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+            procs.append({
+                "pid": info.get("pid"),
+                "name": info.get("name") or "unknown",
+                "cpu_percent": round(cpu_percent, 1),
+                "memory_mb": memory_mb,
+                "status": info.get("status", "running"),
+            })
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            continue
+    procs.sort(key=lambda item: (item["cpu_percent"], item["memory_mb"]), reverse=True)
+    return procs[:limit]
+
+
+@app.get("/api/processes")
+@app.get("/api/processes/top")
+async def get_processes():
+    procs = await cached_call("processes.top", 2.0, _get_top_processes)
+    return {"processes": procs}
+
+
+@app.post("/api/processes/kill")
+async def kill_process(req: KillProcessRequest):
+    try:
+        proc = psutil.Process(req.pid)
+        await asyncio.to_thread(proc.terminate)
+        cache.drop("processes.top", "apps.list")
+        return {"status": "ok", "pid": req.pid}
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"error": str(exc)})
+
+
+@app.post("/api/processes/shed-bloat")
+@app.post("/api/processes/shed")
+async def shed_bloat():
+    result = await asyncio.to_thread(system_shedder.shed_services_and_bloat)
+    cache.drop("processes.top")
+    return result
+
+
+@app.post("/api/processes/restore-bloat")
+@app.post("/api/processes/restore")
+async def restore_bloat():
+    result = await asyncio.to_thread(system_shedder.restore_services_and_bloat)
+    cache.drop("processes.top")
+    return result
+
+
+# -----------------------------------------------------------------------------
+# Hardware action queue: run slow work off-loop, then refresh every dashboard
+# -----------------------------------------------------------------------------
+def queue_hardware_action(action_fn, *args, **kwargs) -> None:
+    """Runs a slow hardware task in a worker thread, then pushes a state sync."""
+    automation_engine.note_manual_action()
+
+    async def _worker():
+        try:
+            await asyncio.to_thread(action_fn, *args, **kwargs)
+        except Exception as exc:
+            logger.error(f"Hardware background worker error: {exc}")
+        try:
+            await hub.push_now()
+        except Exception:
+            pass
+
+    try:
+        asyncio.get_running_loop().create_task(_worker())
+    except RuntimeError:
+        # No loop (unit tests / CLI import): run synchronously.
+        try:
+            action_fn(*args, **kwargs)
+        except Exception as exc:
+            logger.error(f"Hardware action error: {exc}")
+
+
+# -----------------------------------------------------------------------------
+# Scenes & automation rules
+# -----------------------------------------------------------------------------
+class SceneRequest(BaseModel):
+    scene: str
+
+
+class AutomationRulesRequest(BaseModel):
+    enabled: Optional[bool] = None
+    return_wake: Optional[bool] = None
+    idle: Optional[Dict[str, Any]] = None
+    empty_hotspot: Optional[Dict[str, Any]] = None
+
+
+@app.get("/api/scenes")
+async def get_scenes():
+    return JSONResponse(
+        content={"scenes": automation_engine.get_scenes(),
+                 "last_scene": automation_engine.last_scene},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/scenes/apply")
+async def apply_scene(req: SceneRequest):
+    result = await asyncio.to_thread(automation_engine.apply_scene, req.scene)
+    if result.get("status") != "ok":
+        return JSONResponse(status_code=400, content=result)
+    await hub.push_now()
+    return result
+
+
+@app.get("/api/automation/rules")
+async def get_automation_rules():
+    return JSONResponse(content=automation_engine.get_rules(), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/automation/rules")
+async def update_automation_rules(req: AutomationRulesRequest):
+    updates = {key: value for key, value in req.model_dump(exclude_none=True).items()}
+    rules = automation_engine.update_rules(updates)
+    await hub.push_now()
+    return rules
+
+
+# -----------------------------------------------------------------------------
+# Fine-grained hardware limits
+# -----------------------------------------------------------------------------
+@app.get("/api/limits")
+async def get_hardware_limits():
+    status = await cached_call("limits.status", 3.0, hardware_limits.get_status)
+    return JSONResponse(content=status, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/limits/gpu")
+async def set_gpu_limit(req: GpuLimitRequest):
+    result = await asyncio.to_thread(hardware_limits.set_gpu_power_limit, req.watts)
+    cache.drop("limits.status")
+    await hub.push_now()
+    return result
+
+
+@app.post("/api/limits/cpu")
+async def set_cpu_limit(req: CpuLimitRequest):
+    result: Dict[str, Any] = {}
+    if req.max_percent is not None:
+        result["cpu"] = await asyncio.to_thread(hardware_limits.set_cpu_max_percent, req.max_percent)
+    if req.boost is not None:
+        result["boost"] = await asyncio.to_thread(hardware_limits.set_cpu_boost, req.boost)
+    cache.drop("limits.status")
+    await hub.push_now()
+    return result or {"status": "noop"}
+
+
+@app.post("/api/limits/reset")
+async def reset_hardware_limits():
+    result = await asyncio.to_thread(hardware_limits.reset_limits)
+    cache.drop("limits.status")
+    await hub.push_now()
+    return result
+
+
+# -----------------------------------------------------------------------------
+# Energy history & cost
+# -----------------------------------------------------------------------------
+@app.get("/api/energy/summary")
+async def get_energy_summary(days: int = 1):
+    summary = await cached_call(f"energy.{days}", 20.0, energy_history.summary, days)
+    return JSONResponse(content={**summary, "config": energy_history.get_config()},
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/energy/config")
+async def get_energy_config():
+    return energy_history.get_config()
+
+
+@app.post("/api/energy/config")
+async def set_energy_config(req: EnergyConfigRequest):
+    config = energy_history.set_config({"tariff_eur_kwh": req.tariff_eur_kwh})
+    cache.drop("energy.1")
+    cache.drop("energy.7")
+    return config
+
+
+@app.get("/api/energy/export.csv")
+async def export_energy_csv(days: int = 7):
+    csv_text = await asyncio.to_thread(energy_history.export_csv, days)
+    filename = f"kixou-energy-{time.strftime('%Y%m%d-%H%M')}.csv"
+    return Response(
+        content=csv_text.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# -----------------------------------------------------------------------------
+# Alerts (Telegram / Discord / ntfy / Web Push)
+# -----------------------------------------------------------------------------
+class AlertsConfigRequest(BaseModel):
+    enabled: Optional[bool] = None
+    telegram_token: Optional[str] = None
+    telegram_chat: Optional[str] = None
+    discord_webhook: Optional[str] = None
+    ntfy_topic: Optional[str] = None
+    ntfy_server: Optional[str] = None
+    events: Optional[Dict[str, bool]] = None
+
+
+class PushSubscribeRequest(BaseModel):
+    subscription: Dict[str, Any]
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: str
+
+
+@app.get("/api/alerts/config")
+async def get_alerts_config():
+    config = alert_hub.get_config()
+    # Never echo full secrets back to the UI.
+    for key in ("telegram_token", "discord_webhook"):
+        if config.get(key):
+            config[key] = "••••" + str(config[key])[-6:]
+    config["push"] = alert_hub.push_status()
+    return JSONResponse(content=config, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/alerts/config")
+async def set_alerts_config(req: AlertsConfigRequest):
+    updates = {key: value for key, value in req.model_dump(exclude_none=True).items()}
+    # Ignore masked secrets coming back from the UI.
+    for key in ("telegram_token", "discord_webhook"):
+        if isinstance(updates.get(key), str) and updates[key].startswith("••••"):
+            updates.pop(key, None)
+    config = alert_hub.update_config(updates)
+    for key in ("telegram_token", "discord_webhook"):
+        if config.get(key):
+            config[key] = "••••" + str(config[key])[-6:]
+    return config
+
+
+@app.post("/api/alerts/test")
+async def test_alerts():
+    return await asyncio.to_thread(alert_hub.test)
+
+
+@app.get("/api/alerts/push/status")
+async def push_status():
+    return alert_hub.push_status()
+
+
+@app.post("/api/alerts/push/subscribe")
+async def push_subscribe(req: PushSubscribeRequest):
+    return alert_hub.subscribe(req.subscription)
+
+
+@app.post("/api/alerts/push/unsubscribe")
+async def push_unsubscribe(req: PushUnsubscribeRequest):
+    return alert_hub.unsubscribe(req.endpoint)
+
+
+# -----------------------------------------------------------------------------
+# Local HTTPS (service worker, PWA install, Web Push on iOS)
+# -----------------------------------------------------------------------------
+@app.get("/api/https/status")
+async def https_status():
+    lan_ip = _net_ctx.get("lan_ip") or ""
+    hotspot_ip = _net_ctx.get("hotspot_ip") or ""
+    return await asyncio.to_thread(https_manager.status, lan_ip, hotspot_ip)
+
+
+@app.post("/api/https/generate")
+async def https_generate():
+    lan_ip = _net_ctx.get("lan_ip") or ""
+    hotspot_ip = _net_ctx.get("hotspot_ip") or ""
+    return await asyncio.to_thread(https_manager.generate, lan_ip, hotspot_ip)
+
+
+@app.get("/api/https/ca")
+async def https_download_ca():
+    if not HTTPS_CA_FILE.exists():
+        return JSONResponse(status_code=404, content={"error": "Certificat absent"})
+    return FileResponse(
+        str(HTTPS_CA_FILE),
+        media_type="application/x-x509-ca-cert",
+        filename="kixou-ca.crt",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    sw = STATIC_DIR / "sw.js"
+    if not sw.exists():
+        return Response(status_code=204)
+    return FileResponse(
+        str(sw),
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/",
+        },
+    )
+
+
+@app.get("/manifest.json", include_in_schema=False)
+async def manifest_json():
+    manifest = STATIC_DIR / "manifest.json"
+    if not manifest.exists():
+        return Response(status_code=204)
+    return FileResponse(str(manifest), media_type="application/manifest+json",
+                        headers={"Cache-Control": "public, max-age=3600"})
+
+
+# -----------------------------------------------------------------------------
+# Trackpad & multi-monitor
+# -----------------------------------------------------------------------------
+@app.post("/api/screen/move")
+async def screen_move(req: ScreenMoveRequest):
+    ok = await asyncio.to_thread(screen_streamer.move_relative, req.dx, req.dy)
+    return {"status": "ok" if ok else "error"}
+
+
+@app.post("/api/screen/scroll")
+async def screen_scroll(req: ScreenScrollRequest):
+    ok = await asyncio.to_thread(screen_streamer.scroll, req.amount)
+    return {"status": "ok" if ok else "error"}
+
+
+@app.post("/api/screen/button")
+async def screen_button(req: ScreenButtonRequest):
+    action = (req.action or "click").lower()
+    if action == "click":
+        ok = await asyncio.to_thread(screen_streamer.click_current, req.button)
+    else:
+        ok = await asyncio.to_thread(screen_streamer.mouse_button, req.button, action == "down")
+    return {"status": "ok" if ok else "error"}
+
+
+@app.post("/api/screen/display")
+async def screen_display_mode(req: DisplayModeRequest):
+    ok = await asyncio.to_thread(screen_streamer.set_display_mode, req.mode)
+    return {"status": "ok" if ok else "error", "mode": req.mode}
