@@ -58,6 +58,8 @@ final class KixouAPI: ObservableObject {
     @Published var pingResult: PingResult?
     @Published var dryRun: DryRunResult?
     @Published var savings: EnergySavings?
+    @Published var whitelist: [String] = []
+    @Published var exportedConfigText: String?
     @Published var isConnected = false
     @Published var lastError: String?
 
@@ -138,6 +140,28 @@ final class KixouAPI: ObservableObject {
         if let (data, _) = try? await URLSession.shared.data(from: url),
            let decoded = try? JSONDecoder().decode(EnergySavings.self, from: data) {
             self.savings = decoded
+        }
+    }
+
+    func fetchWhitelist() async {
+        guard let url = URL(string: "\(baseURL)/api/network/hotspot/whitelist") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let wl = obj["whitelist"] as? [String] {
+            self.whitelist = wl
+        }
+    }
+
+    func saveWhitelist(_ macs: [String]) async {
+        await postJSON(path: "/api/network/hotspot/whitelist", body: ["whitelist": macs])
+        await fetchWhitelist()
+    }
+
+    func exportConfig() async {
+        guard let url = URL(string: "\(baseURL)/api/config/export") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let text = String(data: data, encoding: .utf8) {
+            self.exportedConfigText = text
         }
     }
 

@@ -1,1 +1,32 @@
+name: Build iOS App
 
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios/KixouControl
+        run: xcodegen generate
+
+      - name: Build iOS App (Simulator)
+        working-directory: ios/KixouControl
+        run: |
+          xcodebuild \
+            -project KixouControl.xcodeproj \
+            -scheme KixouControl \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

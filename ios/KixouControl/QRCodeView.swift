@@ -1,0 +1,32 @@
+import SwiftUI
+import CoreImage.CIFilterBuiltins
+
+struct QRCodeView: View {
+    let payload: String
+    private let context = CIContext()
+    private let filter = CIFilter.qrCodeGenerator()
+
+    var body: some View {
+        if let img = generateQRCode(from: payload) {
+            Image(uiImage: img)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 160, height: 160)
+                .padding(8)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        } else {
+            Text("QR indisponible")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func generateQRCode(from string: String) -> UIImage? {
+        filter.message = Data(string.utf8)
+        guard let outputImage = filter.outputImage else { return nil }
+        let scaled = outputImage.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        guard let cgimg = context.createCGImage(scaled, from: scaled.extent) else { return nil }
+        return UIImage(cgImage: cgimg)
+    }
+}

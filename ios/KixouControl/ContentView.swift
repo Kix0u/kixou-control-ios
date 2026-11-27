@@ -111,10 +111,46 @@ struct ProfileButton: View {
 
 struct NetworkTab: View {
     @EnvironmentObject var api: KixouAPI
+    @State private var wifiSSID = "Bbox-Kixou"
+    @State private var wifiPass = ""
+    @State private var newMac = ""
 
     var body: some View {
         NavigationStack {
             List {
+                Section("QR Code Wi-Fi Hotspot") {
+                    TextField("SSID", text: $wifiSSID)
+                    SecureField("Mot de passe", text: $wifiPass)
+                    HStack {
+                        Spacer()
+                        QRCodeView(payload: "WIFI:T:WPA;S:\(wifiSSID);P:\(wifiPass);;")
+                        Spacer()
+                    }
+                }
+
+                Section("Liste blanche MAC") {
+                    HStack {
+                        TextField("AA:BB:CC:DD:EE:FF", text: $newMac)
+                            .textInputAutocapitalization(.never)
+                        Button("Ajouter") {
+                            let trimmed = newMac.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                            guard !trimmed.isEmpty else { return }
+                            var updated = api.whitelist
+                            if !updated.contains(trimmed) { updated.append(trimmed) }
+                            newMac = ""
+                            Task { await api.saveWhitelist(updated) }
+                        }
+                    }
+                    ForEach(api.whitelist, id: \.self) { mac in
+                        Text(mac).font(.caption.monospaced())
+                    }
+                    .onDelete { idx in
+                        var updated = api.whitelist
+                        updated.remove(atOffsets: idx)
+                        Task { await api.saveWhitelist(updated) }
+                    }
+                }
+
                 Section("Latence réseau") {
                     Button("Tester Ping (1.1.1.1)") {
                         Task { await api.runPing() }
@@ -137,7 +173,10 @@ struct NetworkTab: View {
                 }
             }
             .navigationTitle("Hotspot & Réseau")
-            .task { await api.fetchHotspotEvents() }
+            .task {
+                await api.fetchHotspotEvents()
+                await api.fetchWhitelist()
+            }
         }
     }
 }
@@ -162,6 +201,17 @@ struct SystemTab: View {
                     if let dry = api.dryRun {
                         ForEach(dry.checks) { c in
                             LabeledContent(c.name, value: c.ok ? "OK (\(c.detail))" : "ERREUR (\(c.detail))")
+                        }
+                    }
+                }
+
+                Section("Sauvegarde Configuration") {
+                    Button("Exporter la config JSON") {
+                        Task { await api.exportConfig() }
+                    }
+                    if let txt = api.exportedConfigText {
+                        ShareLink(item: txt) {
+                            Label("Partager / Enregistrer le JSON", systemImage: "square.and.arrow.up")
                         }
                     }
                 }
