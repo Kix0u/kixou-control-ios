@@ -1,4 +1,4 @@
-name: Build iOS App
+name: Build iOS IPA
 
 on:
   push:
@@ -21,12 +21,31 @@ jobs:
         working-directory: ios/KixouControl
         run: xcodegen generate
 
-      - name: Build iOS App (Simulator)
+      - name: Build iOS App (Device arm64, Unsigned)
         working-directory: ios/KixouControl
         run: |
           xcodebuild \
             -project KixouControl.xcodeproj \
             -scheme KixouControl \
-            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Package IPA
+        working-directory: ios/KixouControl
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/KixouControl.app Payload/
+          zip -qry KixouControl.ipa Payload
+
+      - name: Upload KixouControl.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: KixouControl-ipa
+          path: ios/KixouControl/KixouControl.ipa
+          if-no-files-found: error
