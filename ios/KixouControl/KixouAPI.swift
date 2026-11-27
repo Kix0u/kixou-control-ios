@@ -25,6 +25,12 @@ final class KixouAPI: ObservableObject {
     @Published var terminalOutput = ""
     @Published var screenImage: UIImage?
     @Published var exportedConfigText: String?
+    @Published var dropzoneFiles: [DropzoneFile] = []
+    @Published var scenes: [SceneItem] = []
+    @Published var qosStatus = QosStatus(vip_mode: nil, game_throttling: nil, updates_paused: nil, hotspot_mbps: nil, pc_mbps: nil)
+    @Published var watchdogStatus = WatchdogStatus(running: nil, cpu_threshold_c: nil, gpu_threshold_c: nil, events: nil)
+    @Published var wifiDevices: [WifiDevice] = []
+    @Published var automationRules: [AutomationRule] = []
     @Published var isConnected = false
     @Published var lastError: String?
 
@@ -215,6 +221,97 @@ final class KixouAPI: ObservableObject {
             self.exportedConfigText = text
         }
     }
+
+    func importConfig(jsonString: String) async {
+        guard let data = jsonString.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        await postJSON(path: "/api/config/import", body: obj)
+    }
+
+    // MARK: - Trackpad
+    func moveMouse(dx: Int, dy: Int) async { await postJSON(path: "/api/screen/move", body: ["dx": dx, "dy": dy]) }
+    func scrollMouse(amount: Int) async { await postJSON(path: "/api/screen/scroll", body: ["amount": amount]) }
+    func clickMouse(button: String = "left", action: String = "click") async {
+        await postJSON(path: "/api/screen/button", body: ["button": button, "action": action])
+    }
+
+    // MARK: - Dropzone
+    func fetchDropzone() async {
+        guard let url = URL(string: "\(baseURL)/api/dropzone/list") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [DropzoneFile]].self, from: data) {
+            self.dropzoneFiles = decoded["files"] ?? []
+        }
+    }
+
+    func deleteDropzoneFile(_ name: String) async {
+        await postJSON(path: "/api/dropzone/delete/\(name)", body: [:])
+        await fetchDropzone()
+    }
+
+    func openDropzoneFile(_ name: String) async {
+        await postJSON(path: "/api/dropzone/open-file/\(name)", body: [:])
+    }
+
+    func uploadDropzoneFile(fileURL: URL) async {
+        guard fileURL.startAccessingSecurityScopedResource() else { return }
+        defer { fileURL.stopAccessingSecurityScopedResource() }
+        guard let fileData = try? Data(contentsOf: fileURL),
+              let url = URL(string: "\(baseURL)/api/dropzone/upload") else { return }
+        let boundary = UUID().uuidString
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        var body = Data()
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileURL.lastPathComponent)\"\r\n\r\n".data(using: .utf8)!)
+        body.append(fileData)
+        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+        req.httpBody = body
+        _ = try? await URLSession.shared.data(for: req)
+        await fetchDropzone()
+    }
+
+    // MARK: - QoS, Wi-Fi Security, Watchdog, Scenes, Automation, Alerts
+    func fetchQos() async { if let res: QosStatus = await getJSON(path: "/api/qos/status") { self.qosStatus = res } }
+    func setQosVip(_ enabled: Bool) async { await postJSON(path: "/api/qos/vip", body: ["enabled": enabled]); await fetchQos() }
+    func setQosGameThrottle(_ enabled: Bool) async { await postJSON(path: "/api/qos/game_throttling", body: ["enabled": enabled]); await fetchQos() }
+    func pauseUpdates(_ paused: Bool) async { await postJSON(path: "/api/qos/pause-updates", body: ["paused": paused]); await fetchQos() }
+
+    func fetchWifiSecurity() async {
+        guard let url = URL(string: "\(baseURL)/api/wifi/security") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [WifiDevice]].self, from: data) {
+            self.wifiDevices = decoded["devices"] ?? []
+        }
+    }
+    func scanWifi() async { await postJSON(path: "/api/wifi/scan", body: [:]); await fetchWifiSecurity() }
+    func blockWifi(mac: String, block: Bool) async {
+        await postJSON(path: block ? "/api/wifi/block" : "/api/wifi/unblock", body: ["mac": mac])
+        await fetchWifiSecurity()
+    }
+
+    func fetchWatchdog() async { if let res: WatchdogStatus = await getJSON(path: "/api/watchdog/status") { self.watchdogStatus = res } }
+    func clearWatchdogLog() async { await postJSON(path: "/api/watchdog/clear-log", body: [:]); await fetchWatchdog() }
+
+    func fetchScenes() async {
+        guard let url = URL(string: "\(baseURL)/api/scenes") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [SceneItem]].self, from: data) {
+            self.scenes = decoded["scenes"] ?? []
+        }
+    }
+    func applyScene(_ id: String) async { await postJSON(path: "/api/scenes/apply", body: ["scene_id": id]) }
+
+    func fetchAutomation() async {
+        guard let url = URL(string: "\(baseURL)/api/automation/rules") else { return }
+        if let (data, _) = try? await URLSession.shared.data(from: url),
+           let decoded = try? JSONDecoder().decode([String: [AutomationRule]].self, from: data) {
+            self.automationRules = decoded["rules"] ?? []
+        }
+    }
+
+    func sendTestAlert() async { await postJSON(path: "/api/alerts/test", body: [:]) }
 
     // MARK: - Helpers
     private func getJSON<T: Decodable>(path: String) async -> T? {

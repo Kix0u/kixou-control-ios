@@ -65,6 +65,12 @@ struct ControlsView: View {
                         .onChange(of: kbBlock) { _, v in Task { await api.setKeyboardBlock(v) } }
                 }
 
+                Section("Trackpad & Fichiers") {
+                    NavigationLink("Ouvrir Trackpad & Dropzone") {
+                        TrackpadDropzoneView()
+                    }
+                }
+
                 Section("Presse-papiers & Aperçu écran") {
                     TextField("Texte à envoyer au PC", text: $api.clipboardText)
                     HStack {

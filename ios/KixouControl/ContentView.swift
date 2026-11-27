@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
@@ -112,6 +113,41 @@ struct NetworkTab: View {
                     }
                 }
 
+                Section("QoS & Bande passante") {
+                    Toggle("Mode VIP Hotspot", isOn: Binding(
+                        get: { api.qosStatus.vip_mode ?? false },
+                        set: { v in Task { await api.setQosVip(v) } }
+                    ))
+                    Toggle("Bridage Jeux", isOn: Binding(
+                        get: { api.qosStatus.game_throttling ?? false },
+                        set: { v in Task { await api.setQosGameThrottle(v) } }
+                    ))
+                    Toggle("Pause Windows Update", isOn: Binding(
+                        get: { api.qosStatus.updates_paused ?? false },
+                        set: { v in Task { await api.pauseUpdates(v) } }
+                    ))
+                }
+
+                Section("Sécurité Wi-Fi") {
+                    Button("Scanner les appareils") { Task { await api.scanWifi() } }
+                    ForEach(api.wifiDevices) { dev in
+                        HStack {
+                            VStack(alignment: .leading) {
+                                Text(dev.hostname ?? dev.ip ?? "Appareil").font(.subheadline)
+                                Text(dev.mac ?? "").font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(dev.blocked == true ? "Débloquer" : "Bloquer", role: dev.blocked == true ? nil : .destructive) {
+                                if let mac = dev.mac {
+                                    Task { await api.blockWifi(mac: mac, block: dev.blocked != true) }
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    }
+                }
+
                 Section("Latence réseau") {
                     Button("Tester Ping (1.1.1.1)") { Task { await api.runPing() } }
                     if let p = api.pingResult {
@@ -134,6 +170,8 @@ struct NetworkTab: View {
                 await api.fetchHotspotInfo()
                 await api.fetchHotspotEvents()
                 await api.fetchWhitelist()
+                await api.fetchQos()
+                await api.fetchWifiSecurity()
             }
         }
     }
@@ -141,6 +179,7 @@ struct NetworkTab: View {
 
 struct SystemTab: View {
     @EnvironmentObject var api: KixouAPI
+    @State private var showImport = false
 
     var body: some View {
         NavigationStack {
@@ -150,6 +189,21 @@ struct SystemTab: View {
                         .keyboardType(.decimalPad)
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
+                }
+
+                Section("Scènes & Automatisation") {
+                    ForEach(api.scenes) { sc in
+                        Button(sc.name) { Task { await api.applyScene(sc.id) } }
+                    }
+                    ForEach(api.automationRules) { rule in
+                        LabeledContent(rule.name, value: rule.enabled == true ? "Actif" : "Inactif")
+                    }
+                }
+
+                Section("Watchdog Thermique & Alertes") {
+                    LabeledContent("État Watchdog", value: api.watchdogStatus.running == true ? "Actif" : "Arrêté")
+                    Button("Effacer le journal Watchdog") { Task { await api.clearWatchdogLog() } }
+                    Button("Envoyer une alerte de test") { Task { await api.sendTestAlert() } }
                 }
 
                 Section("Alimentation PC") {
@@ -178,9 +232,24 @@ struct SystemTab: View {
                             Label("Partager / Enregistrer le JSON", systemImage: "square.and.arrow.up")
                         }
                     }
+                    Button("Importer une config JSON") { showImport = true }
                 }
             }
             .navigationTitle("Système")
+            .task {
+                await api.fetchScenes()
+                await api.fetchAutomation()
+                await api.fetchWatchdog()
+            }
+            .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
+                if case .success(let url) = result,
+                   url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    if let str = try? String(contentsOf: url, encoding: .utf8) {
+                        Task { await api.importConfig(jsonString: str) }
+                    }
+                }
+            }
         }
     }
 }

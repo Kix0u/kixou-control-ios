@@ -80,3 +80,45 @@ struct NightStatus: Codable {
     let active: Bool?
     let enabled: Bool?
 }
+
+struct DropzoneFile: Codable, Identifiable {
+    var id: String { name }
+    let name: String
+    let size_bytes: Int?
+}
+
+struct SceneItem: Codable, Identifiable {
+    let id: String
+    let name: String
+    let description: String?
+}
+
+struct QosStatus: Codable {
+    let vip_mode: Bool?
+    let game_throttling: Bool?
+    let updates_paused: Bool?
+    let hotspot_mbps: Double?
+    let pc_mbps: Double?
+}
+
+struct WatchdogStatus: Codable {
+    let running: Bool?
+    let cpu_threshold_c: Double?
+    let gpu_threshold_c: Double?
+    let events: [String]?
+}
+
+struct WifiDevice: Codable, Identifiable {
+    var id: String { mac ?? ip ?? UUID().uuidString }
+    let ip: String?
+    let mac: String?
+    let hostname: String?
+    let trusted: Bool?
+    let blocked: Bool?
+}
+
+struct AutomationRule: Codable, Identifiable {
+    let id: String
+    let name: String
+    let enabled: Bool?
+}
