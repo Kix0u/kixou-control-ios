@@ -16,6 +16,8 @@ techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 - Accès réseau local et résolution de `kixou.local` déclarés dans `Info.plist`
   (`NSLocalNetworkUsageDescription`, Bonjour `_http._tcp` / `_https._tcp`).
 - Face ID / Touch ID via `NSFaceIDUsageDescription` (actions critiques).
+- Caméra via `NSCameraUsageDescription` (scan du QR d'appairage).
+- Live Activities (`NSSupportsLiveActivities`), Dynamic Island comprise.
 
 ## Compilation
 
@@ -61,7 +63,9 @@ Le backend exige un **jeton partagé** pour tous les endpoints et le WebSocket :
 - il est généré au premier démarrage du PC dans `auth_token.txt` et affiché
   dans le terminal (avec une URL d'appairage `?token=…`) ;
 - dans l'app : *Réglages → Jeton d'accès* (coller le jeton, bouton « Coller le
-  jeton »), ou scan de l'URL d'appairage si elle est ouverte dans Safari ;
+  jeton »), ou **scan du QR code** d'appairage affiché par le PC
+  (*Réglages → Scanner le QR d'appairage*) ; l'URL `?token=…` remplit aussi
+  l'hôte, le port et le schéma HTTP(S) ;
 - le jeton est conservé dans le **trousseau iOS** (`KixouKeychain`), jamais dans
   `UserDefaults` ;
 - toutes les requêtes HTTP envoient `X-Kixou-Token`, le WebSocket utilise
@@ -110,6 +114,33 @@ L'app pousse ses réglages dans l'App Group et demande un rechargement du widget
 > Saisir alors l'adresse et le jeton dans la configuration du widget (appui long
 > sur le widget → *Modifier le widget*).
 
+## Contrôles du Centre de contrôle
+
+Trois `ControlWidget` sont exposés par la même extension (`KixouControls.swift`) :
+
+| Contrôle | Type | Endpoint |
+| --- | --- | --- |
+| **Verrouiller le PC** | bouton | `POST /api/system/lock` |
+| **Mode nuit** | interrupteur (état lu sur le PC) | `POST /api/night/toggle`, `GET /api/night/status` |
+| **Profil éco** | bouton | `POST /api/profile` (`ULTRA_ECO`) |
+
+Ils lisent l'adresse et le jeton depuis l'App Group (`KixouShared`) : ils
+fonctionnent donc **sans ouvrir l'app**. L'app recharge le contrôle du mode nuit
+après un changement (`ControlCenter.shared.reloadControls(ofKind:)`).
+
+## Live Activity
+
+`KixouActivity.swift` démarre une `ActivityKit` « arrêt programmé » après
+`POST /api/system/shutdown` avec un délai > 0 :
+
+- compte à rebours `Text(timerInterval:)` sur l'écran verrouillé et dans la
+  Dynamic Island (régions compacte, minimale et étendue) ;
+- l'activité est terminée à l'annulation (`/api/system/shutdown-cancel`), au
+  redémarrage ou à l'arrêt d'urgence ;
+- les attributs partagés app ↔ extension sont compilés dans les deux cibles
+  (`ios/KixouControl/KixouActivity.swift`, rendu dans
+  `ios/KixouWidgets/KixouShutdownActivity.swift`).
+
 ## Siri et Raccourcis
 
 `Intents.swift` expose quatre App Intents (et leurs phrases Siri en français) :
@@ -139,6 +170,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
 | `Discovery.swift` | Découverte Bonjour des serveurs `_http._tcp`. |
 | `KixouShared.swift` | Réglages partagés app ↔ widget via l'App Group (avec repli `UserDefaults.standard`). |
+| `KixouActivity.swift` | Attributs et pilotage de la Live Activity « arrêt programmé » (`ActivityKit`). |
+| `QRScannerView.swift` | Scanner AVFoundation, feuille d'appairage et parsing de l'URL `?token=…`. |
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
@@ -151,6 +184,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus, diagnostics, restauration, alertes, HTTPS, config. |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
 | `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |
+| `../KixouWidgets/KixouControls.swift` | Contrôles du Centre de contrôle (verrouillage, mode nuit, profil éco). |
+| `../KixouWidgets/KixouShutdownActivity.swift` | Rendu de la Live Activity (écran verrouillé + Dynamic Island). |
 
 ## Branding
 

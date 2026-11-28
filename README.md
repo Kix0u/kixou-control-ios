@@ -15,7 +15,7 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 - [Démarrage](#démarrage)
 - [Authentification](#authentification)
 - [Accès depuis l'iPhone](#accès-depuis-liphone)
-- [Widgets et Siri](#widgets-et-siri)
+- [Widgets, contrôles et Siri](#widgets-contrôles-et-siri)
 - [Structure du dépôt](#structure-du-dépôt)
 - [Scripts utiles](#scripts-utiles)
 - [Sécurité](#sécurité)
@@ -137,19 +137,26 @@ Deux clients sont disponibles :
    le push).
 2. **App native `Control Center`** — SwiftUI, iOS 27+, iPhone uniquement.
    Voir [`ios/README.md`](ios/README.md) : jeton dans le Keychain, Face ID sur
-   les actions critiques, découverte Bonjour, widgets et actions Siri.
+   les actions critiques, découverte Bonjour, **appairage par QR code**, widgets,
+   contrôles du Centre de contrôle, Live Activity et actions Siri.
 
 ---
 
-## Widgets et Siri
+## Widgets, contrôles et Siri
 
 L'app iOS embarque une extension WidgetKit et des App Intents :
 
 - **Widget** (petit / moyen) : CPU, températures, consommation, profil et
   clients connectés. Sans App Group effectif (build sideloadé), l'adresse et le
   jeton se saisissent directement dans la configuration du widget.
+- **Contrôles du Centre de contrôle** : verrouiller le PC, basculer le mode nuit
+  (état réel synchronisé avec le PC) et appliquer le profil `ULTRA_ECO`.
+- **Live Activity** : compte à rebours de l'arrêt programmé sur l'écran verrouillé
+  et dans la Dynamic Island ; elle disparaît à l'annulation ou au redémarrage.
 - **Siri / Raccourcis** : « État du PC », « Verrouille le PC », « Éteins le PC »
   (confirmation obligatoire), « Active le mode nuit ».
+- **Appairage** : *Réglages → Scanner le QR d'appairage* lit l'URL `?token=…`
+  affichée par le PC et configure hôte, port, HTTPS et jeton d'un coup.
 
 ---
 
