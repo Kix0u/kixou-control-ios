@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ---------------------------------------------------------------------------
+# Runtime state, secrets and generated data
+# ---------------------------------------------------------------------------
+# Auth token generated on first launch (pairing secret).
+auth_token.txt
+
+# Local PKI and Web Push keys: regenerated automatically, never commit them.
+certs/
+vapid_private.pem
+
+# Mutable state written by the engines at runtime.
+alerts_config.json
+automation_config.json
+known_devices.json
+limits_config.json
+kixou_state.json
+state_backup.json
+watchdog_config.json
+wifi_security_config.json
+energy_history.db
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# ---------------------------------------------------------------------------
+# iOS / Xcode
+# ---------------------------------------------------------------------------
+ios/KixouControl/build/
+ios/KixouControl/Payload/
+ios/KixouControl/*.ipa
+ios/KixouControl/*.xcodeproj/
+ios/KixouControl/*.xcworkspace/
+ios/KixouControl/DerivedData/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+Thumbs.db
