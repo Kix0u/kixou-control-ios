@@ -98,7 +98,7 @@ struct PCStatusIntent: AppIntent {
             parts.append(String(format: "%.0f W", watts))
         }
         let text = parts.isEmpty ? "Le PC est en ligne." : parts.joined(separator: " · ")
-        return .result(dialog: "\(text)")
+        return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
 
@@ -119,7 +119,7 @@ struct ShutdownPCIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await requestConfirmation(actionName: "Éteindre le PC",
+        try await requestConfirmation(actionName: .turnOff,
                                      dialog: "Éteindre le PC maintenant ?")
         try await KixouIntentClient().post("/api/system/shutdown", body: ["timer_seconds": 0])
         return .result(dialog: "Arrêt du PC lancé.")
@@ -142,7 +142,7 @@ struct NightModeIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await KixouIntentClient().post("/api/night/toggle", body: ["is_enabled": enabled])
-        return .result(dialog: enabled ? "Mode nuit activé." : "Mode nuit désactivé.")
+        return .result(dialog: IntentDialog(stringLiteral: enabled ? "Mode nuit activé." : "Mode nuit désactivé."))
     }
 }
 
