@@ -70,6 +70,13 @@ jobs:
           cp -r build/Build/Products/Release-iphoneos/KixouControl.app Payload/
           zip -qry KixouControl.ipa Payload
 
+      - name: Verify widget extension
+        working-directory: ios/KixouControl
+        run: |
+          unzip -l KixouControl.ipa | grep -q "Payload/KixouControl.app/PlugIns/KixouWidgets.appex/KixouWidgets" \
+            && echo "[+] Widget extension embedded" \
+            || { echo "::error::Widget extension missing from the IPA"; exit 1; }
+
       - name: Upload KixouControl.ipa
         uses: actions/upload-artifact@v4
         with:

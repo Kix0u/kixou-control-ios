@@ -4,6 +4,10 @@ Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone
 avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
 écran distant, fichiers, énergie et système.
 
+Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
+techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
+(extension widget).
+
 ## Compatibilité
 
 - **iOS 27 minimum**, iPhone 15 et plus récents (arm64).
@@ -11,10 +15,27 @@ avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/h
 - Dynamic Island et encoches gérés par les safe areas SwiftUI.
 - Accès réseau local et résolution de `kixou.local` déclarés dans `Info.plist`
   (`NSLocalNetworkUsageDescription`, Bonjour `_http._tcp` / `_https._tcp`).
+- Face ID / Touch ID via `NSFaceIDUsageDescription` (actions critiques).
 
 ## Compilation
 
-Prérequis : macOS, Xcode 27 ou plus récent (SDK iOS 27), [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+### GitHub Actions (sans Mac)
+
+Le workflow `.github/workflows/ios.yml` se déclenche à chaque modification de
+`ios/**` (ou manuellement) sur un runner `xcode-27` :
+
+1. `xcodegen generate` ;
+2. `xcodebuild` en Release, arm64, **non signé** (`CODE_SIGNING_ALLOWED=NO`) ;
+3. publication de l'artefact **`KixouControl-ipa`** contenant
+   `Payload/KixouControl.app` (extension `PlugIns/KixouWidgets.appex` incluse).
+
+L'IPA n'est pas signé : le ré-signer avec Sideloadly, AltStore ou un compte
+développeur avant installation.
+
+### macOS local
+
+Prérequis : macOS, Xcode 27 ou plus récent (SDK iOS 27),
+[XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 cd ios/KixouControl
@@ -25,40 +46,102 @@ open KixouControl.xcodeproj
 Dans Xcode :
 
 1. Sélectionner le target `KixouControl`.
-2. Onglet *Signing & Capabilities* → choisir votre Team (le bundle id est
-   `com.kixou.control`, modifiable dans `project.yml`).
+2. Onglet *Signing & Capabilities* → choisir votre Team (bundle id modifiable
+   dans `project.yml`).
 3. Choisir un iPhone (ou simulateur) et lancer.
 
 L'iPhone doit être connecté au hotspot Wi-Fi du PC (ou au même réseau Bbox).
 Au premier lancement, iOS demande l'autorisation « Réseau local » : elle est
 indispensable pour joindre `192.168.137.1` / `kixou.local`.
 
-## Connexion
+## Appairage et authentification
 
-L'écran d'accueil (icône engrenage) permet de régler :
+Le backend exige un **jeton partagé** pour tous les endpoints et le WebSocket :
 
-- l'adresse du PC (`192.168.137.1` par défaut) et le port (`8080`) ;
-- le mode HTTPS (port `8443`) ;
-- des raccourcis Hotspot / mDNS / HTTPS ;
-- un QR code et la copie de l'URL courante ;
-- le transport live actif (WebSocket ou repli HTTP) ;
-- un test de connexion immédiat.
+- il est généré au premier démarrage du PC dans `auth_token.txt` et affiché
+  dans le terminal (avec une URL d'appairage `?token=…`) ;
+- dans l'app : *Réglages → Jeton d'accès* (coller le jeton, bouton « Coller le
+  jeton »), ou scan de l'URL d'appairage si elle est ouverte dans Safari ;
+- le jeton est conservé dans le **trousseau iOS** (`KixouKeychain`), jamais dans
+  `UserDefaults` ;
+- toutes les requêtes HTTP envoient `X-Kixou-Token`, le WebSocket utilise
+  `?token=…` ;
+- une réponse `401` (ou une fermeture WebSocket `4401`) affiche la bannière
+  « Jeton d'accès requis » et ouvre l'écran de connexion ;
+- le jeton est synchronisé avec le widget via l'App Group `group.com.kixou.control`.
 
-L'adresse et le port sont mémorisés dans `UserDefaults`.
+Supprimer `auth_token.txt` côté PC force un ré-appairage de tous les clients.
+
+## Face ID
+
+Les actions destructrices (arrêt, redémarrage, veille, hibernation, verrouillage,
+kill de processus) passent par `KixouBiometrics` (`LocalAuthentication`,
+politique `.deviceOwnerAuthentication`) :
+
+- si l'iPhone n'a ni code ni biométrie configurés, l'app laisse passer pour ne
+  jamais s'enfermer dehors ;
+- l'option est activée par défaut et désactivable dans les réglages
+  (« Face ID pour les actions critiques ») ;
+- les App Intents Siri n'appellent pas Face ID : Raccourcis gère sa propre
+  confirmation (et l'arrêt demande une confirmation explicite).
+
+## Découverte du PC
+
+`KixouDiscovery` (Bonjour / `NetServiceBrowser`) liste les services
+`_http._tcp` du réseau local et propose l'adresse et le port du PC dans les
+réglages : plus besoin de taper l'IP. La découverte s'arrête à la fermeture de
+l'écran de connexion.
+
+## Widgets
+
+Cible `KixouWidgets` (WidgetKit, `AppIntentConfiguration`) :
+
+- familles **petit** et **moyen** ;
+- contenu : profil, CPU, températures, consommation, clients connectés, mode nuit ;
+- rafraîchissement ~15 min (2 min en cas d'erreur réseau) ;
+- configuration par widget : adresse, port et jeton (repli si l'App Group n'est
+  pas disponible).
+
+L'app pousse ses réglages dans l'App Group et demande un rechargement du widget
+(`KixouShared`, debounce) après chaque changement de connexion.
+
+> **Build sideloadé** : sans profil de provisionnement autorisant
+> `group.com.kixou.control`, l'extension ne peut pas lire les réglages de l'app.
+> Saisir alors l'adresse et le jeton dans la configuration du widget (appui long
+> sur le widget → *Modifier le widget*).
+
+## Siri et Raccourcis
+
+`Intents.swift` expose quatre App Intents (et leurs phrases Siri en français) :
+
+| Action | Effet |
+| --- | --- |
+| **État du PC** | Lit `/api/telemetry` et dicte profil, CPU, températures, consommation. |
+| **Verrouiller le PC** | `POST /api/system/lock`. |
+| **Éteindre le PC** | Confirmation obligatoire puis `POST /api/system/shutdown`. |
+| **Mode nuit** | Active ou coupe le mode nuit (`/api/night/toggle`). |
+
+Les intents lisent directement `UserDefaults` + trousseau (sans passer par l'UI)
+et signalent un jeton manquant par un dialogue explicite.
 
 ## Architecture
 
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | En-tête (état LIVE/OFFLINE, réglages, arrêt d'urgence), barre d'onglets, écran de connexion. |
-| `KixouAPI.swift` | Client HTTP complet (URLSession), flux WebSocket `/ws/telemetry` avec repli polling 2,5 s, historique des graphes, upload multipart avec progression, toasts, notifications locales. |
+| `ContentView.swift` | En-tête (état LIVE/OFFLINE, réglages, arrêt d'urgence), bannière d'appairage, barre d'onglets, écran de connexion. |
+| `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, gestion `401`/`4401`, historique des graphes, upload multipart, toasts, notifications locales. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
-| `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage. |
+| `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
 | `Notifications.swift` | Notifications locales natives (watchdog thermique, intrusion Wi-Fi) et affichage en premier plan. |
+| `Keychain.swift` | Lecture/écriture du jeton dans le trousseau (`kSecClassGenericPassword`). |
+| `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
+| `Discovery.swift` | Découverte Bonjour des serveurs `_http._tcp`. |
+| `KixouShared.swift` | Réglages partagés app ↔ widget via l'App Group (avec repli `UserDefaults.standard`). |
+| `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
-| `Assets.xcassets` | Icône d'application 1024 px et couleur d'accent. |
+| `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
 | `PowerView.swift` | Profils, KPI, limites GPU/CPU, graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, journal. |
@@ -66,6 +149,8 @@ L'adresse et le port sont mémorisés dans `UserDefaults`.
 | `FilesView.swift` | Dropzone (garde disque, upload, téléchargement, ouverture PC, suppression) et presse-papiers partagé. |
 | `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus, diagnostics, restauration, alertes, HTTPS, config. |
+| `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
+| `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |
 
 ## Branding
 
@@ -78,12 +163,15 @@ Relancer `python ios/tools/make_branding.py` après une modification de la palet
 
 ## Fonctionnement réseau
 
-- Toutes les requêtes passent par `URLSession` en HTTP(S) direct vers le PC.
+- Toutes les requêtes passent par `URLSession` en HTTP(S) direct vers le PC,
+  avec l'en-tête `X-Kixou-Token`.
 - `Info.plist` autorise le cleartext LAN (`NSAllowsArbitraryLoads` +
   `NSAllowsLocalNetworking`) et documente l'accès au réseau local.
-- La télémétrie arrive en priorité par le WebSocket `/ws/telemetry`. Si le flux
-  se coupe, l'app bascule automatiquement sur un polling HTTP (`/api/telemetry`)
-  toutes les 2,5 s puis retente le WebSocket.
+- La télémétrie arrive en priorité par le WebSocket `/ws/telemetry?token=…`.
+  Si le flux se coupe, l'app bascule automatiquement sur un polling HTTP
+  (`/api/telemetry`) toutes les 2,5 s puis retente le WebSocket.
+- Une réponse `401`/`403` ou une fermeture `4401` déclenche l'écran d'appairage ;
+  aucune reconnexion n'est tentée tant que le jeton n'est pas saisi.
 - Les actions renvoient un toast de succès/erreur avec retour haptique ; les
   erreurs HTTP du backend (`{"error": ...}`) sont affichées telles quelles.
 - Une bannière « PC injoignable » apparaît sous l'en-tête avec un bouton de
@@ -104,6 +192,6 @@ processus (top, kill, shed/restore bloat) et alimentation système (reboot, shut
 cancel, sleep, hibernate, lock, emergency shutdown).
 
 Les alertes thermiques du watchdog et les intrusions Wi-Fi sont aussi relayées en
-notifications locales iOS lorsque l'app est active. Le backend n'expose pas encore
+notifications locales iOS lorsque l'app est active. Le backend n'expose pas
 d'APNs : les notifications en arrière-plan restent assurées par le Web Push du
 dashboard web et les canaux Telegram / Discord / ntfy.
