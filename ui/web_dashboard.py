@@ -19,6 +19,8 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
+import subprocess
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -876,7 +878,7 @@ async def restore_dryrun():
 @app.get("/api/config/export")
 async def export_config():
     """Exports state_backup.json and hotspot config as JSON."""
-    state = boot_mgr.load_state()
+    state = boot_manager.load_state()
     return {"version": 1, "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"), "state_backup": state}
 
 
@@ -888,7 +890,7 @@ async def import_config(req: Request):
         state_data = payload.get("state_backup", payload) if isinstance(payload, dict) else None
         if not isinstance(state_data, dict):
             return JSONResponse(status_code=400, content={"error": "Format JSON invalide"})
-        boot_mgr.save_state(state_data)
+        boot_manager.save_state(state_data)
         return {"status": "ok"}
     except Exception as exc:
         return JSONResponse(status_code=400, content={"error": str(exc)})
@@ -914,7 +916,7 @@ async def network_ping(target: str = "1.1.1.1"):
 
 @app.get("/api/network/hotspot/whitelist")
 async def get_hotspot_whitelist():
-    state = boot_mgr.load_state()
+    state = boot_manager.load_state()
     wl = [m.lower() for m in state.get("hotspot_mac_whitelist", []) if isinstance(m, str)]
     clients = await asyncio.to_thread(network_fortress.get_connected_clients)
     unknown = [c for c in clients if wl and (c.get("mac", "").lower() not in wl)]
@@ -925,9 +927,9 @@ async def get_hotspot_whitelist():
 async def set_hotspot_whitelist(req: Request):
     body = await req.json()
     macs = [str(m).strip().lower() for m in body.get("whitelist", []) if str(m).strip()]
-    state = boot_mgr.load_state()
+    state = boot_manager.load_state()
     state["hotspot_mac_whitelist"] = macs
-    boot_mgr.save_state(state)
+    boot_manager.save_state(state)
     return {"status": "ok", "whitelist": macs}
 
 
