@@ -132,11 +132,11 @@ struct PowerView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 9.5, weight: .heavy, design: .rounded))
+                    .font(.kixou(size: 9.5, weight: .heavy, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(subtitle)
-                    .font(.system(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 7.5, weight: .medium, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .opacity(0.75)
@@ -249,13 +249,13 @@ struct PowerView: View {
                     HStack(spacing: 4) {
                         Circle().fill(series[index].2).frame(width: 5, height: 5)
                         Text(series[index].0)
-                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .font(.kixou(size: 9, weight: .semibold, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
                     }
                 }
                 Spacer()
                 Text(unit)
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
             }
 
@@ -294,11 +294,11 @@ struct PowerView: View {
         KixouCard(title: "Ryzen 9 5900X Silicon Matrix", icon: "cpu", badge: "ZEN 3 · 12C/24T", badgeTone: .green) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("CCD 0 — Cores 0..5 (Threads 0..11)")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                 threadGrid(Array(displayThreads.prefix(12)))
                 Text("CCD 1 — Cores 6..11 (Threads 12..23) [FULL C6]")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                     .padding(.top, 4)
                 threadGrid(Array(displayThreads.dropFirst(12)))
@@ -329,10 +329,10 @@ struct PowerView: View {
         let parked = thread.isParked ?? true
         return VStack(spacing: 1) {
             Text("T\(thread.threadId)")
-                .font(.system(size: 7.5, weight: .heavy, design: .monospaced))
+                .font(.kixou(size: 7.5, weight: .heavy, design: .monospaced))
                 .foregroundStyle(parked ? KixouTheme.muted : KixouTheme.cyan)
             Text(parked ? "C6" : "\(Int(thread.usagePct ?? 0))%")
-                .font(.system(size: 6.5, weight: .bold, design: .monospaced))
+                .font(.kixou(size: 6.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(parked ? KixouTheme.muted.opacity(0.7) : KixouTheme.text)
         }
         .frame(maxWidth: .infinity)
@@ -360,7 +360,7 @@ struct PowerView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
                     Text(message)
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
                 }
                 .padding(9)
@@ -400,10 +400,10 @@ struct PowerView: View {
                     ForEach(api.watchdog.recentEvents.prefix(8)) { event in
                         HStack(alignment: .top, spacing: 6) {
                             Text(event.formattedTime ?? Fmt.clock(event.timestamp))
-                                .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                                .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                                 .foregroundStyle(KixouTheme.muted)
                             Text(event.message ?? event.type ?? "")
-                                .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                                .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                                 .foregroundStyle(KixouTheme.text)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

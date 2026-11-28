@@ -4,7 +4,9 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedTab: KixouTab = .power
+    @State private var showAuthSheet = false
 
     var body: some View {
         ZStack {
@@ -13,7 +15,12 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ConnectionHeader()
 
-                if let error = api.lastError, !api.isConnected {
+                if api.authRequired {
+                    AuthBanner { showAuthSheet = true }
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                if let error = api.lastError, !api.isConnected, !api.authRequired {
                     OfflineBanner(message: error)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -29,6 +36,7 @@ struct ContentView: View {
                     case .system: SystemView()
                     }
                 }
+                .id(dynamicTypeSize)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 KixouTabBar(selection: $selectedTab)
@@ -37,6 +45,10 @@ struct ContentView: View {
         .overlay(alignment: .top) { ToastOverlay() }
         .preferredColorScheme(.dark)
         .task { api.start() }
+        .sheet(isPresented: $showAuthSheet) {
+            ConnectionSettingsView()
+                .environmentObject(api)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 api.start()
@@ -66,11 +78,11 @@ struct ConnectionHeader: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("CONTROL CENTER")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .font(.kixou(size: 13, weight: .black, design: .rounded))
                     .tracking(0.6)
                     .foregroundStyle(KixouTheme.text)
                 Text(api.serverHost + ":" + api.serverPort)
-                    .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -80,7 +92,7 @@ struct ConnectionHeader: View {
             HStack(spacing: 5) {
                 StatusDot(active: api.isConnected)
                 Text(api.isConnected ? "LIVE" : "OFFLINE")
-                    .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
                     .foregroundStyle(api.isConnected ? KixouTheme.green : KixouTheme.red)
             }
             .padding(.horizontal, 8)
@@ -91,7 +103,7 @@ struct ConnectionHeader: View {
                 showSettings = true
             } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.kixou(size: 13, weight: .semibold))
                     .foregroundStyle(KixouTheme.muted)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(KixouTheme.cardRaised))
@@ -103,9 +115,9 @@ struct ConnectionHeader: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "power")
-                        .font(.system(size: 10, weight: .black))
+                        .font(.kixou(size: 10, weight: .black))
                     Text("ARRÊT")
-                        .font(.system(size: 8.5, weight: .black, design: .rounded))
+                        .font(.kixou(size: 8.5, weight: .black, design: .rounded))
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 8)
@@ -133,6 +145,7 @@ struct ConnectionHeader: View {
         }
         .sheet(isPresented: $showSettings) {
             ConnectionSettingsView()
+                .environmentObject(api)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
@@ -153,9 +166,9 @@ struct KixouTabBar: View {
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.icon)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.kixou(size: 16, weight: .semibold))
                         Text(tab.title)
-                            .font(.system(size: 8.2, weight: .bold, design: .rounded))
+                            .font(.kixou(size: 8.2, weight: .bold, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -199,14 +212,14 @@ struct OfflineBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 12, weight: .bold))
+                .font(.kixou(size: 12, weight: .bold))
                 .foregroundStyle(KixouTheme.orange)
             VStack(alignment: .leading, spacing: 1) {
                 Text("PC injoignable")
-                    .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                    .font(.kixou(size: 10.5, weight: .heavy, design: .rounded))
                     .foregroundStyle(KixouTheme.orange)
                 Text(message)
-                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -225,10 +238,10 @@ struct OfflineBanner: View {
                         ProgressView().controlSize(.mini).tint(KixouTheme.orange)
                     } else {
                         Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.kixou(size: 9, weight: .bold))
                     }
                     Text("Réessayer")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
                 }
                 .foregroundStyle(KixouTheme.orange)
                 .padding(.horizontal, 9)
@@ -247,12 +260,52 @@ struct OfflineBanner: View {
     }
 }
 
+// MARK: - Auth banner
+
+struct AuthBanner: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.kixou(size: 12, weight: .bold))
+                .foregroundStyle(KixouTheme.yellow)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Jeton d'accès requis")
+                    .font(.kixou(size: 10.5, weight: .heavy, design: .rounded))
+                    .foregroundStyle(KixouTheme.yellow)
+                Text("Colle le jeton affiché sur le PC pour déverrouiller l'app.")
+                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 4)
+            Button(action: action) {
+                Text("Configurer")
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(KixouTheme.yellow)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(KixouTheme.yellow.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(KixouTheme.yellow.opacity(0.06))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(KixouTheme.yellow.opacity(0.2)).frame(height: 1)
+        }
+    }
+}
+
 // MARK: - Connection settings
 
 struct ConnectionSettingsView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.dismiss) private var dismiss
     @State private var testing = false
+    @StateObject private var discovery = KixouDiscovery()
 
     private let presets: [(String, String, String)] = [
         ("Hotspot PC", "192.168.137.1", "8080"),
@@ -271,6 +324,69 @@ struct ConnectionSettingsView: View {
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
                     Toggle("Connexion HTTPS", isOn: $api.useHTTPS)
+                }
+
+                Section("Sécurité") {
+                    SecureField("Jeton d'accès", text: $api.apiToken)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    HStack {
+                        Button {
+                            if let value = UIPasteboard.general.string {
+                                api.apiToken = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                            }
+                        } label: {
+                            Label("Coller le jeton", systemImage: "doc.on.clipboard")
+                        }
+                        Spacer()
+                        if api.authRequired {
+                            Text("Requis")
+                                .font(.caption2.bold())
+                                .foregroundStyle(KixouTheme.orange)
+                        }
+                    }
+                    Toggle("Face ID pour les actions critiques", isOn: $api.requireBiometrics)
+                        .disabled(!KixouBiometrics.isAvailable)
+                    Text("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Découverte automatique") {
+                    Button {
+                        discovery.start()
+                    } label: {
+                        HStack {
+                            if discovery.isSearching { ProgressView().controlSize(.small) }
+                            Text(discovery.isSearching ? "Recherche…" : "Rechercher le PC sur le réseau")
+                        }
+                    }
+                    .disabled(discovery.isSearching)
+                    ForEach(discovery.services) { service in
+                        Button {
+                            api.serverHost = service.host
+                            api.serverPort = String(service.port)
+                            api.useHTTPS = false
+                            discovery.stop()
+                            api.showToast("Serveur détecté : \(service.host)", tone: .success)
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(service.name).font(.subheadline)
+                                    Text("\(service.host):\(service.port)")
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Image(systemName: "arrow.up.right.circle")
+                            }
+                        }
+                    }
+                    if discovery.services.isEmpty && !discovery.isSearching {
+                        Text("Le PC doit être allumé et connecté au même Wi-Fi (ou au hotspot).")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("Adresses rapides") {
@@ -373,6 +489,8 @@ struct ConnectionSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollContentBackground(.hidden)
             .background(KixouBackground())
+            .onDisappear { discovery.stop() }
+            .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { dismiss() }

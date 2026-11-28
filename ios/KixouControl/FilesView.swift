@@ -83,7 +83,7 @@ struct FilesView: View {
                 }
                 .frame(height: 7)
                 Text(canUpload ? "Uploads autorisés" : "Uploads bloqués — libérez de l'espace sur le PC")
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 9, weight: .medium, design: .rounded))
                     .foregroundStyle(canUpload ? KixouTheme.muted : KixouTheme.red)
             }
         }
@@ -101,13 +101,13 @@ struct FilesView: View {
             } label: {
                 VStack(spacing: 7) {
                     Image(systemName: "icloud.and.arrow.up.fill")
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(.kixou(size: 24, weight: .semibold))
                         .foregroundStyle(KixouTheme.purple)
                     Text("Choisir un fichier")
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 11.5, weight: .bold, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                     Text("Le fichier arrive dans le Dropzone du PC")
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .font(.kixou(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                 }
                 .frame(maxWidth: .infinity)
@@ -130,12 +130,12 @@ struct FilesView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text(api.uploadedFileName ?? "Envoi…")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .font(.kixou(size: 10, weight: .semibold, design: .rounded))
                             .foregroundStyle(KixouTheme.text)
                             .lineLimit(1)
                         Spacer()
                         Text("\(Int(api.uploadProgress * 100)) %")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .font(.kixou(size: 10, weight: .bold, design: .monospaced))
                             .foregroundStyle(KixouTheme.purple)
                     }
                     ProgressView(value: api.uploadProgress)
@@ -175,16 +175,16 @@ struct FilesView: View {
         let name = file.filename ?? file.name
         return HStack(spacing: 9) {
             Image(systemName: fileIcon(name))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.kixou(size: 15, weight: .semibold))
                 .foregroundStyle(KixouTheme.cyan)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.displayName)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(1)
                 Text("\(file.displaySize) · \(file.displayDate)")
-                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -193,7 +193,7 @@ struct FilesView: View {
                 Task { await api.downloadDropzoneFile(name) }
             } label: {
                 Image(systemName: "arrow.down.circle")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.kixou(size: 15, weight: .semibold))
                     .foregroundStyle(KixouTheme.green)
             }
             .buttonStyle(.plain)
@@ -201,7 +201,7 @@ struct FilesView: View {
                 Task { await api.openDropzoneFile(name) }
             } label: {
                 Image(systemName: "play.rectangle")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.kixou(size: 15, weight: .semibold))
                     .foregroundStyle(KixouTheme.cyan)
             }
             .buttonStyle(.plain)
@@ -210,7 +210,7 @@ struct FilesView: View {
                 showDeleteConfirm = true
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.kixou(size: 14, weight: .semibold))
                     .foregroundStyle(KixouTheme.red)
             }
             .buttonStyle(.plain)
@@ -239,7 +239,7 @@ struct FilesView: View {
         KixouCard(title: "Presse-papiers partagé", icon: "doc.on.clipboard.fill",
                   badge: "SYNC", badgeTone: .purple) {
             TextEditor(text: $api.clipboardText)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.kixou(size: 11, weight: .medium, design: .monospaced))
                 .scrollContentBackground(.hidden)
                 .frame(height: 110)
                 .padding(8)

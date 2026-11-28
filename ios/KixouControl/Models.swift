@@ -159,6 +159,11 @@ struct HealthPayload: Decodable {
     var version: String?
 }
 
+struct AuthStatus: Decodable {
+    var authRequired: Bool?
+    var paired: Bool?
+}
+
 // MARK: - Hotspot
 
 struct HotspotClient: Decodable, Identifiable {

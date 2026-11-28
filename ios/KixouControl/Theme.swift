@@ -1,6 +1,18 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Dynamic Type
+
+extension Font {
+    /// System font that follows the user's Dynamic Type setting. The growth is
+    /// capped at 1.55x so the dense control grid stays usable at the largest
+    /// accessibility sizes instead of clipping.
+    static func kixou(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: size)
+        return .system(size: min(scaled, size * 1.55), weight: weight, design: design)
+    }
+}
+
 // MARK: - Palette
 
 enum KixouTheme {
@@ -113,12 +125,12 @@ struct KixouCard<Content: View>: View {
                 HStack(spacing: 8) {
                     if let icon {
                         Image(systemName: icon)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.kixou(size: 14, weight: .semibold))
                             .foregroundStyle(accent ?? KixouTheme.cyan)
                     }
                     if let title {
                         Text(title.uppercased())
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
+                            .font(.kixou(size: 11, weight: .heavy, design: .rounded))
                             .tracking(0.8)
                             .foregroundStyle(KixouTheme.muted)
                     }
@@ -149,7 +161,7 @@ struct TechBadge: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 9, weight: .heavy, design: .rounded))
+            .font(.kixou(size: 9, weight: .heavy, design: .rounded))
             .tracking(0.4)
             .foregroundStyle(tone.color)
             .padding(.horizontal, 7)
@@ -173,32 +185,32 @@ struct KpiCard: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
                 Text(label.uppercased())
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .tracking(0.3)
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
                 Spacer(minLength: 2)
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.kixou(size: 11, weight: .semibold))
                         .foregroundStyle(tone.color)
                 }
             }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                    .font(.kixou(size: 24, weight: .heavy, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 if let unit {
                     Text(unit)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(tone.color)
                 }
             }
             if let detail {
                 Text(detail)
-                    .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(2)
             }
@@ -230,11 +242,11 @@ struct MetricRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(label)
-                .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                .font(.kixou(size: 12.5, weight: .medium, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 12.5, weight: .semibold,
+                .font(.kixou(size: 12.5, weight: .semibold,
                               design: monospaced ? .monospaced : .rounded))
                 .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
                 .multilineTextAlignment(.trailing)
@@ -255,7 +267,7 @@ struct ToggleRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(.kixou(size: 12.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                     if let badge {
                         TechBadge(text: badge, tone: badgeTone)
@@ -263,7 +275,7 @@ struct ToggleRow: View {
                 }
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 10.5, weight: .regular, design: .rounded))
+                        .font(.kixou(size: 10.5, weight: .regular, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -286,11 +298,11 @@ struct SliderRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(.kixou(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                 Spacer()
                 Text(valueLabel)
-                    .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                    .font(.kixou(size: 11.5, weight: .bold, design: .monospaced))
                     .foregroundStyle(tint)
             }
             Slider(value: $value, in: range, step: step, onEditingChanged: onEditingChanged)
@@ -312,10 +324,10 @@ struct ActionButton: View {
             HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: compact ? 11 : 13, weight: .bold))
+                        .font(.kixou(size: compact ? 11 : 13, weight: .bold))
                 }
                 Text(title)
-                    .font(.system(size: compact ? 11 : 12.5, weight: .bold, design: .rounded))
+                    .font(.kixou(size: compact ? 11 : 12.5, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -346,10 +358,10 @@ struct MiniButton: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 if let icon {
-                    Image(systemName: icon).font(.system(size: 9, weight: .bold))
+                    Image(systemName: icon).font(.kixou(size: 9, weight: .bold))
                 }
                 Text(title)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
@@ -377,7 +389,7 @@ struct SectionTitle: View {
     let text: String
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 10, weight: .heavy, design: .rounded))
+            .font(.kixou(size: 10, weight: .heavy, design: .rounded))
             .tracking(1.1)
             .foregroundStyle(KixouTheme.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -388,7 +400,7 @@ struct EmptyStateRow: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(size: 11.5, weight: .medium, design: .rounded))
+            .font(.kixou(size: 11.5, weight: .medium, design: .rounded))
             .foregroundStyle(KixouTheme.muted)
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.vertical, 12)
@@ -433,9 +445,9 @@ struct ToastOverlay: View {
             if let toast = api.toast {
                 HStack(spacing: 8) {
                     Image(systemName: icon(for: toast.tone))
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.kixou(size: 13, weight: .bold))
                     Text(toast.text)
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .font(.kixou(size: 12, weight: .semibold, design: .rounded))
                         .lineLimit(3)
                 }
                 .foregroundStyle(color(for: toast.tone))

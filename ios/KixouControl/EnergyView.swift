@@ -155,18 +155,18 @@ struct EnergyView: View {
     private func totalsColumn(title: String, totals: EnergyTotals?, tone: KixouTone) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title.uppercased())
-                .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
             Text(Fmt.kwh(totals?.kwh, digits: 2))
-                .font(.system(size: 19, weight: .heavy, design: .rounded))
+                .font(.kixou(size: 19, weight: .heavy, design: .rounded))
                 .foregroundStyle(tone.color)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             Text(Fmt.eur(totals?.costEur, digits: 2))
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(.kixou(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(KixouTheme.text)
             Text("Moy. \(Fmt.number(totals?.avgW, digits: 0)) W · Pic \(Fmt.number(totals?.peakW, digits: 0)) W")
-                .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,7 +183,7 @@ struct EnergyView: View {
             HStack(spacing: 8) {
                 TextField("0.2516", text: $tariffText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .font(.kixou(size: 13, weight: .semibold, design: .monospaced))
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
                 ActionButton(title: "Enregistrer", icon: "checkmark.circle.fill", tone: .orange, compact: true) {
@@ -193,7 +193,7 @@ struct EnergyView: View {
                 .frame(width: 120)
             }
             Text("Le tarif sert à convertir les kWh en euros pour les cartes de coût et le CSV.")
-                .font(.system(size: 9, weight: .regular, design: .rounded))
+                .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
     }

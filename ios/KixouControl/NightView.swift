@@ -89,9 +89,9 @@ struct NightView: View {
             } label: {
                 HStack(spacing: 9) {
                     Image(systemName: nightActive ? "sun.max.fill" : "moon.stars.fill")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.kixou(size: 20, weight: .semibold))
                     Text(nightActive ? "QUITTER LE MODE NUIT" : "ACTIVER LE MODE NUIT")
-                        .font(.system(size: 12.5, weight: .black, design: .rounded))
+                        .font(.kixou(size: 12.5, weight: .black, design: .rounded))
                         .tracking(0.4)
                 }
                 .foregroundStyle(nightActive ? KixouTheme.orange : KixouTheme.purple)
@@ -127,7 +127,7 @@ struct NightView: View {
                 .frame(width: 4, height: 4)
                 .shadow(color: KixouTheme.purple, radius: 3)
             Text(text)
-                .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
     }
@@ -143,7 +143,7 @@ struct NightView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("DÉBUT")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                     DatePicker("", selection: $startTime, displayedComponents: .hourAndMinute)
                         .labelsHidden()
@@ -152,7 +152,7 @@ struct NightView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("FIN")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                     DatePicker("", selection: $endTime, displayedComponents: .hourAndMinute)
                         .labelsHidden()
@@ -164,7 +164,7 @@ struct NightView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("ACTION AU RÉVEIL")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                 Picker("Action au réveil", selection: $restoreMode) {
                     Text("Restaurer 100 % stock").tag("STOCK_RESTORE")
@@ -330,7 +330,7 @@ struct NightView: View {
             Task { await api.sendMediaKey(action) }
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
+                .font(.kixou(size: 15, weight: .bold))
                 .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)

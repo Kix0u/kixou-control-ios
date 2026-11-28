@@ -51,6 +51,8 @@
 		<string>_http._tcp</string>
 		<string>_https._tcp</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID protège les actions critiques : arrêt, redémarrage, mise en veille et fermeture de processus.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance).</string>
 </dict>

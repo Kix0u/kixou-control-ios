@@ -30,6 +30,16 @@ final class KixouAPI: ObservableObject {
     @Published var useHTTPS: Bool {
         didSet { UserDefaults.standard.set(useHTTPS, forKey: "kixou_https") }
     }
+    /// Shared secret required by the backend (stored in the Keychain).
+    @Published var apiToken: String {
+        didSet { KixouKeychain.set(apiToken, for: "api_token") }
+    }
+    /// Set when the backend answers 401: the pairing screen must be opened.
+    @Published var authRequired = false
+    /// Face ID / Touch ID gate for destructive actions.
+    @Published var requireBiometrics: Bool {
+        didSet { UserDefaults.standard.set(requireBiometrics, forKey: "kixou_biometrics") }
+    }
     @Published var isConnected = false
     @Published var isSocketConnected = false
     @Published var isRefreshing = false
@@ -105,6 +115,8 @@ final class KixouAPI: ObservableObject {
         self.serverHost = UserDefaults.standard.string(forKey: "kixou_host") ?? "192.168.137.1"
         self.serverPort = UserDefaults.standard.string(forKey: "kixou_port") ?? "8080"
         self.useHTTPS = UserDefaults.standard.bool(forKey: "kixou_https")
+        self.apiToken = KixouKeychain.string(for: "api_token") ?? ""
+        self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
     }
 
     // MARK: - URL helpers
@@ -149,6 +161,14 @@ final class KixouAPI: ObservableObject {
         showToast(message, tone: .error)
     }
 
+    /// Face ID / Touch ID confirmation for destructive actions.
+    func confirmSensitive(_ reason: String) async -> Bool {
+        guard requireBiometrics else { return true }
+        let allowed = await KixouBiometrics.authenticate(reason: reason)
+        if !allowed { showToast("Action annulée", tone: .warning) }
+        return allowed
+    }
+
     // MARK: - Live transport (WebSocket + HTTP fallback)
     func start() {
         guard !isRunning else { return }
@@ -186,9 +206,10 @@ final class KixouAPI: ObservableObject {
         start()
     }
 
-    /// Re-applies the current host/port/TLS choice without resetting app state.
+    /// Re-applies the current host/port/TLS/token choice without resetting app state.
     func applyServerSettings() {
         guard isRunning else { return }
+        authRequired = false
         connectSocket()
     }
 
@@ -197,7 +218,15 @@ final class KixouAPI: ObservableObject {
     }
 
     private var webSocketURL: URL? {
-        URL(string: "\(useHTTPS ? "wss" : "ws")://\(serverHost):\(serverPort)/ws/telemetry")
+        var components = URLComponents()
+        components.scheme = useHTTPS ? "wss" : "ws"
+        components.host = serverHost
+        components.port = Int(serverPort)
+        components.path = "/ws/telemetry"
+        if !apiToken.isEmpty {
+            components.queryItems = [URLQueryItem(name: "token", value: apiToken)]
+        }
+        return components.url
     }
 
     private func connectSocket() {
@@ -238,6 +267,13 @@ final class KixouAPI: ObservableObject {
                 guard !Task.isCancelled else { return }
                 isSocketConnected = false
                 socketTask = nil
+                if let http = task.response as? HTTPURLResponse,
+                   http.statusCode == 401 || http.statusCode == 403 {
+                    // The token is missing or stale: wait for the user to pair
+                    // instead of hammering the server (which rate-limits).
+                    authRequired = true
+                    lastError = "Jeton d'accès requis"
+                }
                 scheduleSocketReconnect()
                 return
             }
@@ -245,7 +281,7 @@ final class KixouAPI: ObservableObject {
     }
 
     private func scheduleSocketReconnect() {
-        guard isRunning else { return }
+        guard isRunning, !authRequired else { return }
         socketReceiveTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard !Task.isCancelled else { return }
@@ -269,6 +305,9 @@ final class KixouAPI: ObservableObject {
         request.httpMethod = method
         request.timeoutInterval = 60
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if !apiToken.isEmpty {
+            request.setValue(apiToken, forHTTPHeaderField: "X-Kixou-Token")
+        }
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -278,8 +317,36 @@ final class KixouAPI: ObservableObject {
         return (data, http.statusCode)
     }
 
+    /// Authenticated request for the binary endpoints that bypass `rawRequest`.
+    private func authorizedRequest(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 60
+        if !apiToken.isEmpty {
+            request.setValue(apiToken, forHTTPHeaderField: "X-Kixou-Token")
+        }
+        return request
+    }
+
+    /// Downloads a binary payload (CSV, CA, dropped file) with the access token.
+    private func authorizedData(_ url: URL) async throws -> Data {
+        let (data, response) = try await URLSession.shared.data(for: authorizedRequest(url))
+        if let http = response as? HTTPURLResponse {
+            if http.statusCode == 401 {
+                authRequired = true
+            } else if (200..<300).contains(http.statusCode) {
+                authRequired = false
+            }
+        }
+        return data
+    }
+
     private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
         let (data, status) = try await rawRequest(path, method: method, body: body)
+        if status == 401 {
+            authRequired = true
+        } else if (200..<300).contains(status) {
+            authRequired = false
+        }
         guard (200..<300).contains(status) else {
             var message = "HTTP \(status)"
             if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
@@ -329,6 +396,14 @@ final class KixouAPI: ObservableObject {
             let health: HealthPayload = try await get("/api/health")
             isConnected = health.status == "ok"
             lastError = nil
+            if let auth: AuthStatus = try? await get("/api/auth/status"), auth.paired == false {
+                isConnected = false
+                authRequired = true
+                lastError = "Jeton d'accès requis"
+                showToast("Jeton d'accès requis dans les réglages", tone: .warning)
+                return false
+            }
+            authRequired = false
             if isConnected { showToast("Connecté à Kixou Control Center", tone: .success) }
             return isConnected
         } catch {
@@ -837,6 +912,9 @@ final class KixouAPI: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        if !apiToken.isEmpty {
+            request.setValue(apiToken, forHTTPHeaderField: "X-Kixou-Token")
+        }
 
         isUploading = true
         uploadProgress = 0
@@ -866,7 +944,7 @@ final class KixouAPI: ObservableObject {
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "\(baseURL)/api/dropzone/download/\(encoded)") else { return }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             try data.write(to: target, options: .atomic)
             shareURL = target
@@ -912,7 +990,7 @@ final class KixouAPI: ObservableObject {
     func downloadEnergyCSV(days: Int = 7) async {
         guard let url = URL(string: "\(baseURL)/api/energy/export.csv?days=\(days)") else { return }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-energy.csv")
             try data.write(to: target, options: .atomic)
             shareURL = target
@@ -962,7 +1040,7 @@ final class KixouAPI: ObservableObject {
     func downloadCA() async {
         guard let url = URL(string: "\(baseURL)/api/https/ca") else { return }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-ca.crt")
             try data.write(to: target, options: .atomic)
             shareURL = target
@@ -1019,6 +1097,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func killProcess(pid: Int) async {
+        guard await confirmSensitive("Confirmer l'arrêt du processus \(pid)") else { return }
         guard await postAction("/api/processes/kill", ["pid": pid], success: "Processus \(pid) terminé") else { return }
         await fetchProcesses()
     }
@@ -1035,10 +1114,12 @@ final class KixouAPI: ObservableObject {
 
     // MARK: - System power
     func emergencyShutdown() async {
+        guard await confirmSensitive("Confirmer l'arrêt d'urgence du PC") else { return }
         _ = await postAction("/api/system/emergency-shutdown", [:])
     }
 
     func shutdown(timer: Int) async {
+        guard await confirmSensitive("Confirmer l'arrêt du PC") else { return }
         await postAction("/api/system/shutdown", ["timer_seconds": timer],
                          success: timer > 0 ? "Arrêt programmé dans \(timer / 60) min" : "Arrêt lancé")
     }
@@ -1048,12 +1129,24 @@ final class KixouAPI: ObservableObject {
     }
 
     func reboot(mode: String) async {
+        guard await confirmSensitive("Confirmer le redémarrage du PC") else { return }
         await postAction("/api/system/reboot", ["mode": mode], success: "Redémarrage lancé")
     }
 
-    func sleep() async { await postAction("/api/system/sleep", [:], success: "Mise en veille…") }
-    func hibernate() async { await postAction("/api/system/hibernate", [:], success: "Hibernation…") }
-    func lockSession() async { await postAction("/api/system/lock", [:], success: "Session verrouillée") }
+    func sleep() async {
+        guard await confirmSensitive("Confirmer la mise en veille") else { return }
+        await postAction("/api/system/sleep", [:], success: "Mise en veille…")
+    }
+
+    func hibernate() async {
+        guard await confirmSensitive("Confirmer l'hibernation") else { return }
+        await postAction("/api/system/hibernate", [:], success: "Hibernation…")
+    }
+
+    func lockSession() async {
+        guard await confirmSensitive("Confirmer le verrouillage de la session") else { return }
+        await postAction("/api/system/lock", [:], success: "Session verrouillée")
+    }
 }
 
 // MARK: - Upload delegate

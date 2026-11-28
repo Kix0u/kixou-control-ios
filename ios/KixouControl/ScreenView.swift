@@ -111,10 +111,10 @@ struct ScreenView: View {
                 } else {
                     VStack(spacing: 6) {
                         Image(systemName: "display.trianglebadge.exclamationmark")
-                            .font(.system(size: 26, weight: .light))
+                            .font(.kixou(size: 26, weight: .light))
                             .foregroundStyle(KixouTheme.muted)
                         Text("Aucune capture. Touchez Actualiser.")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
                     }
                 }
@@ -127,7 +127,7 @@ struct ScreenView: View {
             )
 
             Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
-                .font(.system(size: 9, weight: .regular, design: .rounded))
+                .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
 
             HStack(spacing: 8) {
@@ -156,10 +156,10 @@ struct ScreenView: View {
                 .overlay(
                     VStack(spacing: 5) {
                         Image(systemName: "hand.draw.fill")
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.kixou(size: 20, weight: .semibold))
                             .foregroundStyle(KixouTheme.purple)
                         Text("Glissez pour déplacer le curseur")
-                            .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
                     }
                 )
@@ -214,7 +214,7 @@ struct ScreenView: View {
                         Task { await api.sendScreenKey(keyChips[index].1) }
                     } label: {
                         Text(keyChips[index].0)
-                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 8).fill(KixouTheme.cardRaised))
@@ -230,7 +230,7 @@ struct ScreenView: View {
                     .lineLimit(1...3)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 11, weight: .medium, design: .rounded))
                     .padding(9)
                     .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
                 Button {
@@ -240,7 +240,7 @@ struct ScreenView: View {
                     Task { await api.sendScreenText(text) }
                 } label: {
                     Image(systemName: "paperplane.fill")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.kixou(size: 12, weight: .bold))
                         .foregroundStyle(.black.opacity(0.8))
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cyan))
@@ -282,9 +282,9 @@ struct ScreenView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.kixou(size: 13, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -326,16 +326,16 @@ struct ScreenView: View {
         let running = app.isRunning ?? false
         return HStack(spacing: 8) {
             Image(systemName: appSymbol(app.icon))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.kixou(size: 13, weight: .semibold))
                 .foregroundStyle(running ? KixouTheme.green : KixouTheme.muted)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(app.name)
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                    .font(.kixou(size: 11.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(1)
                 Text(running ? "RAM \(Fmt.number(app.ramMb, digits: 0)) Mo · PID \(app.pids.first ?? 0)" : "Arrêtée")
-                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
             }
             Spacer(minLength: 4)
@@ -344,7 +344,7 @@ struct ScreenView: View {
                     Task { await api.deleteCustomApp(app.id) }
                 } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.kixou(size: 9, weight: .bold))
                         .foregroundStyle(KixouTheme.red)
                 }
                 .buttonStyle(.plain)
@@ -416,7 +416,7 @@ struct ScreenView: View {
                   badge: "PC", badgeTone: .purple) {
             ScrollView {
                 Text(api.terminalOutput)
-                    .font(.system(size: 9.5, weight: .regular, design: .monospaced))
+                    .font(.kixou(size: 9.5, weight: .regular, design: .monospaced))
                     .foregroundStyle(KixouTheme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -430,7 +430,7 @@ struct ScreenView: View {
                 TextField(api.terminalCwd, text: $command)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .font(.kixou(size: 10.5, weight: .medium, design: .monospaced))
                     .padding(9)
                     .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
                     .onSubmit { runCommand() }
@@ -438,7 +438,7 @@ struct ScreenView: View {
                     runCommand()
                 } label: {
                     Image(systemName: "return")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.kixou(size: 12, weight: .bold))
                         .foregroundStyle(.black.opacity(0.8))
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.purple))

@@ -139,9 +139,9 @@ struct NetworkView: View {
         } label: {
             VStack(spacing: 3) {
                 Text(title)
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .font(.kixou(size: 10, weight: .heavy, design: .rounded))
                 Text(subtitle)
-                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                    .font(.kixou(size: 8, weight: .medium, design: .rounded))
                     .opacity(0.8)
             }
             .frame(maxWidth: .infinity)
@@ -163,11 +163,11 @@ struct NetworkView: View {
                              tone: KixouTone, mono: Bool = false) -> some View {
         HStack(spacing: 8) {
             Text(label.uppercased())
-                .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
                 .frame(width: 64, alignment: .leading)
             Text(value)
-                .font(.system(size: 10.5, weight: .semibold,
+                .font(.kixou(size: 10.5, weight: .semibold,
                               design: mono ? .monospaced : .rounded))
                 .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
                 .lineLimit(1)
@@ -178,7 +178,7 @@ struct NetworkView: View {
                 api.showToast("Copié : \(value)", tone: .info)
             } label: {
                 Image(systemName: "doc.on.doc")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.kixou(size: 9, weight: .bold))
                     .foregroundStyle(KixouTheme.muted)
             }
             .buttonStyle(.plain)
@@ -194,10 +194,10 @@ struct NetworkView: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(api.hotspotInfo.ssid ?? "Bbox-XXXXXXXX")
-                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .font(.kixou(size: 13, weight: .bold, design: .monospaced))
                         .foregroundStyle(KixouTheme.text)
                     Text("Bande \(api.hotspotInfo.band ?? "5 GHz") · \(api.hotspotInfo.clientCount ?? api.hotspotInfo.clients.count) client(s)")
-                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                 }
                 Spacer()
@@ -234,14 +234,14 @@ struct NetworkView: View {
                     ForEach(api.hotspotInfo.clients) { client in
                         HStack(spacing: 8) {
                             Image(systemName: "iphone")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.kixou(size: 12, weight: .semibold))
                                 .foregroundStyle(KixouTheme.green)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(client.hostname ?? client.ip ?? "Client")
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
                                     .foregroundStyle(KixouTheme.text)
                                 Text("\(client.ip ?? "--") · \(client.mac ?? "--")")
-                                    .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                                     .foregroundStyle(KixouTheme.muted)
                             }
                             Spacer()
@@ -260,24 +260,24 @@ struct NetworkView: View {
                   badge: "WINRT", badgeTone: .purple) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("SSID")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                 TextField("Bbox-XXXXXXXX", text: $ssid)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
             }
 
             VStack(alignment: .leading, spacing: 5) {
                 Text("MOT DE PASSE")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                 SecureField("Laisser vide pour conserver", text: $passphrase)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
             }
@@ -305,7 +305,7 @@ struct NetworkView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text("SSID BBOX GÉNÉRÉ")
-                            .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                            .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
                             .foregroundStyle(KixouTheme.purple)
                         Spacer()
                         if let ssid = bbox.ssid {
@@ -314,19 +314,19 @@ struct NetworkView: View {
                                 api.showToast("SSID copié", tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.kixou(size: 9, weight: .bold))
                                     .foregroundStyle(KixouTheme.muted)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     Text(bbox.ssid ?? "—")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.kixou(size: 11, weight: .bold, design: .monospaced))
                         .foregroundStyle(KixouTheme.text)
                     if let passphrase = bbox.passphrase, !passphrase.isEmpty {
                         HStack(spacing: 6) {
                             Text(passphrase)
-                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .font(.kixou(size: 10.5, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(KixouTheme.green)
                                 .textSelection(.enabled)
                             Spacer()
@@ -335,7 +335,7 @@ struct NetworkView: View {
                                 api.showToast("Mot de passe copié", tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.kixou(size: 9, weight: .bold))
                                     .foregroundStyle(KixouTheme.muted)
                             }
                             .buttonStyle(.plain)
@@ -349,7 +349,7 @@ struct NetworkView: View {
             }
 
             Text("Le SSID Bbox usurpé permet aux appareils déjà appairés de se reconnecter automatiquement.")
-                .font(.system(size: 9, weight: .regular, design: .rounded))
+                .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
     }
@@ -366,7 +366,7 @@ struct NetworkView: View {
                     Image(systemName: "exclamationmark.shield.fill")
                         .foregroundStyle(KixouTheme.red)
                     Text(message)
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(KixouTheme.red)
                 }
                 .padding(9)
@@ -413,7 +413,7 @@ struct NetworkView: View {
                                 .fill((device.status ?? "").uppercased() == "BLOCKED" ? KixouTheme.red : KixouTheme.green)
                                 .frame(width: 5, height: 5)
                             Text(device.name ?? device.mac ?? "Appareil")
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .font(.kixou(size: 10, weight: .medium, design: .rounded))
                                 .foregroundStyle(KixouTheme.text)
                                 .lineLimit(1)
                             Spacer()
@@ -430,14 +430,14 @@ struct NetworkView: View {
         let status = (client.status ?? "").uppercased()
         return HStack(spacing: 8) {
             Image(systemName: status == "BLOCKED" ? "xmark.circle.fill" : "wifi")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.kixou(size: 12, weight: .semibold))
                 .foregroundStyle(status == "BLOCKED" ? KixouTheme.red : KixouTheme.cyan)
             VStack(alignment: .leading, spacing: 1) {
                 Text(client.name ?? client.ip ?? "Appareil")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                 Text("\(client.ip ?? "--") · \(client.mac ?? "--") · \(client.vendor ?? "Vendor ?")")
-                    .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -462,10 +462,10 @@ struct NetworkView: View {
     private func statPill(_ label: String, _ value: String, _ tone: KixouTone) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .font(.kixou(size: 17, weight: .heavy, design: .rounded))
                 .foregroundStyle(tone.color)
             Text(label.uppercased())
-                .font(.system(size: 7.5, weight: .heavy, design: .rounded))
+                .font(.kixou(size: 7.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
         .frame(maxWidth: .infinity)
@@ -485,7 +485,7 @@ struct NetworkView: View {
                     ForEach(api.whitelist, id: \.self) { mac in
                         HStack(spacing: 6) {
                             Text(mac)
-                                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                .font(.kixou(size: 10, weight: .medium, design: .monospaced))
                                 .foregroundStyle(KixouTheme.text)
                             Spacer()
                             Button {
@@ -494,7 +494,7 @@ struct NetworkView: View {
                                 Task { await api.saveWhitelist(list) }
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.kixou(size: 9, weight: .bold))
                                     .foregroundStyle(KixouTheme.red)
                             }
                             .buttonStyle(.plain)
@@ -508,7 +508,7 @@ struct NetworkView: View {
                 TextField("AA:BB:CC:DD:EE:FF", text: $newMac)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.kixou(size: 11, weight: .medium, design: .monospaced))
                     .padding(9)
                     .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
                 Button {
@@ -520,7 +520,7 @@ struct NetworkView: View {
                     Task { await api.saveWhitelist(list) }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.kixou(size: 12, weight: .bold))
                         .foregroundStyle(.black.opacity(0.8))
                         .frame(width: 34, height: 34)
                         .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cyan))
@@ -543,7 +543,7 @@ struct NetworkView: View {
                 statPill("WAN", Fmt.number(status.totalWanMbps, digits: 1), .green)
             }
             Text("Débits en Mbps — le PC et le hotspot partagent la même liaison montante.")
-                .font(.system(size: 8.5, weight: .regular, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
 
             ToggleRow(title: "Priorité hotspot (VIP)",
@@ -564,7 +564,7 @@ struct NetworkView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("PLAFOND ARRIÈRE-PLAN")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                 HStack(spacing: 6) {
                     ForEach(["uncapped", "10mbps", "5mbps", "1mbps", "100kbps"], id: \.self) { preset in
@@ -581,7 +581,7 @@ struct NetworkView: View {
             Task { await api.setQosCap(preset) }
         } label: {
             Text(presetLabel(preset))
-                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
@@ -614,7 +614,7 @@ struct NetworkView: View {
                 TextField("1.1.1.1", text: $pingTarget)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.kixou(size: 11, weight: .medium, design: .monospaced))
                     .padding(9)
                     .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
                 ActionButton(title: "Ping", icon: "waveform.path.ecg", tone: .cyan, compact: true) {
@@ -637,11 +637,11 @@ struct NetworkView: View {
                     ForEach(api.hotspotEvents.prefix(12)) { event in
                         HStack(alignment: .top, spacing: 6) {
                             Text(event.timestamp ?? "")
-                                .font(.system(size: 8, weight: .medium, design: .monospaced))
+                                .font(.kixou(size: 8, weight: .medium, design: .monospaced))
                                 .foregroundStyle(KixouTheme.muted)
                                 .frame(width: 108, alignment: .leading)
                             Text(event.message ?? event.type ?? "")
-                                .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                                .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                                 .foregroundStyle(KixouTheme.text)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

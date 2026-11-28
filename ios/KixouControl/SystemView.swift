@@ -137,20 +137,20 @@ struct SystemView: View {
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.kixou(size: 14, weight: .semibold))
                     .foregroundStyle(tone.color)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 11.5, weight: .bold, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                     Text(subtitle)
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .font(.kixou(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.kixou(size: 10, weight: .bold))
                     .foregroundStyle(KixouTheme.muted)
             }
             .padding(9)
@@ -180,9 +180,9 @@ struct SystemView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "power.circle.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.kixou(size: 15, weight: .bold))
                     Text("ARRÊT D'URGENCE")
-                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .font(.kixou(size: 11, weight: .black, design: .rounded))
                         .tracking(0.5)
                 }
                 .foregroundStyle(KixouTheme.red)
@@ -200,9 +200,9 @@ struct SystemView: View {
         Button(action: action) {
             VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.kixou(size: 16, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
@@ -225,7 +225,7 @@ struct SystemView: View {
             Text(shutdownMinutes == 0
                  ? "Arrêt immédiat sans délai."
                  : "Arrêt dans \(shutdownMinutes) minute(s) — annulable jusqu'au dernier moment.")
-                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .font(.kixou(size: 9, weight: .medium, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
 
             HStack(spacing: 8) {
@@ -245,7 +245,7 @@ struct SystemView: View {
             shutdownMinutes = minutes
         } label: {
             Text(minutes == 0 ? "0" : "\(minutes)")
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
                 .background(
@@ -282,11 +282,11 @@ struct SystemView: View {
                         HStack(spacing: 7) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(proc.name)
-                                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                    .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
                                     .foregroundStyle(KixouTheme.text)
                                     .lineLimit(1)
                                 Text("PID \(proc.pid) · \(Fmt.number(proc.cpuPercent, digits: 1)) % · \(Fmt.number(proc.memoryMb, digits: 0)) Mo")
-                                    .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                                     .foregroundStyle(KixouTheme.muted)
                             }
                             Spacer(minLength: 4)
@@ -294,7 +294,7 @@ struct SystemView: View {
                                 Task { await api.killProcess(pid: proc.pid) }
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.kixou(size: 14, weight: .semibold))
                                     .foregroundStyle(KixouTheme.red)
                             }
                             .buttonStyle(.plain)
@@ -320,7 +320,7 @@ struct SystemView: View {
                 }
                 if let time = report?.formattedTime {
                     Text(time)
-                        .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                        .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                         .foregroundStyle(KixouTheme.muted)
                 }
             }
@@ -341,11 +341,11 @@ struct SystemView: View {
                                             .frame(width: 5, height: 5)
                                             .padding(.top, 4)
                                         Text(detail.name)
-                                            .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                                             .foregroundStyle(KixouTheme.text)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                         Text(detail.value ?? "")
-                                            .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                                            .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
                                             .foregroundStyle(KixouTheme.muted)
                                             .lineLimit(2)
                                             .multilineTextAlignment(.trailing)
@@ -356,7 +356,7 @@ struct SystemView: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Text(suite.title ?? key)
-                                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                    .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
                                     .foregroundStyle(KixouTheme.text)
                                     .lineLimit(2)
                                 Spacer()
@@ -398,15 +398,15 @@ struct SystemView: View {
                     ForEach(dryRun.checks) { check in
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName: check.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.kixou(size: 10, weight: .bold))
                                 .foregroundStyle(check.ok ? KixouTheme.green : KixouTheme.red)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(check.name)
-                                    .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                                    .font(.kixou(size: 9.5, weight: .semibold, design: .rounded))
                                     .foregroundStyle(KixouTheme.text)
                                 if let detail = check.detail {
                                     Text(detail)
-                                        .font(.system(size: 8.5, weight: .regular, design: .rounded))
+                                        .font(.kixou(size: 8.5, weight: .regular, design: .rounded))
                                         .foregroundStyle(KixouTheme.muted)
                                 }
                             }
@@ -486,7 +486,7 @@ struct SystemView: View {
                             secure: Bool, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
-                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
             Group {
                 if secure {
@@ -497,7 +497,7 @@ struct SystemView: View {
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+            .font(.kixou(size: 10.5, weight: .medium, design: .monospaced))
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(KixouTheme.cardRaised))
         }
@@ -505,7 +505,7 @@ struct SystemView: View {
 
     private func eventToggle(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn)
-            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
             .tint(KixouTheme.cyan)
     }
 
@@ -533,7 +533,7 @@ struct SystemView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(KixouTheme.orange)
                     Text("SAN manquants : \(missing.joined(separator: ", "))")
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .font(.kixou(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.orange)
                 }
             }
@@ -564,7 +564,7 @@ struct SystemView: View {
                 }
             }
             Text("L'export contient state_backup.json (profils, whitelist, limites et préférences de boot).")
-                .font(.system(size: 9, weight: .regular, design: .rounded))
+                .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }
     }
@@ -573,11 +573,11 @@ struct SystemView: View {
         NavigationStack {
             VStack(spacing: 10) {
                 Text("Collez un export JSON Kixou")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 TextEditor(text: $importText)
-                    .font(.system(size: 10, weight: .regular, design: .monospaced))
+                    .font(.kixou(size: 10, weight: .regular, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
