@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import UIKit
+import WidgetKit
 
 enum APIError: LocalizedError {
     case badURL
@@ -22,17 +23,29 @@ enum APIError: LocalizedError {
 final class KixouAPI: ObservableObject {
     // MARK: - Connection
     @Published var serverHost: String {
-        didSet { UserDefaults.standard.set(serverHost, forKey: "kixou_host") }
+        didSet {
+            UserDefaults.standard.set(serverHost, forKey: "kixou_host")
+            syncSharedSettings()
+        }
     }
     @Published var serverPort: String {
-        didSet { UserDefaults.standard.set(serverPort, forKey: "kixou_port") }
+        didSet {
+            UserDefaults.standard.set(serverPort, forKey: "kixou_port")
+            syncSharedSettings()
+        }
     }
     @Published var useHTTPS: Bool {
-        didSet { UserDefaults.standard.set(useHTTPS, forKey: "kixou_https") }
+        didSet {
+            UserDefaults.standard.set(useHTTPS, forKey: "kixou_https")
+            syncSharedSettings()
+        }
     }
     /// Shared secret required by the backend (stored in the Keychain).
     @Published var apiToken: String {
-        didSet { KixouKeychain.set(apiToken, for: "api_token") }
+        didSet {
+            KixouKeychain.set(apiToken, for: "api_token")
+            syncSharedSettings()
+        }
     }
     /// Set when the backend answers 401: the pairing screen must be opened.
     @Published var authRequired = false
@@ -110,6 +123,7 @@ final class KixouAPI: ObservableObject {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return decoder
     }()
+    private var widgetReloadTask: Task<Void, Never>?
 
     init() {
         self.serverHost = UserDefaults.standard.string(forKey: "kixou_host") ?? "192.168.137.1"
@@ -117,6 +131,20 @@ final class KixouAPI: ObservableObject {
         self.useHTTPS = UserDefaults.standard.bool(forKey: "kixou_https")
         self.apiToken = KixouKeychain.string(for: "api_token") ?? ""
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
+        KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
+    }
+
+    /// Mirrors the connection settings into the App Group so the widget can
+    /// reach the PC, then refreshes the widget (debounced: the token field
+    /// fires on every keystroke).
+    private func syncSharedSettings() {
+        KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
+        widgetReloadTask?.cancel()
+        widgetReloadTask = Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     // MARK: - URL helpers
@@ -944,7 +972,7 @@ final class KixouAPI: ObservableObject {
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "\(baseURL)/api/dropzone/download/\(encoded)") else { return }
         do {
-            let (data, _) = try await authorizedData(url)
+            let data = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
             try data.write(to: target, options: .atomic)
             shareURL = target
@@ -990,7 +1018,7 @@ final class KixouAPI: ObservableObject {
     func downloadEnergyCSV(days: Int = 7) async {
         guard let url = URL(string: "\(baseURL)/api/energy/export.csv?days=\(days)") else { return }
         do {
-            let (data, _) = try await authorizedData(url)
+            let data = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-energy.csv")
             try data.write(to: target, options: .atomic)
             shareURL = target
@@ -1040,7 +1068,7 @@ final class KixouAPI: ObservableObject {
     func downloadCA() async {
         guard let url = URL(string: "\(baseURL)/api/https/ca") else { return }
         do {
-            let (data, _) = try await authorizedData(url)
+            let data = try await authorizedData(url)
             let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-ca.crt")
             try data.write(to: target, options: .atomic)
             shareURL = target

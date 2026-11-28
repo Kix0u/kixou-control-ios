@@ -21,6 +21,10 @@ targets:
           - build
           - Payload
           - KixouControl.ipa
+          - KixouControl.entitlements
+    dependencies:
+      - target: KixouWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
@@ -33,6 +37,28 @@ targets:
         INFOPLIST_FILE: Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS: KixouControl.entitlements
+  KixouWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../KixouWidgets
+        excludes:
+          - Info.plist
+          - KixouWidgets.entitlements
+      - path: KixouShared.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
+        PRODUCT_NAME: KixouWidgets
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ../KixouWidgets/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: ../KixouWidgets/KixouWidgets.entitlements
 schemes:
   KixouControl:
     build:
