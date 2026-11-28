@@ -24,6 +24,7 @@ jobs:
       - name: Build iOS App (Device arm64, Unsigned)
         working-directory: ios/KixouControl
         run: |
+          set -o pipefail
           xcodebuild \
             -project KixouControl.xcodeproj \
             -scheme KixouControl \
@@ -34,7 +35,27 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Surface compiler errors
+        if: failure()
+        working-directory: ios/KixouControl
+        run: |
+          if [ -f build.log ]; then
+            grep -E "error:" build.log | awk 'NR<=40 { print "::error::" $0 }' || true
+            echo "----- last 80 log lines -----"
+            tail -80 build.log
+          else
+            echo "::error::xcodebuild produced no build.log"
+          fi
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ios/KixouControl/build.log
+          if-no-files-found: ignore
 
       - name: Package IPA
         working-directory: ios/KixouControl

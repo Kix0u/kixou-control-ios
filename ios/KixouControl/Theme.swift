@@ -398,8 +398,12 @@ struct EmptyStateRow: View {
 // MARK: - Layout helpers
 
 struct TwoColumnGrid<Content: View>: View {
-    @ViewBuilder var content: () -> Content
+    private let content: () -> Content
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 10) { content() }
@@ -407,8 +411,12 @@ struct TwoColumnGrid<Content: View>: View {
 }
 
 struct ThreeColumnGrid<Content: View>: View {
-    @ViewBuilder var content: () -> Content
+    private let content: () -> Content
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 8) { content() }
