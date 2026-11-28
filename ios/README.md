@@ -1,4 +1,4 @@
-# Kixou Control — application iOS native
+# Control Center — application iOS native
 
 Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone,
 avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
@@ -66,6 +66,15 @@ L'adresse et le port sont mémorisés dans `UserDefaults`.
 | `FilesView.swift` | Dropzone (garde disque, upload, téléchargement, ouverture PC, suppression) et presse-papiers partagé. |
 | `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus, diagnostics, restauration, alertes, HTTPS, config. |
+
+## Branding
+
+L'icône et le logo sont générés par `ios/tools/make_branding.py` (Pillow) :
+
+- `AppIcon-1024.png` : icône opaque 1024×1024, plein cadre (iOS applique le masque arrondi) ;
+- `ControlCenterLogo.imageset` : marque transparente 1x/2x/3x utilisée dans l'en-tête.
+
+Relancer `python ios/tools/make_branding.py` après une modification de la palette.
 
 ## Fonctionnement réseau
 

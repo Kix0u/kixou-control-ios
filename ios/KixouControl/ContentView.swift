@@ -57,18 +57,15 @@ struct ConnectionHeader: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(LinearGradient(colors: [KixouTheme.cyan, KixouTheme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 34, height: 34)
-                    .shadow(color: KixouTheme.cyan.opacity(0.45), radius: 8)
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 16, weight: .black))
-                    .foregroundStyle(.black.opacity(0.8))
-            }
+            Image("ControlCenterLogo")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 34, height: 34)
+                .shadow(color: KixouTheme.cyan.opacity(0.35), radius: 7)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("KIXOU CONTROL")
+                Text("CONTROL CENTER")
                     .font(.system(size: 13, weight: .black, design: .rounded))
                     .tracking(0.6)
                     .foregroundStyle(KixouTheme.text)
