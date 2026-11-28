@@ -188,6 +188,27 @@ struct HotspotInfo: Decodable {
     var gateway: String?
 }
 
+struct HotspotShare: Decodable, Identifiable {
+    var available: Bool?
+    var reason: String?
+    var ssid: String
+    var passphrase: String
+    var security: String?
+    var band: String?
+    var payload: String?
+
+    var id: String { "\(ssid)-\(payload ?? "")" }
+}
+
+struct DropzoneShare: Decodable {
+    var status: String?
+    var filename: String
+    var path: String
+    var expiresAt: Int
+    var expiresIn: Int
+    var size: Int?
+}
+
 struct HotspotEvent: Decodable, Identifiable {
     var timestamp: String?
     var type: String?

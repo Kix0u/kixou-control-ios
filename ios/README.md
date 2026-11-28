@@ -74,6 +74,10 @@ Le backend exige un **jeton partagé** pour tous les endpoints et le WebSocket :
   « Jeton d'accès requis » et ouvre l'écran de connexion ;
 - le jeton est synchronisé avec le widget via l'App Group `group.com.kixou.control`.
 
+Les liens de partage de fichiers (`/d/<token>`) sont publics par conception :
+signature HMAC et expiration côté serveur, sans jeton d'accès. Ils sont révoqués
+en même temps que le jeton (rotation).
+
 Supprimer `auth_token.txt` côté PC force un ré-appairage de tous les clients.
 
 ## Face ID
@@ -141,6 +145,20 @@ après un changement (`ControlCenter.shared.reloadControls(ofKind:)`).
   (`ios/KixouControl/KixouActivity.swift`, rendu dans
   `ios/KixouWidgets/KixouShutdownActivity.swift`).
 
+## Partage invités
+
+Deux écrans de partage, sans exposer le jeton d'accès :
+
+- **Wi-Fi** (*Réseau → Partager le Wi-Fi (QR)*) : `GET /api/hotspot/share`
+  renvoie le SSID et le mot de passe, l'app génère le QR standard
+  `WIFI:T:WPA;S:…;P:…;;`. Si Windows masque le mot de passe
+  (`••••••••`), l'app l'indique au lieu d'afficher un QR faux.
+- **Fichiers** (*Fichiers → icône Partager*) : `POST /api/dropzone/share`
+  crée un lien signé HMAC valable 10 minutes (`/d/<token>`), affiché en QR,
+  copiable et partageable via la feuille iOS. Toute personne sur le même
+  réseau peut télécharger le fichier jusqu'à expiration ; le lien est révoqué
+  si le jeton d'accès change.
+
 ## Siri et Raccourcis
 
 `Intents.swift` expose quatre App Intents (et leurs phrases Siri en français) :
@@ -172,6 +190,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `KixouShared.swift` | Réglages partagés app ↔ widget via l'App Group (avec repli `UserDefaults.standard`). |
 | `KixouActivity.swift` | Attributs et pilotage de la Live Activity « arrêt programmé » (`ActivityKit`). |
 | `QRScannerView.swift` | Scanner AVFoundation, feuille d'appairage et parsing de l'URL `?token=…`. |
+| `ShareViews.swift` | Feuilles « Partager le Wi-Fi » (QR `WIFI:`) et « Partager le fichier » (lien signé + QR). |
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |

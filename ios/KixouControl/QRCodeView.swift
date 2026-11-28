@@ -4,6 +4,7 @@ import CoreImage.CIFilterBuiltins
 
 struct QRCodeView: View {
     let payload: String
+    var size: CGFloat = 160
     private let context = CIContext()
     private let filter = CIFilter.qrCodeGenerator()
 
@@ -13,7 +14,7 @@ struct QRCodeView: View {
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 160, height: 160)
+                .frame(width: size, height: size)
                 .padding(8)
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))

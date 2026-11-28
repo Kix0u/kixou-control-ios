@@ -922,6 +922,41 @@ final class KixouAPI: ObservableObject {
         await postAction("/api/dropzone/open-folder", [:], success: "Dossier ouvert sur le PC")
     }
 
+    /// Hotspot SSID + passphrase for the Wi-Fi QR code (fetched on demand only).
+    func fetchHotspotShare() async -> HotspotShare? {
+        do {
+            let value: HotspotShare = try await get("/api/hotspot/share")
+            if value.available == false {
+                let reason = value.reason ?? ""
+                showToast(reason.isEmpty ? "Mot de passe du hotspot indisponible" : reason, tone: .error)
+                return nil
+            }
+            return value
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    /// Creates a short-lived signed download link for a Dropzone file.
+    func createDropzoneShare(_ name: String, ttl: Int = 600) async -> FileShareLink? {
+        do {
+            let data = try await request("/api/dropzone/share", method: "POST",
+                                         body: ["filename": name, "ttl_seconds": ttl])
+            let share = try decoder.decode(DropzoneShare.self, from: data)
+            guard let url = URL(string: baseURL + share.path) else {
+                showToast("Lien de partage invalide", tone: .error)
+                return nil
+            }
+            return FileShareLink(filename: share.filename,
+                                 url: url,
+                                 expiresAt: Date(timeIntervalSince1970: TimeInterval(share.expiresAt)))
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
     func uploadDropzoneFile(_ fileURL: URL) async {
         let accessing = fileURL.startAccessingSecurityScopedResource()
         defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }

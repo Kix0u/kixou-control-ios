@@ -12,6 +12,7 @@ struct NetworkView: View {
     @State private var pingTarget = "1.1.1.1"
     @State private var pendingMode: String?
     @State private var showForceMode = false
+    @State private var hotspotShare: HotspotShare?
     @State private var didLoad = false
 
     private var mode: String { api.networkEndpoints.mode ?? "LAN_HOTSPOT" }
@@ -58,6 +59,9 @@ struct NetworkView: View {
                 Button("Annuler", role: .cancel) {}
             } message: {
                 Text("Vous êtes connecté via le hotspot Wi-Fi. Forcer ce mode coupera la liaison actuelle avec l'iPhone.")
+            }
+            .sheet(item: $hotspotShare) { info in
+                HotspotShareSheet(info: info)
             }
         }
     }
@@ -218,6 +222,10 @@ struct NetworkView: View {
                              filled: false, compact: true) {
                     Task { await api.hotspotAction("stop") }
                 }
+            }
+
+            ActionButton(title: "Partager le Wi-Fi (QR)", icon: "qrcode", tone: .cyan, filled: false) {
+                Task { hotspotShare = await api.fetchHotspotShare() }
             }
 
             ToggleRow(title: "Démarrage automatique",

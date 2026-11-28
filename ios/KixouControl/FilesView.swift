@@ -9,6 +9,7 @@ struct FilesView: View {
     @State private var showImporter = false
     @State private var fileToDelete: String?
     @State private var showDeleteConfirm = false
+    @State private var shareLink: FileShareLink?
     @State private var didLoad = false
 
     var body: some View {
@@ -50,6 +51,9 @@ struct FilesView: View {
                 Button("Annuler", role: .cancel) {}
             } message: {
                 Text(fileToDelete ?? "")
+            }
+            .sheet(item: $shareLink) { link in
+                FileShareSheet(link: link)
             }
         }
     }
@@ -203,6 +207,14 @@ struct FilesView: View {
                 Image(systemName: "play.rectangle")
                     .font(.kixou(size: 15, weight: .semibold))
                     .foregroundStyle(KixouTheme.cyan)
+            }
+            .buttonStyle(.plain)
+            Button {
+                Task { shareLink = await api.createDropzoneShare(name) }
+            } label: {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.kixou(size: 14, weight: .semibold))
+                    .foregroundStyle(KixouTheme.orange)
             }
             .buttonStyle(.plain)
             Button {
