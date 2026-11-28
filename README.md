@@ -165,6 +165,7 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 | `ios/` | App iOS native, extension widget et projet XcodeGen. |
 | `scripts/` | `check_auth.py`, orchestrateur de démarrage, pare-feu, optimisation Windows. |
 | `bin/` | Outils tiers (OpenRGB, LibreHardwareMonitor). |
+| `lib/` | Assemblies .NET de LibreHardwareMonitor chargées par `pythonnet`. |
 | `install_setup.ps1`, `*.bat` | Installation, lancement administrateur, restauration d'urgence. |
 
 Les fichiers d'état (`*_config.json`, `energy_history.db`), les journaux

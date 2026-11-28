@@ -73,7 +73,8 @@ jobs:
       - name: Verify widget extension
         working-directory: ios/KixouControl
         run: |
-          unzip -l KixouControl.ipa | grep -q "Payload/KixouControl.app/PlugIns/KixouWidgets.appex/KixouWidgets" \
+          unzip -l KixouControl.ipa > ipa-contents.txt
+          grep "Payload/KixouControl.app/PlugIns/KixouWidgets.appex/KixouWidgets" ipa-contents.txt \
             && echo "[+] Widget extension embedded" \
             || { echo "::error::Widget extension missing from the IPA"; exit 1; }
 
