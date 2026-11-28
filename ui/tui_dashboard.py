@@ -26,6 +26,7 @@ from core.night_scheduler import night_scheduler
 from core.thermal_watchdog import thermal_watchdog
 from core.qos_limiter import qos_limiter
 from core.wifi_security import wifi_security
+from core import auth as kixou_auth
 
 HOTSPOT_URL = "http://192.168.137.1:8080"
 MDNS_URL = "http://kixou.local:8080"
@@ -213,6 +214,13 @@ class QrHubWidget(Static):
         else:
             return MDNS_URL
 
+    def pairing_token(self) -> str:
+        """Shared access token, shown so the phone can pair after scanning."""
+        try:
+            return kixou_auth.current_token()
+        except Exception:
+            return ""
+
     def cycle_qr_mode(self) -> str:
         if self.qr_mode == "LAN":
             self.qr_mode = "HOTSPOT"
@@ -237,11 +245,19 @@ class QrHubWidget(Static):
         self.query_one("#qr-target-label", Label).update(title_text)
         self.query_one("#qr-ascii-box", Static).update(generate_ascii_qr(url))
 
+        token = self.pairing_token()
+        pairing_text = (
+            f"    • Pairing token         : [bold #ffd166]{token}[/]\n"
+            f"    • One-tap pairing URL   : [dim #38bdf8]{url}/?token={token}[/]\n"
+            if token
+            else "    • Pairing token         : [dim]auth_token.txt[/]\n"
+        )
         endpoints_text = (
             f"  [bold white]LIVE ACCESS ENDPOINTS & ROAMING DIRECTORY:[/]\n"
             f"    • Home LAN (Bbox Wi-Fi) : [bold #00f0ff]http://{lan_ip}:8080[/]\n"
             f"    • Hotspot Direct (PC AP): [bold #00ff66]{HOTSPOT_URL}[/]\n"
             f"    • Universal mDNS Host   : [bold #ff00ff]{MDNS_URL}[/]\n"
+            f"{pairing_text}"
             f"    • Target Switcher       : [dim #38bdf8]Touche [6] pour cycler le QR Code (LAN / Hotspot / mDNS)[/]"
         )
         self.query_one("#qr-endpoints-box", Static).update(endpoints_text)

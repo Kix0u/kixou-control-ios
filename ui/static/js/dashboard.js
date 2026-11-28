@@ -55,6 +55,8 @@
     trackpadScroll: 0,
     trackpadFlush: 0,
     installPrompt: null,
+    authToken: "",
+    authLocked: false,
   };
 
   const charts = { power: null, temps: null, net: null, energy: null };
@@ -77,6 +79,26 @@
 
   const visible = () => document.visibilityState === "visible";
   const isTab = (id) => state.activeTab === id;
+
+  // Shared-token authentication (see core/auth.py). The cookie is the primary
+  // credential; localStorage is a fallback for clients that block cookies.
+  const TOKEN_KEY = "kixou.token";
+  function loadToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  }
+  function saveToken(token) {
+    try {
+      if (token) localStorage.setItem(TOKEN_KEY, token);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {}
+  }
+  function authHeaders() {
+    return state.authToken ? { "X-Kixou-Token": state.authToken } : {};
+  }
 
   function setBadge(id, label, tone) {
     const node = $(id);
@@ -105,13 +127,21 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (state.authToken) headers["X-Kixou-Token"] = state.authToken;
       const response = await fetch(path, {
         method,
         cache: "no-store",
-        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        headers: Object.keys(headers).length ? headers : undefined,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
+      if (response.status === 401) {
+        showLock();
+        throw Object.assign(new Error("Jeton d'accès requis"), { status: 401 });
+      }
       const type = response.headers.get("content-type") || "";
       let data = null;
       if (expect === "json" && type.includes("application/json")) data = await response.json();
@@ -216,13 +246,15 @@
   // WebSocket + HTTP fallback
   // ---------------------------------------------------------------------------
   function connect() {
+    if (state.authLocked) return;
     clearTimeout(state.reconnectTimer);
     if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
 
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const tokenQuery = state.authToken ? `?token=${encodeURIComponent(state.authToken)}` : "";
     let socket;
     try {
-      socket = new WebSocket(`${protocol}//${location.host}/ws`);
+      socket = new WebSocket(`${protocol}//${location.host}/ws${tokenQuery}`);
     } catch (_) {
       scheduleReconnect();
       startFallback();
@@ -251,9 +283,13 @@
       onSnapshot(data);
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       state.wsReady = false;
       setConnection("offline");
+      if (event && event.code === 4401) {
+        showLock("Session expirée. Saisis à nouveau le jeton.");
+        return;
+      }
       scheduleReconnect();
       startFallback();
       probeRoamingEndpoints();
@@ -286,9 +322,17 @@
   }
 
   async function pollOnce() {
-    if (state.wsReady) return;
+    if (state.wsReady || state.authLocked) return;
     try {
-      const response = await fetch("/api/telemetry", { cache: "no-store" });
+      const response = await fetch("/api/telemetry", {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: state.authToken ? { "X-Kixou-Token": state.authToken } : undefined,
+      });
+      if (response.status === 401) {
+        showLock();
+        return;
+      }
       if (!response.ok) return;
       onSnapshot(await response.json());
       if (!state.wsReady) setConnection("poll");
@@ -2761,6 +2805,108 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Pairing / access token
+  // ---------------------------------------------------------------------------
+  function showLock(message) {
+    state.authLocked = true;
+    clearTimeout(state.reconnectTimer);
+    stopFallback();
+    if (state.ws) {
+      try {
+        state.ws.close();
+      } catch (_) {}
+      state.ws = null;
+    }
+    state.wsReady = false;
+    setConnection("offline");
+    bootDone();
+    const lock = $("lock-screen");
+    if (lock) lock.hidden = false;
+    const error = $("lock-error");
+    if (error) error.textContent = message || "";
+    const input = $("lock-token");
+    if (input && !input.value && state.authToken) input.value = state.authToken;
+    if (input) setTimeout(() => input.focus(), 120);
+  }
+
+  function hideLock() {
+    state.authLocked = false;
+    const lock = $("lock-screen");
+    if (lock) lock.hidden = true;
+    const error = $("lock-error");
+    if (error) error.textContent = "";
+  }
+
+  async function checkAuth() {
+    try {
+      const response = await fetch("/api/auth/status", {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: authHeaders(),
+      });
+      if (!response.ok) return true; // backend without auth: keep working
+      const data = await response.json();
+      return Boolean(data && data.paired);
+    } catch (_) {
+      return true; // offline: the offline banner handles it
+    }
+  }
+
+  async function submitToken(event) {
+    event.preventDefault();
+    const input = $("lock-token");
+    const error = $("lock-error");
+    const button = $("lock-submit");
+    const token = input ? input.value.trim() : "";
+    if (!token) {
+      if (error) error.textContent = "Saisis le jeton affiché sur le PC.";
+      return;
+    }
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Vérification…";
+    }
+    if (error) error.textContent = "";
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      if (!response.ok) {
+        let message = "Jeton invalide.";
+        try {
+          const data = await response.json();
+          if (data && data.error) message = data.error;
+        } catch (_) {}
+        if (error) error.textContent = message;
+        return;
+      }
+      state.authToken = token;
+      saveToken(token);
+      hideLock();
+      state.wsRetry = 0;
+      loadWatchdog();
+      connect();
+      pollOnce();
+    } catch (_) {
+      if (error) error.textContent = "PC injoignable. Vérifie le Wi-Fi puis réessaie.";
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Déverrouiller";
+      }
+    }
+  }
+
+  function setupAuth() {
+    const form = $("lock-form");
+    if (form) form.addEventListener("submit", submitToken);
+  }
+
+  // ---------------------------------------------------------------------------
   // Boot
   // ---------------------------------------------------------------------------
   function cacheThreadCells() {
@@ -2804,6 +2950,24 @@
     setupPwa();
     setupLifecycle();
 
+    // Pairing: a ?token=... link is stored once, then stripped from the URL.
+    try {
+      const params = new URLSearchParams(location.search);
+      const urlToken = params.get("token");
+      if (urlToken) {
+        state.authToken = urlToken;
+        saveToken(urlToken);
+        params.delete("token");
+        const query = params.toString();
+        history.replaceState({}, "", location.pathname + (query ? `?${query}` : "") + location.hash);
+      } else {
+        state.authToken = loadToken();
+      }
+    } catch (_) {
+      state.authToken = loadToken();
+    }
+    setupAuth();
+
     const restored = restore();
     if (restored) {
       renderSnapshot();
@@ -2821,8 +2985,14 @@
     } catch (_) {}
     if (savedTab !== "tab-telemetry" && $(savedTab)) activateTab(savedTab);
 
-    loadWatchdog();
-    connect();
+    checkAuth().then((paired) => {
+      if (!paired) {
+        showLock();
+        return;
+      }
+      loadWatchdog();
+      connect();
+    });
 
     // First paint guarantee: if the socket is slow, hide the boot bar anyway.
     setTimeout(bootDone, 2600);
@@ -2838,7 +3008,7 @@
     btnEmergencyShutdown.addEventListener("click", async () => {
       if (!confirm("ARRÊT D'URGENCE : Éteindre le PC instantanément ?")) return;
       try {
-        await fetch("/api/system/emergency-shutdown", { method: "POST" });
+        await api("/api/system/emergency-shutdown", { method: "POST" });
       } catch (e) {}
     });
   }

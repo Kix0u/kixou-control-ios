@@ -1184,3 +1184,102 @@ a.action-btn { display: inline-flex; align-items: center; justify-content: cente
   .energy-value { font-size: 17px; }
   .tab-title { font-size: 8px; letter-spacing: 0; }
 }
+
+/* ==========================================================================
+   Pairing lock screen (shared-token authentication)
+   ========================================================================== */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + var(--safe-top)) calc(20px + var(--safe-right))
+    calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left));
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(34, 211, 238, 0.10), transparent 60%),
+    radial-gradient(90% 60% at 50% 100%, rgba(167, 139, 250, 0.10), transparent 60%),
+    var(--bg);
+}
+.lock-screen[hidden] { display: none; }
+
+.lock-card {
+  width: min(100%, 360px);
+  padding: 26px 22px 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.lock-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+.lock-icon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lock-card h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; color: var(--text); }
+.lock-subtitle {
+  margin: 4px 0 18px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lock-label {
+  display: block;
+  margin-bottom: 7px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+#lock-token {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 15px;
+}
+#lock-token:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-soft);
+}
+.lock-submit {
+  width: 100%;
+  height: 46px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--cyan), #3b82f6);
+  color: #04121a;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.lock-submit:disabled { opacity: 0.6; }
+.lock-error { min-height: 16px; margin: 12px 0 0; font-size: 12px; color: var(--danger); }
+.lock-hint { margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.lock-hint code { font-family: var(--mono); color: var(--text-2); }

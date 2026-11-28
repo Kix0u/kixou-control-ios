@@ -1287,6 +1287,22 @@
     </nav>
   </div>
 
+  <!-- Pairing lock screen: shown until a valid access token is stored. -->
+  <div class="lock-screen" id="lock-screen" hidden>
+    <form class="lock-card" id="lock-form">
+      <div class="lock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      </div>
+      <h1>Control Center</h1>
+      <p class="lock-subtitle">Appareil non appairé</p>
+      <label class="lock-label" for="lock-token">Jeton d'accès</label>
+      <input id="lock-token" name="token" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Jeton affiché sur le PC">
+      <button class="lock-submit" id="lock-submit" type="submit">Déverrouiller</button>
+      <p class="lock-error" id="lock-error" role="alert"></p>
+      <p class="lock-hint">Le jeton est affiché au démarrage du serveur et enregistré dans <code>auth_token.txt</code>.</p>
+    </form>
+  </div>
+
   <script src="/static/js/dashboard.js?v={{ asset_version }}" defer></script>
 </body>
 </html>

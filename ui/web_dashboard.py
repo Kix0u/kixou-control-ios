@@ -27,13 +27,13 @@ from typing import Any, Dict, List, Optional, Tuple
 import aiofiles
 import psutil
 from fastapi import FastAPI, File, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
+from core import auth as kixou_auth
 from core.telemetry_engine import telemetry_engine
 from core.network_fortress import network_fortress
 from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
@@ -356,19 +356,23 @@ app = FastAPI(
 
 # GZip first (outermost) so HTML/CSS/JS/JSON shrink on slow Wi-Fi links.
 app.add_middleware(GZipMiddleware, minimum_size=600, compresslevel=6)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+# The control API is same-origin only. The single exception is the public
+# health probe, which the dashboard uses to detect a roaming PC on another
+# LAN/hotspot address; it exposes no state and needs no credentials.
+@app.middleware("http")
+async def health_cors_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/api/health" and request.method in ("GET", "HEAD"):
+        response.headers["Access-Control-Allow-Origin"] = "*"
+    return response
+
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
+# The pairing secret lives in auth_token.txt (gitignored); core.auth owns it.
 boot_manager = BootManager()
-
 
 @app.middleware("http")
 async def cache_policy_middleware(request: Request, call_next):
@@ -381,6 +385,105 @@ async def cache_policy_middleware(request: Request, call_next):
     elif path == "/" or path.endswith(".html"):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    """Require the shared token on every non-public route."""
+    path = request.url.path
+    if request.method == "OPTIONS" or kixou_auth.is_public_path(path):
+        response = await call_next(request)
+        # A ?token=... link pairs the browser once and stores a long-lived cookie.
+        query_token = request.query_params.get(kixou_auth.QUERY_NAME)
+        if query_token and kixou_auth.matches(query_token) and path in ("/", "/index.html"):
+            response.set_cookie(
+                kixou_auth.COOKIE_NAME,
+                query_token,
+                max_age=365 * 24 * 3600,
+                httponly=True,
+                samesite="lax",
+                path="/",
+            )
+        return response
+
+    client = request.client.host if request.client else "unknown"
+    if kixou_auth.is_rate_limited(client):
+        return JSONResponse(
+            {"error": "Trop de tentatives. Réessaie dans une minute.", "code": "rate_limited"},
+            status_code=429,
+        )
+
+    candidate = (
+        request.headers.get(kixou_auth.HEADER_NAME)
+        or request.cookies.get(kixou_auth.COOKIE_NAME)
+        or request.query_params.get(kixou_auth.QUERY_NAME)
+    )
+    if not kixou_auth.matches(candidate):
+        kixou_auth.register_failure(client)
+        return JSONResponse(
+            {"error": "Jeton d'accès requis.", "code": "auth_required"},
+            status_code=401,
+        )
+
+    kixou_auth.clear_failures(client)
+    return await call_next(request)
+
+
+
+# -----------------------------------------------------------------------------
+# Authentication endpoints
+# -----------------------------------------------------------------------------
+class AuthLoginRequest(BaseModel):
+    token: str
+
+
+@app.get("/api/auth/status")
+async def auth_status(request: Request):
+    candidate = (
+        request.headers.get(kixou_auth.HEADER_NAME)
+        or request.cookies.get(kixou_auth.COOKIE_NAME)
+        or request.query_params.get(kixou_auth.QUERY_NAME)
+    )
+    return JSONResponse(
+        content={"auth_required": True, "paired": kixou_auth.matches(candidate)},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/auth/login")
+async def auth_login(payload: AuthLoginRequest, request: Request):
+    client = request.client.host if request.client else "unknown"
+    if kixou_auth.is_rate_limited(client):
+        return JSONResponse(
+            {"error": "Trop de tentatives. Réessaie dans une minute.", "code": "rate_limited"},
+            status_code=429,
+        )
+    token = (payload.token or "").strip()
+    if not kixou_auth.matches(token):
+        kixou_auth.register_failure(client)
+        return JSONResponse(
+            {"error": "Jeton invalide.", "code": "invalid_token"},
+            status_code=401,
+        )
+    kixou_auth.clear_failures(client)
+    response = JSONResponse({"ok": True})
+    response.set_cookie(
+        kixou_auth.COOKIE_NAME,
+        token,
+        max_age=365 * 24 * 3600,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+    return response
+
+
+@app.post("/api/auth/logout")
+async def auth_logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(kixou_auth.COOKIE_NAME, path="/")
+    return response
+
 
 
 # -----------------------------------------------------------------------------
@@ -520,6 +623,21 @@ class DisplayModeRequest(BaseModel):
 @app.websocket("/ws")
 @app.websocket("/ws/telemetry")
 async def websocket_endpoint(websocket: WebSocket):
+    candidate = (
+        websocket.headers.get(kixou_auth.HEADER_NAME)
+        or websocket.cookies.get(kixou_auth.COOKIE_NAME)
+        or websocket.query_params.get(kixou_auth.QUERY_NAME)
+    )
+    if not kixou_auth.matches(candidate):
+        client = websocket.client.host if websocket.client else "unknown"
+        kixou_auth.register_failure(client)
+        # Accept first so the client receives the 4401 close code instead of a
+        # generic HTTP 403 handshake failure.
+        await websocket.accept()
+        await websocket.close(code=4401, reason="auth required")
+        return
+    client = websocket.client.host if websocket.client else "unknown"
+    kixou_auth.clear_failures(client)
     await hub.connect(websocket)
     try:
         while True:

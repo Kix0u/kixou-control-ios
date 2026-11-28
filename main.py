@@ -33,6 +33,7 @@ from core.thermal_watchdog import thermal_watchdog
 from core.night_scheduler import night_scheduler
 from core.qos_limiter import qos_limiter
 from core.hardware_limits import hardware_limits
+from core.auth import ensure_token
 from ui.web_dashboard import app as fastapi_app
 from ui.tui_dashboard import run_tui
 
@@ -222,13 +223,16 @@ def main():
 
     lan_ip = network_fortress.get_true_lan_ip() or DEFAULT_LAN_IP
     hotspot_ip = network_fortress.get_hotspot_ip() or DEFAULT_HOTSPOT_IP
+    access_token = ensure_token()
     logger.info(f"[+] Web Server running on:")
     logger.info(f"    - Home LAN (Bbox Wi-Fi): http://{lan_ip}:{args.port}")
     logger.info(f"    - Direct Hotspot (PC):   http://{hotspot_ip}:{args.port}")
     logger.info(f"    - Universal mDNS:        http://kixou.local:{args.port}")
     print(f"\n[+] Verified Home LAN Access (Realtek 2.5GbE): http://{lan_ip}:{args.port}", flush=True)
     print(f"[+] Direct Wi-Fi 6 Hotspot:                   http://{hotspot_ip}:{args.port}", flush=True)
-    print(f"[+] Universal mDNS URL:                       http://kixou.local:{args.port}\n", flush=True)
+    print(f"[+] Universal mDNS URL:                       http://kixou.local:{args.port}", flush=True)
+    print(f"[+] Pairing token (auth_token.txt):           {access_token}", flush=True)
+    print(f"[+] One-tap pairing URL:                      http://{hotspot_ip}:{args.port}/?token={access_token}\n", flush=True)
 
     # 4. Heavy Windows hardening runs in the background so the dashboard is usable instantly.
     def late_boot_init() -> None:
