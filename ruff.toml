@@ -1,0 +1,19 @@
+# Lint volontairement conservateur : uniquement les erreurs qui cassent
+# réellement l'exécution (syntaxe, noms non définis, échappements invalides).
+# Le style (imports, longueur de ligne, docstrings) n'est pas imposé.
+target-version = "py311"
+line-length = 120
+
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    "bin",
+    "lib",
+    "certs",
+    "logs",
+    "ios",
+]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

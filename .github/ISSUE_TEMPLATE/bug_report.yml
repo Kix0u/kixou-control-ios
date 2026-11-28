@@ -1,0 +1,59 @@
+name: Signaler un bug
+description: Le dashboard, l'app iOS ou le serveur ne se comporte pas comme prévu.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de ne pas coller de jeton d'accès, d'adresse IP publique ni de
+        contenu de `certs/`. Pour une faille de sécurité, utilise l'avis privé
+        décrit dans `SECURITY.md`.
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client concerné
+      options:
+        - Dashboard web (Safari / PWA)
+        - App iOS Control Center
+        - Widget / Centre de contrôle / Siri
+        - Terminal TUI
+        - Serveur / API
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Commit (`git rev-parse --short HEAD`) ou date de l'artefact CI.
+      placeholder: "17d5833"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes de reproduction
+      placeholder: |
+        1. Ouvrir ...
+        2. Appuyer sur ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportement observé
+      description: Messages d'erreur, capture d'écran, extrait de journal (sans secret).
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environnement
+      placeholder: |
+        Windows 11 24H2, Python 3.11, iPhone 15 / iOS 27, mode hotspot ou LAN

@@ -1,0 +1,35 @@
+name: Proposer une fonction
+description: Idée de fonction, d'amélioration ou de nouveau contrôle.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Domaine
+      options:
+        - Énergie / profils
+        - Réseau / hotspot
+        - Écran distant / fichiers
+        - Mode nuit / automatisation
+        - App iOS (UI, contrôles, widgets, Siri)
+        - Sécurité / authentification
+        - Documentation / dépôt
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin
+      description: Quel problème concret cela résout-il ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposition
+      description: Comportement souhaité, écran concerné, endpoint éventuel.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
