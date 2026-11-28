@@ -1,12 +1,20 @@
 # Kixou Control — application iOS native
 
-Application SwiftUI (iOS 17+) qui pilote le Kixou Control Center depuis l'iPhone,
+Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone,
 avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
 écran distant, fichiers, énergie et système.
 
+## Compatibilité
+
+- **iOS 27 minimum**, iPhone 15 et plus récents (arm64).
+- iPhone uniquement (`TARGETED_DEVICE_FAMILY = 1`), portrait.
+- Dynamic Island et encoches gérés par les safe areas SwiftUI.
+- Accès réseau local et résolution de `kixou.local` déclarés dans `Info.plist`
+  (`NSLocalNetworkUsageDescription`, Bonjour `_http._tcp` / `_https._tcp`).
+
 ## Compilation
 
-Prérequis : macOS, Xcode 15 ou plus récent, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Prérequis : macOS, Xcode 27 ou plus récent (SDK iOS 27), [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 cd ios/KixouControl
@@ -76,7 +84,7 @@ L'adresse et le port sont mémorisés dans `UserDefaults`.
 
 Tous les endpoints utilisés par le dashboard web sont exposés dans `KixouAPI` :
 profils et limites, affichage et périphériques, média, mode nuit et planificateur,
-watchdog, scènes et automatisation, hotspot (config, Bbox, whitelist, events,
+watchdog, automatisation, hotspot (config, Bbox, whitelist, events,
 auto-start), réseau (mode, catégorie, WOL, ping, endpoints), QoS, sécurité Wi-Fi,
 écran (frame, clic, clavier, texte, souris, boutons, molette, topologie, peek),
 apps (liste, lancement, fermeture, apps personnalisées), terminal, dropzone

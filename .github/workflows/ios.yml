@@ -10,9 +10,15 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # macOS 27 image: Xcode 27.1 with the iOS 27 SDK required by the app.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Install XcodeGen
         run: brew install xcodegen

@@ -2,7 +2,7 @@ name: KixouControl
 options:
   bundleIdPrefix: com.kixou
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "27.0"
   developmentLanguage: fr
   createIntermediateGroups: true
 settings:
