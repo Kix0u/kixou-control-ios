@@ -16,7 +16,9 @@ Performance architecture (v3):
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
+import hmac
 import json
 import logging
 import re
@@ -593,6 +595,10 @@ class QosThrottleRequest(BaseModel):
 
 class OpenFileRequest(BaseModel):
     filename: str
+
+class ShareFileRequest(BaseModel):
+    filename: str
+    ttl_seconds: int = 600
 
 class GpuLimitRequest(BaseModel):
     watts: float
@@ -1185,6 +1191,41 @@ async def get_hotspot_info():
     }
 
 
+def _wifi_qr_payload(ssid: str, passphrase: str) -> str:
+    """Builds the standard ``WIFI:`` QR payload, escaping reserved characters."""
+    def esc(value: str) -> str:
+        return "".join("\\" + ch if ch in '\\;,:"' else ch for ch in value)
+
+    if passphrase:
+        return f"WIFI:T:WPA;S:{esc(ssid)};P:{esc(passphrase)};;"
+    return f"WIFI:T:nopass;S:{esc(ssid)};;"
+
+
+def _usable_hotspot_passphrase(value: str) -> str:
+    """WinRT returns a masked placeholder (``••••••••``) when it cannot read the key."""
+    cleaned = value.replace("\x00", "").strip()
+    if len(cleaned) < 8 or set(cleaned) <= {"•", "*", " "}:
+        return ""
+    return cleaned
+
+
+@app.get("/api/hotspot/share")
+async def get_hotspot_share():
+    """SSID + passphrase + Wi-Fi QR payload, generated on demand (never polled)."""
+    cfg = await cached_call("hotspot.config", 20.0, network_fortress.get_hotspot_configuration)
+    ssid = str(cfg.get("ssid") or "").replace("\x00", "").strip() or "Bbox-XXXXXXXX"
+    passphrase = _usable_hotspot_passphrase(str(cfg.get("passphrase") or ""))
+    return {
+        "available": bool(passphrase),
+        "reason": "" if passphrase else "Mot de passe indisponible : configure le hotspot dans l'app.",
+        "ssid": ssid,
+        "passphrase": passphrase,
+        "security": "WPA" if passphrase else "nopass",
+        "band": cfg.get("band_label"),
+        "payload": _wifi_qr_payload(ssid, passphrase) if passphrase else None,
+    }
+
+
 @app.post("/api/hotspot/start")
 async def start_hotspot():
     success = await asyncio.to_thread(network_fortress.start_hotspot)
@@ -1359,6 +1400,78 @@ async def download_dropzone_file(filename: str):
         filename=file_path.name,
         media_type="application/octet-stream",
         headers={"Content-Disposition": f'attachment; filename="{file_path.name}"'},
+    )
+
+
+SHARE_DEFAULT_TTL = 600
+SHARE_MIN_TTL = 60
+SHARE_MAX_TTL = 86400
+
+
+def _share_key() -> bytes:
+    """Signing key: rotating the access token revokes every outstanding link."""
+    return kixou_auth.current_token().encode("utf-8")
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _sign_share_token(filename: str, expires_at: int) -> str:
+    payload = _b64url(f"{filename}|{expires_at}".encode("utf-8"))
+    signature = hmac.new(_share_key(), payload.encode("ascii"), hashlib.sha256).digest()
+    return f"{payload}.{_b64url(signature)}"
+
+
+def _verify_share_token(token: str) -> Optional[Tuple[str, int]]:
+    try:
+        payload, signature = token.split(".", 1)
+        expected = _b64url(hmac.new(_share_key(), payload.encode("ascii"), hashlib.sha256).digest())
+        if not hmac.compare_digest(signature, expected):
+            return None
+        padded = payload + "=" * (-len(payload) % 4)
+        filename, expires_raw = base64.urlsafe_b64decode(padded).decode("utf-8").rsplit("|", 1)
+        return filename, int(expires_raw)
+    except (ValueError, UnicodeDecodeError):
+        return None
+
+
+@app.post("/api/dropzone/share")
+async def share_dropzone_file(req: ShareFileRequest):
+    """Creates a short-lived signed link that works without the access token."""
+    file_path = await asyncio.to_thread(file_dropzone.get_file_path, req.filename)
+    if not file_path:
+        return JSONResponse(status_code=404, content={"error": "Fichier introuvable"})
+    ttl = max(SHARE_MIN_TTL, min(int(req.ttl_seconds or SHARE_DEFAULT_TTL), SHARE_MAX_TTL))
+    expires_at = int(time.time()) + ttl
+    token = _sign_share_token(file_path.name, expires_at)
+    return {
+        "status": "ok",
+        "filename": file_path.name,
+        "path": f"/d/{token}",
+        "expires_at": expires_at,
+        "expires_in": ttl,
+        "size": file_path.stat().st_size,
+    }
+
+
+@app.get("/d/{token}")
+async def download_shared_file(token: str):
+    """Public download of a file shared through a signed link."""
+    verified = _verify_share_token(token)
+    if not verified:
+        return JSONResponse(status_code=404, content={"error": "Lien invalide"})
+    filename, expires_at = verified
+    if expires_at < time.time():
+        return JSONResponse(status_code=410, content={"error": "Lien expiré"})
+    file_path = await asyncio.to_thread(file_dropzone.get_file_path, filename)
+    if not file_path:
+        return JSONResponse(status_code=404, content={"error": "Fichier introuvable"})
+    return FileResponse(
+        path=str(file_path),
+        filename=file_path.name,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "no-store"},
     )
 
 

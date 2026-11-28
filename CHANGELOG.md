@@ -13,6 +13,8 @@ encore de version numérotée, les sections sont datées.
   `ULTRA_ECO` directement depuis la galerie de contrôles.
 - **Appairage par QR code** : l'app scanne l'URL `?token=…` affichée par le PC
   et remplit hôte, port, schéma et jeton (`NSCameraUsageDescription`).
+- **Partage invités** : QR `WIFI:` du hotspot (SSID + mot de passe) et liens de
+  partage de fichiers signés HMAC, valables 10 minutes, affichés en QR.
 - **Live Activity « arrêt programmé »** : compte à rebours sur l'écran verrouillé
   et dans la Dynamic Island ; se ferme à l'annulation, au redémarrage ou à
   l'arrêt d'urgence (`NSSupportsLiveActivities`).

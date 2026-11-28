@@ -45,7 +45,7 @@ PUBLIC_PATHS = frozenset({
     "/api/auth/status",
     "/api/auth/login",
 })
-PUBLIC_PREFIXES = ("/static/",)
+PUBLIC_PREFIXES = ("/static/", "/d/")
 
 MAX_FAILURES = 8
 FAILURE_WINDOW_SECONDS = 60.0

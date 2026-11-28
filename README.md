@@ -28,9 +28,9 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 | --- | --- |
 | **Énergie** | Profils `ultra-eco` / `light-eco` / `stock`, limites CPU (PBO, courbe, threads parqués) et GPU (verrouillage P-State, power limit), historique 24 h / 7 j, tarif et économies vs baseline, export CSV. |
 | **Télémétrie** | CPU (threads, fréquences, températures), GPU (NVIDIA/AMD via LibreHardwareMonitor), NVMe, consommation au mur, débit réseau, clients connectés. Flux WebSocket + repli HTTP. |
-| **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot. |
+| **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
-| **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression) et presse-papiers partagé. |
+| **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
 | **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, processus, diagnostics, alertes, HTTPS local, sauvegarde/restauration de configuration. |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | **Surveillance** | Watchdog thermique, détection d'intrusion Wi-Fi, alertes Telegram / Discord / ntfy et notifications Web Push. |
@@ -107,8 +107,8 @@ Trois façons de présenter le jeton :
 | Appairage | Paramètre `?token=<jeton>`, converti en cookie puis retiré de l'URL |
 
 Restent publics : le shell HTML, `/static/*`, `/ping`, `/api/health`,
-`/api/auth/status` et `/api/auth/login` — de quoi afficher l'écran de
-verrouillage avant authentification. Le WebSocket non authentifié est fermé
+`/api/auth/status`, `/api/auth/login` et les liens de partage signés `/d/*`
+(HMAC + expiration, sans jeton). Le WebSocket non authentifié est fermé
 avec le code `4401` (et non un 403 HTTP) pour que les clients puissent réagir.
 
 Garde-fous :
@@ -157,6 +157,9 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
   (confirmation obligatoire), « Active le mode nuit ».
 - **Appairage** : *Réglages → Scanner le QR d'appairage* lit l'URL `?token=…`
   affichée par le PC et configure hôte, port, HTTPS et jeton d'un coup.
+- **Partage invités** : *Réseau → Partager le Wi-Fi (QR)* affiche le QR
+  `WIFI:` du hotspot ; *Fichiers → Partager* crée un lien signé valable
+  10 minutes, affiché en QR et copiable.
 
 ---
 
@@ -188,6 +191,7 @@ et ignorés par Git**.
 | `install_setup.ps1` | Installation complète (admin). |
 | `Lancer_Kixou_Admin.bat` | Lancement élevé du Control Center. |
 | `scripts/check_auth.py` | Test de l'authentification sans navigateur. |
+| `scripts/check_share.py` | Test des liens de partage signés et du QR Wi-Fi (sans navigateur). |
 | `boot_rollback.ps1` | Retour à un démarrage Windows stock. |
 | `emergency_restore.bat` | Restauration matérielle complète (100 % stock). |
 
