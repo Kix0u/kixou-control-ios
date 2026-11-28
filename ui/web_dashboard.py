@@ -218,7 +218,6 @@ def build_snapshot() -> Dict[str, Any]:
 
     snapshot["endpoints"] = dict(_net_ctx)
     snapshot["server"] = {"version": ASSET_VERSION}
-    snapshot["scene"] = automation_engine.last_scene
     snapshot["automation_enabled"] = bool(automation_engine.config.get("enabled"))
     snapshot["alerts_enabled"] = bool(alert_hub.config.get("enabled"))
     return snapshot
@@ -1689,35 +1688,13 @@ def queue_hardware_action(action_fn, *args, **kwargs) -> None:
 
 
 # -----------------------------------------------------------------------------
-# Scenes & automation rules
+# Automation rules
 # -----------------------------------------------------------------------------
-class SceneRequest(BaseModel):
-    scene: str
-
-
 class AutomationRulesRequest(BaseModel):
     enabled: Optional[bool] = None
     return_wake: Optional[bool] = None
     idle: Optional[Dict[str, Any]] = None
     empty_hotspot: Optional[Dict[str, Any]] = None
-
-
-@app.get("/api/scenes")
-async def get_scenes():
-    return JSONResponse(
-        content={"scenes": automation_engine.get_scenes(),
-                 "last_scene": automation_engine.last_scene},
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@app.post("/api/scenes/apply")
-async def apply_scene(req: SceneRequest):
-    result = await asyncio.to_thread(automation_engine.apply_scene, req.scene)
-    if result.get("status") != "ok":
-        return JSONResponse(status_code=400, content=result)
-    await hub.push_now()
-    return result
 
 
 @app.get("/api/automation/rules")

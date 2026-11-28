@@ -21,7 +21,6 @@ struct TelemetrySnapshot: Decodable {
     var qos: QoSLive?
     var endpoints: EndpointContext?
     var server: ServerInfo?
-    var scene: String?
     var automationEnabled: Bool?
     var alertsEnabled: Bool?
 }
@@ -285,20 +284,7 @@ struct WifiSecurityOverview: Decodable {
     var allKnownDevices: [WifiClient] = []
 }
 
-// MARK: - Scenes / automation
-
-struct SceneItem: Decodable, Identifiable {
-    var id: String
-    var label: String?
-    var icon: String?
-    var hint: String?
-    var active: Bool?
-}
-
-struct ScenesResponse: Decodable {
-    var scenes: [SceneItem] = []
-    var lastScene: String?
-}
+// MARK: - Automation
 
 struct AutomationIdleRule: Decodable {
     var enabled: Bool?

@@ -55,7 +55,6 @@
     trackpadScroll: 0,
     trackpadFlush: 0,
     installPrompt: null,
-    sceneBusy: false,
   };
 
   const charts = { power: null, temps: null, net: null, energy: null };
@@ -421,8 +420,7 @@
     const night = Boolean(data.night_mode);
     applyNightUi(night);
 
-    // Scenes & background engines (cheap flags only)
-    if (data.scene !== undefined) applyActiveScene(data.scene);
+    // Background engines (cheap flags only)
     setBadge("alerts-badge", data.alerts_enabled ? "ON" : "OFF", data.alerts_enabled ? "green" : "");
     setBadge("automation-badge", data.automation_enabled ? "ON" : "OFF", data.automation_enabled ? "green" : "");
 
@@ -747,7 +745,6 @@
       scheduleCharts();
       if (!isFresh("watchdog", 20000)) loadWatchdog();
       if (!isFresh("limits", 15000)) loadLimits();
-      if (!isFresh("scenes", 30000)) loadScenes();
     } else if (target === "tab-night") {
       if (!isFresh("night", 20000)) loadNight();
       if (!isFresh("automation", 15000)) loadAutomation();
@@ -2075,52 +2072,6 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Scenes
-  // ---------------------------------------------------------------------------
-  const SCENE_LABELS = { gaming: "GAMING", work: "TRAVAIL", night: "NUIT", away: "ABSENCE", stream: "STREAM" };
-
-  function applyActiveScene(sceneId) {
-    const id = sceneId ? String(sceneId) : "";
-    if (state.activeScene === id) return;
-    state.activeScene = id;
-    document.querySelectorAll(".scene-btn").forEach((btn) => {
-      setClass(btn, "active", btn.dataset.scene === id);
-    });
-    setBadge("scene-active-badge", id ? SCENE_LABELS[id] || id.toUpperCase() : "AUCUNE", id ? "cyan" : "");
-  }
-
-  async function loadScenes() {
-    try {
-      const data = await api("/api/scenes", { timeout: 8000 });
-      applyActiveScene(data && data.last_scene);
-      markFresh("scenes");
-    } catch (_) {}
-  }
-
-  async function applyScene(sceneId) {
-    if (!sceneId || state.sceneBusy) return;
-    state.sceneBusy = true;
-    const button = document.querySelector(`.scene-btn[data-scene="${sceneId}"]`);
-    setClass(button, "busy", true);
-    try {
-      await api("/api/scenes/apply", { method: "POST", body: { scene: sceneId }, timeout: 40000 });
-      applyActiveScene(sceneId);
-      showToast(`Scène ${SCENE_LABELS[sceneId] || sceneId} appliquée`, "success");
-    } catch (error) {
-      showToast(error.message || "Scène échouée", "error");
-    } finally {
-      state.sceneBusy = false;
-      setClass(button, "busy", false);
-    }
-  }
-
-  function setupScenes() {
-    document.querySelectorAll(".scene-btn").forEach((button) => {
-      button.addEventListener("click", () => applyScene(button.dataset.scene));
-    });
-  }
-
-  // ---------------------------------------------------------------------------
   // Fine-grained hardware limits
   // ---------------------------------------------------------------------------
   function applyLimits(data) {
@@ -2845,7 +2796,6 @@
     setupPower();
     setupDiagnostics();
     setupRoutePill();
-    setupScenes();
     setupLimits();
     setupAutomation();
     setupEnergy();
@@ -2872,7 +2822,6 @@
     if (savedTab !== "tab-telemetry" && $(savedTab)) activateTab(savedTab);
 
     loadWatchdog();
-    loadScenes();
     connect();
 
     // First paint guarantee: if the socket is slow, hide the boot bar anyway.

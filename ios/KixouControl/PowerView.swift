@@ -26,7 +26,6 @@ struct PowerView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    scenesCard
                     profilesCard
                     kpiGrid
                     limitsCard
@@ -91,7 +90,6 @@ struct PowerView: View {
 
     private func loadAll() async {
         await api.fetchTelemetry()
-        await api.fetchScenes()
         await api.fetchLimits()
         await api.fetchWatchdog()
         applyLimits()
@@ -113,73 +111,6 @@ struct PowerView: View {
         critTemp = config.critCpuC ?? 80
         shutdownTemp = config.shutdownCpuC ?? 90
         autoKill = config.autoKillRunaway ?? false
-    }
-
-    // MARK: - Scenes
-
-    private var scenesCard: some View {
-        KixouCard(title: "Scènes", icon: "sparkles", badge: api.lastScene?.uppercased() ?? "AUCUNE",
-                  badgeTone: api.lastScene == nil ? .neutral : .cyan) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
-                                GridItem(.flexible(), spacing: 8),
-                                GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(displayScenes) { scene in
-                    Button {
-                        Task { await api.applyScene(scene.id) }
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: sceneSymbol(scene.icon))
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(scene.id == api.lastScene ? KixouTheme.cyan : KixouTheme.muted)
-                            Text(scene.label ?? scene.id.capitalized)
-                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(KixouTheme.text)
-                                .lineLimit(1)
-                            Text(scene.hint ?? "")
-                                .font(.system(size: 8, weight: .medium, design: .rounded))
-                                .foregroundStyle(KixouTheme.muted)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.center)
-                                .frame(height: 22)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(scene.id == api.lastScene ? KixouTheme.cyan.opacity(0.12) : KixouTheme.cardRaised)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .strokeBorder(scene.id == api.lastScene ? KixouTheme.cyan.opacity(0.4) : KixouTheme.stroke,
-                                                      lineWidth: 1)
-                                )
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private var displayScenes: [SceneItem] {
-        if !api.scenes.isEmpty { return api.scenes }
-        return [
-            SceneItem(id: "gaming", label: "Gaming", icon: "gamepad", hint: "Stock complet", active: false),
-            SceneItem(id: "work", label: "Travail", icon: "briefcase", hint: "Light eco", active: false),
-            SceneItem(id: "night", label: "Nuit", icon: "moon", hint: "Silence total", active: false),
-            SceneItem(id: "away", label: "Absence", icon: "shield", hint: "Ultra eco", active: false),
-            SceneItem(id: "stream", label: "Stream", icon: "cast", hint: "Latence min.", active: false)
-        ]
-    }
-
-    private func sceneSymbol(_ icon: String?) -> String {
-        switch icon ?? "" {
-        case "gamepad": return "gamecontroller.fill"
-        case "briefcase": return "briefcase.fill"
-        case "moon": return "moon.stars.fill"
-        case "shield": return "shield.lefthalf.filled"
-        case "cast": return "dot.radiowaves.left.and.right"
-        default: return "sparkles"
-        }
     }
 
     // MARK: - Profiles

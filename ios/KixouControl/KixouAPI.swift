@@ -44,8 +44,6 @@ final class KixouAPI: ObservableObject {
     // MARK: - Tab data
     @Published var night = NightStatus()
     @Published var watchdog = WatchdogStatus()
-    @Published var scenes: [SceneItem] = []
-    @Published var lastScene: String?
     @Published var limits = HardwareLimitsStatus()
     @Published var automation = AutomationRules()
 
@@ -524,21 +522,7 @@ final class KixouAPI: ObservableObject {
         await fetchWatchdog()
     }
 
-    // MARK: - Scenes & automation
-    func fetchScenes() async {
-        if let value: ScenesResponse = try? await get("/api/scenes") {
-            scenes = value.scenes
-            lastScene = value.lastScene
-        }
-    }
-
-    func applyScene(_ id: String) async {
-        guard await postAction("/api/scenes/apply", ["scene": id], success: "Scène \(id.capitalized) appliquée") else { return }
-        lastScene = id
-        await fetchTelemetry()
-        await fetchBootstrap()
-    }
-
+    // MARK: - Automation
     func fetchAutomation() async {
         if let value: AutomationRules = try? await get("/api/automation/rules") { automation = value }
     }

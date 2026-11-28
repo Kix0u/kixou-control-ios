@@ -1,6 +1,6 @@
 """
-Kixou Control Center - Scenes & Automation Rules
-One-tap scenes (Gaming, Work, Night, Away, Stream) and background rules:
+Kixou Control Center - Automation Rules
+Background rules:
   * idle  -> switch to a lighter profile
   * no hotspot client for N minutes -> screen off + ULTRA_ECO
   * client returns -> screens back on and previous profile restored
@@ -16,7 +16,7 @@ import logging
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
 from core.gpu_optimizer import gpu_optimizer
@@ -24,7 +24,6 @@ from core.hardware_limits import hardware_limits
 from core.network_fortress import network_fortress
 from core.peripheral_manager import peripheral_manager
 from core.night_scheduler import night_scheduler
-from core.qos_limiter import qos_limiter
 
 logger = logging.getLogger("Kixou.Automation")
 
@@ -33,34 +32,6 @@ CONFIG_FILE = BASE_DIR / "automation_config.json"
 
 MANUAL_GRACE_SECONDS = 90.0
 TICK_SECONDS = 10.0
-
-SCENES: Dict[str, Dict[str, Any]] = {
-    "gaming": {
-        "label": "Gaming",
-        "icon": "gamepad",
-        "hint": "Stock complet, 144 Hz, RGB actifs",
-    },
-    "work": {
-        "label": "Travail",
-        "icon": "briefcase",
-        "hint": "LIGHT-ECO, écrans allumés, réseau prioritaire",
-    },
-    "night": {
-        "label": "Nuit",
-        "icon": "moon",
-        "hint": "Silence total : écrans, RGB, audio, P8",
-    },
-    "away": {
-        "label": "Absence",
-        "icon": "shield",
-        "hint": "ULTRA-ECO, écrans coupés, clavier/souris gelés",
-    },
-    "stream": {
-        "label": "Stream",
-        "icon": "cast",
-        "hint": "Stock, Windows Update en pause, latence minimale",
-    },
-}
 
 
 class LASTINPUTINFO(ctypes.Structure):
@@ -85,8 +56,6 @@ class AutomationEngine:
         self._running = False
         self._thread: Optional[threading.Thread] = None
         self.last_manual_action = 0.0
-        self.last_scene: Optional[str] = None
-        self.last_scene_at = 0.0
 
         self.config: Dict[str, Any] = {
             "enabled": False,
@@ -158,85 +127,13 @@ class AutomationEngine:
             self._save()
             return json.loads(json.dumps(self.config))
 
-    def get_scenes(self) -> List[Dict[str, Any]]:
-        active = self.last_scene if (time.time() - self.last_scene_at) < 86400 else None
-        return [
-            {
-                "id": scene_id,
-                "label": meta["label"],
-                "icon": meta["icon"],
-                "hint": meta["hint"],
-                "active": scene_id == active,
-            }
-            for scene_id, meta in SCENES.items()
-        ]
-
-    def apply_scene(self, scene_id: str) -> Dict[str, Any]:
-        scene_id = (scene_id or "").strip().lower()
-        if scene_id not in SCENES:
-            return {"status": "error", "error": f"Unknown scene: {scene_id}"}
-        self.note_manual_action()
-        actions: List[str] = []
-
-        def run(label: str, fn, *args, **kwargs) -> None:
-            try:
-                fn(*args, **kwargs)
-                actions.append(label)
-            except Exception as exc:
-                logger.warning(f"Scene {scene_id} step '{label}' failed: {exc}")
-
-        if scene_id != "night" and night_scheduler.is_night_mode_active:
-            run("night_off", night_scheduler.exit_night_mode, manual=True)
-
-        if scene_id == "gaming":
-            run("profile_stock", self._apply_profile, PROFILE_STOCK)
-            run("screens_on", peripheral_manager.turn_on_monitors)
-            peripheral_manager._screen_off = False
-            run("60hz_off", peripheral_manager.set_refresh_rate_60hz, False)
-            run("rgb_on", peripheral_manager.set_rgb_blackout, False)
-            run("updates_resume", qos_limiter.set_pause_windows_updates, False)
-            qos_limiter.windows_update_paused = False
-        elif scene_id == "work":
-            run("profile_light", self._apply_profile, PROFILE_LIGHT_ECO)
-            run("screens_on", peripheral_manager.turn_on_monitors)
-            peripheral_manager._screen_off = False
-            run("updates_resume", qos_limiter.set_pause_windows_updates, False)
-            qos_limiter.windows_update_paused = False
-        elif scene_id == "night":
-            run("night_mode", night_scheduler.activate_night_mode, True)
-        elif scene_id == "away":
-            run("profile_ultra", self._apply_profile, PROFILE_ULTRA_ECO)
-            peripheral_manager._hard_lock_screen_active = True
-            run("hard_lock", peripheral_manager.set_hard_lock_screen, True)
-            peripheral_manager._screen_off = True
-            run("screens_off", peripheral_manager.turn_off_monitors)
-            peripheral_manager._audio_muted = True
-            run("audio_mute", peripheral_manager.set_audio_muted, True)
-            peripheral_manager._rgb_blackout = True
-            run("rgb_off", peripheral_manager.set_rgb_blackout, True)
-            peripheral_manager._mouse_mode1_blocked = True
-            peripheral_manager._keyboard_mode1_blocked = True
-            run("input_gel", peripheral_manager.set_input_block_mode1, True)
-        elif scene_id == "stream":
-            run("profile_stock", self._apply_profile, PROFILE_STOCK)
-            run("screens_on", peripheral_manager.turn_on_monitors)
-            peripheral_manager._screen_off = False
-            qos_limiter.windows_update_paused = True
-            run("updates_paused", qos_limiter.set_pause_windows_updates, True)
-
-        with self._lock:
-            self.last_scene = scene_id
-            self.last_scene_at = time.time()
-        logger.info(f"[+] Scene applied: {scene_id} ({len(actions)} steps)")
-        return {"status": "ok", "scene": scene_id, "actions": actions}
-
     # ----------------------------------------------------------------- helpers
     def _apply_profile(self, profile: str) -> None:
         profile = profile.upper()
         if profile not in (PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
             return
         cpu_optimizer.current_profile = profile
-        # Automatic scene changes must never cut the connection sharing.
+        # Automatic profile changes must never cut the connection sharing.
         hotspot_was_running = network_fortress.is_hotspot_running()
         try:
             if profile == PROFILE_ULTRA_ECO:
