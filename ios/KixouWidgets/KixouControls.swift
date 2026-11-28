@@ -1,0 +1,174 @@
+import AppIntents
+import Foundation
+import SwiftUI
+import WidgetKit
+
+// MARK: - Client
+
+enum KixouControlError: LocalizedError {
+    case notPaired
+    case badURL
+    case invalidResponse
+    case unauthorized
+    case server(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .notPaired:
+            return "Ouvre Control Center et appaire l'app (adresse + jeton)."
+        case .badURL:
+            return "Adresse du PC invalide."
+        case .invalidResponse:
+            return "Réponse du PC illisible."
+        case .unauthorized:
+            return "Jeton d'accès invalide : ré-appaire l'app."
+        case .server(let message):
+            return message
+        }
+    }
+}
+
+/// Minimal client used by the Control Center controls. It reads the shared
+/// App Group settings (written by the app) instead of the Keychain, because an
+/// extension cannot read the app's keychain items without an extra entitlement.
+enum KixouControlClient {
+    private static func url(_ path: String) throws -> URL {
+        let host = KixouShared.host
+        guard !host.isEmpty else { throw KixouControlError.notPaired }
+        let base = KixouShared.baseURL(host: host, port: KixouShared.port,
+                                       useHTTPS: KixouShared.useHTTPS)
+        guard let url = URL(string: base + path) else { throw KixouControlError.badURL }
+        return url
+    }
+
+    static func get(_ path: String) async throws -> Data {
+        var request = URLRequest(url: try url(path))
+        request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        applyToken(to: &request)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try validate(data: data, response: response)
+        return data
+    }
+
+    static func post(_ path: String, body: [String: Any] = [:]) async throws {
+        var request = URLRequest(url: try url(path))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 8
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        applyToken(to: &request)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        try validate(data: data, response: response)
+    }
+
+    private static func applyToken(to request: inout URLRequest) {
+        let token = KixouShared.token
+        if !token.isEmpty {
+            request.setValue(token, forHTTPHeaderField: "X-Kixou-Token")
+        }
+    }
+
+    private static func validate(data: Data, response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse else {
+            throw KixouControlError.invalidResponse
+        }
+        if http.statusCode == 401 || http.statusCode == 403 {
+            throw KixouControlError.unauthorized
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            throw KixouControlError.server(object?["error"] as? String ?? "HTTP \(http.statusCode)")
+        }
+    }
+}
+
+// MARK: - Intents
+
+struct KixouLockControlIntent: AppIntent {
+    static var title: LocalizedStringResource = "Verrouiller le PC"
+    static var description = IntentDescription("Verrouille la session Windows du PC.")
+
+    func perform() async throws -> some IntentResult {
+        try await KixouControlClient.post("/api/system/lock")
+        return .result()
+    }
+}
+
+struct KixouNightModeControlIntent: SetValueIntent {
+    static var title: LocalizedStringResource = "Mode nuit"
+    static var description = IntentDescription("Active ou coupe le mode nuit du PC.")
+
+    @Parameter(title: "Activer")
+    var value: Bool
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        // The backend expects `enabled` (see ToggleRequest in web_dashboard.py).
+        try await KixouControlClient.post("/api/night/toggle", body: ["enabled": value])
+        return .result()
+    }
+}
+
+struct KixouEcoControlIntent: AppIntent {
+    static var title: LocalizedStringResource = "Profil éco"
+    static var description = IntentDescription("Applique le profil ULTRA_ECO au PC.")
+
+    func perform() async throws -> some IntentResult {
+        try await KixouControlClient.post("/api/profile", body: ["profile": "ULTRA_ECO"])
+        return .result()
+    }
+}
+
+/// Reads the real night-mode state so the toggle shows the PC's current value.
+struct KixouNightValueProvider: ControlValueProvider {
+    var previewValue: Bool { false }
+
+    func currentValue() async throws -> Bool {
+        let data = try await KixouControlClient.get("/api/night/status")
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return object?["is_night_mode"] as? Bool ?? false
+    }
+}
+
+// MARK: - Controls
+
+struct KixouLockControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "KixouLockControl") {
+            ControlWidgetButton(action: KixouLockControlIntent()) {
+                Label("Verrouiller", systemImage: "lock.fill")
+            }
+        }
+        .displayName("Verrouiller le PC")
+        .description("Verrouille la session Windows.")
+    }
+}
+
+struct KixouNightModeControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(
+            kind: "KixouNightModeControl",
+            provider: KixouNightValueProvider()
+        ) { isOn in
+            ControlWidgetToggle(isOn: isOn, action: KixouNightModeControlIntent()) {
+                Label("Mode nuit", systemImage: "moon.fill")
+            }
+        }
+        .displayName("Mode nuit")
+        .description("Active ou coupe le mode nuit du PC.")
+    }
+}
+
+struct KixouEcoControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "KixouEcoControl") {
+            ControlWidgetButton(action: KixouEcoControlIntent()) {
+                Label("Profil éco", systemImage: "leaf.fill")
+            }
+        }
+        .displayName("Profil éco")
+        .description("Applique le profil ULTRA_ECO au PC.")
+    }
+}

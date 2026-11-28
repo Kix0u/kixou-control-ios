@@ -305,6 +305,7 @@ struct ConnectionSettingsView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.dismiss) private var dismiss
     @State private var testing = false
+    @State private var scanning = false
     @StateObject private var discovery = KixouDiscovery()
 
     private let presets: [(String, String, String)] = [
@@ -347,6 +348,11 @@ struct ConnectionSettingsView: View {
                     }
                     Toggle("Face ID pour les actions critiques", isOn: $api.requireBiometrics)
                         .disabled(!KixouBiometrics.isAvailable)
+                    Button {
+                        scanning = true
+                    } label: {
+                        Label("Scanner le QR d'appairage", systemImage: "qrcode.viewfinder")
+                    }
                     Text("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -491,6 +497,9 @@ struct ConnectionSettingsView: View {
             .background(KixouBackground())
             .onDisappear { discovery.stop() }
             .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
+            .sheet(isPresented: $scanning) {
+                QRScannerSheet().environmentObject(api)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { dismiss() }

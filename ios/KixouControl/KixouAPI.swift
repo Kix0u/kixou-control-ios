@@ -587,6 +587,7 @@ final class KixouAPI: ObservableObject {
     func toggleNightMode(_ enabled: Bool) async {
         guard await postAction("/api/night/toggle", ["enabled": enabled],
                                success: enabled ? "Mode nuit activé" : "Mode nuit désactivé") else { return }
+        ControlCenter.shared.reloadControls(ofKind: "KixouNightModeControl")
         await fetchNight()
         await fetchTelemetry()
     }
@@ -1144,21 +1145,30 @@ final class KixouAPI: ObservableObject {
     func emergencyShutdown() async {
         guard await confirmSensitive("Confirmer l'arrêt d'urgence du PC") else { return }
         _ = await postAction("/api/system/emergency-shutdown", [:])
+        KixouLiveActivity.endShutdown()
     }
 
     func shutdown(timer: Int) async {
         guard await confirmSensitive("Confirmer l'arrêt du PC") else { return }
-        await postAction("/api/system/shutdown", ["timer_seconds": timer],
-                         success: timer > 0 ? "Arrêt programmé dans \(timer / 60) min" : "Arrêt lancé")
+        let ok = await postAction("/api/system/shutdown", ["timer_seconds": timer],
+                                  success: timer > 0 ? "Arrêt programmé dans \(timer / 60) min" : "Arrêt lancé")
+        guard ok else { return }
+        if timer > 0 {
+            KixouLiveActivity.startShutdown(deadline: Date().addingTimeInterval(TimeInterval(timer)))
+        } else {
+            KixouLiveActivity.endShutdown()
+        }
     }
 
     func cancelShutdown() async {
-        await postAction("/api/system/shutdown-cancel", [:], success: "Arrêt annulé")
+        let ok = await postAction("/api/system/shutdown-cancel", [:], success: "Arrêt annulé")
+        if ok { KixouLiveActivity.endShutdown() }
     }
 
     func reboot(mode: String) async {
         guard await confirmSensitive("Confirmer le redémarrage du PC") else { return }
-        await postAction("/api/system/reboot", ["mode": mode], success: "Redémarrage lancé")
+        let ok = await postAction("/api/system/reboot", ["mode": mode], success: "Redémarrage lancé")
+        if ok { KixouLiveActivity.endShutdown() }
     }
 
     func sleep() async {

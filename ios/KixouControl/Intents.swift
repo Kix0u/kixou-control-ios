@@ -141,7 +141,7 @@ struct NightModeIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await KixouIntentClient().post("/api/night/toggle", body: ["is_enabled": enabled])
+        try await KixouIntentClient().post("/api/night/toggle", body: ["enabled": enabled])
         return .result(dialog: IntentDialog(stringLiteral: enabled ? "Mode nuit activé." : "Mode nuit désactivé."))
     }
 }

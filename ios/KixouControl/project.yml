@@ -47,6 +47,7 @@ targets:
           - Info.plist
           - KixouWidgets.entitlements
       - path: KixouShared.swift
+      - path: KixouActivity.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets

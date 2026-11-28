@@ -53,6 +53,10 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID protège les actions critiques : arrêt, redémarrage, mise en veille et fermeture de processus.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>La caméra sert à scanner le QR code d'appairage affiché par le PC.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance).</string>
 </dict>
