@@ -1,124 +1,662 @@
 import Foundation
 
-struct TelemetrySnapshot: Codable {
+// MARK: - Telemetry
+
+struct TelemetrySnapshot: Decodable {
+    var timestamp: Double?
+    var type: String?
     var profile: String?
-    var cpu_temp_c: Double?
-    var gpu_temp_c: Double?
-    var cpu_power_w: Double?
-    var gpu_power_w: Double?
-    var cpu_usage_pct: Double?
-    var ram_used_gb: Double?
-    var ram_total_gb: Double?
-    var hotspot_total_mbps: Double?
-    var active_clients_count: Int?
+    var power: PowerMetrics?
+    var cpu: CPUMetrics?
+    var gpu: GPUMetrics?
+    var storage: StorageMetrics?
+    var network: NetworkMetrics?
+    var peripherals: PeripheralStatus?
+    var gpuLocked: Bool?
+    var secondaryNicsDisabled: Bool?
+    var nightMode: Bool?
+    var watchdogAlert: WatchdogAlert?
+    var watchdogEventCount: Int?
+    var qosEnabled: Bool?
+    var qos: QoSLive?
+    var endpoints: EndpointContext?
+    var server: ServerInfo?
+    var scene: String?
+    var automationEnabled: Bool?
+    var alertsEnabled: Bool?
 }
 
-struct HotspotClient: Codable, Identifiable {
-    var id: String { mac ?? ip ?? UUID().uuidString }
-    let ip: String?
-    let mac: String?
-    let hostname: String?
+struct PowerMetrics: Decodable {
+    var totalWallWatts: Double?
+    var cpuPackageWatts: Double?
+    var cpuCoreWatts: Double?
+    var cpuSocWatts: Double?
+    var gpuBoardWatts: Double?
+    var miscPlatformWatts: Double?
+    var cumulativeWhSaved: Double?
+    var baselineWatts: Double?
 }
 
-struct HotspotInfo: Codable {
+struct CPUMetrics: Decodable {
+    var model: String?
+    var totalUsagePct: Double?
+    var vcoreVolts: Double?
+    var packageTempC: Double?
+    var ccd0TempC: Double?
+    var ccd1TempC: Double?
+    var fanRpm: Double?
+    var avgFrequencyMhz: Double?
+    var parkedThreadsCount: Int?
+    var activeThreadsCount: Int?
+    var threads: [ThreadMetric] = []
+}
+
+struct ThreadMetric: Decodable, Identifiable {
+    var threadId: Int
+    var ccd: Int?
+    var usagePct: Double?
+    var frequencyMhz: Double?
+    var frequencyHz: Double?
+    var isParked: Bool?
+
+    var id: Int { threadId }
+    var displayFrequency: Double { frequencyMhz ?? frequencyHz ?? 0 }
+}
+
+struct GPUMetrics: Decodable {
+    var model: String?
+    var coreTempC: Double?
+    var hotspotTempC: Double?
+    var vramTempC: Double?
+    var coreClockMhz: Double?
+    var memoryClockMhz: Double?
+    var pstate: String?
+    var fanSpeedPct: Double?
+    var powerWatts: Double?
+    var powerLimitWatts: Double?
+    var utilizationPct: Double?
+}
+
+struct StorageMetrics: Decodable {
+    var nvmeTempC: Double?
+    var readMbps: Double?
+    var writeMbps: Double?
+}
+
+struct NetworkMetrics: Decodable {
+    var upstreamInterface: String?
+    var upstreamRxMbps: Double?
+    var upstreamTxMbps: Double?
+    var hotspotInterface: String?
+    var hotspotRxMbps: Double?
+    var hotspotTxMbps: Double?
+    var hotspotTotalMbps: Double?
+    var hotspotStatus: String?
+    var activeClientsCount: Int?
+}
+
+struct PeripheralStatus: Decodable {
+    var hardLockScreen: Bool?
+    var mouseMode1Blocked: Bool?
+    var keyboardMode1Blocked: Bool?
+    var mouseMode2Cut: Bool?
+    var keyboardMode2Cut: Bool?
+    var bluetoothDisabled: Bool?
+    var webcamDisabled: Bool?
+    var audioMuted: Bool?
+    var rgbBlackout: Bool?
+    var refreshRate60hz: Bool?
+    var powerButtonLocked: Bool?
+    var chassisLedOff: Bool?
+}
+
+struct WatchdogAlert: Decodable {
+    var level: String?
+    var message: String?
+}
+
+struct QoSLive: Decodable {
+    var enabled: Bool?
+    var cap: String?
+    var wuPaused: Bool?
+    var hotspotMbps: Double?
+    var pcMbps: Double?
+    var totalMbps: Double?
+}
+
+struct EndpointContext: Decodable {
+    var lanIp: String?
+    var hotspotIp: String?
+    var ethernetMac: String?
+    var networkCategory: String?
+    var networkMode: String?
+}
+
+struct ServerInfo: Decodable {
+    var version: String?
+}
+
+// MARK: - Bootstrap / status
+
+struct BootstrapPayload: Decodable {
+    var profile: String?
+    var peripherals: PeripheralStatus?
+    var gpuLocked: Bool?
+    var secondaryNicsDisabled: Bool?
+    var night: NightStatus?
+    var watchdog: WatchdogStatus?
+    var qos: QoSStatus?
+    var hotspot: HotspotInfo?
+    var network: EndpointContext?
+    var version: String?
+}
+
+struct HealthPayload: Decodable {
+    var status: String?
+    var service: String?
+    var timestamp: Double?
+    var profile: String?
+    var nightMode: Bool?
+    var version: String?
+}
+
+// MARK: - Hotspot
+
+struct HotspotClient: Decodable, Identifiable {
+    var ip: String?
+    var mac: String?
+    var hostname: String?
+    var type: String?
+
+    var id: String { (mac ?? ip ?? UUID().uuidString).lowercased() }
+}
+
+struct HotspotInfo: Decodable {
+    var status: String?
     var state: String?
     var ssid: String?
     var passphrase: String?
+    var band: String?
+    var bandCode: Int?
+    var clients: [HotspotClient] = []
+    var clientCount: Int?
     var ip: String?
-    var clients: [HotspotClient]?
+    var gateway: String?
 }
 
-struct HotspotEvent: Codable, Identifiable {
-    var id: String { "\(timestamp)-\(type)-\(message)" }
-    let timestamp: String
-    let type: String
-    let message: String
+struct HotspotEvent: Decodable, Identifiable {
+    var timestamp: String?
+    var type: String?
+    var message: String?
+
+    var id: String { "\(timestamp ?? "")-\(type ?? "")-\(message ?? "")" }
 }
 
-struct PingResult: Codable {
-    let target: String
-    let ok: Bool
-    let latency_ms: Int?
+struct HotspotWhitelistResponse: Decodable {
+    var whitelist: [String] = []
+    var clients: [HotspotClient] = []
+    var unknownClients: [HotspotClient] = []
 }
 
-struct DryRunCheck: Codable, Identifiable {
-    var id: String { name }
-    let name: String
-    let ok: Bool
-    let detail: String
+struct BboxResult: Decodable {
+    var status: String?
+    var ssid: String?
+    var passphrase: String?
+    var band: String?
 }
 
-struct DryRunResult: Codable {
-    let ok: Bool
-    let checks: [DryRunCheck]
+struct NetworkEndpoints: Decodable {
+    var status: String?
+    var lanIp: String?
+    var hotspotIp: String?
+    var lanUrl: String?
+    var hotspotUrl: String?
+    var mdnsUrl: String?
+    var mac: String?
+    var category: String?
+    var mode: String?
 }
 
-struct EnergySavings: Codable {
-    let current_w: Double
-    let baseline_w: Double
-    let saved_w: Double
-    let saved_kwh_day: Double
-    let saved_eur_day: Double
-    let saved_eur_month: Double
+struct NetworkModeResult: Decodable {
+    var status: String?
+    var code: String?
+    var message: String?
+    var mode: String?
+    var lanUrl: String?
+    var clientIp: String?
+    var lanIp: String?
 }
 
-struct ProcessItem: Codable, Identifiable {
+struct HotspotEventsResponse: Decodable {
+    var events: [HotspotEvent] = []
+}
+
+struct PingResult: Decodable {
+    var target: String?
+    var ok: Bool?
+    var latencyMs: Int?
+    var error: String?
+}
+
+struct ClipboardResponse: Decodable {
+    var text: String?
+}
+
+struct SimpleStatus: Decodable {
+    var status: String?
+    var error: String?
+}
+
+// MARK: - QoS
+
+struct QoSStatus: Decodable {
+    var qosEnabled: Bool?
+    var activeProfile: String?
+    var capPreset: String?
+    var updatesPaused: Bool?
+    var wuPaused: Bool?
+    var hotspotMbps: Double?
+    var pcTotalMbps: Double?
+    var totalWanMbps: Double?
+}
+
+// MARK: - Wi-Fi security
+
+struct WifiClient: Decodable, Identifiable {
+    var ip: String?
+    var mac: String?
+    var vendor: String?
+    var name: String?
+    var status: String?
+    var firstSeen: String?
+    var isActive: Bool?
+
+    var id: String { (mac ?? ip ?? UUID().uuidString).lowercased() }
+}
+
+struct WifiSecurityOverview: Decodable {
+    var strictWhitelistMode: Bool?
+    var activeClients: [WifiClient] = []
+    var clientCount: Int?
+    var unknownCount: Int?
+    var blockedCount: Int?
+    var hasIntruderAlert: Bool?
+    var alertMessage: String?
+    var allKnownDevices: [WifiClient] = []
+}
+
+// MARK: - Scenes / automation
+
+struct SceneItem: Decodable, Identifiable {
+    var id: String
+    var label: String?
+    var icon: String?
+    var hint: String?
+    var active: Bool?
+}
+
+struct ScenesResponse: Decodable {
+    var scenes: [SceneItem] = []
+    var lastScene: String?
+}
+
+struct AutomationIdleRule: Decodable {
+    var enabled: Bool?
+    var minutes: Double?
+    var profile: String?
+}
+
+struct AutomationEmptyRule: Decodable {
+    var enabled: Bool?
+    var minutes: Double?
+    var screenOff: Bool?
+    var profile: String?
+}
+
+struct AutomationRules: Decodable {
+    var enabled: Bool?
+    var returnWake: Bool?
+    var idle: AutomationIdleRule?
+    var emptyHotspot: AutomationEmptyRule?
+}
+
+// MARK: - Hardware limits
+
+struct GpuLimits: Decodable {
+    var minWatts: Double?
+    var maxWatts: Double?
+    var defaultWatts: Double?
+    var currentWatts: Double?
+    var configuredWatts: Double?
+    var active: Bool?
+}
+
+struct CpuLimits: Decodable {
+    var maxPercent: Double?
+    var configuredPercent: Double?
+    var boostEnabled: Bool?
+    var configuredBoost: Bool?
+}
+
+struct HardwareLimitsStatus: Decodable {
+    var gpu: GpuLimits?
+    var cpu: CpuLimits?
+}
+
+// MARK: - Watchdog
+
+struct WatchdogConfig: Decodable {
+    var enabled: Bool?
+    var warnCpuC: Double?
+    var warnGpuC: Double?
+    var critCpuC: Double?
+    var critGpuC: Double?
+    var shutdownCpuC: Double?
+    var shutdownGpuC: Double?
+    var autoKillRunaway: Bool?
+    var runawayThresholdPct: Double?
+    var runawayDurationSec: Double?
+}
+
+struct WatchdogEvent: Decodable, Identifiable {
+    var timestamp: Double?
+    var formattedTime: String?
+    var type: String?
+    var severity: String?
+    var message: String?
+
+    var id: String { "\(timestamp ?? 0)-\(type ?? "")-\(message ?? "")" }
+}
+
+struct WatchdogStatus: Decodable {
+    var config: WatchdogConfig?
+    var activeAlert: WatchdogAlert?
+    var eventCount: Int?
+    var recentEvents: [WatchdogEvent] = []
+}
+
+// MARK: - Night mode
+
+struct NightConfig: Decodable {
+    var scheduleEnabled: Bool?
+    var startTime: String?
+    var endTime: String?
+    var restoreMode: String?
+}
+
+struct NightStatus: Decodable {
+    var isNightMode: Bool?
+    var isNightModeActive: Bool?
+    var manualOverride: Bool?
+    var scheduleEnabled: Bool?
+    var startTime: String?
+    var endTime: String?
+    var restoreMode: String?
+    var config: NightConfig?
+}
+
+// MARK: - Screen / input
+
+struct ScreenMonitor: Decodable, Identifiable {
+    var left: Double?
+    var top: Double?
+    var width: Double?
+    var height: Double?
+
+    var id: String { "\(left ?? 0)-\(top ?? 0)-\(width ?? 0)-\(height ?? 0)" }
+    var label: String { "\(Int(width ?? 0))×\(Int(height ?? 0))" }
+}
+
+struct MonitorsResponse: Decodable {
+    var monitors: [ScreenMonitor] = []
+}
+
+// MARK: - Apps / processes / terminal
+
+struct RemoteAppItem: Decodable, Identifiable {
+    var id: String
+    var name: String
+    var icon: String?
+    var processName: String?
+    var isRunning: Bool?
+    var ramMb: Double?
+    var pids: [Int] = []
+    var isCustom: Bool?
+}
+
+struct AppsResponse: Decodable {
+    var apps: [RemoteAppItem] = []
+}
+
+struct ProcessItem: Decodable, Identifiable {
+    var pid: Int
+    var name: String
+    var cpuPercent: Double?
+    var memoryMb: Double?
+    var status: String?
+
     var id: Int { pid }
-    let pid: Int
-    let name: String
-    let cpu_percent: Double?
-    let memory_mb: Double?
 }
 
-struct RemoteAppItem: Codable, Identifiable {
-    let id: String
-    let name: String
-    let running: Bool?
+struct ProcessesResponse: Decodable {
+    var processes: [ProcessItem] = []
 }
 
-struct NightStatus: Codable {
-    let active: Bool?
-    let enabled: Bool?
+struct TerminalResult: Decodable {
+    var output: String?
+    var cwd: String?
+    var returncode: Int?
+    var durationSec: Double?
 }
 
-struct DropzoneFile: Codable, Identifiable {
+// MARK: - Dropzone
+
+struct DropzoneFile: Decodable, Identifiable {
+    var name: String
+    var filename: String?
+    var sizeBytes: Int?
+    var sizeMb: Double?
+    var mtime: Double?
+    var formattedTime: String?
+    var mimeType: String?
+    var modified: String?
+
     var id: String { name }
-    let name: String
-    let size_bytes: Int?
+    var displayName: String { filename ?? name }
+    var displaySize: String {
+        if let mb = sizeMb, mb >= 1 { return String(format: "%.2f MB", mb) }
+        return "\(max(0, (sizeBytes ?? 0) / 1024)) KB"
+    }
+    var displayDate: String { modified ?? formattedTime ?? "" }
 }
 
-struct SceneItem: Codable, Identifiable {
-    let id: String
-    let name: String
-    let description: String?
+struct DiskGuard: Decodable {
+    var freeGb: Double?
+    var totalGb: Double?
+    var usedPct: Double?
+    var canUpload: Bool?
+    var thresholdGb: Double?
 }
 
-struct QosStatus: Codable {
-    let vip_mode: Bool?
-    let game_throttling: Bool?
-    let updates_paused: Bool?
-    let hotspot_mbps: Double?
-    let pc_mbps: Double?
+struct DropzoneResponse: Decodable {
+    var files: [DropzoneFile] = []
+    var guardInfo: DiskGuard?
+
+    enum CodingKeys: String, CodingKey {
+        case files
+        case guardInfo = "guard"
+    }
 }
 
-struct WatchdogStatus: Codable {
-    let running: Bool?
-    let cpu_threshold_c: Double?
-    let gpu_threshold_c: Double?
-    let events: [String]?
+// MARK: - Energy
+
+struct EnergyPoint: Decodable, Identifiable {
+    var t: Int
+    var kwh: Double?
+    var avgW: Double?
+    var peakW: Double?
+
+    var id: Int { t }
+    var date: Date { Date(timeIntervalSince1970: TimeInterval(t)) }
 }
 
-struct WifiDevice: Codable, Identifiable {
-    var id: String { mac ?? ip ?? UUID().uuidString }
-    let ip: String?
-    let mac: String?
-    let hostname: String?
-    let trusted: Bool?
-    let blocked: Bool?
+struct EnergyTotals: Decodable {
+    var kwh: Double?
+    var avgW: Double?
+    var peakW: Double?
+    var samples: Int?
+    var costEur: Double?
 }
 
-struct AutomationRule: Codable, Identifiable {
-    let id: String
-    let name: String
-    let enabled: Bool?
+struct EnergyConfig: Decodable {
+    var tariffEurKwh: Double?
+}
+
+struct EnergySummary: Decodable {
+    var range: String?
+    var days: Int?
+    var bucketSeconds: Int?
+    var series: [EnergyPoint] = []
+    var window: EnergyTotals?
+    var today: EnergyTotals?
+    var week: EnergyTotals?
+    var tariffEurKwh: Double?
+    var config: EnergyConfig?
+}
+
+struct EnergySavings: Decodable {
+    var currentW: Double?
+    var baselineW: Double?
+    var savedW: Double?
+    var savedKwhDay: Double?
+    var savedEurDay: Double?
+    var savedEurMonth: Double?
+    var kwhPrice: Double?
+}
+
+// MARK: - Alerts / HTTPS / diagnostics
+
+struct AlertEvents: Decodable {
+    var thermal: Bool?
+    var intruder: Bool?
+    var hotspot: Bool?
+    var clientJoin: Bool?
+    var boot: Bool?
+}
+
+struct PushStatus: Decodable {
+    var subscriptions: Int?
+    var publicKey: String?
+}
+
+struct AlertsConfig: Decodable {
+    var enabled: Bool?
+    var telegramToken: String?
+    var telegramChat: String?
+    var discordWebhook: String?
+    var ntfyTopic: String?
+    var ntfyServer: String?
+    var events: AlertEvents?
+    var push: PushStatus?
+}
+
+struct HttpsStatus: Decodable {
+    var enabled: Bool?
+    var port: Int?
+    var lanUrl: String?
+    var hotspotUrl: String?
+    var mdnsUrl: String?
+    var sans: [String] = []
+    var expires: String?
+    var needsRegeneration: Bool?
+    var missingIps: [String] = []
+    var caDownload: String?
+}
+
+struct DiagnosticDetail: Decodable, Identifiable {
+    var name: String
+    var status: String?
+    var value: String?
+
+    var id: String { "\(name)-\(value ?? "")" }
+}
+
+struct DiagnosticSuite: Decodable, Identifiable {
+    var title: String?
+    var status: String?
+    var details: [DiagnosticDetail] = []
+
+    var id: String { title ?? UUID().uuidString }
+}
+
+struct DiagnosticsReport: Decodable {
+    var timestamp: Double?
+    var formattedTime: String?
+    var isAdmin: Bool?
+    var verdict: String?
+    var suites: [String: DiagnosticSuite] = [:]
+}
+
+struct DryRunCheck: Decodable, Identifiable {
+    var name: String
+    var ok: Bool
+    var detail: String?
+
+    var id: String { name }
+}
+
+struct DryRunResult: Decodable {
+    var ok: Bool?
+    var checks: [DryRunCheck] = []
+}
+
+// MARK: - UI models
+
+struct ChartPoint: Identifiable {
+    let id = UUID()
+    let date: Date
+    let value: Double
+}
+
+struct ToastMessage: Identifiable, Equatable {
+    enum Tone: Equatable { case success, warning, error, info }
+    let id = UUID()
+    let text: String
+    let tone: Tone
+}
+
+enum KixouTab: String, CaseIterable, Identifiable {
+    case power
+    case night
+    case network
+    case screen
+    case files
+    case energy
+    case system
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .power: return "Power"
+        case .night: return "Nuit"
+        case .network: return "Réseau"
+        case .screen: return "Écran"
+        case .files: return "Fichiers"
+        case .energy: return "Énergie"
+        case .system: return "Système"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .power: return "bolt.fill"
+        case .night: return "moon.stars.fill"
+        case .network: return "wifi"
+        case .screen: return "display"
+        case .files: return "folder.fill"
+        case .energy: return "chart.line.uptrend.xyaxis"
+        case .system: return "gearshape.2.fill"
+        }
+    }
 }

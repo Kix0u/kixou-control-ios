@@ -1,253 +1,384 @@
 import SwiftUI
-import UniformTypeIdentifiers
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
-    @State private var showShutdownConfirm = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selectedTab: KixouTab = .power
 
     var body: some View {
-        TabView {
-            DashboardView()
-                .tabItem { Label("Dashboard", systemImage: "bolt.fill") }
+        ZStack {
+            KixouBackground()
 
-            ControlsView()
-                .tabItem { Label("Contrôles", systemImage: "slider.horizontal.3") }
+            VStack(spacing: 0) {
+                ConnectionHeader()
 
-            NetworkTab()
-                .tabItem { Label("Hotspot", systemImage: "wifi") }
-
-            AppsTerminalView()
-                .tabItem { Label("Apps", systemImage: "terminal.fill") }
-
-            SystemTab()
-                .tabItem { Label("Système", systemImage: "gearshape.fill") }
-        }
-        .safeAreaInset(edge: .top) {
-            HStack {
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(api.isConnected ? Color.green : Color.red)
-                        .frame(width: 8, height: 8)
-                    Text(api.isConnected ? "Connecté" : "Hors ligne")
-                        .font(.caption.bold())
+                if let error = api.lastError, !api.isConnected {
+                    OfflineBanner(message: error)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
-                Spacer()
-                Button(role: .destructive) {
-                    showShutdownConfirm = true
-                } label: {
-                    Label("ARRÊT URGENCE", systemImage: "power")
-                        .font(.caption.bold())
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.red)
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
+
+                Group {
+                    switch selectedTab {
+                    case .power: PowerView()
+                    case .night: NightView()
+                    case .network: NetworkView()
+                    case .screen: ScreenView()
+                    case .files: FilesView()
+                    case .energy: EnergyView()
+                    case .system: SystemView()
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                KixouTabBar(selection: $selectedTab)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(.ultraThinMaterial)
         }
-        .confirmationDialog("Éteindre le PC instantanément ?", isPresented: $showShutdownConfirm, titleVisibility: .visible) {
+        .overlay(alignment: .top) { ToastOverlay() }
+        .preferredColorScheme(.dark)
+        .task { api.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                api.start()
+            } else if phase == .background {
+                api.stop()
+            }
+        }
+        .kixouShareSheet()
+    }
+}
+
+// MARK: - Header
+
+struct ConnectionHeader: View {
+    @EnvironmentObject var api: KixouAPI
+    @State private var showSettings = false
+    @State private var showEmergency = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(LinearGradient(colors: [KixouTheme.cyan, KixouTheme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 34, height: 34)
+                    .shadow(color: KixouTheme.cyan.opacity(0.45), radius: 8)
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: 16, weight: .black))
+                    .foregroundStyle(.black.opacity(0.8))
+            }
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text("KIXOU CONTROL")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .tracking(0.6)
+                    .foregroundStyle(KixouTheme.text)
+                Text(api.serverHost + ":" + api.serverPort)
+                    .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 5) {
+                StatusDot(active: api.isConnected)
+                Text(api.isConnected ? "LIVE" : "OFFLINE")
+                    .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                    .foregroundStyle(api.isConnected ? KixouTheme.green : KixouTheme.red)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Capsule().fill((api.isConnected ? KixouTheme.green : KixouTheme.red).opacity(0.12)))
+
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(KixouTheme.muted)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(KixouTheme.cardRaised))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showEmergency = true
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "power")
+                        .font(.system(size: 10, weight: .black))
+                    Text("ARRÊT")
+                        .font(.system(size: 8.5, weight: .black, design: .rounded))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(KixouTheme.red))
+                .shadow(color: KixouTheme.red.opacity(0.45), radius: 7)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
+        }
+        .confirmationDialog("Éteindre le PC instantanément ?",
+                            isPresented: $showEmergency,
+                            titleVisibility: .visible) {
             Button("Éteindre maintenant", role: .destructive) {
                 Task { await api.emergencyShutdown() }
             }
             Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
+        }
+        .sheet(isPresented: $showSettings) {
+            ConnectionSettingsView()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 }
 
-struct NetworkTab: View {
-    @EnvironmentObject var api: KixouAPI
-    @State private var newMac = ""
+// MARK: - Bottom tab bar
+
+struct KixouTabBar: View {
+    @Binding var selection: KixouTab
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section("Contrôle Hotspot") {
-                    LabeledContent("État", value: api.hotspotInfo.state ?? "Inconnu")
-                    LabeledContent("SSID", value: api.hotspotInfo.ssid ?? "-")
-                    HStack {
-                        Button("Démarrer") { Task { await api.hotspotAction("start") } }
-                        Spacer()
-                        Button("Redémarrer") { Task { await api.hotspotAction("restart") } }
-                        Spacer()
-                        Button("Couper", role: .destructive) { Task { await api.hotspotAction("stop") } }
+        HStack(spacing: 0) {
+            ForEach(KixouTab.allCases) { tab in
+                Button {
+                    KixouHaptics.tap()
+                    withAnimation(.easeOut(duration: 0.18)) { selection = tab }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.icon)
+                            .font(.system(size: 16, weight: .semibold))
+                        Text(tab.title)
+                            .font(.system(size: 8.2, weight: .bold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
-                    .buttonStyle(.bordered)
-                    Button("Générer SSID Bbox aléatoire") {
-                        Task { await api.hotspotAction("generate-bbox") }
-                    }
-                }
-
-                if let ssid = api.hotspotInfo.ssid, !ssid.isEmpty {
-                    Section("QR Code Wi-Fi") {
-                        HStack {
-                            Spacer()
-                            QRCodeView(payload: "WIFI:T:WPA;S:\(ssid);P:\(api.hotspotInfo.passphrase ?? "");;")
-                            Spacer()
+                    .foregroundStyle(selection == tab ? KixouTheme.cyan : KixouTheme.muted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(selection == tab ? KixouTheme.cyan.opacity(0.10) : .clear)
+                    )
+                    .overlay(alignment: .top) {
+                        if selection == tab {
+                            Capsule()
+                                .fill(KixouTheme.cyan)
+                                .frame(width: 18, height: 2)
+                                .offset(y: -6)
+                                .shadow(color: KixouTheme.cyan, radius: 4)
                         }
                     }
                 }
-
-                Section("Liste blanche MAC") {
-                    HStack {
-                        TextField("AA:BB:CC:DD:EE:FF", text: $newMac)
-                            .textInputAutocapitalization(.never)
-                        Button("Ajouter") {
-                            let trimmed = newMac.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                            guard !trimmed.isEmpty else { return }
-                            var updated = api.whitelist
-                            if !updated.contains(trimmed) { updated.append(trimmed) }
-                            newMac = ""
-                            Task { await api.saveWhitelist(updated) }
-                        }
-                    }
-                    ForEach(api.whitelist, id: \.self) { mac in
-                        Text(mac).font(.caption.monospaced())
-                    }
-                    .onDelete { idx in
-                        var updated = api.whitelist
-                        updated.remove(atOffsets: idx)
-                        Task { await api.saveWhitelist(updated) }
-                    }
-                }
-
-                Section("QoS & Bande passante") {
-                    Toggle("Mode VIP Hotspot", isOn: Binding(
-                        get: { api.qosStatus.vip_mode ?? false },
-                        set: { v in Task { await api.setQosVip(v) } }
-                    ))
-                    Toggle("Bridage Jeux", isOn: Binding(
-                        get: { api.qosStatus.game_throttling ?? false },
-                        set: { v in Task { await api.setQosGameThrottle(v) } }
-                    ))
-                    Toggle("Pause Windows Update", isOn: Binding(
-                        get: { api.qosStatus.updates_paused ?? false },
-                        set: { v in Task { await api.pauseUpdates(v) } }
-                    ))
-                }
-
-                Section("Sécurité Wi-Fi") {
-                    Button("Scanner les appareils") { Task { await api.scanWifi() } }
-                    ForEach(api.wifiDevices) { dev in
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(dev.hostname ?? dev.ip ?? "Appareil").font(.subheadline)
-                                Text(dev.mac ?? "").font(.caption2).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button(dev.blocked == true ? "Débloquer" : "Bloquer", role: dev.blocked == true ? nil : .destructive) {
-                                if let mac = dev.mac {
-                                    Task { await api.blockWifi(mac: mac, block: dev.blocked != true) }
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                        }
-                    }
-                }
-
-                Section("Latence réseau") {
-                    Button("Tester Ping (1.1.1.1)") { Task { await api.runPing() } }
-                    if let p = api.pingResult {
-                        LabeledContent("Résultat", value: p.ok ? "\(p.latency_ms ?? 0) ms" : "Échec")
-                    }
-                }
-
-                Section("Journal Hotspot") {
-                    Button("Actualiser") { Task { await api.fetchHotspotEvents() } }
-                    ForEach(api.events) { ev in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ev.message).font(.subheadline)
-                            Text(ev.timestamp).font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                }
+                .buttonStyle(.plain)
             }
-            .navigationTitle("Hotspot & Réseau")
-            .task {
-                await api.fetchHotspotInfo()
-                await api.fetchHotspotEvents()
-                await api.fetchWhitelist()
-                await api.fetchQos()
-                await api.fetchWifiSecurity()
-            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 5)
+        .padding(.bottom, 2)
+        .background(.ultraThinMaterial)
+        .overlay(alignment: .top) {
+            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
         }
     }
 }
 
-struct SystemTab: View {
+// MARK: - Offline banner
+
+struct OfflineBanner: View {
     @EnvironmentObject var api: KixouAPI
-    @State private var showImport = false
+    let message: String
+    @State private var retrying = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(KixouTheme.orange)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("PC injoignable")
+                    .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                    .foregroundStyle(KixouTheme.orange)
+                Text(message)
+                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button {
+                retrying = true
+                KixouHaptics.tap()
+                Task {
+                    _ = await api.testConnection()
+                    api.applyServerSettings()
+                    retrying = false
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    if retrying {
+                        ProgressView().controlSize(.mini).tint(KixouTheme.orange)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    Text("Réessayer")
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(KixouTheme.orange)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(KixouTheme.orange.opacity(0.12)))
+            }
+            .buttonStyle(.plain)
+            .disabled(retrying)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(KixouTheme.orange.opacity(0.06))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(KixouTheme.orange.opacity(0.2)).frame(height: 1)
+        }
+    }
+}
+
+// MARK: - Connection settings
+
+struct ConnectionSettingsView: View {
+    @EnvironmentObject var api: KixouAPI
+    @Environment(\.dismiss) private var dismiss
+    @State private var testing = false
+
+    private let presets: [(String, String, String)] = [
+        ("Hotspot PC", "192.168.137.1", "8080"),
+        ("mDNS", "kixou.local", "8080"),
+        ("HTTPS", "192.168.137.1", "8443")
+    ]
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Connexion au PC") {
-                    TextField("IP du PC", text: $api.serverHost)
-                        .keyboardType(.decimalPad)
+                Section("Serveur Kixou") {
+                    TextField("Adresse IP ou nom", text: $api.serverHost)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
+                    Toggle("Connexion HTTPS", isOn: $api.useHTTPS)
                 }
 
-                Section("Scènes & Automatisation") {
-                    ForEach(api.scenes) { sc in
-                        Button(sc.name) { Task { await api.applyScene(sc.id) } }
-                    }
-                    ForEach(api.automationRules) { rule in
-                        LabeledContent(rule.name, value: rule.enabled == true ? "Actif" : "Inactif")
-                    }
-                }
-
-                Section("Watchdog Thermique & Alertes") {
-                    LabeledContent("État Watchdog", value: api.watchdogStatus.running == true ? "Actif" : "Arrêté")
-                    Button("Effacer le journal Watchdog") { Task { await api.clearWatchdogLog() } }
-                    Button("Envoyer une alerte de test") { Task { await api.sendTestAlert() } }
-                }
-
-                Section("Alimentation PC") {
-                    Button("Verrouiller session Windows") { Task { await api.systemLock() } }
-                    Button("Mettre en veille") { Task { await api.systemSleep() } }
-                    Button("Redémarrer le PC", role: .destructive) { Task { await api.systemReboot() } }
-                }
-
-                Section("Diagnostic Restauration (Dry-Run)") {
-                    Button("Vérifier emergency_restore") {
-                        Task { await api.runRestoreDryRun() }
-                    }
-                    if let dry = api.dryRun {
-                        ForEach(dry.checks) { c in
-                            LabeledContent(c.name, value: c.ok ? "OK (\(c.detail))" : "ERREUR (\(c.detail))")
+                Section("Adresses rapides") {
+                    ForEach(presets.indices, id: \.self) { index in
+                        Button {
+                            api.serverHost = presets[index].1
+                            api.serverPort = presets[index].2
+                            api.useHTTPS = presets[index].0 == "HTTPS"
+                        } label: {
+                            HStack {
+                                Text(presets[index].0)
+                                Spacer()
+                                Text("\(presets[index].1):\(presets[index].2)")
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
 
-                Section("Sauvegarde Configuration") {
-                    Button("Exporter la config JSON") {
-                        Task { await api.exportConfig() }
+                Section("Accès rapide") {
+                    HStack {
+                        Spacer()
+                        QRCodeView(payload: api.baseURL)
+                        Spacer()
                     }
-                    if let txt = api.exportedConfigText {
-                        ShareLink(item: txt) {
-                            Label("Partager / Enregistrer le JSON", systemImage: "square.and.arrow.up")
+                    Button {
+                        UIPasteboard.general.string = api.baseURL
+                        api.showToast("URL copiée", tone: .info)
+                    } label: {
+                        HStack {
+                            Image(systemName: "doc.on.doc")
+                            Text("Copier l'URL")
+                            Spacer()
+                            Text(api.baseURL)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
-                    Button("Importer une config JSON") { showImport = true }
+                }
+
+                Section("État") {
+                    HStack {
+                        StatusDot(active: api.isConnected)
+                        Text(api.isConnected ? "Connecté" : "Hors ligne")
+                        Spacer()
+                        Text(api.baseURL)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Text("Transport live")
+                        Spacer()
+                        Text(api.isSocketConnected ? "WebSocket" : "HTTP polling")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(api.isSocketConnected ? KixouTheme.green : .secondary)
+                    }
+                    if let error = api.lastError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(KixouTheme.red)
+                    }
+                    Button {
+                        testing = true
+                        Task {
+                            let ok = await api.testConnection()
+                            if ok { api.applyServerSettings() }
+                            testing = false
+                        }
+                    } label: {
+                        HStack {
+                            if testing { ProgressView().controlSize(.small) }
+                            Text(testing ? "Test en cours…" : "Tester la connexion")
+                        }
+                    }
+                    .disabled(testing)
+                }
+
+                Section("Application") {
+                    HStack {
+                        Text("Version")
+                        Spacer()
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Télémétrie live via WebSocket, avec repli HTTP automatique si le flux se coupe.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section {
+                    Text("Connecte l'iPhone au hotspot Wi-Fi du PC, puis utilise 192.168.137.1:8080. Sur le réseau Bbox, utilise l'IP LAN du PC ou kixou.local:8080.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Système")
-            .task {
-                await api.fetchScenes()
-                await api.fetchAutomation()
-                await api.fetchWatchdog()
-            }
-            .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
-                if case .success(let url) = result,
-                   url.startAccessingSecurityScopedResource() {
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    if let str = try? String(contentsOf: url, encoding: .utf8) {
-                        Task { await api.importConfig(jsonString: str) }
-                    }
+            .navigationTitle("Connexion")
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
+            .background(KixouBackground())
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("OK") { dismiss() }
                 }
             }
         }

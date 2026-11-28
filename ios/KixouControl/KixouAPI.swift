@@ -2,330 +2,1100 @@ import Foundation
 import Combine
 import UIKit
 
+enum APIError: LocalizedError {
+    case badURL
+    case invalidResponse
+    case server(String)
+    case decoding(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .badURL: return "URL invalide"
+        case .invalidResponse: return "Réponse invalide du serveur"
+        case .server(let message): return message
+        case .decoding(let message): return "Décodage impossible : \(message)"
+        }
+    }
+}
+
 @MainActor
 final class KixouAPI: ObservableObject {
+    // MARK: - Connection
     @Published var serverHost: String {
         didSet { UserDefaults.standard.set(serverHost, forKey: "kixou_host") }
     }
     @Published var serverPort: String {
         didSet { UserDefaults.standard.set(serverPort, forKey: "kixou_port") }
     }
-
-    @Published var snapshot = TelemetrySnapshot()
-    @Published var hotspotInfo = HotspotInfo()
-    @Published var events: [HotspotEvent] = []
-    @Published var whitelist: [String] = []
-    @Published var pingResult: PingResult?
-    @Published var dryRun: DryRunResult?
-    @Published var savings: EnergySavings?
-    @Published var processes: [ProcessItem] = []
-    @Published var apps: [RemoteAppItem] = []
-    @Published var nightActive = false
-    @Published var clipboardText = ""
-    @Published var terminalOutput = ""
-    @Published var screenImage: UIImage?
-    @Published var exportedConfigText: String?
-    @Published var dropzoneFiles: [DropzoneFile] = []
-    @Published var scenes: [SceneItem] = []
-    @Published var qosStatus = QosStatus(vip_mode: nil, game_throttling: nil, updates_paused: nil, hotspot_mbps: nil, pc_mbps: nil)
-    @Published var watchdogStatus = WatchdogStatus(running: nil, cpu_threshold_c: nil, gpu_threshold_c: nil, events: nil)
-    @Published var wifiDevices: [WifiDevice] = []
-    @Published var automationRules: [AutomationRule] = []
+    @Published var useHTTPS: Bool {
+        didSet { UserDefaults.standard.set(useHTTPS, forKey: "kixou_https") }
+    }
     @Published var isConnected = false
+    @Published var isSocketConnected = false
+    @Published var isRefreshing = false
     @Published var lastError: String?
+    @Published var toast: ToastMessage?
 
-    private var timer: Timer?
+    // MARK: - Live data
+    @Published var telemetry = TelemetrySnapshot()
+    @Published var bootstrap = BootstrapPayload()
+    @Published var savings: EnergySavings?
+
+    // MARK: - Tab data
+    @Published var night = NightStatus()
+    @Published var watchdog = WatchdogStatus()
+    @Published var scenes: [SceneItem] = []
+    @Published var lastScene: String?
+    @Published var limits = HardwareLimitsStatus()
+    @Published var automation = AutomationRules()
+
+    @Published var hotspotInfo = HotspotInfo()
+    @Published var generatedBbox: BboxResult?
+    @Published var hotspotEvents: [HotspotEvent] = []
+    @Published var whitelist: [String] = []
+    @Published var networkEndpoints = NetworkEndpoints()
+    @Published var qos = QoSStatus()
+    @Published var wifiSecurity = WifiSecurityOverview()
+    @Published var pingResult: PingResult?
+
+    @Published var monitors: [ScreenMonitor] = []
+    @Published var screenImage: UIImage?
+    @Published var apps: [RemoteAppItem] = []
+    @Published var processes: [ProcessItem] = []
+    @Published var terminalOutput = "Kixou PowerShell prêt.\n"
+    @Published var terminalCwd = "C:\\Users\\valki>"
+
+    @Published var dropzoneFiles: [DropzoneFile] = []
+    @Published var diskGuard: DiskGuard?
+    @Published var clipboardText = ""
+    @Published var isUploading = false
+    @Published var uploadProgress: Double = 0
+    @Published var uploadedFileName: String?
+    @Published var shareURL: URL?
+
+    @Published var energySummary: EnergySummary?
+    @Published var energyConfig = EnergyConfig()
+    @Published var alertsConfig: AlertsConfig?
+    @Published var httpsStatus: HttpsStatus?
+    @Published var diagnostics: DiagnosticsReport?
+    @Published var dryRun: DryRunResult?
+    @Published var exportedConfigText: String?
+
+    // MARK: - Chart history
+    @Published var wallHistory: [ChartPoint] = []
+    @Published var cpuPowerHistory: [ChartPoint] = []
+    @Published var gpuPowerHistory: [ChartPoint] = []
+    @Published var cpuTempHistory: [ChartPoint] = []
+    @Published var gpuTempHistory: [ChartPoint] = []
+    @Published var nvmeTempHistory: [ChartPoint] = []
+    @Published var netRxHistory: [ChartPoint] = []
+    @Published var netTxHistory: [ChartPoint] = []
+
+    private var pollTask: Task<Void, Never>?
+    private var socketTask: URLSessionWebSocketTask?
+    private var socketReceiveTask: Task<Void, Never>?
+    private var isRunning = false
+    private var lastHistoryStamp: Double = 0
+    private let maxPoints = 90
+    private var decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return decoder
+    }()
 
     init() {
         self.serverHost = UserDefaults.standard.string(forKey: "kixou_host") ?? "192.168.137.1"
         self.serverPort = UserDefaults.standard.string(forKey: "kixou_port") ?? "8080"
-        startPolling()
+        self.useHTTPS = UserDefaults.standard.bool(forKey: "kixou_https")
     }
 
-    var baseURL: String { "http://\(serverHost):\(serverPort)" }
+    // MARK: - URL helpers
+    var baseURL: String {
+        "\(useHTTPS ? "https" : "http")://\(serverHost):\(serverPort)"
+    }
 
-    func startPolling() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
-            Task { await self?.refreshAll() }
+    var profile: String {
+        telemetry.profile ?? bootstrap.profile ?? "STOCK_GAMING"
+    }
+
+    var isNightActive: Bool {
+        telemetry.nightMode ?? night.isNightModeActive ?? night.isNightMode ?? false
+    }
+
+    var peripherals: PeripheralStatus {
+        telemetry.peripherals ?? bootstrap.peripherals ?? PeripheralStatus()
+    }
+
+    var currentQoS: QoSLive? { telemetry.qos }
+
+    func showToast(_ text: String, tone: ToastMessage.Tone = .info) {
+        switch tone {
+        case .success: KixouHaptics.success()
+        case .warning: KixouHaptics.warning()
+        case .error: KixouHaptics.error()
+        case .info: break
         }
-        Task { await refreshAll() }
+        let message = ToastMessage(text: text, tone: tone)
+        toast = message
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            if self?.toast?.id == message.id {
+                self?.toast = nil
+            }
+        }
     }
 
-    func refreshAll() async {
+    private func fail(_ error: Error) {
+        let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        lastError = message
+        showToast(message, tone: .error)
+    }
+
+    // MARK: - Live transport (WebSocket + HTTP fallback)
+    func start() {
+        guard !isRunning else { return }
+        isRunning = true
+        KixouNotifications.shared.requestAuthorization()
+        connectSocket()
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                // The WebSocket pushes telemetry every tick. Keep a slow HTTP
+                // heartbeat as a safety net, and a fast one when the socket is down.
+                if self?.isSocketConnected != true {
+                    await self?.fetchTelemetry()
+                }
+                let delay: UInt64 = self?.isSocketConnected == true ? 10_000_000_000 : 2_500_000_000
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+        Task { await bootstrapAll() }
+    }
+
+    func stop() {
+        isRunning = false
+        pollTask?.cancel()
+        pollTask = nil
+        socketReceiveTask?.cancel()
+        socketReceiveTask = nil
+        socketTask?.cancel(with: .goingAway, reason: nil)
+        socketTask = nil
+        isSocketConnected = false
+    }
+
+    /// Reconnects the live stream after the server address changed.
+    func reconnect() {
+        stop()
+        start()
+    }
+
+    /// Re-applies the current host/port/TLS choice without resetting app state.
+    func applyServerSettings() {
+        guard isRunning else { return }
+        connectSocket()
+    }
+
+    func refreshLive() async {
         await fetchTelemetry()
+    }
+
+    private var webSocketURL: URL? {
+        URL(string: "\(useHTTPS ? "wss" : "ws")://\(serverHost):\(serverPort)/ws/telemetry")
+    }
+
+    private func connectSocket() {
+        socketReceiveTask?.cancel()
+        socketReceiveTask = nil
+        socketTask?.cancel(with: .goingAway, reason: nil)
+        socketTask = nil
+        isSocketConnected = false
+
+        guard isRunning, let url = webSocketURL else { return }
+        let task = URLSession.shared.webSocketTask(with: url)
+        socketTask = task
+        task.resume()
+        socketReceiveTask = Task { [weak self] in
+            await self?.listenSocket(task)
+        }
+    }
+
+    private func listenSocket(_ task: URLSessionWebSocketTask) async {
+        while !Task.isCancelled {
+            do {
+                let message = try await task.receive()
+                guard !Task.isCancelled else { return }
+                let data: Data?
+                switch message {
+                case .string(let text): data = text.data(using: .utf8)
+                case .data(let raw): data = raw
+                @unknown default: data = nil
+                }
+                guard let data,
+                      let snapshot = try? decoder.decode(TelemetrySnapshot.self, from: data) else { continue }
+                isSocketConnected = true
+                isConnected = true
+                lastError = nil
+                telemetry = snapshot
+                ingest(snapshot)
+            } catch {
+                guard !Task.isCancelled else { return }
+                isSocketConnected = false
+                socketTask = nil
+                scheduleSocketReconnect()
+                return
+            }
+        }
+    }
+
+    private func scheduleSocketReconnect() {
+        guard isRunning else { return }
+        socketReceiveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.connectSocket()
+        }
+    }
+
+    func bootstrapAll() async {
+        await fetchBootstrap()
+        await fetchHotspotInfo()
+        await fetchNetworkEndpoints()
+        await fetchNight()
+        await fetchQos()
         await fetchSavings()
     }
 
-    func fetchTelemetry() async {
-        guard let url = URL(string: "\(baseURL)/api/telemetry") else { return }
+    // MARK: - Generic networking
+    private func rawRequest(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> (Data, Int) {
+        guard let url = URL(string: "\(baseURL)\(path)") else { throw APIError.badURL }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 60
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        return (data, http.statusCode)
+    }
+
+    private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
+        let (data, status) = try await rawRequest(path, method: method, body: body)
+        guard (200..<300).contains(status) else {
+            var message = "HTTP \(status)"
+            if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if let error = object["error"] as? String { message = error }
+                else if let detail = object["message"] as? String { message = detail }
+                else if let detail = object["detail"] as? String { message = detail }
+            }
+            throw APIError.server(message)
+        }
+        return data
+    }
+
+    private func get<T: Decodable>(_ path: String) async throws -> T {
+        let data = try await request(path)
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            self.snapshot = try JSONDecoder().decode(TelemetrySnapshot.self, from: data)
-            self.isConnected = true
-            self.lastError = nil
+            return try decoder.decode(T.self, from: data)
         } catch {
-            self.isConnected = false
-            self.lastError = error.localizedDescription
+            throw APIError.decoding(error.localizedDescription)
         }
     }
 
-    // MARK: - Power & System
+    private func post<T: Decodable>(_ path: String, _ body: [String: Any] = [:]) async throws -> T {
+        let data = try await request(path, method: "POST", body: body)
+        do {
+            return try decoder.decode(T.self, from: data)
+        } catch {
+            throw APIError.decoding(error.localizedDescription)
+        }
+    }
+
+    @discardableResult
+    private func postAction(_ path: String, _ body: [String: Any] = [:], success: String? = nil) async -> Bool {
+        do {
+            _ = try await request(path, method: "POST", body: body)
+            if let success { showToast(success, tone: .success) }
+            return true
+        } catch {
+            fail(error)
+            return false
+        }
+    }
+
+    // MARK: - Health / bootstrap
+    @discardableResult
+    func testConnection() async -> Bool {
+        do {
+            let health: HealthPayload = try await get("/api/health")
+            isConnected = health.status == "ok"
+            lastError = nil
+            if isConnected { showToast("Connecté à Kixou Control Center", tone: .success) }
+            return isConnected
+        } catch {
+            isConnected = false
+            fail(error)
+            return false
+        }
+    }
+
+    func fetchTelemetry() async {
+        do {
+            let snapshot: TelemetrySnapshot = try await get("/api/telemetry")
+            telemetry = snapshot
+            isConnected = true
+            lastError = nil
+            ingest(snapshot)
+        } catch {
+            isConnected = false
+            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    func fetchBootstrap() async {
+        if let payload: BootstrapPayload = try? await get("/api/bootstrap") {
+            bootstrap = payload
+            if let p = payload.peripherals { telemetry.peripherals = p }
+            if let n = payload.night { night = n }
+            if let w = payload.watchdog { watchdog = w }
+            if let q = payload.qos { qos = q }
+            if let h = payload.hotspot { hotspotInfo = h }
+            if let net = payload.network {
+                if let value = net.lanIp { networkEndpoints.lanIp = value }
+                if let value = net.hotspotIp { networkEndpoints.hotspotIp = value }
+                if let value = net.ethernetMac { networkEndpoints.mac = value }
+                if let value = net.networkCategory { networkEndpoints.category = value }
+                if let value = net.networkMode { networkEndpoints.mode = value }
+            }
+            if let profile = payload.profile { telemetry.profile = profile }
+        }
+    }
+
+    private func ingest(_ snapshot: TelemetrySnapshot) {
+        guard let stamp = snapshot.timestamp, stamp != lastHistoryStamp else { return }
+        lastHistoryStamp = stamp
+        notifyWatchdog(snapshot.watchdogAlert)
+        let date = Date(timeIntervalSince1970: stamp)
+        let power = snapshot.power
+        let cpu = snapshot.cpu
+        let gpu = snapshot.gpu
+        let storage = snapshot.storage
+        let network = snapshot.network
+
+        append(&wallHistory, ChartPoint(date: date, value: power?.totalWallWatts ?? 0))
+        append(&cpuPowerHistory, ChartPoint(date: date, value: power?.cpuPackageWatts ?? 0))
+        append(&gpuPowerHistory, ChartPoint(date: date, value: power?.gpuBoardWatts ?? 0))
+        append(&cpuTempHistory, ChartPoint(date: date, value: cpu?.ccd0TempC ?? cpu?.packageTempC ?? 0))
+        append(&gpuTempHistory, ChartPoint(date: date, value: gpu?.coreTempC ?? 0))
+        append(&nvmeTempHistory, ChartPoint(date: date, value: storage?.nvmeTempC ?? 0))
+        append(&netRxHistory, ChartPoint(date: date, value: network?.hotspotRxMbps ?? 0))
+        append(&netTxHistory, ChartPoint(date: date, value: network?.hotspotTxMbps ?? 0))
+    }
+
+    private func append(_ array: inout [ChartPoint], _ point: ChartPoint) {
+        array.append(point)
+        if array.count > maxPoints { array.removeFirst(array.count - maxPoints) }
+    }
+
+    private func notifyWatchdog(_ alert: WatchdogAlert?) {
+        guard let alert, let level = alert.level?.lowercased(), level != "normal" else { return }
+        let message = alert.message ?? "Température CPU/GPU élevée."
+        KixouNotifications.shared.alert(
+            title: level == "critical" ? "Alerte thermique critique" : "Alerte thermique",
+            body: message,
+            identifier: "watchdog-\(level)-\(message)"
+        )
+    }
+
+    // MARK: - Power profiles & limits
     func setProfile(_ profile: String) async {
-        await postJSON(path: "/api/profile", body: ["profile": profile])
+        guard await postAction("/api/profile", ["profile": profile], success: "Profil \(profile.replacingOccurrences(of: "_", with: "-")) appliqué") else { return }
         await fetchTelemetry()
+        await fetchBootstrap()
     }
 
-    func emergencyShutdown() async { await postJSON(path: "/api/system/emergency-shutdown", body: [:]) }
-    func systemSleep() async { await postJSON(path: "/api/system/sleep", body: [:]) }
-    func systemLock() async { await postJSON(path: "/api/system/lock", body: [:]) }
-    func systemReboot() async { await postJSON(path: "/api/system/reboot", body: [:]) }
-
-    func toggleNightMode(_ enable: Bool) async {
-        await postJSON(path: "/api/night/toggle", body: ["active": enable])
-        await fetchNightStatus()
+    func fetchLimits() async {
+        if let value: HardwareLimitsStatus = try? await get("/api/limits") { limits = value }
     }
 
-    func fetchNightStatus() async {
-        if let res: NightStatus = await getJSON(path: "/api/night/status") {
-            self.nightActive = res.active ?? false
-        }
+    func setGpuLimit(_ watts: Double) async {
+        guard await postAction("/api/limits/gpu", ["watts": watts], success: "Plafond GPU : \(Int(watts)) W") else { return }
+        await fetchLimits()
     }
 
-    func setGpuLimit(watts: Int) async {
-        await postJSON(path: "/api/limits/gpu", body: ["power_limit_w": watts])
+    func setCpuLimit(percent: Double, boost: Bool) async {
+        guard await postAction("/api/limits/cpu", ["max_percent": percent, "boost": boost], success: "Limites CPU appliquées") else { return }
+        await fetchLimits()
     }
 
     func resetLimits() async {
-        await postJSON(path: "/api/limits/reset", body: [:])
+        guard await postAction("/api/limits/reset", [:], success: "Limites réinitialisées") else { return }
+        await fetchLimits()
     }
 
-    // MARK: - Display, Peripherals & Media
-    func setScreen(on: Bool) async { await postJSON(path: on ? "/api/display/screen-on" : "/api/display/screen-off", body: [:]) }
-    func setHardLock(_ locked: Bool) async { await postJSON(path: "/api/display/hard-lock", body: ["locked": locked]) }
-    func setBrightness(_ level: Int) async { await postJSON(path: "/api/display/brightness", body: ["level": level]) }
-    func setAudioMute(_ muted: Bool) async { await postJSON(path: "/api/peripherals/audio-mute", body: ["muted": muted]) }
-    func setBluetooth(_ disabled: Bool) async { await postJSON(path: "/api/peripherals/bluetooth", body: ["disabled": disabled]) }
-    func setWebcam(_ disabled: Bool) async { await postJSON(path: "/api/peripherals/webcam", body: ["disabled": disabled]) }
-    func setRgbBlackout(_ off: Bool) async { await postJSON(path: "/api/peripherals/rgb-blackout", body: ["off": off]) }
-    func setMouseBlock(_ blocked: Bool) async { await postJSON(path: "/api/peripherals/mouse-block", body: ["blocked": blocked]) }
-    func setKeyboardBlock(_ blocked: Bool) async { await postJSON(path: "/api/peripherals/keyboard-block", body: ["blocked": blocked]) }
-    func setVolume(_ vol: Int) async { await postJSON(path: "/api/media/volume", body: ["level": vol]) }
-    func sendMediaKey(_ key: String) async { await postJSON(path: "/api/media/key", body: ["key": key]) }
+    // MARK: - Display
+    func setScreen(on: Bool) async {
+        await postAction(on ? "/api/display/screen-on" : "/api/display/screen-off", [:],
+                         success: on ? "Écrans réveillés" : "Écrans éteints")
+    }
 
-    // MARK: - Clipboard & Screen Peek
-    func fetchClipboard() async {
-        guard let url = URL(string: "\(baseURL)/api/clipboard") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let txt = obj["text"] as? String {
-            self.clipboardText = txt
+    func setHardLock(_ enabled: Bool) async {
+        await postAction("/api/display/hard-lock", ["enabled": enabled],
+                         success: enabled ? "Hard-lock écrans activé" : "Hard-lock désactivé")
+        await fetchBootstrap()
+    }
+
+    func setBrightness(_ level: Int) async {
+        await postAction("/api/display/brightness", ["level": level])
+    }
+
+    func setRefreshRate60(_ enabled: Bool) async {
+        await postAction("/api/display/refresh-rate", ["enabled": enabled],
+                         success: enabled ? "Affichage 60 Hz éco" : "Fréquence native restaurée")
+        await fetchBootstrap()
+    }
+
+    // MARK: - Peripherals
+    func setMouseBlock(_ enabled: Bool) async { await postAction("/api/peripherals/mouse-block", ["enabled": enabled]); await fetchBootstrap() }
+    func setKeyboardBlock(_ enabled: Bool) async { await postAction("/api/peripherals/keyboard-block", ["enabled": enabled]); await fetchBootstrap() }
+    func setMouseCutoff(_ enabled: Bool) async { await postAction("/api/peripherals/mouse-cutoff", ["enabled": enabled]); await fetchBootstrap() }
+    func setKeyboardCutoff(_ enabled: Bool) async { await postAction("/api/peripherals/keyboard-cutoff", ["enabled": enabled]); await fetchBootstrap() }
+    func setBluetooth(_ disabled: Bool) async { await postAction("/api/peripherals/bluetooth", ["enabled": disabled]); await fetchBootstrap() }
+    func setWebcam(_ disabled: Bool) async { await postAction("/api/peripherals/webcam", ["enabled": disabled]); await fetchBootstrap() }
+    func setAudioMute(_ muted: Bool) async { await postAction("/api/peripherals/audio-mute", ["enabled": muted]); await fetchBootstrap() }
+    func setSecondaryNics(_ disabled: Bool) async { await postAction("/api/peripherals/secondary-nics", ["enabled": disabled]); await fetchBootstrap() }
+    func setRgbBlackout(_ off: Bool) async { await postAction("/api/peripherals/rgb-blackout", ["enabled": off]); await fetchBootstrap() }
+    func setPowerButtonLock(_ locked: Bool) async { await postAction("/api/peripherals/power-button-lock", ["enabled": locked]); await fetchBootstrap() }
+    func setChassisLed(_ off: Bool) async { await postAction("/api/peripherals/chassis-led", ["enabled": off]); await fetchBootstrap() }
+
+    // MARK: - Media
+    func setVolume(_ level: Int) async {
+        await postAction("/api/media/volume", ["level": level])
+    }
+
+    func sendMediaKey(_ action: String) async {
+        await postAction("/api/media/key", ["action": action])
+    }
+
+    // MARK: - Night mode
+    func fetchNight() async {
+        if let value: NightStatus = try? await get("/api/night/status") { night = value }
+    }
+
+    func toggleNightMode(_ enabled: Bool) async {
+        guard await postAction("/api/night/toggle", ["enabled": enabled],
+                               success: enabled ? "Mode nuit activé" : "Mode nuit désactivé") else { return }
+        await fetchNight()
+        await fetchTelemetry()
+    }
+
+    func saveNightSchedule(enabled: Bool, start: String, end: String, restore: String) async {
+        guard await postAction("/api/night/config", [
+            "schedule_enabled": enabled,
+            "start_time": start,
+            "end_time": end,
+            "restore_mode": restore
+        ], success: "Horaire nuit enregistré") else { return }
+        await fetchNight()
+    }
+
+    // MARK: - Watchdog
+    func fetchWatchdog() async {
+        if let value: WatchdogStatus = try? await get("/api/watchdog/status") { watchdog = value }
+    }
+
+    func saveWatchdog(warn: Double, crit: Double, shutdown: Double, autoKill: Bool) async {
+        let body: [String: Any] = [
+            "warn_cpu_c": warn,
+            "warn_gpu_c": warn + 2,
+            "crit_cpu_c": crit,
+            "crit_gpu_c": crit + 2,
+            "shutdown_cpu_c": shutdown,
+            "shutdown_gpu_c": shutdown - 2,
+            "auto_kill_runaway": autoKill
+        ]
+        guard await postAction("/api/watchdog/config", body, success: "Seuils watchdog enregistrés") else { return }
+        await fetchWatchdog()
+    }
+
+    func clearWatchdogLog() async {
+        guard await postAction("/api/watchdog/clear-log", [:], success: "Journal watchdog vidé") else { return }
+        await fetchWatchdog()
+    }
+
+    // MARK: - Scenes & automation
+    func fetchScenes() async {
+        if let value: ScenesResponse = try? await get("/api/scenes") {
+            scenes = value.scenes
+            lastScene = value.lastScene
         }
     }
 
-    func pushClipboard(_ text: String) async {
-        await postJSON(path: "/api/clipboard", body: ["text": text])
+    func applyScene(_ id: String) async {
+        guard await postAction("/api/scenes/apply", ["scene": id], success: "Scène \(id.capitalized) appliquée") else { return }
+        lastScene = id
+        await fetchTelemetry()
+        await fetchBootstrap()
     }
 
-    func fetchScreenFrame() async {
-        guard let url = URL(string: "\(baseURL)/api/screen/frame") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let img = UIImage(data: data) {
-            self.screenImage = img
-        }
+    func fetchAutomation() async {
+        if let value: AutomationRules = try? await get("/api/automation/rules") { automation = value }
     }
 
-    // MARK: - Hotspot & Network
+    func saveAutomation(enabled: Bool, idleEnabled: Bool, idleMinutes: Double,
+                        emptyEnabled: Bool, emptyMinutes: Double, returnWake: Bool) async {
+        let body: [String: Any] = [
+            "enabled": enabled,
+            "return_wake": returnWake,
+            "idle": ["enabled": idleEnabled, "minutes": idleMinutes],
+            "empty_hotspot": ["enabled": emptyEnabled, "minutes": emptyMinutes, "screen_off": true]
+        ]
+        guard await postAction("/api/automation/rules", body, success: "Règles automatiques enregistrées") else { return }
+        await fetchAutomation()
+    }
+
+    // MARK: - Hotspot
     func fetchHotspotInfo() async {
-        if let info: HotspotInfo = await getJSON(path: "/api/hotspot/info") {
-            self.hotspotInfo = info
-        }
+        if let value: HotspotInfo = try? await get("/api/hotspot/info") { hotspotInfo = value }
     }
 
     func hotspotAction(_ action: String) async {
-        await postJSON(path: "/api/hotspot/\(action)", body: [:])
+        guard await postAction("/api/hotspot/\(action)", [:], success: "Hotspot : \(action)") else { return }
         await fetchHotspotInfo()
     }
 
+    func configureHotspot(ssid: String, passphrase: String, band: String) async {
+        guard await postAction("/api/hotspot/config", [
+            "ssid": ssid, "passphrase": passphrase, "band": band
+        ], success: "Configuration hotspot appliquée") else { return }
+        await fetchHotspotInfo()
+    }
+
+    func generateBbox(band: String) async {
+        do {
+            let result: BboxResult = try await post("/api/hotspot/generate-bbox", ["ssid": "Bbox-XXXXXXXX", "band": band])
+            generatedBbox = result
+            if let ssid = result.ssid {
+                showToast("SSID Bbox généré : \(ssid)", tone: .success)
+            } else {
+                showToast("SSID Bbox généré", tone: .success)
+            }
+            await fetchHotspotInfo()
+        } catch { fail(error) }
+    }
+
+    func setHotspotAutostart(_ enabled: Bool) async {
+        await postAction("/api/hotspot/auto-start", ["enabled": enabled])
+    }
+
     func fetchHotspotEvents() async {
-        guard let url = URL(string: "\(baseURL)/api/network/hotspot/events?limit=30") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [HotspotEvent]].self, from: data) {
-            self.events = decoded["events"] ?? []
+        if let value: HotspotEventsResponse = try? await get("/api/network/hotspot/events?limit=40") {
+            hotspotEvents = value.events
         }
     }
 
     func fetchWhitelist() async {
-        guard let url = URL(string: "\(baseURL)/api/network/hotspot/whitelist") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let wl = obj["whitelist"] as? [String] {
-            self.whitelist = wl
+        if let value: HotspotWhitelistResponse = try? await get("/api/network/hotspot/whitelist") {
+            whitelist = value.whitelist
         }
     }
 
     func saveWhitelist(_ macs: [String]) async {
-        await postJSON(path: "/api/network/hotspot/whitelist", body: ["whitelist": macs])
-        await fetchWhitelist()
+        guard await postAction("/api/network/hotspot/whitelist", ["whitelist": macs], success: "Liste blanche enregistrée") else { return }
+        whitelist = macs
+    }
+
+    // MARK: - Network
+    func fetchNetworkEndpoints() async {
+        if let value: NetworkEndpoints = try? await get("/api/network/endpoints") { networkEndpoints = value }
+    }
+
+    @discardableResult
+    func setNetworkMode(_ mode: String, force: Bool = false) async -> NetworkModeResult? {
+        do {
+            let (data, status) = try await rawRequest("/api/network/mode", method: "POST", body: ["mode": mode, "force": force])
+            let result = try? decoder.decode(NetworkModeResult.self, from: data)
+            if status >= 300 {
+                if let result {
+                    showToast(result.message ?? "Basculement refusé", tone: .warning)
+                    return result
+                }
+                throw APIError.server("HTTP \(status)")
+            }
+            showToast(mode.uppercased().contains("ONLY") ? "Mode LAN uniquement" : "Mode LAN + Hotspot", tone: .success)
+            await fetchNetworkEndpoints()
+            return result
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    func setNetworkCategory(private enabled: Bool) async {
+        guard await postAction("/api/network/category", ["category": enabled ? "Private" : "Public"], success: "Profil réseau mis à jour") else { return }
+        await fetchNetworkEndpoints()
+    }
+
+    func enableWOL() async {
+        guard await postAction("/api/network/wol", [:], success: "Wake-on-LAN ré-armé") else { return }
+        await fetchNetworkEndpoints()
     }
 
     func runPing(target: String = "1.1.1.1") async {
-        self.pingResult = await getJSON(path: "/api/network/ping?target=\(target)")
+        if let value: PingResult = try? await get("/api/network/ping?target=\(target)") {
+            pingResult = value
+            showToast(value.ok == true ? "Ping : \(value.latencyMs ?? 0) ms" : "Ping échoué",
+                      tone: value.ok == true ? .success : .error)
+        }
     }
 
-    // MARK: - Apps, Processes & Terminal
+    // MARK: - QoS
+    func fetchQos() async {
+        if let value: QoSStatus = try? await get("/api/qos/status") { qos = value }
+    }
+
+    func setQosVip(_ enabled: Bool) async {
+        await postAction("/api/qos/vip", ["enabled": enabled])
+        await fetchQos()
+    }
+
+    func setQosCap(_ preset: String) async {
+        guard await postAction("/api/qos/throttle", ["preset": preset], success: "Plafond arrière-plan : \(preset)") else { return }
+        await fetchQos()
+    }
+
+    func setPauseUpdates(_ paused: Bool) async {
+        await postAction("/api/qos/pause-updates", ["enabled": paused])
+        await fetchQos()
+    }
+
+    // MARK: - Wi-Fi security
+    func fetchWifiSecurity() async {
+        if let value: WifiSecurityOverview = try? await get("/api/wifi/security") {
+            wifiSecurity = value
+            if value.hasIntruderAlert == true {
+                let body = value.alertMessage ?? "Un appareil inconnu tente de se connecter au hotspot."
+                KixouNotifications.shared.alert(
+                    title: "Intrusion Wi-Fi détectée",
+                    body: body,
+                    identifier: "intruder-\(body)"
+                )
+            }
+        }
+    }
+
+    func scanWifi() async {
+        guard await postAction("/api/wifi/scan", [:], success: "Scan ARP terminé") else { return }
+        await fetchWifiSecurity()
+    }
+
+    func trustWifi(_ client: WifiClient) async {
+        guard let mac = client.mac else { return }
+        guard await postAction("/api/wifi/trust", ["mac": mac, "name": client.name ?? ""], success: "Appareil approuvé") else { return }
+        await fetchWifiSecurity()
+    }
+
+    func blockWifi(_ client: WifiClient) async {
+        guard let mac = client.mac else { return }
+        guard await postAction("/api/wifi/block", ["mac": mac, "ip": client.ip ?? ""], success: "Appareil bloqué") else { return }
+        await fetchWifiSecurity()
+    }
+
+    func unblockWifi(_ client: WifiClient) async {
+        guard let mac = client.mac else { return }
+        guard await postAction("/api/wifi/unblock", ["mac": mac], success: "Appareil débloqué") else { return }
+        await fetchWifiSecurity()
+    }
+
+    func setStrictWhitelist(_ enabled: Bool) async {
+        guard await postAction("/api/wifi/strict-mode", ["enabled": enabled], success: enabled ? "Whitelist stricte activée" : "Whitelist stricte désactivée") else { return }
+        await fetchWifiSecurity()
+    }
+
+    // MARK: - Screen
+    func fetchMonitors() async {
+        if let value: MonitorsResponse = try? await get("/api/screen/monitors") { monitors = value.monitors }
+    }
+
+    func fetchScreenFrame(monitor: Int = 1, quality: String = "medium", peek: Bool = false) async {
+        let path = "/api/screen/frame?monitor=\(monitor)&quality=\(quality)&peek=\(peek ? "true" : "false")"
+        do {
+            let data = try await request(path)
+            if let image = UIImage(data: data) { screenImage = image }
+        } catch {
+            lastError = (error as? LocalizedError)?.errorDescription
+        }
+    }
+
+    func peekScreen() async {
+        await postAction("/api/screen/peek", [:], success: "Aperçu 3 s")
+        await fetchScreenFrame(quality: "low", peek: true)
+    }
+
+    func clickScreen(xPct: Double, yPct: Double, button: String = "left", double: Bool = false, monitor: Int = 1) async {
+        await postAction("/api/screen/click", [
+            "x_pct": xPct, "y_pct": yPct, "button": button, "double": double, "monitor_idx": monitor
+        ])
+    }
+
+    func sendScreenKey(_ key: String) async {
+        await postAction("/api/screen/key", ["key": key])
+    }
+
+    func sendScreenText(_ text: String) async {
+        guard !text.isEmpty else { return }
+        await postAction("/api/screen/text", ["text": text], success: "Texte envoyé")
+    }
+
+    func moveMouse(dx: Double, dy: Double) async {
+        await postAction("/api/screen/move", ["dx": dx, "dy": dy])
+    }
+
+    func scrollMouse(amount: Double) async {
+        await postAction("/api/screen/scroll", ["amount": amount])
+    }
+
+    func mouseButton(_ button: String = "left", action: String = "click") async {
+        await postAction("/api/screen/button", ["button": button, "action": action])
+    }
+
+    func setDisplayMode(_ mode: String) async {
+        await postAction("/api/screen/display", ["mode": mode], success: "Affichage : \(mode)")
+    }
+
+    // MARK: - Apps
     func fetchApps() async {
-        guard let url = URL(string: "\(baseURL)/api/apps/list") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [RemoteAppItem]].self, from: data) {
-            self.apps = decoded["apps"] ?? []
+        if let value: AppsResponse = try? await get("/api/apps/list") { apps = value.apps }
+    }
+
+    func launchApp(_ id: String) async {
+        guard await postAction("/api/apps/launch/\(id)", [:], success: "Application lancée") else { return }
+        await fetchApps()
+    }
+
+    func killApp(_ id: String) async {
+        guard await postAction("/api/apps/kill/\(id)", [:], success: "Application fermée") else { return }
+        await fetchApps()
+    }
+
+    func addCustomApp(name: String, path: String) async {
+        guard await postAction("/api/apps/custom", ["name": name, "launch_path": path], success: "Application ajoutée") else { return }
+        await fetchApps()
+    }
+
+    func deleteCustomApp(_ id: String) async {
+        guard await postAction("/api/apps/custom/delete/\(id)", [:], success: "Application supprimée") else { return }
+        await fetchApps()
+    }
+
+    // MARK: - Terminal
+    func runTerminal(_ command: String) async {
+        let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        terminalOutput += "\n> \(trimmed)\n"
+        do {
+            let result: TerminalResult = try await post("/api/terminal/exec", ["command": trimmed])
+            terminalOutput += (result.output ?? "(aucune sortie)") + "\n"
+            if let cwd = result.cwd { terminalCwd = "\(cwd)>" }
+        } catch {
+            terminalOutput += "[erreur] \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)\n"
         }
     }
 
-    func launchApp(_ id: String) async { await postJSON(path: "/api/apps/launch/\(id)", body: [:]); await fetchApps() }
-    func killApp(_ id: String) async { await postJSON(path: "/api/apps/kill/\(id)", body: [:]); await fetchApps() }
-
-    func fetchProcesses() async {
-        guard let url = URL(string: "\(baseURL)/api/processes/top") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [ProcessItem]].self, from: data) {
-            self.processes = decoded["processes"] ?? []
-        }
+    func killTerminal() async {
+        await postAction("/api/terminal/kill", [:], success: "Commande interrompue")
     }
 
-    func killProcess(pid: Int) async { await postJSON(path: "/api/processes/kill", body: ["pid": pid]); await fetchProcesses() }
-    func shedBloat() async { await postJSON(path: "/api/processes/shed-bloat", body: [:]); await fetchProcesses() }
-    func restoreBloat() async { await postJSON(path: "/api/processes/restore-bloat", body: [:]); await fetchProcesses() }
-
-    func runTerminal(_ cmd: String) async {
-        guard let url = URL(string: "\(baseURL)/api/terminal/exec") else { return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: ["command": cmd])
-        if let (data, _) = try? await URLSession.shared.data(for: req),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            let out = (obj["stdout"] as? String ?? "") + "\n" + (obj["stderr"] as? String ?? "")
-            self.terminalOutput = out.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-    }
-
-    // MARK: - Diagnostics, Savings & Config
-    func runRestoreDryRun() async { self.dryRun = await getJSON(path: "/api/system/restore-dryrun") }
-    func fetchSavings() async { self.savings = await getJSON(path: "/api/energy/savings?kwh_price=0.25") }
-
-    func exportConfig() async {
-        guard let url = URL(string: "\(baseURL)/api/config/export") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let text = String(data: data, encoding: .utf8) {
-            self.exportedConfigText = text
-        }
-    }
-
-    func importConfig(jsonString: String) async {
-        guard let data = jsonString.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        await postJSON(path: "/api/config/import", body: obj)
-    }
-
-    // MARK: - Trackpad
-    func moveMouse(dx: Int, dy: Int) async { await postJSON(path: "/api/screen/move", body: ["dx": dx, "dy": dy]) }
-    func scrollMouse(amount: Int) async { await postJSON(path: "/api/screen/scroll", body: ["amount": amount]) }
-    func clickMouse(button: String = "left", action: String = "click") async {
-        await postJSON(path: "/api/screen/button", body: ["button": button, "action": action])
+    func clearTerminal() {
+        terminalOutput = "Kixou PowerShell prêt.\n"
     }
 
     // MARK: - Dropzone
     func fetchDropzone() async {
-        guard let url = URL(string: "\(baseURL)/api/dropzone/list") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [DropzoneFile]].self, from: data) {
-            self.dropzoneFiles = decoded["files"] ?? []
+        if let value: DropzoneResponse = try? await get("/api/dropzone/list") {
+            dropzoneFiles = value.files
+            diskGuard = value.guardInfo
         }
     }
 
     func deleteDropzoneFile(_ name: String) async {
-        await postJSON(path: "/api/dropzone/delete/\(name)", body: [:])
+        guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
+        guard await postAction("/api/dropzone/delete/\(encoded)", [:], success: "Fichier supprimé") else { return }
         await fetchDropzone()
     }
 
     func openDropzoneFile(_ name: String) async {
-        await postJSON(path: "/api/dropzone/open-file/\(name)", body: [:])
+        guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
+        await postAction("/api/dropzone/open-file/\(encoded)", [:], success: "Ouverture sur le PC")
     }
 
-    func uploadDropzoneFile(fileURL: URL) async {
-        guard fileURL.startAccessingSecurityScopedResource() else { return }
-        defer { fileURL.stopAccessingSecurityScopedResource() }
-        guard let fileData = try? Data(contentsOf: fileURL),
-              let url = URL(string: "\(baseURL)/api/dropzone/upload") else { return }
-        let boundary = UUID().uuidString
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+    func openDropzoneFolder() async {
+        await postAction("/api/dropzone/open-folder", [:], success: "Dossier ouvert sur le PC")
+    }
+
+    func uploadDropzoneFile(_ fileURL: URL) async {
+        let accessing = fileURL.startAccessingSecurityScopedResource()
+        defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }
+        guard let fileData = try? Data(contentsOf: fileURL) else {
+            showToast("Lecture du fichier impossible", tone: .error)
+            return
+        }
+        let boundary = "Boundary-\(UUID().uuidString)"
         var body = Data()
         body.append("--\(boundary)\r\n".data(using: .utf8)!)
-        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileURL.lastPathComponent)\"\r\n\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileURL.lastPathComponent)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: application/octet-stream\r\n\r\n".data(using: .utf8)!)
         body.append(fileData)
         body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
-        req.httpBody = body
-        _ = try? await URLSession.shared.data(for: req)
-        await fetchDropzone()
+
+        guard let url = URL(string: "\(baseURL)/api/dropzone/upload") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        isUploading = true
+        uploadProgress = 0
+        uploadedFileName = fileURL.lastPathComponent
+        let delegate = UploadDelegate()
+        delegate.onProgress = { [weak self] value in
+            Task { @MainActor in self?.uploadProgress = value }
+        }
+        let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
+        do {
+            let data: Data = try await withCheckedThrowingContinuation { continuation in
+                delegate.onComplete = { result in continuation.resume(with: result) }
+                session.uploadTask(with: request, from: body).resume()
+            }
+            _ = data
+            uploadProgress = 1
+            showToast("Envoyé : \(fileURL.lastPathComponent)", tone: .success)
+            await fetchDropzone()
+        } catch {
+            fail(error)
+        }
+        session.finishTasksAndInvalidate()
+        isUploading = false
     }
 
-    // MARK: - QoS, Wi-Fi Security, Watchdog, Scenes, Automation, Alerts
-    func fetchQos() async { if let res: QosStatus = await getJSON(path: "/api/qos/status") { self.qosStatus = res } }
-    func setQosVip(_ enabled: Bool) async { await postJSON(path: "/api/qos/vip", body: ["enabled": enabled]); await fetchQos() }
-    func setQosGameThrottle(_ enabled: Bool) async { await postJSON(path: "/api/qos/game_throttling", body: ["enabled": enabled]); await fetchQos() }
-    func pauseUpdates(_ paused: Bool) async { await postJSON(path: "/api/qos/pause-updates", body: ["paused": paused]); await fetchQos() }
+    func downloadDropzoneFile(_ name: String) async {
+        guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "\(baseURL)/api/dropzone/download/\(encoded)") else { return }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try data.write(to: target, options: .atomic)
+            shareURL = target
+        } catch { fail(error) }
+    }
 
-    func fetchWifiSecurity() async {
-        guard let url = URL(string: "\(baseURL)/api/wifi/security") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [WifiDevice]].self, from: data) {
-            self.wifiDevices = decoded["devices"] ?? []
+    // MARK: - Clipboard
+    func fetchClipboard() async {
+        if let value: ClipboardResponse = try? await get("/api/clipboard") {
+            clipboardText = value.text ?? ""
+            showToast("Presse-papiers PC lu", tone: .success)
         }
     }
-    func scanWifi() async { await postJSON(path: "/api/wifi/scan", body: [:]); await fetchWifiSecurity() }
-    func blockWifi(mac: String, block: Bool) async {
-        await postJSON(path: block ? "/api/wifi/block" : "/api/wifi/unblock", body: ["mac": mac])
-        await fetchWifiSecurity()
+
+    func pushClipboard(_ text: String) async {
+        guard await postAction("/api/clipboard", ["text": text], success: "Texte copié dans Windows") else { return }
     }
 
-    func fetchWatchdog() async { if let res: WatchdogStatus = await getJSON(path: "/api/watchdog/status") { self.watchdogStatus = res } }
-    func clearWatchdogLog() async { await postJSON(path: "/api/watchdog/clear-log", body: [:]); await fetchWatchdog() }
+    // MARK: - Energy
+    func fetchEnergy(days: Int) async {
+        if let value: EnergySummary = try? await get("/api/energy/summary?days=\(days)") {
+            energySummary = value
+            if let config = value.config {
+                energyConfig = config
+            } else if let tariff = value.tariffEurKwh {
+                energyConfig = EnergyConfig(tariffEurKwh: tariff)
+            }
+        }
+        await fetchSavings(price: energyConfig.tariffEurKwh ?? 0.2516)
+    }
 
-    func fetchScenes() async {
-        guard let url = URL(string: "\(baseURL)/api/scenes") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [SceneItem]].self, from: data) {
-            self.scenes = decoded["scenes"] ?? []
+    func fetchSavings(price: Double = 0.2516) async {
+        if let value: EnergySavings = try? await get("/api/energy/savings?kwh_price=\(price)") {
+            savings = value
         }
     }
-    func applyScene(_ id: String) async { await postJSON(path: "/api/scenes/apply", body: ["scene_id": id]) }
 
-    func fetchAutomation() async {
-        guard let url = URL(string: "\(baseURL)/api/automation/rules") else { return }
-        if let (data, _) = try? await URLSession.shared.data(from: url),
-           let decoded = try? JSONDecoder().decode([String: [AutomationRule]].self, from: data) {
-            self.automationRules = decoded["rules"] ?? []
+    func saveEnergyTariff(_ tariff: Double) async {
+        guard await postAction("/api/energy/config", ["tariff_eur_kwh": tariff], success: "Tarif enregistré") else { return }
+        await fetchEnergy(days: energySummary?.days ?? 1)
+    }
+
+    func downloadEnergyCSV(days: Int = 7) async {
+        guard let url = URL(string: "\(baseURL)/api/energy/export.csv?days=\(days)") else { return }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-energy.csv")
+            try data.write(to: target, options: .atomic)
+            shareURL = target
+        } catch { fail(error) }
+    }
+
+    // MARK: - Alerts
+    func fetchAlerts() async {
+        if let value: AlertsConfig = try? await get("/api/alerts/config") { alertsConfig = value }
+    }
+
+    func saveAlerts(enabled: Bool, token: String, chat: String, discord: String,
+                    ntfyTopic: String, ntfyServer: String, events: [String: Bool]) async {
+        var body: [String: Any] = [
+            "enabled": enabled,
+            "telegram_chat": chat,
+            "ntfy_topic": ntfyTopic,
+            "ntfy_server": ntfyServer,
+            "events": events
+        ]
+        // Secrets are masked by the backend on read; only send them when re-entered.
+        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanDiscord = discord.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanToken.isEmpty { body["telegram_token"] = cleanToken }
+        if !cleanDiscord.isEmpty { body["discord_webhook"] = cleanDiscord }
+        guard await postAction("/api/alerts/config", body, success: "Alertes enregistrées") else { return }
+        await fetchAlerts()
+    }
+
+    func testAlerts() async {
+        guard let result: SimpleStatus = try? await post("/api/alerts/test", [:]) else { return }
+        let sent = ["ok", "sent"].contains((result.status ?? "").lowercased())
+        showToast(sent ? "Alerte de test envoyée" : "Aucun canal configuré",
+                  tone: sent ? .success : .warning)
+    }
+
+    // MARK: - HTTPS
+    func fetchHttpsStatus() async {
+        if let value: HttpsStatus = try? await get("/api/https/status") { httpsStatus = value }
+    }
+
+    func generateHTTPS() async {
+        guard await postAction("/api/https/generate", [:], success: "Certificat généré") else { return }
+        await fetchHttpsStatus()
+    }
+
+    func downloadCA() async {
+        guard let url = URL(string: "\(baseURL)/api/https/ca") else { return }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-ca.crt")
+            try data.write(to: target, options: .atomic)
+            shareURL = target
+        } catch { fail(error) }
+    }
+
+    // MARK: - Diagnostics
+    func runDiagnostics() async {
+        do {
+            let report: DiagnosticsReport = try await get("/api/diagnostics/run")
+            diagnostics = report
+            let verdict = report.verdict ?? "PASSED"
+            showToast("Diagnostics : \(verdict)", tone: verdict == "PASSED" ? .success : verdict == "WARNING" ? .warning : .error)
+        } catch { fail(error) }
+    }
+
+    func runRestoreDryRun() async {
+        if let value: DryRunResult = try? await get("/api/system/restore-dryrun") {
+            dryRun = value
+            showToast(value.ok == true ? "Restauration d'urgence prête" : "Vérification incomplète",
+                      tone: value.ok == true ? .success : .warning)
         }
     }
 
-    func sendTestAlert() async { await postJSON(path: "/api/alerts/test", body: [:]) }
-
-    // MARK: - Helpers
-    private func getJSON<T: Decodable>(path: String) async -> T? {
-        guard let url = URL(string: "\(baseURL)\(path)") else { return nil }
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
+    // MARK: - Config
+    func exportConfig() async {
+        do {
+            let data = try await request("/api/config/export")
+            if let object = try? JSONSerialization.jsonObject(with: data),
+               let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
+               let text = String(data: pretty, encoding: .utf8) {
+                exportedConfigText = text
+                let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-config.json")
+                try pretty.write(to: target, options: .atomic)
+                shareURL = target
+                showToast("Configuration exportée", tone: .success)
+            }
+        } catch { fail(error) }
     }
 
-    private func postJSON(path: String, body: [String: Any]) async {
-        guard let url = URL(string: "\(baseURL)\(path)") else { return }
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await URLSession.shared.data(for: req)
+    func importConfig(jsonString: String) async {
+        guard let data = jsonString.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            showToast("JSON invalide", tone: .error)
+            return
+        }
+        guard await postAction("/api/config/import", object, success: "Configuration importée") else { return }
+        await bootstrapAll()
+    }
+
+    // MARK: - Processes
+    func fetchProcesses() async {
+        if let value: ProcessesResponse = try? await get("/api/processes/top") { processes = value.processes }
+    }
+
+    func killProcess(pid: Int) async {
+        guard await postAction("/api/processes/kill", ["pid": pid], success: "Processus \(pid) terminé") else { return }
+        await fetchProcesses()
+    }
+
+    func shedBloat() async {
+        guard await postAction("/api/processes/shed-bloat", [:], success: "Bloatware réduit") else { return }
+        await fetchProcesses()
+    }
+
+    func restoreBloat() async {
+        guard await postAction("/api/processes/restore-bloat", [:], success: "Services restaurés") else { return }
+        await fetchProcesses()
+    }
+
+    // MARK: - System power
+    func emergencyShutdown() async {
+        _ = await postAction("/api/system/emergency-shutdown", [:])
+    }
+
+    func shutdown(timer: Int) async {
+        await postAction("/api/system/shutdown", ["timer_seconds": timer],
+                         success: timer > 0 ? "Arrêt programmé dans \(timer / 60) min" : "Arrêt lancé")
+    }
+
+    func cancelShutdown() async {
+        await postAction("/api/system/shutdown-cancel", [:], success: "Arrêt annulé")
+    }
+
+    func reboot(mode: String) async {
+        await postAction("/api/system/reboot", ["mode": mode], success: "Redémarrage lancé")
+    }
+
+    func sleep() async { await postAction("/api/system/sleep", [:], success: "Mise en veille…") }
+    func hibernate() async { await postAction("/api/system/hibernate", [:], success: "Hibernation…") }
+    func lockSession() async { await postAction("/api/system/lock", [:], success: "Session verrouillée") }
+}
+
+// MARK: - Upload delegate
+
+private final class UploadDelegate: NSObject, URLSessionDataDelegate {
+    var onProgress: ((Double) -> Void)?
+    var onComplete: ((Result<Data, Error>) -> Void)?
+    private var buffer = Data()
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        buffer.append(data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    didSendBodyData bytesSent: Int64, totalBytesSent: Int64,
+                    totalBytesExpectedToSend: Int64) {
+        guard totalBytesExpectedToSend > 0 else { return }
+        onProgress?(min(1, Double(totalBytesSent) / Double(totalBytesExpectedToSend)))
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error {
+            onComplete?(.failure(error))
+        } else {
+            onComplete?(.success(buffer))
+        }
+        onComplete = nil
     }
 }
