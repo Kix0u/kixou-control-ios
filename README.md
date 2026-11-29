@@ -137,7 +137,8 @@ Deux clients sont disponibles :
    le push).
 2. **App native `Control Center`** — SwiftUI, iOS 27+, iPhone uniquement.
    Voir [`ios/README.md`](ios/README.md) : jeton dans le Keychain, Face ID sur
-   les actions critiques, découverte Bonjour, **appairage par QR code**, widgets,
+   les actions critiques, découverte Bonjour + balayage Box/hotspot, **appairage
+   par QR code**, widgets,
    contrôles du Centre de contrôle, Live Activity et actions Siri.
 
 ---

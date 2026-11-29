@@ -26,6 +26,11 @@ encore de version numérotée, les sections sont datées.
   pastille sont supprimés.
 - **Lisibilité** : plus aucun texte sous 11 pt, cibles tactiles à 44 pt, titres
   de section en casse de phrase, une seule famille de caractères.
+- **Découverte du PC** : la recherche couvre désormais le réseau de la Box en
+  plus du hotspot. En complément de Bonjour, l'app sonde `/api/health` sur la
+  passerelle du hotspot, sur `kixou.local` et sur le sous-réseau Wi-Fi courant
+  (repli quand le routeur bloque le multicast), avec la source affichée pour
+  chaque serveur trouvé.
 
 ### Scènes, streaming et notifications
 

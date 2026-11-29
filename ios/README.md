@@ -103,10 +103,19 @@ politique `.deviceOwnerAuthentication`) :
 
 ## Découverte du PC
 
-`KixouDiscovery` (Bonjour / `NetServiceBrowser`) liste les services
-`_http._tcp` du réseau local et propose l'adresse et le port du PC dans les
-réglages : plus besoin de taper l'IP. La découverte s'arrête à la fermeture de
-l'écran de connexion.
+`KixouDiscovery` combine deux stratégies pour trouver le PC, que l'iPhone soit
+sur le réseau de la Box ou sur le hotspot :
+
+- **Bonjour** (`NetServiceBrowser`) liste les services `_http._tcp` du réseau
+  local ;
+- **balayage direct** : sonde `/api/health` sur la passerelle du hotspot
+  (`192.168.137.1`), sur `kixou.local`, puis sur les 254 adresses du sous-réseau
+  Wi-Fi courant. Ce repli trouve le PC sur la Box même quand le routeur bloque
+  le multicast ou isole les clients Wi-Fi.
+
+Chaque serveur trouvé affiche sa source (Hotspot, Box LAN, mDNS, Bonjour) et
+remplit l'adresse et le port dans les réglages : plus besoin de taper l'IP. La
+découverte s'arrête à la fermeture de l'écran de connexion.
 
 ## Widgets
 
@@ -258,7 +267,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Notifications.swift` | Notifications locales natives (watchdog thermique, intrusion Wi-Fi), affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
 | `Keychain.swift` | Lecture/écriture du jeton dans le trousseau (`kSecClassGenericPassword`). |
 | `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
-| `Discovery.swift` | Découverte Bonjour des serveurs `_http._tcp`. |
+| `Discovery.swift` | Découverte du PC : Bonjour `_http._tcp` + balayage `/api/health` du hotspot et du sous-réseau Box. |
 | `KixouShared.swift` | Réglages partagés app ↔ widget via l'App Group (avec repli `UserDefaults.standard`). |
 | `KixouActivity.swift` | Attributs et pilotage de la Live Activity « arrêt programmé » (`ActivityKit`). |
 | `QRScannerView.swift` | Scanner AVFoundation, feuille d'appairage et parsing de l'URL `?token=…`. |

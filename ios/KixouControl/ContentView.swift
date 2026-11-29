@@ -245,13 +245,13 @@ struct ConnectionSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Découverte automatique") {
+                Section {
                     Button {
                         discovery.start()
                     } label: {
                         HStack {
                             if discovery.isSearching { ProgressView().controlSize(.small) }
-                            Text(discovery.isSearching ? "Recherche…" : "Rechercher le PC sur le réseau")
+                            Text(discovery.isSearching ? "Recherche sur la Box et le hotspot…" : "Rechercher le PC (Box + Hotspot)")
                         }
                     }
                     .disabled(discovery.isSearching)
@@ -271,15 +271,23 @@ struct ConnectionSettingsView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
+                                TechBadge(text: service.source.rawValue,
+                                          tone: service.source == .hotspot ? .cyan : .neutral)
                                 Image(systemName: "arrow.up.right.circle")
                             }
                         }
                     }
                     if discovery.services.isEmpty && !discovery.isSearching {
-                        Text("Le PC doit être allumé et connecté au même Wi-Fi (ou au hotspot).")
+                        Text("Le PC doit être allumé et connecté à la Box Wi-Fi (Ethernet ou Wi-Fi) ou au hotspot du PC.")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
+                } header: {
+                    Text("Découverte automatique")
+                } footer: {
+                    Text("La recherche couvre le réseau de la Box et le hotspot du PC, même si le routeur bloque le multicast.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Adresses rapides") {
