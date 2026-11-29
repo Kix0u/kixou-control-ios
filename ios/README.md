@@ -8,6 +8,14 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
+## Navigation
+
+L'app utilise une `TabView` native à cinq onglets : **Accueil**, **Puissance**,
+**Réseau**, **Énergie** et **Plus**. L'accueil regroupe l'état live, les actions
+rapides et le sélecteur de profil ; l'onglet Plus donne accès au mode nuit, à
+l'écran distant, aux fichiers et aux réglages système. Les écrans secondaires
+sont poussés dans la pile de navigation, avec le bouton retour iOS standard.
+
 ## Compatibilité
 
 - **iOS 27 minimum**, iPhone 15 et plus récents (arm64).
@@ -178,7 +186,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | En-tête (état LIVE/OFFLINE, réglages, arrêt d'urgence), bannière d'appairage, barre d'onglets, écran de connexion. |
+| `ContentView.swift` | `TabView` native à cinq onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, gestion `401`/`4401`, historique des graphes, upload multipart, toasts, notifications locales. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
 | `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
@@ -194,6 +202,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
+| `HomeView.swift` | Accueil : carte hero (consommation murale, jauge CPU, températures), actions rapides, KPI live, profil, énergie, watchdog. |
+| `MoreView.swift` | Onglet Plus : accès au mode nuit, à l'écran distant, aux fichiers, au système et aux réglages de connexion. |
 | `PowerView.swift` | Profils, KPI, limites GPU/CPU, graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, journal. |

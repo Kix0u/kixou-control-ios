@@ -4,43 +4,40 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var selectedTab: KixouTab = .power
+    @State private var selectedTab: KixouTab = .home
     @State private var showAuthSheet = false
 
     var body: some View {
-        ZStack {
-            KixouBackground()
-
+        TabView(selection: $selectedTab) {
+            Tab("Accueil", systemImage: "house.fill", value: KixouTab.home) {
+                HomeView()
+            }
+            Tab("Puissance", systemImage: "bolt.fill", value: KixouTab.power) {
+                PowerView()
+            }
+            Tab("Réseau", systemImage: "wifi", value: KixouTab.network) {
+                NetworkView()
+            }
+            Tab("Énergie", systemImage: "chart.line.uptrend.xyaxis", value: KixouTab.energy) {
+                EnergyView()
+            }
+            Tab("Plus", systemImage: "square.grid.2x2.fill", value: KixouTab.more) {
+                MoreView()
+            }
+        }
+        .tint(KixouTheme.accent)
+        .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                ConnectionHeader()
-
                 if api.authRequired {
                     AuthBanner { showAuthSheet = true }
                         .transition(.move(edge: .top).combined(with: .opacity))
-                }
-
-                if let error = api.lastError, !api.isConnected, !api.authRequired {
+                } else if let error = api.lastError, !api.isConnected {
                     OfflineBanner(message: error)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
-
-                Group {
-                    switch selectedTab {
-                    case .power: PowerView()
-                    case .night: NightView()
-                    case .network: NetworkView()
-                    case .screen: ScreenView()
-                    case .files: FilesView()
-                    case .energy: EnergyView()
-                    case .system: SystemView()
-                    }
-                }
-                .id(dynamicTypeSize)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                KixouTabBar(selection: $selectedTab)
             }
+            .animation(.snappy, value: api.authRequired)
+            .animation(.snappy, value: api.isConnected)
         }
         .overlay(alignment: .top) { ToastOverlay() }
         .preferredColorScheme(.dark)
@@ -60,144 +57,34 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Header
+// MARK: - Connection status (toolbar)
 
-struct ConnectionHeader: View {
+struct ConnectionStatusButton: View {
     @EnvironmentObject var api: KixouAPI
     @State private var showSettings = false
-    @State private var showEmergency = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image("ControlCenterLogo")
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 34, height: 34)
-                .shadow(color: KixouTheme.cyan.opacity(0.35), radius: 7)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text("CONTROL CENTER")
-                    .font(.kixou(size: 13, weight: .black, design: .rounded))
-                    .tracking(0.6)
-                    .foregroundStyle(KixouTheme.text)
-                Text(api.serverHost + ":" + api.serverPort)
-                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
-                    .foregroundStyle(KixouTheme.muted)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: 5) {
-                StatusDot(active: api.isConnected)
-                Text(api.isConnected ? "LIVE" : "OFFLINE")
-                    .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
-                    .foregroundStyle(api.isConnected ? KixouTheme.green : KixouTheme.red)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(Capsule().fill((api.isConnected ? KixouTheme.green : KixouTheme.red).opacity(0.12)))
-
-            Button {
-                showSettings = true
-            } label: {
+        Button {
+            KixouHaptics.tap()
+            showSettings = true
+        } label: {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(api.isConnected ? KixouTheme.green : KixouTheme.red)
+                    .frame(width: 8, height: 8)
+                    .shadow(color: (api.isConnected ? KixouTheme.green : KixouTheme.red).opacity(0.7), radius: 4)
                 Image(systemName: "gearshape.fill")
-                    .font(.kixou(size: 13, weight: .semibold))
-                    .foregroundStyle(KixouTheme.muted)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(KixouTheme.cardRaised))
+                    .font(.system(size: 14, weight: .semibold))
             }
-            .buttonStyle(.plain)
-
-            Button {
-                showEmergency = true
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "power")
-                        .font(.kixou(size: 10, weight: .black))
-                    Text("ARRÊT")
-                        .font(.kixou(size: 8.5, weight: .black, design: .rounded))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(KixouTheme.red))
-                .shadow(color: KixouTheme.red.opacity(0.45), radius: 7)
-            }
-            .buttonStyle(.plain)
+            .foregroundStyle(KixouTheme.text)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(.ultraThinMaterial, in: Capsule())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
-        }
-        .confirmationDialog("Éteindre le PC instantanément ?",
-                            isPresented: $showEmergency,
-                            titleVisibility: .visible) {
-            Button("Éteindre maintenant", role: .destructive) {
-                Task { await api.emergencyShutdown() }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
-        }
+        .accessibilityLabel("Connexion et réglages")
         .sheet(isPresented: $showSettings) {
             ConnectionSettingsView()
                 .environmentObject(api)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-        }
-    }
-}
-
-// MARK: - Bottom tab bar
-
-struct KixouTabBar: View {
-    @Binding var selection: KixouTab
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(KixouTab.allCases) { tab in
-                Button {
-                    KixouHaptics.tap()
-                    withAnimation(.easeOut(duration: 0.18)) { selection = tab }
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: tab.icon)
-                            .font(.kixou(size: 16, weight: .semibold))
-                        Text(tab.title)
-                            .font(.kixou(size: 8.2, weight: .bold, design: .rounded))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .foregroundStyle(selection == tab ? KixouTheme.cyan : KixouTheme.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(selection == tab ? KixouTheme.cyan.opacity(0.10) : .clear)
-                    )
-                    .overlay(alignment: .top) {
-                        if selection == tab {
-                            Capsule()
-                                .fill(KixouTheme.cyan)
-                                .frame(width: 18, height: 2)
-                                .offset(y: -6)
-                                .shadow(color: KixouTheme.cyan, radius: 4)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, 5)
-        .padding(.bottom, 2)
-        .background(.ultraThinMaterial)
-        .overlay(alignment: .top) {
-            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
         }
     }
 }
@@ -210,16 +97,16 @@ struct OfflineBanner: View {
     @State private var retrying = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.kixou(size: 12, weight: .bold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(KixouTheme.orange)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("PC injoignable")
-                    .font(.kixou(size: 10.5, weight: .heavy, design: .rounded))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(KixouTheme.orange)
                 Text(message)
-                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
+                    .font(.caption)
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -233,27 +120,27 @@ struct OfflineBanner: View {
                     retrying = false
                 }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     if retrying {
                         ProgressView().controlSize(.mini).tint(KixouTheme.orange)
                     } else {
                         Image(systemName: "arrow.clockwise")
-                            .font(.kixou(size: 9, weight: .bold))
+                            .font(.system(size: 11, weight: .bold))
                     }
                     Text("Réessayer")
-                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
+                        .font(.caption.weight(.semibold))
                 }
                 .foregroundStyle(KixouTheme.orange)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
                 .background(Capsule().fill(KixouTheme.orange.opacity(0.12)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KixouPressStyle())
             .disabled(retrying)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(KixouTheme.orange.opacity(0.06))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
         .overlay(alignment: .bottom) {
             Rectangle().fill(KixouTheme.orange.opacity(0.2)).frame(height: 1)
         }
@@ -266,33 +153,33 @@ struct AuthBanner: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: "lock.fill")
-                .font(.kixou(size: 12, weight: .bold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(KixouTheme.yellow)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Jeton d'accès requis")
-                    .font(.kixou(size: 10.5, weight: .heavy, design: .rounded))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(KixouTheme.yellow)
                 Text("Colle le jeton affiché sur le PC pour déverrouiller l'app.")
-                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
+                    .font(.caption)
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
             Button(action: action) {
                 Text("Configurer")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(KixouTheme.yellow)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
                     .background(Capsule().fill(KixouTheme.yellow.opacity(0.12)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KixouPressStyle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(KixouTheme.yellow.opacity(0.06))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
         .overlay(alignment: .bottom) {
             Rectangle().fill(KixouTheme.yellow.opacity(0.2)).frame(height: 1)
         }
@@ -500,6 +387,7 @@ struct ConnectionSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .tint(KixouTheme.accent)
             .navigationTitle("Connexion")
             .navigationBarTitleDisplayMode(.inline)
             .scrollContentBackground(.hidden)

@@ -18,7 +18,7 @@ struct EnergyView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     rangeCard
                     windowCard
                     chartCard
@@ -26,13 +26,19 @@ struct EnergyView: View {
                     tariffCard
                     savingsCard
                 }
-                .padding(14)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
             .navigationTitle("Énergie")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ConnectionStatusButton()
+                }
+            }
             .refreshable { await loadAll() }
             .task {
                 if !didLoad {

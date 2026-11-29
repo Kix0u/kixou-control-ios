@@ -25,7 +25,7 @@ struct PowerView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     profilesCard
                     kpiGrid
                     limitsCard
@@ -61,13 +61,14 @@ struct PowerView: View {
                     siliconCard
                     watchdogCard
                 }
-                .padding(14)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
             .navigationTitle("Puissance")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -75,7 +76,10 @@ struct PowerView: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
-                    .tint(KixouTheme.cyan)
+                    .tint(KixouTheme.accent)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ConnectionStatusButton()
                 }
             }
             .refreshable { await loadAll() }
@@ -130,24 +134,24 @@ struct PowerView: View {
         return Button {
             Task { await api.setProfile(profile) }
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text(title)
-                    .font(.kixou(size: 9.5, weight: .heavy, design: .rounded))
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(subtitle)
-                    .font(.kixou(size: 7.5, weight: .medium, design: .rounded))
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .opacity(0.75)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
+            .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(active ? tone.color : tone.color.opacity(0.12))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(tone.color.opacity(active ? 0 : 0.35), lineWidth: 1)
                     )
             )
@@ -247,15 +251,15 @@ struct PowerView: View {
             HStack(spacing: 12) {
                 ForEach(series.indices, id: \.self) { index in
                     HStack(spacing: 4) {
-                        Circle().fill(series[index].2).frame(width: 5, height: 5)
+                        Circle().fill(series[index].2).frame(width: 6, height: 6)
                         Text(series[index].0)
-                            .font(.kixou(size: 9, weight: .semibold, design: .rounded))
+                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
                     }
                 }
                 Spacer()
                 Text(unit)
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
                     .foregroundStyle(KixouTheme.muted)
             }
 
@@ -329,10 +333,10 @@ struct PowerView: View {
         let parked = thread.isParked ?? true
         return VStack(spacing: 1) {
             Text("T\(thread.threadId)")
-                .font(.kixou(size: 7.5, weight: .heavy, design: .monospaced))
+                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(parked ? KixouTheme.muted : KixouTheme.cyan)
             Text(parked ? "C6" : "\(Int(thread.usagePct ?? 0))%")
-                .font(.kixou(size: 6.5, weight: .bold, design: .monospaced))
+                .font(.system(size: 7.5, weight: .bold, design: .monospaced))
                 .foregroundStyle(parked ? KixouTheme.muted.opacity(0.7) : KixouTheme.text)
         }
         .frame(maxWidth: .infinity)

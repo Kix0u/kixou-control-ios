@@ -22,34 +22,33 @@ struct ScreenView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    screenCard
-                    trackpadCard
-                    keyboardCard
-                    displayCard
-                    appsCard
-                    terminalCard
-                }
-                .padding(14)
-                .padding(.bottom, 12)
+        ScrollView {
+            VStack(spacing: 16) {
+                screenCard
+                trackpadCard
+                keyboardCard
+                displayCard
+                appsCard
+                terminalCard
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationTitle("Écran & Apps")
-            .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationTitle("Écran & Apps")
+        .navigationBarTitleDisplayMode(.large)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
             }
-            .sheet(isPresented: $showAddApp) {
-                addAppSheet
-                    .presentationDetents([.medium])
-            }
+        }
+        .sheet(isPresented: $showAddApp) {
+            addAppSheet
+                .presentationDetents([.medium])
         }
     }
 

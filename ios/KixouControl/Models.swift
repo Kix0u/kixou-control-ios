@@ -638,37 +638,31 @@ struct ToastMessage: Identifiable, Equatable {
 }
 
 enum KixouTab: String, CaseIterable, Identifiable {
+    case home
     case power
-    case night
     case network
-    case screen
-    case files
     case energy
-    case system
+    case more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .power: return "Power"
-        case .night: return "Nuit"
+        case .home: return "Accueil"
+        case .power: return "Puissance"
         case .network: return "Réseau"
-        case .screen: return "Écran"
-        case .files: return "Fichiers"
         case .energy: return "Énergie"
-        case .system: return "Système"
+        case .more: return "Plus"
         }
     }
 
     var icon: String {
         switch self {
+        case .home: return "house.fill"
         case .power: return "bolt.fill"
-        case .night: return "moon.stars.fill"
         case .network: return "wifi"
-        case .screen: return "display"
-        case .files: return "folder.fill"
         case .energy: return "chart.line.uptrend.xyaxis"
-        case .system: return "gearshape.2.fill"
+        case .more: return "square.grid.2x2.fill"
         }
     }
 }

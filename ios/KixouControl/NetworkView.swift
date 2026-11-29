@@ -25,7 +25,7 @@ struct NetworkView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     modeCard
                     hotspotCard
                     hotspotConfigCard
@@ -34,13 +34,19 @@ struct NetworkView: View {
                     qosCard
                     toolsCard
                 }
-                .padding(14)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
             .navigationTitle("Réseau")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ConnectionStatusButton()
+                }
+            }
             .refreshable { await loadAll() }
             .task {
                 if !didLoad {
@@ -141,20 +147,20 @@ struct NetworkView: View {
         Button {
             attemptMode(target)
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text(title)
-                    .font(.kixou(size: 10, weight: .heavy, design: .rounded))
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
                 Text(subtitle)
-                    .font(.kixou(size: 8, weight: .medium, design: .rounded))
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
                     .opacity(0.8)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
+            .padding(.vertical, 12)
             .background(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(active ? tone.color : tone.background)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(tone.color.opacity(active ? 0 : 0.35), lineWidth: 1)
                     )
             )
@@ -167,11 +173,11 @@ struct NetworkView: View {
                              tone: KixouTone, mono: Bool = false) -> some View {
         HStack(spacing: 8) {
             Text(label.uppercased())
-                .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
+                .font(.system(size: 10, weight: .bold, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
-                .frame(width: 64, alignment: .leading)
+                .frame(width: 76, alignment: .leading)
             Text(value)
-                .font(.kixou(size: 10.5, weight: .semibold,
+                .font(.system(size: 12, weight: .semibold,
                               design: mono ? .monospaced : .rounded))
                 .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
                 .lineLimit(1)

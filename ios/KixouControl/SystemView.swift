@@ -28,59 +28,58 @@ struct SystemView: View {
     private let shutdownChoices = [0, 1, 5, 10, 15, 30, 60]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    rebootCard
-                    sessionCard
-                    shutdownCard
-                    processesCard
-                    diagnosticsCard
-                    restoreCard
-                    alertsCard
-                    httpsCard
-                    configCard
+        ScrollView {
+            VStack(spacing: 16) {
+                rebootCard
+                sessionCard
+                shutdownCard
+                processesCard
+                diagnosticsCard
+                restoreCard
+                alertsCard
+                httpsCard
+                configCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationTitle("Système")
+        .navigationBarTitleDisplayMode(.large)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
+            }
+        }
+        .confirmationDialog(rebootTitle,
+                            isPresented: $showRebootConfirm,
+                            titleVisibility: .visible) {
+            Button("Redémarrer", role: .destructive) {
+                if let mode = rebootMode {
+                    Task { await api.reboot(mode: mode) }
                 }
-                .padding(14)
-                .padding(.bottom, 12)
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationTitle("Système")
-            .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Le PC va redémarrer immédiatement. Le hotspot et le serveur seront relancés selon le mode choisi.")
+        }
+        .confirmationDialog("Éteindre le PC maintenant ?",
+                            isPresented: $showEmergencyConfirm,
+                            titleVisibility: .visible) {
+            Button("Éteindre immédiatement", role: .destructive) {
+                Task { await api.emergencyShutdown() }
             }
-            .confirmationDialog(rebootTitle,
-                                isPresented: $showRebootConfirm,
-                                titleVisibility: .visible) {
-                Button("Redémarrer", role: .destructive) {
-                    if let mode = rebootMode {
-                        Task { await api.reboot(mode: mode) }
-                    }
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text("Le PC va redémarrer immédiatement. Le hotspot et le serveur seront relancés selon le mode choisi.")
-            }
-            .confirmationDialog("Éteindre le PC maintenant ?",
-                                isPresented: $showEmergencyConfirm,
-                                titleVisibility: .visible) {
-                Button("Éteindre immédiatement", role: .destructive) {
-                    Task { await api.emergencyShutdown() }
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text("shutdown /s /f /t 0 — aucune sauvegarde, aucune confirmation côté PC.")
-            }
-            .sheet(isPresented: $showImport) {
-                importSheet
-                    .presentationDetents([.medium, .large])
-            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("shutdown /s /f /t 0 — aucune sauvegarde, aucune confirmation côté PC.")
+        }
+        .sheet(isPresented: $showImport) {
+            importSheet
+                .presentationDetents([.medium, .large])
         }
     }
 
@@ -142,10 +141,10 @@ struct SystemView: View {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.kixou(size: 11.5, weight: .bold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                     Text(subtitle)
-                        .font(.kixou(size: 9, weight: .medium, design: .rounded))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.muted)
                 }
                 Spacer()
@@ -202,7 +201,7 @@ struct SystemView: View {
                 Image(systemName: icon)
                     .font(.kixou(size: 16, weight: .semibold))
                 Text(title)
-                    .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
@@ -245,7 +244,7 @@ struct SystemView: View {
             shutdownMinutes = minutes
         } label: {
             Text(minutes == 0 ? "0" : "\(minutes)")
-                .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
                 .background(
@@ -282,11 +281,11 @@ struct SystemView: View {
                         HStack(spacing: 7) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(proc.name)
-                                    .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 12.5, weight: .medium, design: .rounded))
                                     .foregroundStyle(KixouTheme.text)
                                     .lineLimit(1)
                                 Text("PID \(proc.pid) · \(Fmt.number(proc.cpuPercent, digits: 1)) % · \(Fmt.number(proc.memoryMb, digits: 0)) Mo")
-                                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
+                                    .font(.system(size: 10.5, weight: .regular, design: .monospaced))
                                     .foregroundStyle(KixouTheme.muted)
                             }
                             Spacer(minLength: 4)
@@ -341,11 +340,11 @@ struct SystemView: View {
                                             .frame(width: 5, height: 5)
                                             .padding(.top, 4)
                                         Text(detail.name)
-                                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                                            .font(.system(size: 11, weight: .regular, design: .rounded))
                                             .foregroundStyle(KixouTheme.text)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                         Text(detail.value ?? "")
-                                            .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
+                                            .font(.system(size: 10, weight: .regular, design: .monospaced))
                                             .foregroundStyle(KixouTheme.muted)
                                             .lineLimit(2)
                                             .multilineTextAlignment(.trailing)

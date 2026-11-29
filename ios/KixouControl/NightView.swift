@@ -23,30 +23,29 @@ struct NightView: View {
     private var nightActive: Bool { api.isNightActive }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    nightHero
-                    schedulerCard
-                    displayCard
-                    inputCard
-                    subsystemsCard
-                    mediaCard
-                    automationCard
-                }
-                .padding(14)
-                .padding(.bottom, 12)
+        ScrollView {
+            VStack(spacing: 16) {
+                nightHero
+                schedulerCard
+                displayCard
+                inputCard
+                subsystemsCard
+                mediaCard
+                automationCard
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationTitle("Mode Nuit")
-            .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationTitle("Mode Nuit")
+        .navigationBarTitleDisplayMode(.large)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
             }
         }
     }

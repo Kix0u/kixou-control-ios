@@ -13,48 +13,47 @@ struct FilesView: View {
     @State private var didLoad = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    guardCard
-                    uploadCard
-                    filesCard
-                    clipboardCard
+        ScrollView {
+            VStack(spacing: 16) {
+                guardCard
+                uploadCard
+                filesCard
+                clipboardCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationTitle("Fichiers")
+        .navigationBarTitleDisplayMode(.large)
+        .refreshable { await api.fetchDropzone() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await api.fetchDropzone()
+            }
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                Task { await api.uploadDropzoneFile(url) }
+            }
+        }
+        .confirmationDialog("Supprimer ce fichier ?",
+                            isPresented: $showDeleteConfirm,
+                            titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                if let name = fileToDelete {
+                    Task { await api.deleteDropzoneFile(name) }
                 }
-                .padding(14)
-                .padding(.bottom, 12)
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationTitle("Fichiers")
-            .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await api.fetchDropzone() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await api.fetchDropzone()
-                }
-            }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
-                if case .success(let url) = result {
-                    Task { await api.uploadDropzoneFile(url) }
-                }
-            }
-            .confirmationDialog("Supprimer ce fichier ?",
-                                isPresented: $showDeleteConfirm,
-                                titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) {
-                    if let name = fileToDelete {
-                        Task { await api.deleteDropzoneFile(name) }
-                    }
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text(fileToDelete ?? "")
-            }
-            .sheet(item: $shareLink) { link in
-                FileShareSheet(link: link)
-            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(fileToDelete ?? "")
+        }
+        .sheet(item: $shareLink) { link in
+            FileShareSheet(link: link)
         }
     }
 

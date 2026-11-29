@@ -6,6 +6,21 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-11-29
 
+### Application iOS
+
+- **Refonte native** : `TabView` système à cinq onglets (Accueil, Puissance,
+  Réseau, Énergie, Plus), grands titres, matériaux translucides et barre
+  d'onglets Liquid Glass à la place de la barre custom.
+- **Nouvel accueil** : carte hero avec consommation murale, jauge CPU,
+  températures, clients hotspot, actions rapides (nuit, écran, fichiers,
+  système), sélecteur de profil et résumé énergie.
+- **Composants repensés** : cartes en matériau, KPI, boutons, toggles, sliders
+  et badges alignés sur les contrôles iOS ; typographie Dynamic Type native.
+- Les écrans Nuit, Écran, Fichiers et Système sont désormais poussés depuis
+  l'accueil ou l'onglet Plus, avec retour système.
+- Statut de connexion et réglages accessibles depuis la barre de navigation de
+  chaque onglet.
+
 ### Ajouté
 
 - **État partagé atomique** (`core/state_store.py`) : un seul verrou par
