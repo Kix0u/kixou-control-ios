@@ -140,6 +140,18 @@ class TelemetryEngine:
     # -------------------------------------------------------------------------
     def _generate_default_snapshot(self) -> Dict[str, Any]:
         """Provides zeroed/safe initial structure matching frontend contract."""
+        try:
+            from core.system_profile import get_system_profile
+
+            profile = get_system_profile()
+        except Exception:
+            profile = {}
+        cpu_model = profile.get("cpu_name") or "CPU"
+        gpu_model = profile.get("gpu_name") or "GPU"
+        wifi_name = profile.get("wifi_name") or "Wi-Fi"
+        wan_name = profile.get("wan_name") or "Ethernet"
+        thread_count = int(profile.get("cpu_threads") or 24)
+        half = max(1, thread_count // 2)
         return {
             "timestamp": time.time(),
             "power": {
@@ -153,7 +165,7 @@ class TelemetryEngine:
                 "baseline_watts": BASELINE_STOCK_IDLE_WATTS
             },
             "cpu": {
-                "model": "AMD Ryzen 9 5900X 12-Core Processor",
+                "model": cpu_model,
                 "total_usage_pct": 2.5,
                 "vcore_volts": 0.85,
                 "package_temp_c": 42.0,
@@ -161,21 +173,21 @@ class TelemetryEngine:
                 "ccd1_temp_c": 36.0,
                 "fan_rpm": 0,
                 "avg_frequency_mhz": 1800,
-                "parked_threads_count": 22,
-                "active_threads_count": 2,
+                "parked_threads_count": max(0, thread_count - 2),
+                "active_threads_count": min(2, thread_count),
                 "threads": [
                     {
                         "thread_id": i,
-                        "ccd": 0 if i < 12 else 1,
+                        "ccd": 0 if i < half else 1,
                         "usage_pct": 2.0 if i < 2 else 0.0,
                         "frequency_mhz": 1800 if i < 2 else 0,
                         "is_parked": i >= 2
                     }
-                    for i in range(24)
+                    for i in range(thread_count)
                 ]
             },
             "gpu": {
-                "model": "NVIDIA GeForce RTX 4060 Ti",
+                "model": gpu_model,
                 "core_temp_c": 35.0,
                 "hotspot_temp_c": 41.0,
                 "vram_temp_c": 38.0,
@@ -193,10 +205,10 @@ class TelemetryEngine:
                 "write_mbps": 0.1
             },
             "network": {
-                "upstream_interface": "Realtek Gaming 2.5GbE Family Controller",
+                "upstream_interface": wan_name,
                 "upstream_rx_mbps": 0.0,
                 "upstream_tx_mbps": 0.0,
-                "hotspot_interface": "MediaTek Wi-Fi 6 MT7921",
+                "hotspot_interface": wifi_name,
                 "hotspot_rx_mbps": 0.0,
                 "hotspot_tx_mbps": 0.0,
                 "hotspot_total_mbps": 0.0,
@@ -233,18 +245,22 @@ class TelemetryEngine:
                 pass
 
         cpu_usage_per_core = psutil.cpu_percent(interval=None, percpu=True)
+        raw_core_usage = list(cpu_usage_per_core)
+        thread_count = len(raw_core_usage) or 24
         if len(cpu_usage_per_core) < 24:
             cpu_usage_per_core += [0.0] * (24 - len(cpu_usage_per_core))
 
         cpu_freq = psutil.cpu_freq(percpu=True)
-        overall_cpu_pct = psutil.cpu_percent()
+        # Derive the overall percentage from the same per-core sample instead of
+        # calling psutil.cpu_percent() a second time (which resets the counters).
+        overall_cpu_pct = (sum(raw_core_usage) / len(raw_core_usage)) if raw_core_usage else 0.0
 
         threads_data = []
         parked_count = 0
         total_freq = 0
 
-        for idx in range(24):
-            ccd_id = 0 if idx < 12 else 1
+        for idx in range(thread_count):
+            ccd_id = 0 if idx < max(1, thread_count // 2) else 1
             usage = cpu_usage_per_core[idx] if idx < len(cpu_usage_per_core) else 0.0
 
             freq_mhz = 1800
@@ -279,9 +295,9 @@ class TelemetryEngine:
             })
 
         snapshot["cpu"]["total_usage_pct"] = round(overall_cpu_pct, 1)
-        snapshot["cpu"]["avg_frequency_mhz"] = int(total_freq / max(1, (24 - parked_count)))
+        snapshot["cpu"]["avg_frequency_mhz"] = int(total_freq / max(1, (thread_count - parked_count)))
         snapshot["cpu"]["parked_threads_count"] = parked_count
-        snapshot["cpu"]["active_threads_count"] = 24 - parked_count
+        snapshot["cpu"]["active_threads_count"] = thread_count - parked_count
         snapshot["cpu"]["threads"] = threads_data
 
         # 2. LibreHardwareMonitor Metrics (Ring-0 CPU Watts, Temps, Vcore, Fans)

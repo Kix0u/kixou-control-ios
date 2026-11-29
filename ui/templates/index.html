@@ -24,12 +24,14 @@
     window.KIXOU_ENDPOINTS = {
       lan_ip: "{{ lan_ip }}",
       hotspot_ip: "{{ hotspot_ip }}",
-      lan_url: "http://{{ lan_ip }}:8080",
-      hotspot_url: "http://{{ hotspot_ip }}:8080",
-      mdns_url: "http://kixou.local:8080",
+      lan_url: "{{ scheme }}://{{ lan_ip }}:{{ server_port }}",
+      hotspot_url: "{{ scheme }}://{{ hotspot_ip }}:{{ server_port }}",
+      mdns_url: "{{ scheme }}://kixou.local:{{ server_port }}",
       mac: "{{ ethernet_mac }}",
       category: "{{ network_category }}",
-      mode: "{{ network_mode }}"
+      mode: "{{ network_mode }}",
+      port: "{{ server_port }}",
+      scheme: "{{ scheme }}"
     };
     window.KIXOU_VERSION = "{{ asset_version }}";
   </script>
@@ -47,7 +49,7 @@
         </div>
         <div class="brand-meta">
           <div class="brand-title">Kixou Control Center</div>
-          <div class="brand-subtitle">Ryzen 5900X • RTX 4060 Ti • Wi-Fi 6</div>
+          <div class="brand-subtitle">{{ cpu_name }} • {{ gpu_name }} • Wi-Fi 6</div>
         </div>
       </div>
 
@@ -235,8 +237,8 @@
 
         <div class="card-section">
           <div class="card-title-row">
-            <span class="card-title">Ryzen 9 5900X Silicon Matrix</span>
-            <span class="tech-badge green">ZEN 3 · 12C/24T</span>
+            <span class="card-title">{{ cpu_name }} Silicon Matrix</span>
+            <span class="tech-badge green">{{ cpu_cores }}C/{{ cpu_threads }}T</span>
           </div>
 
           <div class="ccd-header">CCD 0 — Cores 0..5 (Threads 0..11)</div>
@@ -663,15 +665,15 @@
           <div class="kv-card spaced">
             <div class="kv-row">
               <span class="kv-key">LAN Bbox</span>
-              <span class="kv-val text-cyan font-mono" id="disp-lan-ip">http://{{ lan_ip }}:8080</span>
+              <span class="kv-val text-cyan font-mono" id="disp-lan-ip">{{ scheme }}://{{ lan_ip }}:{{ server_port }}</span>
             </div>
             <div class="kv-row">
               <span class="kv-key">Hotspot PC</span>
-              <span class="kv-val text-green font-mono" id="disp-hotspot-ip">http://{{ hotspot_ip }}:8080</span>
+              <span class="kv-val text-green font-mono" id="disp-hotspot-ip">{{ scheme }}://{{ hotspot_ip }}:{{ server_port }}</span>
             </div>
             <div class="kv-row">
               <span class="kv-key">Universel</span>
-              <span class="kv-val text-purple font-mono">http://kixou.local:8080</span>
+              <span class="kv-val text-purple font-mono">{{ scheme }}://kixou.local:{{ server_port }}</span>
             </div>
           </div>
         </div>

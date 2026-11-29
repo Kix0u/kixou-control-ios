@@ -41,8 +41,8 @@
 	<string>Dark</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
+		<!-- Only local-network HTTP is permitted (private IPs, .local, mDNS).
+		     Arbitrary internet loads stay disabled. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>

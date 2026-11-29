@@ -61,6 +61,9 @@ class PeripheralManager:
         self.boot_mgr = BootManager()
         self._hard_lock_screen_active = False
         self._hard_lock_thread: Optional[threading.Thread] = None
+        # Set by automation_engine (empty-hotspot rule) and read by the telemetry
+        # hub to drop to the 15 s polling cadence while the displays are off.
+        self._screen_off = False
 
         self._mouse_mode1_blocked = False
         self._keyboard_mode1_blocked = False

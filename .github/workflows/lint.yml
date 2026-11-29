@@ -1,4 +1,4 @@
-name: Lint Python
+name: Lint & Test Python
 
 on:
   push:
@@ -6,11 +6,13 @@ on:
     paths:
       - '**/*.py'
       - 'ruff.toml'
+      - 'requirements*.txt'
       - '.github/workflows/lint.yml'
   pull_request:
     paths:
       - '**/*.py'
       - 'ruff.toml'
+      - 'requirements*.txt'
       - '.github/workflows/lint.yml'
   workflow_dispatch:
 
@@ -29,7 +31,24 @@ jobs:
         run: pip install ruff==0.17.6
 
       - name: Ruff check (runtime errors only)
-        run: ruff check core ui scripts main.py
+        run: ruff check core ui scripts tests main.py
 
       - name: Byte-compile every module
-        run: python -m compileall -q core ui scripts main.py
+        run: python -m compileall -q core ui scripts tests main.py
+
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test dependencies
+        run: pip install pytest==9.0.2 httpx==0.28.1
+
+      # Windows-only modules are skipped by pytest.importorskip; the pure
+      # state-store and share-link tests run everywhere.
+      - name: Run tests
+        run: pytest tests -q

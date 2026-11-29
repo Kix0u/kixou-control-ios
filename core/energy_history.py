@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import csv
 import io
-import json
 import logging
 import sqlite3
 import threading
@@ -19,6 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from core.telemetry_engine import telemetry_engine
+from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.EnergyHistory")
 
@@ -43,18 +43,15 @@ class EnergyHistory:
     # ------------------------------------------------------------------ config
     def _load_config(self) -> None:
         try:
-            if CONFIG_FILE.exists():
-                with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
-                    data = json.load(handle)
-                if isinstance(data, dict):
-                    self.config.update(data)
+            data = get_state_store(CONFIG_FILE).load()
+            if isinstance(data, dict):
+                self.config.update(data)
         except Exception as exc:
             logger.debug(f"energy config load: {exc}")
 
     def _save_config(self) -> None:
         try:
-            with open(CONFIG_FILE, "w", encoding="utf-8") as handle:
-                json.dump(self.config, handle, indent=2)
+            get_state_store(CONFIG_FILE).save(self.config)
         except Exception as exc:
             logger.error(f"energy config save: {exc}")
 
@@ -103,7 +100,9 @@ class EnergyHistory:
                     )
                     """
                 )
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_samples_ts ON samples(ts)")
+                # `ts INTEGER PRIMARY KEY` is already an index; the old explicit
+                # index was redundant and only slowed inserts / wasted space.
+                conn.execute("DROP INDEX IF EXISTS idx_samples_ts")
         except Exception as exc:
             logger.error(f"energy db init: {exc}")
 

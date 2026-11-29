@@ -1,7 +1,7 @@
 """
 Kixou Control Center - Wi-Fi 6 Bidirectional File Dropzone & Clipboard Bridge
 High-speed local file transfer (~50-80 MB/s over 5GHz Wi-Fi 6 AP) and clipboard sync.
-Dedicated storage at C:\\Users\\valki\\Desktop\\Kixou_Dropzone with NVMe SSD disk-space guard.
+Storage defaults to <Desktop>\\Kixou_Dropzone and can be overridden with KIXOU_DROPZONE.
 """
 
 import os
@@ -16,8 +16,27 @@ import psutil
 
 logger = logging.getLogger("Kixou.Dropzone")
 
-DROPZONE_DIR = Path(r"C:\Users\valki\Desktop\Kixou_Dropzone")
+
+def _default_dropzone() -> Path:
+    """Resolve the dropzone without hardcoding a specific Windows user."""
+    override = os.environ.get("KIXOU_DROPZONE")
+    if override:
+        return Path(override).expanduser()
+    desktop = Path.home() / "Desktop"
+    base = desktop if desktop.exists() else Path.home()
+    return base / "Kixou_Dropzone"
+
+
+DROPZONE_DIR = _default_dropzone()
 MIN_FREE_SPACE_BYTES = 5 * 1024 * 1024 * 1024  # 5.0 GB safe threshold
+# Upper bound for a single upload; override with KIXOU_MAX_UPLOAD_GB.
+MAX_UPLOAD_BYTES = int(float(os.environ.get("KIXOU_MAX_UPLOAD_GB", "8")) * (1024 ** 3))
+
+# Never auto-launch these from the web UI unless KIXOU_ALLOW_EXECUTE=1.
+BLOCKED_EXECUTE_EXTENSIONS = {
+    ".exe", ".bat", ".cmd", ".com", ".scr", ".msi", ".ps1", ".psm1",
+    ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".lnk", ".reg", ".hta",
+}
 
 
 class FileDropzone:
@@ -112,15 +131,24 @@ class FileDropzone:
             return False
 
     def execute_file_on_pc(self, filename: str) -> bool:
-        """Launches or opens a file with its default Windows application."""
+        """Launches or opens a file with its default Windows application.
+
+        Executables and scripts are refused by default because the dropzone is
+        reachable from any paired device; set KIXOU_ALLOW_EXECUTE=1 to opt in.
+        """
         path = self.get_file_path(filename)
-        if path:
-            try:
-                os.startfile(str(path.resolve()))
-                logger.info(f"[+] Executed file on PC: {filename}")
-                return True
-            except Exception as e:
-                logger.error(f"Error executing file {filename}: {e}")
+        if not path:
+            return False
+        suffix = path.suffix.lower()
+        if suffix in BLOCKED_EXECUTE_EXTENSIONS and os.environ.get("KIXOU_ALLOW_EXECUTE") != "1":
+            logger.warning("[!] Refused to execute %s (blocked extension %s).", filename, suffix)
+            return False
+        try:
+            os.startfile(str(path.resolve()))
+            logger.info(f"[+] Executed file on PC: {filename}")
+            return True
+        except Exception as e:
+            logger.error(f"Error executing file {filename}: {e}")
         return False
 
     # -------------------------------------------------------------------------

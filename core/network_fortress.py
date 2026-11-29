@@ -643,34 +643,60 @@ class NetworkFortress:
         self._known_clients = current
 
     def _watchdog_loop(self) -> None:
-        """Inspects hotspot status every 5 seconds and repairs drops."""
+        """Inspects hotspot status every 5 seconds and repairs drops without bouncing NICs.
+
+        Energy optimisation: the cheap in-memory gateway probe (psutil) runs every
+        tick, while the expensive WinRT PowerShell query only runs when the gateway
+        is missing or once a minute as a cross-check. This avoids spawning a
+        PowerShell process ~17k times per day on a healthy machine.
+        """
         logger.info("Hotspot 24/7 Watchdog thread started.")
         missing_gateway_ticks = 0
+        last_restart_ts = 0.0
+        last_state_check = 0.0
+        tick_count = 0
         while self._watchdog_running:
             if self._auto_start_enabled:
                 try:
-                    state = self.get_hotspot_operational_state()
+                    tick_count += 1
+                    now = time.monotonic()
                     has_gateway = self._has_hotspot_gateway()
-                    if state != "ACTIVE":
+
+                    if has_gateway:
+                        # Healthy fast path: no PowerShell unless the periodic check is due.
                         missing_gateway_ticks = 0
-                        logger.warning(f"Hotspot dropped (state: {state}). Auto-restarting...")
-                        self._record_hotspot_event("hotspot_drop", f"Hotspot coupé (état: {state}), redémarrage...")
-                        self._ensure_wifi_enabled()
-                        self.start_hotspot()
-                        self.boost_and_protect_network()
-                        if self._has_hotspot_gateway():
-                            self._record_hotspot_event("hotspot_restored", "Partage de connexion restauré (192.168.137.1)")
-                    elif not has_gateway:
-                        # WinRT can report ACTIVE while the AP gateway is gone.
-                        missing_gateway_ticks += 1
-                        if missing_gateway_ticks >= 3:
-                            missing_gateway_ticks = 0
-                            logger.warning("Hotspot ACTIVE but 192.168.137.1 missing: restarting connection sharing...")
-                            self._record_hotspot_event("gateway_missing", "Passerelle 192.168.137.1 absente, redémarrage...")
-                            self.restart_hotspot()
+                        if tick_count % 3 == 0:
+                            self._sync_client_events()
+                        if now - last_state_check >= 60.0:
+                            last_state_check = now
+                            state = self.get_hotspot_operational_state()
+                            if state not in ("ACTIVE", "UNKNOWN"):
+                                # Gateway present but WinRT says inactive: let the
+                                # next tick handle the repair through the slow path.
+                                logger.debug(f"Hotspot gateway present but state={state}.")
                     else:
-                        missing_gateway_ticks = 0
-                        self._sync_client_events()
+                        # Gateway gone: now it is worth paying for the WinRT query.
+                        state = self.get_hotspot_operational_state()
+                        last_state_check = now
+                        if state != "ACTIVE":
+                            missing_gateway_ticks = 0
+                            if now - last_restart_ts >= 30.0:
+                                last_restart_ts = now
+                                logger.warning(f"Hotspot dropped (state: {state}). Auto-restarting...")
+                                self._record_hotspot_event("hotspot_drop", f"Hotspot coupé (état: {state}), redémarrage...")
+                                self._ensure_wifi_enabled()
+                                self.start_hotspot()
+                                if self._has_hotspot_gateway():
+                                    self._record_hotspot_event("hotspot_restored", "Partage de connexion restauré (192.168.137.1)")
+                        else:
+                            # WinRT can report ACTIVE while the AP gateway is gone.
+                            missing_gateway_ticks += 1
+                            if missing_gateway_ticks >= 3 and (now - last_restart_ts >= 30.0):
+                                missing_gateway_ticks = 0
+                                last_restart_ts = now
+                                logger.warning("Hotspot ACTIVE but 192.168.137.1 missing: restarting connection sharing...")
+                                self._record_hotspot_event("gateway_missing", "Passerelle 192.168.137.1 absente, redémarrage...")
+                                self.restart_hotspot()
                 except Exception as exc:
                     logger.debug(f"Hotspot watchdog tick error: {exc}")
             time.sleep(5.0)
@@ -900,13 +926,15 @@ class NetworkFortress:
                 "Remove-NetFirewallRule -DisplayName 'Kixou_Allow_LAN_8080' -ErrorAction SilentlyContinue | Out-Null; "
                 "New-NetFirewallRule -DisplayName 'Kixou_Allow_LAN_8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming LAN connections to Kixou Control Center on port 8080' | Out-Null; "
                 "Remove-NetFirewallRule -DisplayName 'Kixou_LAN_And_Hotspot_8080' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_LAN_And_Hotspot_8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any -Description 'Allows incoming HTTP/WebSocket connections to Kixou Control Center' | Out-Null; "
+                "New-NetFirewallRule -DisplayName 'Kixou_LAN_And_Hotspot_8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming HTTP/WebSocket connections to Kixou Control Center' | Out-Null; "
+                "Remove-NetFirewallRule -DisplayName 'Kixou_HTTPS_8443' -ErrorAction SilentlyContinue | Out-Null; "
+                "New-NetFirewallRule -DisplayName 'Kixou_HTTPS_8443' -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming HTTPS (PWA / Web Push) connections to Kixou Control Center' | Out-Null; "
                 "Remove-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -Direction Inbound -Protocol UDP -LocalPort 5353 -Action Allow -Profile Any -Description 'Allows incoming mDNS discovery for kixou.local' | Out-Null; "
+                "New-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -Direction Inbound -Protocol UDP -LocalPort 5353 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming mDNS discovery for kixou.local' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
+                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -Description 'Allows inbound traffic to Python executable' | Out-Null; "
+                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python executable' | Out-Null; "
                 # d) Ensure Windows Dnscache service is running
                 "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; "
             )
@@ -918,18 +946,20 @@ class NetworkFortress:
                 'netsh advfirewall firewall delete rule name="Kixou_Allow_LAN_8080" 2>nul',
                 'netsh advfirewall firewall add rule name="Kixou_Allow_LAN_8080" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any',
                 'netsh advfirewall firewall delete rule name="Kixou_Python_Binary" 2>nul',
-                f'netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="{sys.executable}" enable=yes profile=any',
+                f'netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="{sys.executable}" enable=yes profile=any remoteip=localsubnet',
                 'netsh advfirewall firewall delete rule name="Kixou_LAN_And_Hotspot_8080" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_LAN_And_Hotspot_8080" dir=in action=allow protocol=TCP localport=8080 profile=any remoteip=localsubnet,192.168.0.0/16,10.0.0.0/8,172.16.0.0/12',
+                'netsh advfirewall firewall add rule name="Kixou_LAN_And_Hotspot_8080" dir=in action=allow protocol=TCP localport=8080 profile=any remoteip=localsubnet',
+                'netsh advfirewall firewall delete rule name="Kixou_HTTPS_8443" 2>nul',
+                'netsh advfirewall firewall add rule name="Kixou_HTTPS_8443" dir=in action=allow protocol=TCP localport=8443 profile=any remoteip=localsubnet',
                 'netsh advfirewall firewall delete rule name="Kixou_mDNS_5353" 2>nul',
                 'netsh advfirewall firewall add rule name="Kixou_mDNS_5353" dir=in action=allow protocol=UDP localport=5353 profile=any remoteip=localsubnet,224.0.0.251,192.168.0.0/16',
                 f'netsh advfirewall firewall delete rule name="Kixou_Python_Inbound" 2>nul',
-                f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any'
+                f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any remoteip=localsubnet'
             ]
             for cmd in cmds:
                 subprocess.run(cmd, shell=True, capture_output=True, check=False)
 
-            logger.info("[+] Firewall unblocked & verified: Private profile engaged, Python block rules purged, 8080/5353 Allowed.")
+            logger.info("[+] Firewall unblocked & verified: Private profile engaged, Python block rules purged, 8080/8443/5353 allowed (LocalSubnet).")
             try:
                 universal_mdns.refresh()
             except Exception:

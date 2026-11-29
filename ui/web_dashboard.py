@@ -16,13 +16,12 @@ Performance architecture (v3):
 from __future__ import annotations
 
 import asyncio
-import base64
 import hashlib
-import hmac
 import json
 import logging
 import re
 import subprocess
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -58,6 +57,10 @@ from core.automation_engine import automation_engine
 from core.energy_history import energy_history
 from core.alert_hub import alert_hub
 from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
+from core.share_links import (
+    build_share_link,
+    verify_share_token,
+)
 
 logger = logging.getLogger("Kixou.WebDashboard")
 
@@ -90,20 +93,63 @@ ASSET_VERSION = _compute_asset_version()
 
 
 # -----------------------------------------------------------------------------
+# Server binding config. main.py injects the real --port here so every generated
+# link (dashboard, QR codes, roaming probes) honours it instead of hardcoding 8080.
+# -----------------------------------------------------------------------------
+_server_config: Dict[str, int] = {"port": 8080, "https_port": HTTPS_PORT}
+
+
+def configure_server(port: int, https_port: Optional[int] = None) -> None:
+    """Called by main.py once the CLI port is known."""
+    try:
+        _server_config["port"] = int(port)
+    except (TypeError, ValueError):
+        pass
+    if https_port:
+        try:
+            _server_config["https_port"] = int(https_port)
+        except (TypeError, ValueError):
+            pass
+
+
+def _server_port() -> int:
+    return _server_config["port"]
+
+
+def _https_port() -> int:
+    return _server_config["https_port"]
+
+
+def _http_url(ip: str) -> str:
+    return f"http://{ip}:{_server_port()}"
+
+
+def _https_url(ip: str) -> str:
+    return f"https://{ip}:{_https_port()}"
+
+
+# -----------------------------------------------------------------------------
 # Tiny TTL cache for slow Windows calls
 # -----------------------------------------------------------------------------
 class TTLCache:
+    """Small TTL cache that can also memoize falsy values (None, {}, [])."""
+
     def __init__(self) -> None:
         self._store: Dict[str, Tuple[float, Any]] = {}
+        self._locks: Dict[str, asyncio.Lock] = {}
 
     def get(self, key: str) -> Any:
+        return self.get_or(key, None)
+
+    def get_or(self, key: str, default: Any) -> Any:
+        """Like :meth:`get` but lets the caller pick a sentinel for a miss."""
         item = self._store.get(key)
         if item is None:
-            return None
+            return default
         expires_at, value = item
         if expires_at < time.monotonic():
             self._store.pop(key, None)
-            return None
+            return default
         return value
 
     def set(self, key: str, value: Any, ttl: float) -> Any:
@@ -121,17 +167,38 @@ class TTLCache:
         for key in [k for k in self._store if k.startswith(prefix)]:
             self._store.pop(key, None)
 
+    def lock_for(self, key: str) -> asyncio.Lock:
+        """One lock per key so concurrent misses collapse into a single upstream call."""
+        lock = self._locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[key] = lock
+        return lock
+
 
 cache = TTLCache()
 
+# Sentinel so cached_call can memoize falsy results such as None or {}.
+_MISS = object()
+
 
 async def cached_call(key: str, ttl: float, fn, *args, **kwargs) -> Any:
-    """Runs a blocking collector in a thread, memoized for `ttl` seconds."""
-    hit = cache.get(key)
-    if hit is not None:
+    """Runs a blocking collector in a thread, memoized for `ttl` seconds.
+
+    A per-key lock makes this single-flight: when two requests miss together only
+    one hits PowerShell / psutil, the other reuses the fresh result. Falsy
+    results (None, {}, []) are cached too, unlike the old `is not None` check.
+    """
+    hit = cache.get_or(key, _MISS)
+    if hit is not _MISS:
         return hit
-    value = await asyncio.to_thread(fn, *args, **kwargs)
-    return cache.set(key, value, ttl)
+    async with cache.lock_for(key):
+        # Re-check: another coroutine may have filled the cache while we waited.
+        hit = cache.get_or(key, _MISS)
+        if hit is not _MISS:
+            return hit
+        value = await asyncio.to_thread(fn, *args, **kwargs)
+        return cache.set(key, value, ttl)
 
 
 # -----------------------------------------------------------------------------
@@ -147,7 +214,11 @@ _net_ctx: Dict[str, Any] = {
 }
 
 
+_last_category_check = 0.0
+
+
 def _refresh_net_ctx() -> None:
+    global _last_category_check
     try:
         lan_ip = network_fortress.get_true_lan_ip()
     except Exception:
@@ -160,10 +231,17 @@ def _refresh_net_ctx() -> None:
         mac = network_fortress.get_ethernet_mac()
     except Exception:
         mac = ""
-    try:
-        category = network_fortress.get_network_category()
-    except Exception:
-        category = "Private"
+    # get_network_category() spawns PowerShell; only refresh it every 5 minutes
+    # instead of on every 30 s tick.
+    now = time.monotonic()
+    if now - _last_category_check >= 300.0:
+        _last_category_check = now
+        try:
+            category = network_fortress.get_network_category()
+        except Exception:
+            category = _net_ctx.get("network_category", "Private")
+    else:
+        category = _net_ctx.get("network_category", "Private")
     _net_ctx.update({
         "lan_ip": lan_ip or _net_ctx.get("lan_ip", ""),
         "hotspot_ip": hotspot_ip,
@@ -238,6 +316,12 @@ class TelemetryHub:
         self._send_lock: Optional[asyncio.Lock] = None
         self._last_payload = ""
         self._last_send_at = 0.0
+        # Per-client streaming pause (sent by the page when it goes background).
+        self._paused: set[WebSocket] = set()
+        self._send_timeout = 4.0
+        # Set by _HubRegistry so polling cadence reflects every loop, not just
+        # the loop this hub lives on.
+        self._registry: Optional["_HubRegistry"] = None
 
     # -- helpers -------------------------------------------------------------
     @property
@@ -251,8 +335,11 @@ class TelemetryHub:
 
     def _sync_engine(self) -> None:
         try:
-            screen_on = not peripheral_manager._hard_lock_screen_active
-            telemetry_engine.set_active_listeners(self.client_count, screen_on)
+            screen_off = bool(getattr(peripheral_manager, "_screen_off", False))
+            hard_lock = bool(getattr(peripheral_manager, "_hard_lock_screen_active", False))
+            screen_on = not (screen_off or hard_lock)
+            total = self._registry.total_clients() if self._registry else self.client_count
+            telemetry_engine.set_active_listeners(total, screen_on)
         except Exception:
             pass
 
@@ -260,33 +347,75 @@ class TelemetryHub:
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._run(), name="KixouTelemetryBroadcast")
 
+    def set_paused(self, ws: WebSocket, paused: bool) -> None:
+        if paused:
+            self._paused.add(ws)
+        else:
+            self._paused.discard(ws)
+
+    @staticmethod
+    def _stable_payload(snapshot: Dict[str, Any]) -> Tuple[str, str]:
+        """Return (full_payload, dedupe_key).
+
+        The dedupe key drops the constantly-changing timestamp so an idle machine
+        stops re-sending an identical frame every second.
+        """
+        payload = json.dumps(snapshot, separators=(",", ":"), default=str)
+        comparable = {k: v for k, v in snapshot.items() if k != "timestamp"}
+        dedupe = hashlib.md5(
+            json.dumps(comparable, separators=(",", ":"), sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        return payload, dedupe
+
+    async def _send_one(self, ws: WebSocket, payload: str) -> bool:
+        try:
+            await asyncio.wait_for(ws.send_text(payload), timeout=self._send_timeout)
+            return True
+        except Exception:
+            return False
+
     async def _broadcast_once(self, force: bool = False) -> None:
         if not self._clients:
             return
         async with self._lock():
+            targets = [ws for ws in list(self._clients) if ws not in self._paused]
+            if not targets:
+                return
             try:
-                payload = json.dumps(build_snapshot(), separators=(",", ":"), default=str)
+                snapshot = await asyncio.to_thread(build_snapshot)
+                payload, dedupe = self._stable_payload(snapshot)
             except Exception as exc:
-                logger.debug(f"Snapshot serialization failed: {exc}")
+                logger.debug(f"Snapshot build failed: {exc}")
                 return
-            if not force and payload == self._last_payload and (time.monotonic() - self._last_send_at) < 5.0:
+            if (
+                not force
+                and dedupe == self._last_payload
+                and (time.monotonic() - self._last_send_at) < 5.0
+            ):
                 return
-            self._last_payload = payload
+            self._last_payload = dedupe
             self._last_send_at = time.monotonic()
-            dead: List[WebSocket] = []
-            for ws in list(self._clients):
-                try:
-                    await ws.send_text(payload)
-                except Exception:
-                    dead.append(ws)
+            # Concurrent sends: a single slow phone can no longer stall the rest.
+            results = await asyncio.gather(
+                *(self._send_one(ws, payload) for ws in targets),
+                return_exceptions=True,
+            )
+            dead = [ws for ws, ok in zip(targets, results) if ok is not True]
             for ws in dead:
                 self._clients.discard(ws)
+                self._paused.discard(ws)
             if dead:
                 self._sync_engine()
 
     async def _run(self) -> None:
         while self._clients:
-            await self._broadcast_once()
+            try:
+                await self._broadcast_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                # A bad tick must never kill the broadcaster for every client.
+                logger.debug(f"Telemetry broadcast tick failed: {exc}")
             try:
                 await asyncio.wait_for(self._wake.wait(), timeout=1.0)
             except asyncio.TimeoutError:
@@ -320,35 +449,107 @@ class TelemetryHub:
         self._task = None
 
 
-hub = TelemetryHub()
+class _HubRegistry:
+    """One :class:`TelemetryHub` per event loop.
+
+    ``main.py`` runs the HTTP and HTTPS servers in two threads, so two event
+    loops share this module.  WebSockets, ``asyncio.Lock`` and tasks are
+    loop-bound; a single shared hub would raise "attached to a different loop"
+    as soon as the HTTPS server pushed an update.  Routing to a per-loop hub
+    keeps every broadcaster, lock and task on its own loop.
+    """
+
+    def __init__(self) -> None:
+        self._hubs: Dict[Any, TelemetryHub] = {}
+        self._lock = threading.Lock()
+
+    def _for_loop(self) -> TelemetryHub:
+        loop = asyncio.get_running_loop()
+        with self._lock:
+            hub = self._hubs.get(loop)
+            if hub is None:
+                hub = TelemetryHub()
+                hub._registry = self
+                self._hubs[loop] = hub
+            return hub
+
+    def total_clients(self) -> int:
+        """Connected dashboards across every event loop (HTTP + HTTPS)."""
+        with self._lock:
+            hubs = list(self._hubs.values())
+        return sum(hub.client_count for hub in hubs)
+
+    async def connect(self, ws: WebSocket) -> None:
+        await self._for_loop().connect(ws)
+
+    def disconnect(self, ws: WebSocket) -> None:
+        self._for_loop().disconnect(ws)
+
+    def set_paused(self, ws: WebSocket, paused: bool) -> None:
+        self._for_loop().set_paused(ws, paused)
+
+    async def push_now(self) -> None:
+        await self._for_loop().push_now()
+
+    def _sync_engine(self) -> None:
+        self._for_loop()._sync_engine()
+
+    async def stop(self) -> None:
+        loop = asyncio.get_running_loop()
+        with self._lock:
+            hub = self._hubs.pop(loop, None)
+        if hub is not None:
+            await hub.stop()
+
+
+hub = _HubRegistry()
 
 
 # -----------------------------------------------------------------------------
 # App + middleware
 # -----------------------------------------------------------------------------
+# main.py starts HTTP and HTTPS uvicorn servers that share this app object, so
+# the lifespan runs twice. Start the shared background engines once and stop
+# them only when the last server goes away.
+_lifespan_refs = 0
+_lifespan_lock = threading.Lock()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # First network probe (cheap psutil + one PowerShell call) before accepting load.
-    try:
-        await asyncio.to_thread(_refresh_net_ctx)
-    except Exception:
-        pass
-    net_task = asyncio.create_task(_net_ctx_loop(), name="KixouNetContext")
-    # Optional background engines: safe no-ops until explicitly configured.
-    try:
-        energy_history.start()
-        automation_engine.start()
-        alert_hub.start()
-    except Exception as exc:
-        logger.debug(f"Background engine start: {exc}")
+    global _lifespan_refs
+    with _lifespan_lock:
+        _lifespan_refs += 1
+        primary = _lifespan_refs == 1
+
+    net_task: Optional[asyncio.Task] = None
+    if primary:
+        # First network probe (cheap psutil + one PowerShell call) before accepting load.
+        try:
+            await asyncio.to_thread(_refresh_net_ctx)
+        except Exception:
+            pass
+        net_task = asyncio.create_task(_net_ctx_loop(), name="KixouNetContext")
+        # Optional background engines: safe no-ops until explicitly configured.
+        try:
+            energy_history.start()
+            automation_engine.start()
+            alert_hub.start()
+        except Exception as exc:
+            logger.debug(f"Background engine start: {exc}")
     logger.info(f"[+] Dashboard ready (assets v{ASSET_VERSION}).")
     try:
         yield
     finally:
-        net_task.cancel()
-        energy_history.stop()
-        automation_engine.stop()
-        alert_hub.stop()
+        if net_task is not None:
+            net_task.cancel()
+        with _lifespan_lock:
+            _lifespan_refs -= 1
+            last = _lifespan_refs == 0
+        if last:
+            energy_history.stop()
+            automation_engine.stop()
+            alert_hub.stop()
         await hub.stop()
 
 
@@ -392,6 +593,34 @@ async def cache_policy_middleware(request: Request, call_next):
 
 
 @app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    """Defence-in-depth headers for a dashboard that renders device names and logs."""
+    response = await call_next(request)
+    headers = response.headers
+    headers.setdefault("X-Content-Type-Options", "nosniff")
+    headers.setdefault("X-Frame-Options", "DENY")
+    headers.setdefault("Referrer-Policy", "no-referrer")
+    headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self' ws: wss:; "
+        "font-src 'self' data:; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'; "
+        "frame-ancestors 'none'",
+    )
+    if request.url.scheme == "https":
+        headers.setdefault("Strict-Transport-Security", "max-age=15552000")
+    return response
+
+
+@app.middleware("http")
 async def auth_middleware(request: Request, call_next):
     """Require the shared token on every non-public route."""
     path = request.url.path
@@ -406,6 +635,7 @@ async def auth_middleware(request: Request, call_next):
                 max_age=365 * 24 * 3600,
                 httponly=True,
                 samesite="lax",
+                secure=(request.url.scheme == "https"),
                 path="/",
             )
         return response
@@ -477,6 +707,7 @@ async def auth_login(payload: AuthLoginRequest, request: Request):
         max_age=365 * 24 * 3600,
         httponly=True,
         samesite="lax",
+        secure=(request.url.scheme == "https"),
         path="/",
     )
     return response
@@ -649,10 +880,24 @@ async def websocket_endpoint(websocket: WebSocket):
     await hub.connect(websocket)
     try:
         while True:
-            # Keep the socket open; client may send "ping"/visibility hints.
+            # Keep the socket open; the client sends "ping" heartbeats and
+            # visibility hints so we can stop streaming while it is backgrounded.
             message = await websocket.receive_text()
             if message in ("ping", '{"type":"ping"}'):
                 await websocket.send_text('{"type":"pong"}')
+                continue
+            if message in ("visible", '{"type":"visible"}'):
+                hub.set_paused(websocket, False)
+                continue
+            if message in ("hidden", '{"type":"hidden"}'):
+                hub.set_paused(websocket, True)
+                continue
+            try:
+                hint = json.loads(message)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(hint, dict) and hint.get("type") == "visibility":
+                hub.set_paused(websocket, not bool(hint.get("visible", True)))
     except WebSocketDisconnect:
         pass
     except Exception:
@@ -772,19 +1017,26 @@ async def get_full_status():
 # -----------------------------------------------------------------------------
 # Web view (pre-rendered, ETag'd, 304 on reload)
 # -----------------------------------------------------------------------------
-def _template_context() -> Dict[str, Any]:
+def _template_context(scheme: str = "http", server_port: Optional[int] = None) -> Dict[str, Any]:
+    from core.system_profile import get_system_profile
+
+    profile = get_system_profile()
     return {
         "hostname": "Kixou",
-        "cpu_name": "AMD Ryzen 9 5900X (12C/24T)",
-        "gpu_name": "NVIDIA GeForce RTX 4060 Ti",
-        "wifi_name": "MediaTek Wi-Fi 6 MT7921",
-        "wan_name": "Realtek Gaming 2.5GbE Family Controller",
+        "cpu_name": profile.get("cpu_name", "CPU"),
+        "cpu_cores": profile.get("cpu_cores", 0),
+        "cpu_threads": profile.get("cpu_threads", 0),
+        "gpu_name": profile.get("gpu_name", "GPU"),
+        "wifi_name": profile.get("wifi_name", "Wi-Fi"),
+        "wan_name": profile.get("wan_name", "Ethernet"),
         "lan_ip": _net_ctx.get("lan_ip") or "192.168.1.60",
         "hotspot_ip": _net_ctx.get("hotspot_ip") or DEFAULT_HOTSPOT_IP,
         "ethernet_mac": _net_ctx.get("ethernet_mac") or "00:00:00:00:00:00",
         "network_category": _net_ctx.get("network_category") or "Private",
         "network_mode": _net_ctx.get("network_mode") or "LAN_HOTSPOT",
         "asset_version": ASSET_VERSION,
+        "scheme": scheme,
+        "server_port": int(server_port or _server_config["port"]),
     }
 
 
@@ -795,7 +1047,9 @@ _html_template = templates.env.get_template("index.html")
 @app.get("/", response_class=HTMLResponse)
 @app.get("/index.html", response_class=HTMLResponse)
 async def serve_index(request: Request):
-    context = _template_context()
+    scheme = request.url.scheme or "http"
+    port = request.url.port or _server_config["port"]
+    context = _template_context(scheme=scheme, server_port=port)
     key = tuple(sorted((k, str(v)) for k, v in context.items()))
     cached = _html_cache.get(key)
     if cached is None:
@@ -840,7 +1094,6 @@ async def run_diagnostics_endpoint():
 # -----------------------------------------------------------------------------
 # Master power profiles
 # -----------------------------------------------------------------------------
-@app.post("/api/power/profile")
 @app.get("/api/network/hotspot/events")
 async def get_hotspot_events(limit: int = 50):
     return {"events": network_fortress.get_hotspot_events(limit=limit)}
@@ -888,6 +1141,50 @@ async def export_config():
     return {"version": 1, "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"), "state_backup": state}
 
 
+# Expected shape of state_backup.json. Unknown keys are dropped and known keys
+# are type-checked so an imported config cannot smuggle junk into the state.
+_STATE_SCHEMA: Dict[str, Any] = {
+    "boot_mode": str,
+    "original_power_scheme_guid": str,
+    "eco_power_scheme_guid": (str, type(None)),
+    "disabled_pnp_instances": list,
+    "disabled_secondary_adapters": list,
+    "wake_disabled_devices": list,
+    "hard_lock_screen": bool,
+    "input_blocked": bool,
+    "power_button_locked": bool,
+    "chassis_led_off": bool,
+    "original_pbutton_action": int,
+    "original_sbutton_action": int,
+    "original_gpu_clocks": dict,
+    "network_mode": str,
+    "hotspot_mac_whitelist": list,
+    "last_saved_timestamp": (int, float),
+}
+
+
+def _sanitize_state_backup(state_data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """Returns ``(clean_state, error)``.
+
+    Unknown keys are discarded (forward/backward compatibility) while the type of
+    every known key is enforced. ``bool`` is rejected where an ``int`` is
+    expected because ``isinstance(True, int)`` is true in Python.
+    """
+    clean: Dict[str, Any] = {}
+    for key, value in state_data.items():
+        expected = _STATE_SCHEMA.get(key)
+        if expected is None:
+            continue
+        if isinstance(value, bool) and expected is int:
+            return None, f"Type invalide pour '{key}'"
+        if not isinstance(value, expected):
+            return None, f"Type invalide pour '{key}'"
+        clean[key] = value
+    if not clean:
+        return None, "Aucun champ de configuration reconnu"
+    return clean, None
+
+
 @app.post("/api/config/import")
 async def import_config(req: Request):
     """Imports a previously exported JSON configuration into state_backup.json."""
@@ -896,7 +1193,10 @@ async def import_config(req: Request):
         state_data = payload.get("state_backup", payload) if isinstance(payload, dict) else None
         if not isinstance(state_data, dict):
             return JSONResponse(status_code=400, content={"error": "Format JSON invalide"})
-        boot_manager.save_state(state_data)
+        clean, error = _sanitize_state_backup(state_data)
+        if error:
+            return JSONResponse(status_code=400, content={"error": error})
+        boot_manager.save_state(clean or {})
         return {"status": "ok"}
     except Exception as exc:
         return JSONResponse(status_code=400, content={"error": str(exc)})
@@ -965,6 +1265,7 @@ async def get_energy_savings(kwh_price: float = 0.25):
 
 
 @app.post("/api/profile")
+@app.post("/api/power/profile")
 async def set_power_profile(req: ProfileRequest):
     profile = req.profile.upper()
     if profile not in (PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
@@ -1276,17 +1577,21 @@ async def toggle_hotspot_autostart(req: ToggleRequest):
 
 
 @app.get("/api/network/endpoints")
-async def get_network_endpoints():
+async def get_network_endpoints(request: Request):
     ctx = dict(_net_ctx)
     lan_ip = ctx.get("lan_ip") or "192.168.1.60"
     hotspot_ip = ctx.get("hotspot_ip") or DEFAULT_HOTSPOT_IP
+    scheme = request.url.scheme or "http"
+    port = request.url.port or _server_config["port"]
     return {
         "status": "ok",
         "lan_ip": lan_ip,
         "hotspot_ip": hotspot_ip,
-        "lan_url": f"http://{lan_ip}:8080",
-        "hotspot_url": f"http://{hotspot_ip}:8080",
-        "mdns_url": "http://kixou.local:8080",
+        "lan_url": f"{scheme}://{lan_ip}:{port}",
+        "hotspot_url": f"{scheme}://{hotspot_ip}:{port}",
+        "mdns_url": f"{scheme}://kixou.local:{port}",
+        "port": port,
+        "scheme": scheme,
         "mac": ctx.get("ethernet_mac", ""),
         "category": ctx.get("network_category", "Private"),
         "mode": ctx.get("network_mode", "LAN_HOTSPOT"),
@@ -1297,6 +1602,9 @@ async def get_network_endpoints():
 async def set_network_mode_endpoint(req: NetworkModeRequest, request: Request):
     lan_ip = _net_ctx.get("lan_ip") or "192.168.1.60"
     client_ip = request.client.host if request.client else ""
+    scheme = request.url.scheme or "http"
+    port = request.url.port or _server_config["port"]
+    lan_url = f"{scheme}://{lan_ip}:{port}"
 
     # Safety guard: never silently cut the link the phone is currently using.
     if "ONLY" in req.mode.upper() and not req.force and client_ip.startswith("192.168.137."):
@@ -1307,11 +1615,11 @@ async def set_network_mode_endpoint(req: NetworkModeRequest, request: Request):
                 "code": "CONNECTED_VIA_HOTSPOT",
                 "client_ip": client_ip,
                 "lan_ip": lan_ip,
-                "lan_url": f"http://{lan_ip}:8080",
+                "lan_url": lan_url,
                 "message": (
                     f"Vous êtes connecté via le Hotspot Wi-Fi ({client_ip}). "
                     f"Basculez d'abord votre iPhone sur le Wi-Fi Bbox et ouvrez "
-                    f"http://{lan_ip}:8080 avant de couper le Wi-Fi du PC."
+                    f"{lan_url} avant de couper le Wi-Fi du PC."
                 ),
             },
         )
@@ -1322,7 +1630,7 @@ async def set_network_mode_endpoint(req: NetworkModeRequest, request: Request):
     return {
         "status": "ok" if success else "error",
         "mode": _net_ctx["network_mode"],
-        "lan_url": f"http://{lan_ip}:8080",
+        "lan_url": lan_url,
     }
 
 
@@ -1369,7 +1677,7 @@ async def list_dropzone_files():
 
 @app.post("/api/dropzone/upload")
 async def upload_dropzone_file(file: UploadFile = File(...)):
-    """Streaming chunked upload (1 MiB buffers) with a free-space guard."""
+    """Streaming chunked upload (1 MiB buffers) with size and free-space guards."""
     guard = await asyncio.to_thread(file_dropzone.get_disk_guard_status)
     if not guard.get("can_upload", True):
         return JSONResponse(
@@ -1379,14 +1687,28 @@ async def upload_dropzone_file(file: UploadFile = File(...)):
 
     safe_name = Path(file.filename or "upload.bin").name
     target_path = file_dropzone.target_dir / safe_name
+    max_bytes = getattr(file_dropzone, "MAX_UPLOAD_BYTES", 8 * 1024 ** 3)
+    written = 0
     try:
         async with aiofiles.open(target_path, "wb") as out_file:
             while chunk := await file.read(1024 * 1024):
+                written += len(chunk)
+                if written > max_bytes:
+                    await out_file.close()
+                    target_path.unlink(missing_ok=True)
+                    return JSONResponse(
+                        status_code=413,
+                        content={"error": f"Fichier trop volumineux (max {max_bytes // (1024 ** 3)} Go)."},
+                    )
                 await out_file.write(chunk)
         logger.info(f"[+] Dropzone uploaded file: {safe_name}")
         return {"status": "ok", "filename": safe_name, "size": target_path.stat().st_size}
     except Exception as exc:
         logger.error(f"Upload error: {exc}")
+        try:
+            target_path.unlink(missing_ok=True)
+        except OSError:
+            pass
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
 
@@ -1403,54 +1725,19 @@ async def download_dropzone_file(filename: str):
     )
 
 
-SHARE_DEFAULT_TTL = 600
-SHARE_MIN_TTL = 60
-SHARE_MAX_TTL = 86400
-
-
-def _share_key() -> bytes:
-    """Signing key: rotating the access token revokes every outstanding link."""
-    return kixou_auth.current_token().encode("utf-8")
-
-
-def _b64url(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
-
-
-def _sign_share_token(filename: str, expires_at: int) -> str:
-    payload = _b64url(f"{filename}|{expires_at}".encode("utf-8"))
-    signature = hmac.new(_share_key(), payload.encode("ascii"), hashlib.sha256).digest()
-    return f"{payload}.{_b64url(signature)}"
-
-
-def _verify_share_token(token: str) -> Optional[Tuple[str, int]]:
-    try:
-        payload, signature = token.split(".", 1)
-        expected = _b64url(hmac.new(_share_key(), payload.encode("ascii"), hashlib.sha256).digest())
-        if not hmac.compare_digest(signature, expected):
-            return None
-        padded = payload + "=" * (-len(payload) % 4)
-        filename, expires_raw = base64.urlsafe_b64decode(padded).decode("utf-8").rsplit("|", 1)
-        return filename, int(expires_raw)
-    except (ValueError, UnicodeDecodeError):
-        return None
-
-
 @app.post("/api/dropzone/share")
 async def share_dropzone_file(req: ShareFileRequest):
     """Creates a short-lived signed link that works without the access token."""
     file_path = await asyncio.to_thread(file_dropzone.get_file_path, req.filename)
     if not file_path:
         return JSONResponse(status_code=404, content={"error": "Fichier introuvable"})
-    ttl = max(SHARE_MIN_TTL, min(int(req.ttl_seconds or SHARE_DEFAULT_TTL), SHARE_MAX_TTL))
-    expires_at = int(time.time()) + ttl
-    token = _sign_share_token(file_path.name, expires_at)
+    link = build_share_link(file_path.name, req.ttl_seconds)
     return {
         "status": "ok",
         "filename": file_path.name,
-        "path": f"/d/{token}",
-        "expires_at": expires_at,
-        "expires_in": ttl,
+        "path": f"/d/{link['token']}",
+        "expires_at": link["expires_at"],
+        "expires_in": link["expires_in"],
         "size": file_path.stat().st_size,
     }
 
@@ -1458,7 +1745,7 @@ async def share_dropzone_file(req: ShareFileRequest):
 @app.get("/d/{token}")
 async def download_shared_file(token: str):
     """Public download of a file shared through a signed link."""
-    verified = _verify_share_token(token)
+    verified = verify_share_token(token)
     if not verified:
         return JSONResponse(status_code=404, content={"error": "Lien invalide"})
     filename, expires_at = verified
@@ -2114,8 +2401,12 @@ async def service_worker():
     sw = STATIC_DIR / "sw.js"
     if not sw.exists():
         return Response(status_code=204)
-    return FileResponse(
-        str(sw),
+    source = await asyncio.to_thread(sw.read_text, encoding="utf-8")
+    # Tie the SW cache name to the asset fingerprint so a deploy invalidates it.
+    version = f"kixou-{ASSET_VERSION}"
+    source = re.sub(r'const VERSION = "[^"]*";', f'const VERSION = "{version}";', source, count=1)
+    return Response(
+        content=source,
         media_type="application/javascript",
         headers={
             "Cache-Control": "no-cache",

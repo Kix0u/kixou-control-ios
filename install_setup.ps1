@@ -102,9 +102,9 @@ if (-not (Test-Path $lhmDll)) {
 }
 
 # -----------------------------------------------------------------------------
-# 5. Windows Firewall Port Configuration (Public and Private)
+# 5. Windows Firewall Port Configuration (LocalSubnet only)
 # -----------------------------------------------------------------------------
-Write-Host "[*] Step 4/6: Configuring Windows Firewall rules for iPhone Safari (Public and Private)..." -ForegroundColor Yellow
+Write-Host "[*] Step 4/6: Configuring Windows Firewall rules for iPhone Safari (LocalSubnet only)..." -ForegroundColor Yellow
 
 # TCP Port 8080 (FastAPI Web Server and WebSockets - Local Subnet & Any Profile)
 Remove-NetFirewallRule -DisplayName "Kixou_Allow_LAN_8080" -ErrorAction SilentlyContinue | Out-Null
@@ -127,21 +127,35 @@ New-NetFirewallRule -DisplayName "Kixou_Safari_8080" `
     -LocalPort 8080 `
     -Action Allow `
     -Profile Any `
+    -RemoteAddress LocalSubnet `
     -Description "Allows incoming iPhone Safari connections to Kixou Control Center" | Out-Null
-Write-Host "    [+] Firewall rule 'Kixou_Safari_8080' and 'Kixou_Allow_LAN_8080' active for TCP port 8080 across all network profiles." -ForegroundColor Green
+Write-Host "    [+] Firewall rules 'Kixou_Safari_8080' and 'Kixou_Allow_LAN_8080' active for TCP port 8080 (LocalSubnet only)." -ForegroundColor Green
 
-# Exact Python Binary Application Rule
+# TCP Port 8443 (HTTPS / PWA / Web Push). iOS needs TLS for the Service Worker.
+Remove-NetFirewallRule -DisplayName "Kixou_HTTPS_8443" -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "Kixou_HTTPS_8443" `
+    -Direction Inbound `
+    -Protocol TCP `
+    -LocalPort 8443 `
+    -Action Allow `
+    -Profile Any `
+    -RemoteAddress LocalSubnet `
+    -Description "Allows incoming HTTPS (PWA / Web Push) connections to Kixou Control Center on port 8443" | Out-Null
+Write-Host "    [+] Firewall rule 'Kixou_HTTPS_8443' active for TCP port 8443 (LocalSubnet only)." -ForegroundColor Green
+
+# Exact Python Binary Application Rule (LocalSubnet only)
 Remove-NetFirewallRule -DisplayName "Kixou_Python_Binary" -ErrorAction SilentlyContinue | Out-Null
 New-NetFirewallRule -DisplayName "Kixou_Python_Binary" `
     -Direction Inbound `
     -Program $venvPython `
     -Action Allow `
     -Profile Any `
+    -RemoteAddress LocalSubnet `
     -Description "Allows inbound traffic to Python interpreter binary for Kixou Control Center" | Out-Null
 
 & netsh advfirewall firewall delete rule name="Kixou_Python_Binary" 2>$null
-& netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="$venvPython" enable=yes profile=any
-Write-Host "    [+] Firewall rule 'Kixou_Python_Binary' active for $venvPython." -ForegroundColor Green
+& netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="$venvPython" enable=yes profile=any remoteip=localsubnet
+Write-Host "    [+] Firewall rule 'Kixou_Python_Binary' active for $venvPython (LocalSubnet)." -ForegroundColor Green
 
 # UDP Port 5353 (mDNS / kixou.local discovery)
 Remove-NetFirewallRule -DisplayName "Kixou_mDNS_5353" -ErrorAction SilentlyContinue | Out-Null
@@ -151,8 +165,9 @@ New-NetFirewallRule -DisplayName "Kixou_mDNS_5353" `
     -LocalPort 5353 `
     -Action Allow `
     -Profile Any `
+    -RemoteAddress LocalSubnet `
     -Description "Allows incoming mDNS zeroconf discovery for kixou.local" | Out-Null
-Write-Host "    [+] Firewall rule 'Kixou_mDNS_5353' active for UDP port 5353 across all network profiles." -ForegroundColor Green
+Write-Host "    [+] Firewall rule 'Kixou_mDNS_5353' active for UDP port 5353 (LocalSubnet)." -ForegroundColor Green
 
 # -----------------------------------------------------------------------------
 # 6. Windows Scheduled Task (Boot Orchestrator)

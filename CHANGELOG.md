@@ -4,6 +4,51 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-11-29
+
+### Ajouté
+
+- **État partagé atomique** (`core/state_store.py`) : un seul verrou par
+  fichier, lecture tolérante au BOM et écriture `tmp` + `os.replace`. Le
+  planificateur de nuit et le limiteur QoS ne peuvent plus perdre de clés ni
+  laisser un JSON tronqué.
+- **Liens de partage signés** (`core/share_links.py`) et **profil matériel**
+  (`core/system_profile.py`) extraits en modules testables ; le dashboard, le
+  TUI et la télémétrie ne codent plus en dur le CPU/GPU/NIC.
+- **Tests `pytest`** (`tests/`) : état partagé, liens signés, schéma de
+  télémétrie et contrat des routes (dont la régression `/api/power/profile`).
+  CI `lint.yml` exécute désormais `ruff`, `compileall` et `pytest`.
+- En-têtes de sécurité HTTP (nosniff, DENY, Referrer/Permissions-Policy, CSP,
+  HSTS en HTTPS) et cookie de session `Secure` lorsqu'il est servi en TLS.
+- WebSocket : indices de visibilité, envois concurrents bornés à 4 s, purge des
+  clients morts et un hub par boucle d'événements (HTTP + HTTPS).
+- Dropzone : plafond de taille configurable (`KIXOU_MAX_UPLOAD_GB`), refus des
+  extensions exécutables (`KIXOU_ALLOW_EXECUTE=1` pour forcer), stockage
+  résolu via `KIXOU_DROPZONE`.
+
+### Modifié
+
+- `main.py` propage `--port` au dashboard : tous les liens générés (LAN,
+  hotspot, mDNS, appairage) respectent le port réel au lieu de `:8080`.
+- Règles pare-feu (script d'installation, déblocage et démarrage) limitées à
+  `LocalSubnet`, avec ajout explicite de `Kixou_HTTPS_8443`.
+- `Info.plist` iOS : `NSAllowsArbitraryLoads` retiré, seul le réseau local est
+  autorisé (`NSAllowsLocalNetworking`).
+- Télémétrie : un seul `psutil.cpu_percent()` par échantillon, nombre de
+  threads déduit du profil, index SQLite redondant supprimé.
+- Watchdog thermique : scan des processus toutes les ~6 s au lieu de 2 s.
+- `sw.js` : nom de cache dérivé de l'empreinte des assets (invalidation auto).
+- Import de configuration validé par schéma (clés inconnues ignorées, types
+  vérifiés).
+- Écritures JSON atomiques généralisées (`atomic_write_json`) pour les alertes,
+  l'automatisation, les limites matérielles, l'historique d'énergie, la sécurité
+  Wi-Fi, les applications personnalisées et l'état de démarrage : plus de
+  fichier tronqué si le processus est interrompu pendant une sauvegarde.
+- Terminal applicatif : répertoire de travail par défaut = dossier utilisateur
+  (ou `KIXOU_TERMINAL_CWD`) au lieu d'un chemin de profil codé en dur.
+- Dashboard : reconnexion WebSocket avec jitter pour éviter les tempêtes de
+  reconnexion quand plusieurs onglets sont ouverts.
+
 ## 2026-11-28
 
 ### Ajouté

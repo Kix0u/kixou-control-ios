@@ -1,0 +1,4 @@
+# Development / test dependencies (not required to run the server).
+-r requirements.txt
+pytest==9.0.2
+httpx==0.28.1

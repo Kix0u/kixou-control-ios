@@ -56,7 +56,19 @@ New-NetFirewallRule -DisplayName "Kixou_LAN_And_Hotspot_8080" `
     -LocalPort 8080 `
     -Action Allow `
     -Profile Any `
+    -RemoteAddress LocalSubnet `
     -Description "Allows incoming HTTP/WebSocket connections to Kixou Control Center" -ErrorAction SilentlyContinue | Out-Null
+
+# TCP Port 8443 (HTTPS: iOS Service Worker, PWA install and Web Push need TLS)
+Remove-NetFirewallRule -DisplayName "Kixou_HTTPS_8443" -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "Kixou_HTTPS_8443" `
+    -Direction Inbound `
+    -Protocol TCP `
+    -LocalPort 8443 `
+    -Action Allow `
+    -Profile Any `
+    -RemoteAddress LocalSubnet `
+    -Description "Allows incoming HTTPS (PWA / Web Push) connections to Kixou Control Center" -ErrorAction SilentlyContinue | Out-Null
 
 # UDP Port 5353 (mDNS kixou.local discovery)
 Remove-NetFirewallRule -DisplayName "Kixou_mDNS_5353" -ErrorAction SilentlyContinue | Out-Null
@@ -66,6 +78,7 @@ New-NetFirewallRule -DisplayName "Kixou_mDNS_5353" `
     -LocalPort 5353 `
     -Action Allow `
     -Profile Any `
+    -RemoteAddress LocalSubnet `
     -Description "Allows incoming mDNS discovery for kixou.local" -ErrorAction SilentlyContinue | Out-Null
 
 # Python Executable Inbound Allow (Binary Rule)
@@ -76,6 +89,7 @@ if ($PythonPath) {
         -Program $PythonPath `
         -Action Allow `
         -Profile Any `
+        -RemoteAddress LocalSubnet `
         -Description "Allows inbound traffic to Python interpreter binary for Kixou Control Center" -ErrorAction SilentlyContinue | Out-Null
 
     Remove-NetFirewallRule -DisplayName "Kixou_Python_Inbound" -ErrorAction SilentlyContinue | Out-Null
@@ -84,16 +98,19 @@ if ($PythonPath) {
         -Program $PythonPath `
         -Action Allow `
         -Profile Any `
+        -RemoteAddress LocalSubnet `
         -Description "Allows inbound traffic to Python executable for Kixou Control Center" -ErrorAction SilentlyContinue | Out-Null
 }
 
 # Netsh direct commands for local subnet LAN and Python binary
 & netsh advfirewall firewall delete rule name="Kixou_Allow_LAN_8080" 2>$null
 & netsh advfirewall firewall add rule name="Kixou_Allow_LAN_8080" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any
+& netsh advfirewall firewall delete rule name="Kixou_HTTPS_8443" 2>$null
+& netsh advfirewall firewall add rule name="Kixou_HTTPS_8443" dir=in action=allow protocol=TCP localport=8443 remoteip=localsubnet profile=any
 
 if ($PythonPath) {
     & netsh advfirewall firewall delete rule name="Kixou_Python_Binary" 2>$null
-    & netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="$PythonPath" enable=yes profile=any
+    & netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="$PythonPath" enable=yes profile=any remoteip=localsubnet
 }
 
 # Ensure Dnscache service is Running for native Windows 11 mDNS

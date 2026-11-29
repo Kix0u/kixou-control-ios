@@ -24,6 +24,7 @@ from core.hardware_limits import hardware_limits
 from core.network_fortress import network_fortress
 from core.peripheral_manager import peripheral_manager
 from core.night_scheduler import night_scheduler
+from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.Automation")
 
@@ -77,22 +78,19 @@ class AutomationEngine:
     # ------------------------------------------------------------------ config
     def _load(self) -> None:
         try:
-            if CONFIG_FILE.exists():
-                with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
-                    data = json.load(handle)
-                if isinstance(data, dict):
-                    for key, value in data.items():
-                        if isinstance(value, dict) and isinstance(self.config.get(key), dict):
-                            self.config[key].update(value)
-                        else:
-                            self.config[key] = value
+            data = get_state_store(CONFIG_FILE).load()
+            if isinstance(data, dict):
+                for key, value in data.items():
+                    if isinstance(value, dict) and isinstance(self.config.get(key), dict):
+                        self.config[key].update(value)
+                    else:
+                        self.config[key] = value
         except Exception as exc:
             logger.debug(f"automation config load: {exc}")
 
     def _save(self) -> None:
         try:
-            with open(CONFIG_FILE, "w", encoding="utf-8") as handle:
-                json.dump(self.config, handle, indent=2)
+            get_state_store(CONFIG_FILE).save(self.config)
         except Exception as exc:
             logger.error(f"automation config save: {exc}")
 

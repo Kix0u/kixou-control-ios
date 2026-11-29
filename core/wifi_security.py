@@ -7,17 +7,19 @@ identifies vendors (Apple vs Unknown), triggers alerts, and executes 1-tap firew
 import os
 import re
 import sys
-import json
 import time
 import logging
 import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from core.state_store import atomic_read_json, atomic_write_json, get_state_store
+
 logger = logging.getLogger("Kixou.WifiSecurity")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 KNOWN_DEVICES_FILE = BASE_DIR / "known_devices.json"
+CONFIG_FILE = BASE_DIR / "wifi_security_config.json"
 
 # Common OUI Prefixes
 OUI_DATABASE = {
@@ -47,36 +49,24 @@ class WifiSecurityManager:
         self._load_config()
 
     def _load_known_devices(self) -> Dict[str, Dict[str, Any]]:
-        if KNOWN_DEVICES_FILE.exists():
-            try:
-                with open(KNOWN_DEVICES_FILE, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.error(f"Error loading known devices: {e}")
-        return {}
+        data = atomic_read_json(KNOWN_DEVICES_FILE, default={})
+        return data if isinstance(data, dict) else {}
 
     def save_known_devices(self) -> None:
         try:
-            with open(KNOWN_DEVICES_FILE, "w", encoding="utf-8") as f:
-                json.dump(self.known_devices, f, indent=2)
+            atomic_write_json(KNOWN_DEVICES_FILE, self.known_devices)
         except Exception as e:
             logger.error(f"Error saving known devices: {e}")
 
     def _load_config(self) -> None:
-        cfg_file = BASE_DIR / "wifi_security_config.json"
-        if cfg_file.exists():
-            try:
-                with open(cfg_file, "r", encoding="utf-8") as f:
-                    cfg = json.load(f)
-                    self.strict_whitelist_mode = cfg.get("strict_whitelist_mode", False)
-            except Exception:
-                pass
+        cfg = get_state_store(CONFIG_FILE).load()
+        self.strict_whitelist_mode = bool(cfg.get("strict_whitelist_mode", False))
 
     def save_config(self) -> None:
-        cfg_file = BASE_DIR / "wifi_security_config.json"
         try:
-            with open(cfg_file, "w", encoding="utf-8") as f:
-                json.dump({"strict_whitelist_mode": self.strict_whitelist_mode}, f, indent=2)
+            get_state_store(CONFIG_FILE).save(
+                {"strict_whitelist_mode": self.strict_whitelist_mode}
+            )
         except Exception:
             pass
 

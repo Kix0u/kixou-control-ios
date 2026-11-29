@@ -9,13 +9,14 @@ change (profile switches reset TDP/CPU caps, so we restore the user's intent).
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 import subprocess
 import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.HardwareLimits")
 
@@ -57,18 +58,15 @@ class HardwareLimits:
     # ------------------------------------------------------------------ config
     def _load(self) -> None:
         try:
-            if CONFIG_FILE.exists():
-                with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
-                    data = json.load(handle)
-                if isinstance(data, dict):
-                    self.config.update(data)
+            data = get_state_store(CONFIG_FILE).load()
+            if isinstance(data, dict):
+                self.config.update(data)
         except Exception as exc:
             logger.debug(f"limits config load: {exc}")
 
     def save_config(self) -> None:
         try:
-            with open(CONFIG_FILE, "w", encoding="utf-8") as handle:
-                json.dump(self.config, handle, indent=2)
+            get_state_store(CONFIG_FILE).save(self.config)
         except Exception as exc:
             logger.error(f"limits config save: {exc}")
 

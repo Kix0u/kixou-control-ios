@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 import ui.web_dashboard as w  # noqa: E402
 from core import auth as kixou_auth  # noqa: E402
+from core.share_links import sign_share_token  # noqa: E402
 
 TOKEN = kixou_auth.current_token()
 FAILS = []
@@ -109,7 +110,7 @@ async def main():
         r = await call("GET", tampered, auth=False)
         check("tampered link 404", r["status"] == 404, r["status"])
 
-        expired = "/d/" + w._sign_share_token(sample.name, int(time.time()) - 5)
+        expired = "/d/" + sign_share_token(sample.name, int(time.time()) - 5)
         r = await call("GET", expired, auth=False)
         check("expired link 410", r["status"] == 410, r["status"])
 

@@ -34,7 +34,7 @@ from core.night_scheduler import night_scheduler
 from core.qos_limiter import qos_limiter
 from core.hardware_limits import hardware_limits
 from core.auth import ensure_token
-from ui.web_dashboard import app as fastapi_app
+from ui.web_dashboard import app as fastapi_app, configure_server
 from ui.tui_dashboard import run_tui
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -203,6 +203,14 @@ def parse_arguments():
 def main():
     args = parse_arguments()
     elevate_if_needed()
+
+    # Propagate the CLI port to the dashboard so every generated link (LAN,
+    # hotspot, mDNS, roaming probe) honours --port instead of hardcoding 8080.
+    try:
+        from core.https_manager import HTTPS_PORT as _HTTPS_PORT
+    except Exception:
+        _HTTPS_PORT = 8443
+    configure_server(args.port, _HTTPS_PORT)
 
     logger.info("==================================================================")
     logger.info("   Starting KIXOU CONTROL CENTER — Power-Throttling & Hotspot    ")

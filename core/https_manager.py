@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+import os
 import socket
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -157,6 +159,20 @@ class HTTPSManager:
             path.chmod(0o600)
         except Exception:
             pass
+        # POSIX chmod is a no-op on Windows: lock the private key down with ACLs.
+        if os.name == "nt":
+            user = os.environ.get("USERNAME")
+            if user:
+                try:
+                    subprocess.run(
+                        ["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:F"],
+                        capture_output=True,
+                        timeout=10,
+                        check=False,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    pass
 
     def generate(self, lan_ip: str = "", hotspot_ip: str = "") -> Dict[str, object]:
         now = datetime.now(timezone.utc)

@@ -5,15 +5,14 @@ Enforces DSCP 46 Expedited Forwarding, throttles Steam/Epic/Browsers with DSCP 8
 pauses Windows Update/BITS background downloads, and guarantees 100% clean rollback.
 """
 
-import os
-import sys
-import json
 import time
 import logging
 import subprocess
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 import psutil
+
+from core.state_store import kixou_state_store
 
 logger = logging.getLogger("Kixou.QosLimiter")
 
@@ -55,32 +54,22 @@ class QosLimiter:
         self._load_state()
 
     def _load_state(self) -> None:
-        if STATE_FILE.exists():
-            try:
-                with open(STATE_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    qos = data.get("qos_settings", {})
-                    self.qos_enabled = qos.get("enabled", False)
-                    self.current_cap_preset = qos.get("cap_preset", "uncapped")
-                    self.windows_update_paused = qos.get("wu_paused", False)
-            except Exception:
-                pass
+        data = kixou_state_store.load()
+        qos = data.get("qos_settings", {})
+        if isinstance(qos, dict):
+            self.qos_enabled = bool(qos.get("enabled", False))
+            self.current_cap_preset = str(qos.get("cap_preset", "uncapped"))
+            self.windows_update_paused = bool(qos.get("wu_paused", False))
 
     def save_state(self) -> None:
-        try:
-            data = {}
-            if STATE_FILE.exists():
-                with open(STATE_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+        def _mutate(data: Dict[str, Any]) -> None:
             data["qos_settings"] = {
                 "enabled": self.qos_enabled,
                 "cap_preset": self.current_cap_preset,
-                "wu_paused": self.windows_update_paused
+                "wu_paused": self.windows_update_paused,
             }
-            with open(STATE_FILE, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception:
-            pass
+
+        kixou_state_store.update(_mutate)
 
     # -------------------------------------------------------------------------
     # Kernel QoS & DSCP 46 VIP Hotspot Priority

@@ -14,6 +14,8 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from core.state_store import get_state_store
+
 logger = logging.getLogger("Kixou.BootManager")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -65,13 +67,10 @@ class BootManager:
             self.save_state(initial_state)
 
     def load_state(self) -> Dict[str, Any]:
-        """Loads state dictionary safely."""
-        try:
-            if self.state_file.exists():
-                with open(self.state_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-        except Exception as e:
-            logger.error(f"Error loading state backup: {e}")
+        """Loads state dictionary safely (BOM tolerant)."""
+        data = get_state_store(self.state_file).load()
+        if data:
+            return data
         return {
             "boot_mode": MODE_STOCK_RESTORE,
             "original_power_scheme_guid": DEFAULT_HIGH_PERF_GUID,
@@ -83,18 +82,20 @@ class BootManager:
         """Saves state atomically to avoid corruption."""
         try:
             state["last_saved_timestamp"] = time.time()
-            temp_file = self.state_file.with_suffix(".tmp")
-            with open(temp_file, "w", encoding="utf-8") as f:
-                json.dump(state, f, indent=4)
-            temp_file.replace(self.state_file)
+            get_state_store(self.state_file).save(state)
         except Exception as e:
             logger.error(f"Failed to save state backup: {e}")
 
     def update_state_field(self, key: str, value: Any) -> None:
-        """Updates a single field in the state file."""
-        state = self.load_state()
-        state[key] = value
-        self.save_state(state)
+        """Updates a single field under the shared lock (no lost updates)."""
+        def _mutate(state: Dict[str, Any]) -> None:
+            state[key] = value
+            state["last_saved_timestamp"] = time.time()
+
+        try:
+            get_state_store(self.state_file).update(_mutate)
+        except Exception as e:
+            logger.error(f"Failed to update state field '{key}': {e}")
 
     def record_disabled_device(self, instance_id: str) -> None:
         """Records a PnP device instance that was disabled for safe restoration."""

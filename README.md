@@ -174,6 +174,7 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 | `ui/static/` | Dashboard web (HTML/CSS/JS, manifest PWA, Service Worker). |
 | `ios/` | App iOS native, extension widget et projet XcodeGen. |
 | `scripts/` | `check_auth.py`, orchestrateur de démarrage, pare-feu, optimisation Windows. |
+| `tests/` | Suite `pytest` (état partagé, liens signés, contrat des routes). |
 | `bin/` | Outils tiers (OpenRGB, LibreHardwareMonitor). |
 | `lib/` | Assemblies .NET de LibreHardwareMonitor chargées par `pythonnet`. |
 | `install_setup.ps1`, `*.bat` | Installation, lancement administrateur, restauration d'urgence. |
@@ -194,6 +195,19 @@ et ignorés par Git**.
 | `scripts/check_share.py` | Test des liens de partage signés et du QR Wi-Fi (sans navigateur). |
 | `boot_rollback.ps1` | Retour à un démarrage Windows stock. |
 | `emergency_restore.bat` | Restauration matérielle complète (100 % stock). |
+
+---
+
+## Tests
+
+```powershell
+pip install -r requirements-dev.txt   # pytest + httpx (en plus du runtime)
+python -m pytest tests -q
+```
+
+Les tests purs (état partagé, liens signés, schéma de télémétrie) tournent
+partout ; ceux qui importent le dashboard complet sont ignorés hors Windows.
+La CI (`.github/workflows/lint.yml`) exécute `ruff`, `compileall` et `pytest`.
 
 ---
 

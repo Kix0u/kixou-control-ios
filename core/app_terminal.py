@@ -6,7 +6,6 @@ and executes asynchronous PowerShell/CMD shell commands with working directory t
 
 import os
 import sys
-import json
 import time
 import shutil
 import logging
@@ -14,6 +13,8 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 import psutil
+
+from core.state_store import atomic_read_json, atomic_write_json
 
 logger = logging.getLogger("Kixou.AppTerminal")
 
@@ -70,23 +71,21 @@ class AppTerminalManager:
     """Manages application lifecycle and interactive web terminal execution."""
 
     def __init__(self):
-        self.current_working_dir = str(Path(r"C:\Users\valki").resolve())
+        # Default the shell to the user's home (or KIXOU_TERMINAL_CWD) instead of
+        # a hardcoded profile path that only exists on one machine.
+        self.current_working_dir = os.environ.get("KIXOU_TERMINAL_CWD") or str(Path.home())
         self.running_process: Optional[subprocess.Popen] = None
         self.custom_apps: List[Dict[str, Any]] = self._load_custom_apps()
 
     def _load_custom_apps(self) -> List[Dict[str, Any]]:
-        if CUSTOM_APPS_FILE.exists():
-            try:
-                with open(CUSTOM_APPS_FILE, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.error(f"Error loading custom apps: {e}")
+        data = atomic_read_json(CUSTOM_APPS_FILE, default=[])
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
         return []
 
     def save_custom_apps(self) -> None:
         try:
-            with open(CUSTOM_APPS_FILE, "w", encoding="utf-8") as f:
-                json.dump(self.custom_apps, f, indent=2)
+            atomic_write_json(CUSTOM_APPS_FILE, self.custom_apps)
         except Exception as e:
             logger.error(f"Error saving custom apps: {e}")
 

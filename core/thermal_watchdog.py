@@ -130,11 +130,16 @@ class ThermalWatchdog:
     # -------------------------------------------------------------------------
     def _watchdog_loop(self) -> None:
         logger.info("[+] Thermal Watchdog engine started.")
+        tick = 0
         while self._running:
             if self.config.get("enabled", True):
                 try:
                     self._check_thermals()
-                    self._check_runaway_processes()
+                    # Scanning every process is the expensive part; run it every
+                    # third tick (~6 s) while temperatures stay at 2 s.
+                    tick += 1
+                    if tick % 3 == 0:
+                        self._check_runaway_processes()
                 except Exception as e:
                     logger.debug(f"Watchdog tick exception: {e}")
             time.sleep(2.0)

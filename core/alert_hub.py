@@ -19,6 +19,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from core.state_store import atomic_read_json, atomic_write_json, get_state_store
+
 logger = logging.getLogger("Kixou.AlertHub")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -64,22 +66,19 @@ class AlertHub:
     # ------------------------------------------------------------------ config
     def _load_config(self) -> None:
         try:
-            if CONFIG_FILE.exists():
-                with open(CONFIG_FILE, "r", encoding="utf-8") as handle:
-                    data = json.load(handle)
-                if isinstance(data, dict):
-                    for key, value in data.items():
-                        if key == "events" and isinstance(value, dict):
-                            self.config["events"].update(value)
-                        else:
-                            self.config[key] = value
+            data = get_state_store(CONFIG_FILE).load()
+            if isinstance(data, dict):
+                for key, value in data.items():
+                    if key == "events" and isinstance(value, dict):
+                        self.config["events"].update(value)
+                    else:
+                        self.config[key] = value
         except Exception as exc:
             logger.debug(f"alerts config load: {exc}")
 
     def _save_config(self) -> None:
         try:
-            with open(CONFIG_FILE, "w", encoding="utf-8") as handle:
-                json.dump(self.config, handle, indent=2)
+            get_state_store(CONFIG_FILE).save(self.config)
         except Exception as exc:
             logger.error(f"alerts config save: {exc}")
 
@@ -138,17 +137,16 @@ class AlertHub:
     # ----------------------------------------------------------- push storage
     def _load_subs(self) -> List[Dict[str, Any]]:
         try:
-            if SUBS_FILE.exists():
-                data = json.loads(SUBS_FILE.read_text(encoding="utf-8"))
-                if isinstance(data, list):
-                    return [item for item in data if isinstance(item, dict) and item.get("endpoint")]
+            data = atomic_read_json(SUBS_FILE, default=[])
+            if isinstance(data, list):
+                return [item for item in data if isinstance(item, dict) and item.get("endpoint")]
         except Exception as exc:
             logger.debug(f"push subs load: {exc}")
         return []
 
     def _save_subs(self, subs: List[Dict[str, Any]]) -> None:
         try:
-            SUBS_FILE.write_text(json.dumps(subs, indent=2), encoding="utf-8")
+            atomic_write_json(SUBS_FILE, subs)
         except Exception as exc:
             logger.error(f"push subs save: {exc}")
 

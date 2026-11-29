@@ -80,6 +80,24 @@
   const visible = () => document.visibilityState === "visible";
   const isTab = (id) => state.activeTab === id;
 
+  // Build a dashboard URL that honours the port/scheme actually in use, instead
+  // of the old hardcoded :8080 (breaks with --port 9090 or the HTTPS server).
+  function endpointUrl(ip) {
+    if (!ip) return "";
+    const config = window.KIXOU_ENDPOINTS || {};
+    const scheme = location.protocol === "https:" ? "https" : (config.scheme || "http");
+    const port = location.port || config.port || (scheme === "https" ? "443" : "80");
+    return `${scheme}://${ip}:${port}`;
+  }
+
+  // Tell the server to stop pushing frames while the page is backgrounded.
+  function sendVisibilityHint() {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    try {
+      state.ws.send(JSON.stringify({ type: "visibility", visible: visible() }));
+    } catch (_) {}
+  }
+
   // Shared-token authentication (see core/auth.py). The cookie is the primary
   // credential; localStorage is a fallback for clients that block cookies.
   const TOKEN_KEY = "kixou.token";
@@ -269,6 +287,7 @@
       setConnection("live");
       stopFallback();
       bootDone();
+      sendVisibilityHint();
     };
 
     socket.onmessage = (event) => {
@@ -304,7 +323,9 @@
 
   function scheduleReconnect() {
     clearTimeout(state.reconnectTimer);
-    const delay = Math.min(700 * Math.pow(1.7, state.wsRetry++), 7000);
+    // Exponential backoff with jitter so several tabs never retry in lockstep.
+    const base = Math.min(700 * Math.pow(1.7, state.wsRetry++), 7000);
+    const delay = base * (0.85 + Math.random() * 0.3);
     state.reconnectTimer = setTimeout(connect, delay);
   }
 
@@ -502,10 +523,10 @@
     // Endpoints & network mode
     const endpoints = data.endpoints || {};
     if (endpoints.lan_ip) {
-      txt("disp-lan-ip", `http://${endpoints.lan_ip}:8080`);
+      txt("disp-lan-ip", endpointUrl(endpoints.lan_ip));
       if (window.KIXOU_ENDPOINTS) window.KIXOU_ENDPOINTS.lan_ip = endpoints.lan_ip;
     }
-    if (endpoints.hotspot_ip) txt("disp-hotspot-ip", `http://${endpoints.hotspot_ip}:8080`);
+    if (endpoints.hotspot_ip) txt("disp-hotspot-ip", endpointUrl(endpoints.hotspot_ip));
     if (endpoints.ethernet_mac) txt("disp-ethernet-mac", endpoints.ethernet_mac);
     if (endpoints.network_category) {
       setBadge("badge-network-category", endpoints.network_category.toUpperCase(), endpoints.network_category === "Private" ? "green" : "orange");
@@ -1254,7 +1275,7 @@
             );
             if (accepted) {
               await api("/api/network/mode", { method: "POST", body: { mode: "LAN_ONLY", force: true } });
-              showToast(`Wi-Fi PC coupé. Ouvrez http://${data.lan_ip}:8080`, "warning");
+              showToast(`Wi-Fi PC coupé. Ouvrez ${endpointUrl(data.lan_ip)}`, "warning");
             }
             return;
           }
@@ -2743,6 +2764,7 @@
   // Lifecycle
   // ---------------------------------------------------------------------------
   function onVisibilityChange() {
+    sendVisibilityHint();
     if (visible()) {
       pollOnce();
       if (!state.ws || state.ws.readyState !== WebSocket.OPEN) connect();

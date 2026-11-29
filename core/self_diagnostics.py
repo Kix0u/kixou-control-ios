@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 import psutil
 
+from core.system_profile import get_system_profile
+
 logger = logging.getLogger("Kixou.SelfDiagnostics")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -75,8 +77,9 @@ class SelfDiagnostics:
     # 1. Power Plan & Ryzen 5900X Core Parking Verification
     # -------------------------------------------------------------------------
     def verify_cpu_power_plan(self) -> Dict[str, Any]:
+        profile = get_system_profile()
         result = {
-            "title": "AMD Ryzen 9 5900X Power Plan & Core Parking",
+            "title": f"{profile.get('cpu_name', 'CPU')} Power Plan & Core Parking",
             "status": "PASSED",
             "details": []
         }
@@ -155,8 +158,9 @@ class SelfDiagnostics:
     # 2. GPU NVML Verification
     # -------------------------------------------------------------------------
     def verify_gpu_nvml(self) -> Dict[str, Any]:
+        profile = get_system_profile()
         result = {
-            "title": "NVIDIA GeForce RTX 4060 Ti NVML & P8 Clocks",
+            "title": f"{profile.get('gpu_name', 'GPU')} NVML & P8 Clocks",
             "status": "PASSED",
             "details": []
         }

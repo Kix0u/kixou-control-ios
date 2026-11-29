@@ -4,9 +4,6 @@ Provides 1-tap silent blackout and 24/7 cross-midnight automated scheduling.
 Clamps CPU/GPU to Ultra-Eco, locks monitors off, mutes audio, and sheds peripherals.
 """
 
-import os
-import sys
-import json
 import time
 import logging
 import threading
@@ -19,6 +16,7 @@ from core.gpu_optimizer import gpu_optimizer
 from core.peripheral_manager import peripheral_manager
 from core.network_fortress import network_fortress
 from core.boot_manager import boot_manager
+from core.state_store import kixou_state_store
 
 logger = logging.getLogger("Kixou.NightScheduler")
 
@@ -49,27 +47,18 @@ class NightScheduler:
         self._load_state()
 
     def _load_state(self) -> None:
-        if STATE_FILE.exists():
-            try:
-                with open(STATE_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    self.config.update(data.get("night_schedule", {}))
-                    self.is_night_mode_active = data.get("night_mode_active", False)
-            except Exception as e:
-                logger.error(f"Error loading night state: {e}")
+        data = kixou_state_store.load()
+        schedule = data.get("night_schedule", {})
+        if isinstance(schedule, dict):
+            self.config.update(schedule)
+        self.is_night_mode_active = bool(data.get("night_mode_active", False))
 
     def save_state(self) -> None:
-        try:
-            data = {}
-            if STATE_FILE.exists():
-                with open(STATE_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-            data["night_schedule"] = self.config
-            data["night_mode_active"] = self.is_night_mode_active
-            with open(STATE_FILE, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2)
-        except Exception as e:
-            logger.error(f"Error saving night state: {e}")
+        def _mutate(data: Dict[str, Any]) -> None:
+            data["night_schedule"] = dict(self.config)
+            data["night_mode_active"] = bool(self.is_night_mode_active)
+
+        kixou_state_store.update(_mutate)
 
     def update_config(self, new_cfg: Dict[str, Any]) -> None:
         with self._lock:
