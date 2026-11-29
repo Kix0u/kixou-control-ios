@@ -147,6 +147,8 @@ struct BootstrapPayload: Decodable {
     var qos: QoSStatus?
     var hotspot: HotspotInfo?
     var network: EndpointContext?
+    var scenes: [KixouScene] = []
+    var push: ApnsStatus?
     var version: String?
 }
 
@@ -421,6 +423,93 @@ struct ScreenMonitor: Decodable, Identifiable {
 
 struct MonitorsResponse: Decodable {
     var monitors: [ScreenMonitor] = []
+}
+
+// MARK: - Scenes
+
+struct SceneActions: Codable, Hashable {
+    var profile: String?
+    var nightMode: Bool?
+    var screenOn: Bool?
+    var brightness: Int?
+    var volume: Int?
+    var rgbBlackout: Bool?
+    var chassisLedOff: Bool?
+    var powerButtonLock: Bool?
+    var audioMute: Bool?
+    var bluetoothOff: Bool?
+    var webcamOff: Bool?
+    var qosCap: String?
+    var qosVip: Bool?
+    var pauseUpdates: Bool?
+
+    var summary: String {
+        var parts: [String] = []
+        if let profile {
+            switch profile {
+            case "ULTRA_ECO": parts.append("ULTRA-ECO")
+            case "LIGHT_ECO": parts.append("LIGHT-ECO")
+            default: parts.append("STOCK")
+            }
+        }
+        if nightMode == true { parts.append("nuit") }
+        if screenOn == false { parts.append("écran off") }
+        if rgbBlackout == true { parts.append("RGB off") }
+        if let qosCap, qosCap != "uncapped" { parts.append(qosCap) }
+        return parts.isEmpty ? "Actions personnalisées" : parts.joined(separator: " · ")
+    }
+}
+
+struct KixouScene: Decodable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var icon: String?
+    var color: String?
+    var builtin: Bool?
+    var actions: SceneActions = SceneActions()
+
+    var symbol: String { icon?.nilIfEmpty ?? "sparkles" }
+    var tone: KixouTone {
+        switch (color ?? "cyan").lowercased() {
+        case "green": return .green
+        case "orange": return .orange
+        case "purple": return .purple
+        case "red": return .red
+        case "yellow": return .yellow
+        default: return .cyan
+        }
+    }
+}
+
+struct ScenesResponse: Decodable {
+    var scenes: [KixouScene] = []
+}
+
+struct SceneMutationResponse: Decodable {
+    var status: String?
+    var scene: KixouScene?
+    var scenes: [KixouScene] = []
+}
+
+// MARK: - Native push (APNs)
+
+struct ApnsDeviceSummary: Decodable, Hashable {
+    var platform: String?
+    var environment: String?
+    var tokenSuffix: String?
+}
+
+struct ApnsStatus: Decodable, Hashable {
+    var configured: Bool = false
+    var environment: String?
+    var topic: String?
+    var deviceCount: Int = 0
+    var devices: [ApnsDeviceSummary] = []
+}
+
+struct ApnsRegistrationResponse: Decodable {
+    var status: String?
+    var deviceCount: Int?
 }
 
 // MARK: - Apps / processes / terminal

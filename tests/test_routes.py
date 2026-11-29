@@ -42,6 +42,27 @@ def test_hotspot_events_is_get_only():
     assert _route("/api/network/hotspot/events", "POST") is None
 
 
+def test_scene_routes_target_the_real_handlers():
+    assert _route("/api/scenes", "GET").endpoint.__name__ == "get_scenes"
+    assert _route("/api/scenes/current", "GET").endpoint.__name__ == "get_current_scene_actions"
+    assert _route("/api/scenes", "POST").endpoint.__name__ == "save_scene"
+    assert _route("/api/scenes/capture", "POST").endpoint.__name__ == "capture_scene"
+    assert _route("/api/scenes/{scene_id}", "DELETE").endpoint.__name__ == "delete_scene"
+    assert _route("/api/scenes/{scene_id}/apply", "POST").endpoint.__name__ == "apply_scene"
+
+
+def test_apns_routes_target_the_real_handlers():
+    assert _route("/api/push/apns/status", "GET").endpoint.__name__ == "apns_status"
+    assert _route("/api/push/apns/register", "POST").endpoint.__name__ == "apns_register"
+    assert _route("/api/push/apns/unregister", "POST").endpoint.__name__ == "apns_unregister"
+    assert _route("/api/push/apns/test", "POST").endpoint.__name__ == "apns_test"
+
+
+def test_screen_stream_websocket_exists():
+    paths = {getattr(route, "path", "") for route in app.routes}
+    assert "/ws/screen" in paths
+
+
 def test_security_headers_present():
     from fastapi.testclient import TestClient
 

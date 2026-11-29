@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import UIKit
+import UserNotifications
 import WidgetKit
 
 enum APIError: LocalizedError {
@@ -81,6 +82,8 @@ final class KixouAPI: ObservableObject {
 
     @Published var monitors: [ScreenMonitor] = []
     @Published var screenImage: UIImage?
+    @Published var isStreamingScreen = false
+    @Published var screenStreamFPS: Double = 0
     @Published var apps: [RemoteAppItem] = []
     @Published var processes: [ProcessItem] = []
     @Published var terminalOutput = "Kixou PowerShell prêt.\n"
@@ -97,6 +100,8 @@ final class KixouAPI: ObservableObject {
     @Published var energySummary: EnergySummary?
     @Published var energyConfig = EnergyConfig()
     @Published var alertsConfig: AlertsConfig?
+    @Published var scenes: [KixouScene] = []
+    @Published var apnsStatus = ApnsStatus()
     @Published var httpsStatus: HttpsStatus?
     @Published var diagnostics: DiagnosticsReport?
     @Published var dryRun: DryRunResult?
@@ -115,6 +120,11 @@ final class KixouAPI: ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var socketTask: URLSessionWebSocketTask?
     private var socketReceiveTask: Task<Void, Never>?
+    private var screenSocketTask: URLSessionWebSocketTask?
+    private var screenReceiveTask: Task<Void, Never>?
+    private var screenStreamConfig: (monitor: Int, quality: String, fps: Int) = (1, "medium", 8)
+    private var screenFrameTimes: [Date] = []
+    private var pushObserver: NSObjectProtocol?
     private var isRunning = false
     private var lastHistoryStamp: Double = 0
     private let maxPoints = 90
@@ -132,6 +142,20 @@ final class KixouAPI: ObservableObject {
         self.apiToken = KixouKeychain.string(for: "api_token") ?? ""
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
         KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
+        observePushToken()
+    }
+
+    /// Relays the APNs device token emitted by the app delegate to the backend.
+    private func observePushToken() {
+        pushObserver = NotificationCenter.default.addObserver(
+            forName: .kixouPushToken,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let token = notification.object as? String else { return }
+            UserDefaults.standard.set(token, forKey: "kixou_apns_token")
+            Task { @MainActor in await self?.registerPushToken(token) }
+        }
     }
 
     /// Mirrors the connection settings into the App Group so the widget can
@@ -827,6 +851,234 @@ final class KixouAPI: ObservableObject {
     func peekScreen() async {
         await postAction("/api/screen/peek", [:], success: "Aperçu 3 s")
         await fetchScreenFrame(quality: "low", peek: true)
+    }
+
+    // MARK: - Scenes
+
+    func fetchScenes() async {
+        if let value: ScenesResponse = try? await get("/api/scenes") {
+            scenes = value.scenes
+        }
+    }
+
+    func applyScene(_ scene: KixouScene) async {
+        guard await postAction("/api/scenes/\(scene.id)/apply", [:],
+                               success: "Scène « \(scene.name) » appliquée") else { return }
+        await fetchBootstrap()
+        await fetchScenes()
+    }
+
+    func fetchCurrentSceneActions() async -> SceneActions? {
+        struct Response: Decodable { var actions: SceneActions }
+        let response: Response? = try? await get("/api/scenes/current")
+        return response?.actions
+    }
+
+    func saveScene(id: String?, name: String, icon: String, color: String,
+                   actions: SceneActions) async -> Bool {
+        var body: [String: Any] = [
+            "name": name,
+            "icon": icon,
+            "color": color,
+            "actions": sceneActionsPayload(actions)
+        ]
+        if let id { body["id"] = id }
+        do {
+            let response: SceneMutationResponse = try await post("/api/scenes", body)
+            if !response.scenes.isEmpty { scenes = response.scenes }
+            showToast(id == nil ? "Scène créée" : "Scène enregistrée", tone: .success)
+            return true
+        } catch {
+            fail(error)
+            return false
+        }
+    }
+
+    func deleteScene(_ scene: KixouScene) async {
+        do {
+            _ = try await request("/api/scenes/\(scene.id)", method: "DELETE")
+            scenes.removeAll { $0.id == scene.id }
+            showToast("Scène supprimée", tone: .info)
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func sceneActionsPayload(_ actions: SceneActions) -> [String: Any] {
+        var payload: [String: Any] = [:]
+        if let value = actions.profile { payload["profile"] = value }
+        if let value = actions.nightMode { payload["night_mode"] = value }
+        if let value = actions.screenOn { payload["screen_on"] = value }
+        if let value = actions.brightness { payload["brightness"] = value }
+        if let value = actions.volume { payload["volume"] = value }
+        if let value = actions.rgbBlackout { payload["rgb_blackout"] = value }
+        if let value = actions.chassisLedOff { payload["chassis_led_off"] = value }
+        if let value = actions.powerButtonLock { payload["power_button_lock"] = value }
+        if let value = actions.audioMute { payload["audio_mute"] = value }
+        if let value = actions.bluetoothOff { payload["bluetooth_off"] = value }
+        if let value = actions.webcamOff { payload["webcam_off"] = value }
+        if let value = actions.qosCap { payload["qos_cap"] = value }
+        if let value = actions.qosVip { payload["qos_vip"] = value }
+        if let value = actions.pauseUpdates { payload["pause_updates"] = value }
+        return payload
+    }
+
+    // MARK: - Native push (APNs)
+
+    func fetchPushStatus() async {
+        if let value: ApnsStatus = try? await get("/api/push/apns/status") {
+            apnsStatus = value
+        }
+    }
+
+    func enablePushNotifications() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        var granted = settings.authorizationStatus == .authorized
+            || settings.authorizationStatus == .provisional
+            || settings.authorizationStatus == .ephemeral
+        if !granted {
+            granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        }
+        guard granted else {
+            showToast("Notifications refusées dans Réglages iOS", tone: .warning)
+            return
+        }
+        UIApplication.shared.registerForRemoteNotifications()
+        showToast("Notifications activées", tone: .success)
+    }
+
+    func registerPushToken(_ token: String) async {
+        let body: [String: Any] = [
+            "token": token,
+            "environment": pushEnvironment,
+            "platform": "ios"
+        ]
+        if let data = try? await request("/api/push/apns/register", method: "POST", body: body),
+           let response = try? decoder.decode(ApnsRegistrationResponse.self, from: data) {
+            apnsStatus.deviceCount = response.deviceCount ?? apnsStatus.deviceCount
+        }
+    }
+
+    func sendPushTest() async {
+        await postAction("/api/push/apns/test", [:], success: "Notification test envoyée")
+    }
+
+    private var pushEnvironment: String {
+#if DEBUG
+        return "sandbox"
+#else
+        return "production"
+#endif
+    }
+
+    // MARK: - Live screen stream
+
+    private var screenStreamURL: URL? {
+        var components = URLComponents()
+        components.scheme = useHTTPS ? "wss" : "ws"
+        components.host = serverHost
+        components.port = Int(serverPort)
+        components.path = "/ws/screen"
+        var items = [
+            URLQueryItem(name: "monitor", value: "\(screenStreamConfig.monitor)"),
+            URLQueryItem(name: "quality", value: screenStreamConfig.quality),
+            URLQueryItem(name: "fps", value: "\(screenStreamConfig.fps)")
+        ]
+        if !apiToken.isEmpty {
+            items.append(URLQueryItem(name: "token", value: apiToken))
+        }
+        components.queryItems = items
+        return components.url
+    }
+
+    func startScreenStream(monitor: Int = 1, quality: String = "medium", fps: Int = 8) {
+        screenStreamConfig = (monitor: monitor, quality: quality, fps: fps)
+        stopScreenStream()
+        guard let url = screenStreamURL else { return }
+        let task = URLSession.shared.webSocketTask(with: url)
+        screenSocketTask = task
+        isStreamingScreen = true
+        screenFrameTimes.removeAll()
+        task.resume()
+        screenReceiveTask = Task { [weak self] in
+            await self?.listenScreenStream(task)
+        }
+    }
+
+    func stopScreenStream() {
+        isStreamingScreen = false
+        screenStreamFPS = 0
+        screenReceiveTask?.cancel()
+        screenReceiveTask = nil
+        screenSocketTask?.cancel(with: .goingAway, reason: nil)
+        screenSocketTask = nil
+    }
+
+    /// Updates monitor/quality/FPS on the fly without dropping the socket.
+    func configureScreenStream(monitor: Int, quality: String, fps: Int = 8) {
+        screenStreamConfig = (monitor: monitor, quality: quality, fps: fps)
+        guard screenSocketTask != nil else {
+            startScreenStream(monitor: monitor, quality: quality, fps: fps)
+            return
+        }
+        let payload: [String: Any] = [
+            "type": "config",
+            "monitor": monitor,
+            "quality": quality,
+            "fps": fps
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let text = String(data: data, encoding: .utf8) else { return }
+        screenSocketTask?.send(.string(text)) { _ in }
+    }
+
+    private func listenScreenStream(_ task: URLSessionWebSocketTask) async {
+        while !Task.isCancelled {
+            do {
+                let message = try await task.receive()
+                switch message {
+                case .data(let data):
+                    let image = await Task.detached(priority: .userInitiated) {
+                        UIImage(data: data)
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    if let image {
+                        screenImage = image
+                        registerScreenFrame()
+                    }
+                case .string(let text):
+                    guard let data = text.data(using: .utf8),
+                          let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+                    if object["type"] as? String == "ready" {
+                        isStreamingScreen = true
+                    }
+                @unknown default:
+                    break
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                isStreamingScreen = false
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                guard !Task.isCancelled else { return }
+                startScreenStream(monitor: screenStreamConfig.monitor,
+                                  quality: screenStreamConfig.quality,
+                                  fps: screenStreamConfig.fps)
+                return
+            }
+        }
+    }
+
+    private func registerScreenFrame() {
+        let now = Date()
+        screenFrameTimes.append(now)
+        screenFrameTimes.removeAll { now.timeIntervalSince($0) > 3 }
+        guard screenFrameTimes.count > 2,
+              let first = screenFrameTimes.first else { return }
+        let span = now.timeIntervalSince(first)
+        if span > 0.2 {
+            screenStreamFPS = Double(screenFrameTimes.count - 1) / span
+        }
     }
 
     func clickScreen(xPct: Double, yPct: Double, button: String = "left", double: Bool = false, monitor: Int = 1) async {

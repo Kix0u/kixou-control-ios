@@ -172,3 +172,17 @@ struct KixouEcoControl: ControlWidget {
         .description("Applique le profil ULTRA_ECO au PC.")
     }
 }
+
+// MARK: - Scenes
+
+struct KixouSceneControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "KixouSceneControl") {
+            ControlWidgetButton(action: KixouSceneIntent(sceneID: "focus")) {
+                Label("Scène Focus", systemImage: "brain.head.profile")
+            }
+        }
+        .displayName("Scène Focus")
+        .description("Applique la scène Focus (profil LIGHT-ECO, RGB coupé).")
+    }
+}

@@ -45,25 +45,50 @@ struct ScreenView: View {
                 didLoad = true
                 await loadAll()
             }
+            startStream()
         }
+        .onChange(of: monitorIndex) { _, _ in configureStream() }
+        .onChange(of: quality) { _, _ in configureStream() }
+        .onDisappear { api.stopScreenStream() }
         .sheet(isPresented: $showAddApp) {
             addAppSheet
                 .presentationDetents([.medium])
         }
     }
 
+    private var streamMonitor: Int { max(1, monitorIndex) }
+
     private func loadAll() async {
         await api.fetchMonitors()
         await api.fetchApps()
-        await api.fetchScreenFrame(monitor: monitorIndex, quality: quality)
+        if !api.isStreamingScreen { startStream() }
+    }
+
+    private func startStream() {
+        api.startScreenStream(monitor: streamMonitor, quality: quality, fps: 8)
+    }
+
+    private func configureStream() {
+        if api.isStreamingScreen {
+            api.configureScreenStream(monitor: streamMonitor, quality: quality)
+        } else {
+            startStream()
+        }
     }
 
     // MARK: - Screen
 
+    private var screenBadge: String {
+        guard api.isStreamingScreen else { return api.screenImage == nil ? "NO FRAME" : "PAUSE" }
+        return api.screenStreamFPS >= 1
+            ? String(format: "%.0f FPS", api.screenStreamFPS)
+            : "LIVE"
+    }
+
     private var screenCard: some View {
         KixouCard(title: "Écran distant", icon: "display",
-                  badge: api.screenImage == nil ? "NO FRAME" : "LIVE",
-                  badgeTone: api.screenImage == nil ? .orange : .green) {
+                  badge: screenBadge,
+                  badgeTone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral)) {
             HStack(spacing: 8) {
                 Picker("Moniteur", selection: $monitorIndex) {
                     ForEach(api.monitors.indices, id: \.self) { index in
@@ -112,7 +137,7 @@ struct ScreenView: View {
                         Image(systemName: "display.trianglebadge.exclamationmark")
                             .font(.kixou(size: 26, weight: .light))
                             .foregroundStyle(KixouTheme.muted)
-                        Text("Aucune capture. Touchez Actualiser.")
+                        Text(api.isStreamingScreen ? "Connexion au flux…" : "Flux en pause.")
                             .font(.kixou(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
                     }
@@ -130,8 +155,14 @@ struct ScreenView: View {
                 .foregroundStyle(KixouTheme.muted)
 
             HStack(spacing: 8) {
-                ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .cyan) {
-                    Task { await api.fetchScreenFrame(monitor: monitorIndex, quality: quality) }
+                ActionButton(title: api.isStreamingScreen ? "Pause" : "Reprendre",
+                             icon: api.isStreamingScreen ? "pause.fill" : "play.fill",
+                             tone: .cyan) {
+                    if api.isStreamingScreen {
+                        api.stopScreenStream()
+                    } else {
+                        startStream()
+                    }
                 }
                 ActionButton(title: "Peek 3 s", icon: "eye.fill", tone: .purple, filled: false) {
                     Task { await api.peekScreen() }

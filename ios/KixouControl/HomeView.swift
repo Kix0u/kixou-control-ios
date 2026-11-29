@@ -5,6 +5,9 @@ struct HomeView: View {
 
     @State private var didLoad = false
     @State private var showEmergency = false
+    @State private var showSceneEditor = false
+    @State private var editingScene: KixouScene?
+    @State private var prefillScene = false
 
     private var snapshot: TelemetrySnapshot { api.telemetry }
     private var power: PowerMetrics? { snapshot.power }
@@ -23,6 +26,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     instrumentCard
+                    scenesCard
                     quickAccess
                     telemetryCard
                     profileCard
@@ -59,6 +63,10 @@ struct HomeView: View {
             } message: {
                 Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
             }
+            .sheet(isPresented: $showSceneEditor) {
+                SceneEditorView(existing: editingScene, prefill: prefillScene)
+                    .environmentObject(api)
+            }
         }
     }
 
@@ -69,6 +77,48 @@ struct HomeView: View {
         await api.fetchWatchdog()
         await api.fetchLimits()
         await api.fetchEnergy(days: 1)
+        await api.fetchScenes()
+    }
+
+    // MARK: - Scenes
+
+    private var scenesCard: some View {
+        KixouCard(title: "Scènes", icon: "sparkles",
+                  badge: "\(api.scenes.count)",
+                  badgeTone: .cyan) {
+            if api.scenes.isEmpty {
+                EmptyStateRow(text: "Aucune scène configurée.")
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(api.scenes) { scene in
+                            SceneChip(scene: scene,
+                                      onEdit: { value in
+                                          editingScene = value
+                                          showSceneEditor = true
+                                      },
+                                      onDelete: { value in
+                                          Task { await api.deleteScene(value) }
+                                      })
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+
+            HStack(spacing: 8) {
+                ActionButton(title: "Nouvelle scène", icon: "plus", tone: .cyan, filled: false) {
+                    editingScene = nil
+                    prefillScene = false
+                    showSceneEditor = true
+                }
+                ActionButton(title: "État actuel", icon: "camera.fill", tone: .purple, filled: false) {
+                    editingScene = nil
+                    prefillScene = true
+                    showSceneEditor = true
+                }
+            }
+        }
     }
 
     // MARK: - Instrument

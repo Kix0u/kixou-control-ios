@@ -56,6 +56,8 @@ from core.hardware_limits import hardware_limits
 from core.automation_engine import automation_engine
 from core.energy_history import energy_history
 from core.alert_hub import alert_hub
+from core.push_apns import apns
+from core.scenes import scene_store
 from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
 from core.share_links import (
     build_share_link,
@@ -983,6 +985,8 @@ async def get_bootstrap():
         },
         "network": dict(_net_ctx),
         "boot": boot_state,
+        "scenes": await asyncio.to_thread(scene_store.list),
+        "push": apns.status(),
         "version": ASSET_VERSION,
     }
 
@@ -1264,6 +1268,35 @@ async def get_energy_savings(kwh_price: float = 0.25):
     }
 
 
+def _apply_profile_now(profile: str) -> None:
+    """Applies a power profile synchronously (hardware worker thread)."""
+    # The Mobile Hotspot / ICS ("partage de connexion") must survive every switch.
+    hotspot_was_running = network_fortress.is_hotspot_running()
+    try:
+        if profile == PROFILE_ULTRA_ECO:
+            cpu_optimizer.apply_ultra_eco_mode()
+            gpu_optimizer.apply_p8_lockdown()
+            network_fortress.boost_and_protect_network()
+            network_fortress.set_secondary_nics_disabled(True)
+            peripheral_manager.set_power_button_lock(True)
+            peripheral_manager.set_chassis_power_led(True)
+        elif profile == PROFILE_LIGHT_ECO:
+            cpu_optimizer.apply_light_eco_mode()
+            gpu_optimizer.reset_to_stock()
+            network_fortress.set_secondary_nics_disabled(False)
+        else:
+            cpu_optimizer.apply_stock_mode()
+            gpu_optimizer.reset_to_stock()
+            network_fortress.set_secondary_nics_disabled(False)
+            peripheral_manager.set_power_button_lock(False)
+            peripheral_manager.set_chassis_power_led(False)
+
+        # Custom GPU/CPU limits must survive a profile switch.
+        hardware_limits.apply_saved(include_gpu=(profile != PROFILE_ULTRA_ECO))
+    finally:
+        network_fortress.ensure_hotspot_alive(hotspot_was_running)
+
+
 @app.post("/api/profile")
 @app.post("/api/power/profile")
 async def set_power_profile(req: ProfileRequest):
@@ -1272,36 +1305,162 @@ async def set_power_profile(req: ProfileRequest):
         return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
 
     cpu_optimizer.current_profile = profile
-
-    def _apply():
-        # The Mobile Hotspot / ICS ("partage de connexion") must survive every switch.
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        try:
-            if profile == PROFILE_ULTRA_ECO:
-                cpu_optimizer.apply_ultra_eco_mode()
-                gpu_optimizer.apply_p8_lockdown()
-                network_fortress.boost_and_protect_network()
-                network_fortress.set_secondary_nics_disabled(True)
-                peripheral_manager.set_power_button_lock(True)
-                peripheral_manager.set_chassis_power_led(True)
-            elif profile == PROFILE_LIGHT_ECO:
-                cpu_optimizer.apply_light_eco_mode()
-                gpu_optimizer.reset_to_stock()
-                network_fortress.set_secondary_nics_disabled(False)
-            else:
-                cpu_optimizer.apply_stock_mode()
-                gpu_optimizer.reset_to_stock()
-                network_fortress.set_secondary_nics_disabled(False)
-                peripheral_manager.set_power_button_lock(False)
-                peripheral_manager.set_chassis_power_led(False)
-
-            # Custom GPU/CPU limits must survive a profile switch.
-            hardware_limits.apply_saved(include_gpu=(profile != PROFILE_ULTRA_ECO))
-        finally:
-            network_fortress.ensure_hotspot_alive(hotspot_was_running)
-
-    queue_hardware_action(_apply)
+    queue_hardware_action(_apply_profile_now, profile)
     return {"status": "ok", "profile": profile, "queued": True}
+
+
+# -----------------------------------------------------------------------------
+# One-tap scenes
+# -----------------------------------------------------------------------------
+class SceneRequest(BaseModel):
+    id: Optional[str] = None
+    name: str
+    icon: Optional[str] = None
+    color: Optional[str] = None
+    actions: Optional[Dict[str, Any]] = None
+
+
+class SceneCaptureRequest(BaseModel):
+    name: str
+    icon: Optional[str] = None
+    color: Optional[str] = None
+
+
+def _capture_scene_actions() -> Dict[str, Any]:
+    """Snapshot the current hardware state into scene actions."""
+    status = peripheral_manager.get_status_dict()
+    return {
+        "profile": cpu_optimizer.current_profile,
+        "night_mode": bool(night_scheduler.is_night_mode_active),
+        "screen_on": not bool(getattr(peripheral_manager, "_screen_off", False)),
+        "rgb_blackout": bool(status.get("rgb_blackout")),
+        "chassis_led_off": bool(status.get("chassis_led_off")),
+        "power_button_lock": bool(status.get("power_button_locked")),
+        "audio_mute": bool(status.get("audio_muted")),
+        "bluetooth_off": bool(status.get("bluetooth_disabled")),
+        "webcam_off": bool(status.get("webcam_disabled")),
+        "qos_cap": qos_limiter.current_cap_preset,
+        "qos_vip": bool(qos_limiter.qos_enabled),
+        "pause_updates": bool(qos_limiter.windows_update_paused),
+    }
+
+
+def _apply_scene_now(scene: Dict[str, Any]) -> None:
+    """Runs a scene on the hardware worker thread.
+
+    Order matters: night mode is applied first (it rewrites many peripherals),
+    then the explicit profile, then every field the scene actually overrides.
+    """
+    actions = scene.get("actions") or {}
+
+    night = actions.get("night_mode")
+    if night is True and not night_scheduler.is_night_mode_active:
+        night_scheduler.activate_night_mode(manual=True)
+    elif night is False and night_scheduler.is_night_mode_active:
+        night_scheduler.exit_night_mode(manual=True)
+
+    profile = actions.get("profile")
+    if profile:
+        cpu_optimizer.current_profile = profile
+        _apply_profile_now(profile)
+
+    if "screen_on" in actions:
+        screen_on = bool(actions["screen_on"])
+        peripheral_manager._screen_off = not screen_on
+        if screen_on:
+            peripheral_manager.turn_on_monitors()
+        else:
+            peripheral_manager.turn_off_monitors()
+
+    if "brightness" in actions:
+        peripheral_manager.set_monitor_brightness(int(actions["brightness"]))
+    if "volume" in actions:
+        peripheral_manager.set_master_volume(int(actions["volume"]))
+
+    peripheral_setters = (
+        ("rgb_blackout", peripheral_manager.set_rgb_blackout),
+        ("chassis_led_off", peripheral_manager.set_chassis_power_led),
+        ("power_button_lock", peripheral_manager.set_power_button_lock),
+        ("audio_mute", peripheral_manager.set_audio_muted),
+        ("bluetooth_off", peripheral_manager.set_bluetooth_disabled),
+        ("webcam_off", peripheral_manager.set_webcam_disabled),
+    )
+    for key, setter in peripheral_setters:
+        if key in actions:
+            setter(bool(actions[key]))
+
+    cap = actions.get("qos_cap")
+    if cap:
+        qos_limiter.current_cap_preset = cap
+        qos_limiter.set_background_throttle_cap(cap)
+    if "qos_vip" in actions:
+        qos_limiter.qos_enabled = bool(actions["qos_vip"])
+        qos_limiter.set_qos_hotspot_priority(qos_limiter.qos_enabled)
+    if "pause_updates" in actions:
+        qos_limiter.windows_update_paused = bool(actions["pause_updates"])
+        qos_limiter.set_pause_windows_updates(qos_limiter.windows_update_paused)
+
+
+@app.get("/api/scenes")
+async def get_scenes():
+    return {"scenes": await asyncio.to_thread(scene_store.list)}
+
+
+@app.get("/api/scenes/current")
+async def get_current_scene_actions():
+    """Snapshot of the live hardware state, shaped like scene actions."""
+    return {"actions": await asyncio.to_thread(_capture_scene_actions)}
+
+
+@app.post("/api/scenes")
+async def save_scene(req: SceneRequest):
+    payload = req.model_dump(exclude_none=True)
+    try:
+        scene = await asyncio.to_thread(scene_store.upsert, payload, req.id)
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    return {
+        "status": "ok",
+        "scene": scene,
+        "scenes": await asyncio.to_thread(scene_store.list),
+    }
+
+
+@app.post("/api/scenes/capture")
+async def capture_scene(req: SceneCaptureRequest):
+    payload = {
+        "name": req.name,
+        "icon": req.icon,
+        "color": req.color,
+        "actions": _capture_scene_actions(),
+    }
+    try:
+        scene = await asyncio.to_thread(scene_store.upsert, payload, None)
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    return {
+        "status": "ok",
+        "scene": scene,
+        "scenes": await asyncio.to_thread(scene_store.list),
+    }
+
+
+@app.delete("/api/scenes/{scene_id}")
+async def delete_scene(scene_id: str):
+    removed = await asyncio.to_thread(scene_store.delete, scene_id)
+    if not removed:
+        return JSONResponse(status_code=404, content={"error": "Scène inconnue."})
+    return {"status": "ok", "scenes": await asyncio.to_thread(scene_store.list)}
+
+
+@app.post("/api/scenes/{scene_id}/apply")
+async def apply_scene(scene_id: str):
+    scene = await asyncio.to_thread(scene_store.get, scene_id)
+    if scene is None:
+        return JSONResponse(status_code=404, content={"error": "Scène inconnue."})
+    queue_hardware_action(_apply_scene_now, scene)
+    return {"status": "ok", "queued": True, "scene": scene}
+
 
 
 # -----------------------------------------------------------------------------
@@ -1906,6 +2065,118 @@ async def peek_screen():
     return {"status": "ok"}
 
 
+@app.websocket("/ws/screen")
+async def screen_stream_endpoint(websocket: WebSocket):
+    """Pushes JPEG frames over one socket so the iPhone gets a live view.
+
+    The client sends JSON hints (``fps``, ``quality``, ``monitor``, ``paused``)
+    and receives raw JPEG bytes.  Frames are captured in a worker thread and
+    paced to the requested FPS so a slow capture never floods the hotspot.
+    """
+    candidate = (
+        websocket.headers.get(kixou_auth.HEADER_NAME)
+        or websocket.cookies.get(kixou_auth.COOKIE_NAME)
+        or websocket.query_params.get(kixou_auth.QUERY_NAME)
+    )
+    if not kixou_auth.matches(candidate):
+        client = websocket.client.host if websocket.client else "unknown"
+        kixou_auth.register_failure(client)
+        await websocket.accept()
+        await websocket.close(code=4401, reason="auth required")
+        return
+    client = websocket.client.host if websocket.client else "unknown"
+    kixou_auth.clear_failures(client)
+
+    try:
+        fps = max(1, min(15, int(websocket.query_params.get("fps", "8"))))
+    except (TypeError, ValueError):
+        fps = 8
+    state: Dict[str, Any] = {
+        "fps": fps,
+        "quality": _quality_preset(websocket.query_params.get("quality", "medium")),
+        "monitor": 1,
+        "paused": False,
+        "closed": False,
+    }
+    try:
+        state["monitor"] = max(1, int(websocket.query_params.get("monitor", "1")))
+    except (TypeError, ValueError):
+        pass
+
+    await websocket.accept()
+
+    async def _reader() -> None:
+        try:
+            while True:
+                raw = await websocket.receive_text()
+                try:
+                    hint = json.loads(raw)
+                except (ValueError, TypeError):
+                    hint = None
+                if not isinstance(hint, dict):
+                    continue
+                if hint.get("type") == "ping":
+                    await websocket.send_text('{"type":"pong"}')
+                    continue
+                if "fps" in hint:
+                    try:
+                        state["fps"] = max(1, min(15, int(hint["fps"])))
+                    except (TypeError, ValueError):
+                        pass
+                if "quality" in hint:
+                    state["quality"] = _quality_preset(str(hint["quality"]))
+                if "monitor" in hint:
+                    try:
+                        state["monitor"] = max(1, int(hint["monitor"]))
+                    except (TypeError, ValueError):
+                        pass
+                if "paused" in hint:
+                    state["paused"] = bool(hint["paused"])
+        except Exception:
+            pass
+        finally:
+            state["closed"] = True
+
+    reader = asyncio.create_task(_reader())
+    try:
+        await websocket.send_json({
+            "type": "ready",
+            "fps": state["fps"],
+            "quality": state["quality"],
+            "monitor": state["monitor"],
+        })
+        while not state["closed"]:
+            if state["paused"]:
+                await asyncio.sleep(0.15)
+                continue
+            started = time.perf_counter()
+            frame_bytes, _mime = await asyncio.to_thread(
+                screen_streamer.capture_frame,
+                monitor_idx=int(state["monitor"]),
+                quality_preset=str(state["quality"]),
+                wake_and_peek=False,
+            )
+            await websocket.send_bytes(frame_bytes)
+            budget = 1.0 / max(1, int(state["fps"]))
+            elapsed = time.perf_counter() - started
+            if elapsed < budget:
+                await asyncio.sleep(budget - elapsed)
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    except Exception as exc:
+        logger.debug(f"Screen stream ended: {exc}")
+    finally:
+        reader.cancel()
+        try:
+            await reader
+        except (asyncio.CancelledError, Exception):
+            pass
+        try:
+            await websocket.close()
+        except Exception:
+            pass
+
+
 @app.post("/api/screen/click")
 async def remote_screen_click(req: ScreenClickRequest):
     success = await asyncio.to_thread(
@@ -2365,6 +2636,50 @@ async def push_subscribe(req: PushSubscribeRequest):
 @app.post("/api/alerts/push/unsubscribe")
 async def push_unsubscribe(req: PushUnsubscribeRequest):
     return alert_hub.unsubscribe(req.endpoint)
+
+
+# -----------------------------------------------------------------------------
+# Native iOS push (APNs)
+# -----------------------------------------------------------------------------
+class ApnsRegisterRequest(BaseModel):
+    token: str
+    environment: Optional[str] = None
+    platform: Optional[str] = "ios"
+
+
+class ApnsUnregisterRequest(BaseModel):
+    token: str
+
+
+@app.get("/api/push/apns/status")
+async def apns_status():
+    return apns.status()
+
+
+@app.post("/api/push/apns/register")
+async def apns_register(req: ApnsRegisterRequest):
+    try:
+        result = await asyncio.to_thread(apns.register, req.token, req.environment, req.platform or "ios")
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+    return result
+
+
+@app.post("/api/push/apns/unregister")
+async def apns_unregister(req: ApnsUnregisterRequest):
+    return await asyncio.to_thread(apns.unregister, req.token)
+
+
+@app.post("/api/push/apns/test")
+async def apns_test():
+    result = await asyncio.to_thread(
+        apns.send_alert,
+        "Kixou · Test iOS",
+        "Les notifications natives sont opérationnelles.",
+        "/",
+        "test",
+    )
+    return result
 
 
 # -----------------------------------------------------------------------------

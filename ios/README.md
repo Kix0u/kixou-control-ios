@@ -114,6 +114,8 @@ Cible `KixouWidgets` (WidgetKit, `AppIntentConfiguration`) :
 
 - familles **petit** et **moyen** ;
 - contenu : profil, CPU, températures, consommation, clients connectés, mode nuit ;
+- widget **Scènes** : les quatre premières scènes du PC, applicables d'un geste
+  via un App Intent (`POST /api/scenes/{id}/apply`) ;
 - rafraîchissement ~15 min (2 min en cas d'erreur réseau) ;
 - configuration par widget : adresse, port et jeton (repli si l'App Group n'est
   pas disponible).
@@ -135,10 +137,72 @@ Trois `ControlWidget` sont exposés par la même extension (`KixouControls.swift
 | **Verrouiller le PC** | bouton | `POST /api/system/lock` |
 | **Mode nuit** | interrupteur (état lu sur le PC) | `POST /api/night/toggle`, `GET /api/night/status` |
 | **Profil éco** | bouton | `POST /api/profile` (`ULTRA_ECO`) |
+| **Scène Focus** | bouton | `POST /api/scenes/focus/apply` |
 
 Ils lisent l'adresse et le jeton depuis l'App Group (`KixouShared`) : ils
 fonctionnent donc **sans ouvrir l'app**. L'app recharge le contrôle du mode nuit
 après un changement (`ControlCenter.shared.reloadControls(ofKind:)`).
+
+## Scènes (macros)
+
+Une scène regroupe les réglages que l'on répète (« Gaming », « Focus »,
+« Nuit », « Éco max »). Le backend les valide et les stocke dans `scenes.json`
+(`core/scenes.py`) ; l'app ne fait qu'envoyer des actions.
+
+- `GET /api/scenes` : liste des scènes ;
+- `GET /api/scenes/current` : photo de l'état matériel courant, au format
+  actions ;
+- `POST /api/scenes` : création ou mise à jour (`id` optionnel) ;
+- `POST /api/scenes/capture` : enregistre l'état courant comme nouvelle scène ;
+- `DELETE /api/scenes/{id}` : suppression (les scènes intégrées restent
+  modifiables mais sont protégées dans l'UI) ;
+- `POST /api/scenes/{id}/apply` : application immédiate.
+
+Les actions sont **partielles** : une clé absente laisse le réglage intact.
+L'ordre d'application est nuit → profil → écran/luminosité/volume →
+périphériques (RGB, LED, bouton power, Bluetooth, webcam) → QoS.
+
+Dans l'app, la rangée de scènes vit sur l'accueil (`ScenesView.swift`) :
+appui simple = appliquer, appui long = modifier ou supprimer, et « État actuel »
+ouvre l'éditeur pré-rempli avec la configuration du PC.
+
+## Flux d'écran
+
+`ScreenView` ouvre un WebSocket persistant `GET /ws/screen` (auth par
+en-tête, cookie ou `?token=`). Le serveur envoie d'abord un message `ready`,
+puis des images JPEG binaires ; l'app peut envoyer des hints JSON
+`{"fps":…,"quality":…,"monitor":…,"paused":…}` pour ajuster le flux.
+
+- plafond 1–15 fps, qualité `low` / `medium` / `high` ;
+- la capture tourne dans un thread dédié côté serveur ;
+- le client mesure le FPS réel et affiche un badge `LIVE` / `n FPS` ;
+- reconnexion automatique et bouton Pause/Reprendre ;
+- repli « Peek 3 s » pour une capture ponctuelle.
+
+## Notifications push (APNs)
+
+`core/push_apns.py` relaie les alertes du hub (watchdog thermique, intrusion,
+seuils) vers l'iPhone via APNs : JWT ES256, HTTP/2 (`httpx` + `h2`) et
+registre `push_devices.json`.
+
+Côté serveur, les clés sont lues dans l'environnement :
+
+| Variable | Rôle |
+| --- | --- |
+| `KIXOU_APNS_KEY_PATH` | chemin vers la clé `AuthKey_XXXXXXXXXX.p8` |
+| `KIXOU_APNS_KEY_ID` | identifiant de la clé APNs (10 caractères) |
+| `KIXOU_APNS_TEAM_ID` | identifiant d'équipe Apple |
+| `KIXOU_APNS_TOPIC` | bundle de l'app (`com.kixou.control` par défaut) |
+| `KIXOU_APNS_ENV` | `sandbox` (défaut) ou `production` |
+
+Sans clés, `GET /api/push/apns/status` renvoie `configured: false` et les
+envois sont simplement ignorés — le reste du hub continue de fonctionner.
+
+Côté app, « Activer les notifications » demande l'autorisation puis
+`registerForRemoteNotifications()` ; le jeton reçu est envoyé à
+`POST /api/push/apns/register`. Un bouton « Tester » déclenche
+`POST /api/push/apns/test`. L'entitlement `aps-environment` est présent dans
+`KixouControl.entitlements` (à passer en `production` pour un build distribué).
 
 ## Live Activity
 
@@ -187,11 +251,11 @@ et signalent un jeton manquant par un dialogue explicite.
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
 | `ContentView.swift` | `TabView` native à cinq onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
-| `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, gestion `401`/`4401`, historique des graphes, upload multipart, toasts, notifications locales. |
+| `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, scènes, enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
 | `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
-| `Notifications.swift` | Notifications locales natives (watchdog thermique, intrusion Wi-Fi) et affichage en premier plan. |
+| `Notifications.swift` | Notifications locales natives (watchdog thermique, intrusion Wi-Fi), affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
 | `Keychain.swift` | Lecture/écriture du jeton dans le trousseau (`kSecClassGenericPassword`). |
 | `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
 | `Discovery.swift` | Découverte Bonjour des serveurs `_http._tcp`. |
@@ -207,13 +271,15 @@ et signalent un jeton manquant par un dialogue explicite.
 | `PowerView.swift` | Profils, KPI, limites GPU/CPU, graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, journal. |
-| `ScreenView.swift` | Capture d'écran + clic tactile, trackpad, clavier, topologie d'affichage, lanceur d'apps, terminal PowerShell. |
+| `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad, clavier, topologie d'affichage, lanceur d'apps, terminal PowerShell. |
+| `ScenesView.swift` | Rangée de scènes de l'accueil (appui = appliquer) et éditeur complet avec capture de l'état courant. |
 | `FilesView.swift` | Dropzone (garde disque, upload, téléchargement, ouverture PC, suppression) et presse-papiers partagé. |
 | `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus, diagnostics, restauration, alertes, HTTPS, config. |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
 | `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |
-| `../KixouWidgets/KixouControls.swift` | Contrôles du Centre de contrôle (verrouillage, mode nuit, profil éco). |
+| `../KixouWidgets/KixouControls.swift` | Contrôles du Centre de contrôle (verrouillage, mode nuit, profil éco, scène Focus). |
+| `../KixouWidgets/KixouScenesWidget.swift` | Widget « Scènes » et App Intent d'application d'une scène. |
 | `../KixouWidgets/KixouShutdownActivity.swift` | Rendu de la Live Activity (écran verrouillé + Dynamic Island). |
 
 ## Branding

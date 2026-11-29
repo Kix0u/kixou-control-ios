@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from core.state_store import atomic_read_json, atomic_write_json, get_state_store
+from core.push_apns import apns
 
 logger = logging.getLogger("Kixou.AlertHub")
 
@@ -168,6 +169,7 @@ class AlertHub:
         return {
             "subscriptions": len(self._load_subs()),
             "public_key": self.ensure_vapid(),
+            "apns": apns.status(),
         }
 
     def _send_push(self, title: str, message: str, url: str = "/") -> bool:
@@ -270,25 +272,29 @@ class AlertHub:
 
         channels = self._send_channels(title, message)
         pushed = self._send_push(title, message, url)
-        logger.info(f"[ALERT:{event}] {title} -> {channels or 'no webhook'} push={pushed}")
-        return {"status": "sent" if (any(channels.values()) or pushed) else "no_channel",
-                "channels": channels, "push": pushed}
+        native = apns.send_alert(title, message, url, event=event)
+        logger.info(f"[ALERT:{event}] {title} -> {channels or 'no webhook'} push={pushed} apns={native.get('sent', 0)}")
+        return {"status": "sent" if (any(channels.values()) or pushed or native.get("sent")) else "no_channel",
+                "channels": channels, "push": pushed, "apns": native}
 
     def test(self) -> Dict[str, Any]:
         title = "Kixou · Test d'alerte"
         message = "Si tu reçois ce message, les notifications sont opérationnelles."
         channels = self._send_channels(title, message)
         pushed = self._send_push(title, message, "/")
-        ok = any(channels.values()) or pushed
+        native = apns.send_alert(title, message, "/", event="test")
+        ok = any(channels.values()) or pushed or native.get("sent")
         return {
             "status": "ok" if ok else "no_channel",
             "channels": channels,
             "push": pushed,
+            "apns": native,
             "configured": {
                 "telegram": bool(self.config.get("telegram_token") and self.config.get("telegram_chat")),
                 "discord": bool(self.config.get("discord_webhook")),
                 "ntfy": bool(self.config.get("ntfy_topic")),
                 "push_subscriptions": len(self._load_subs()),
+                "apns_devices": apns.status()["device_count"],
             },
         }
 

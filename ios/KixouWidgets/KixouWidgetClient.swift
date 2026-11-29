@@ -34,11 +34,37 @@ struct KixouWidgetSnapshot: Decodable {
     }()
 }
 
+struct KixouWidgetScene: Decodable, Identifiable {
+    var id: String
+    var name: String
+    var icon: String?
+    var color: String?
+    var builtin: Bool?
+
+    var symbol: String { (icon?.isEmpty == false) ? icon! : "sparkles" }
+}
+
+struct KixouWidgetScenes: Decodable {
+    var scenes: [KixouWidgetScene] = []
+}
+
 enum KixouWidgetClient {
     /// Fetches the live snapshot with the shared token.
     static func fetch(host: String, port: String, token: String, useHTTPS: Bool) async throws -> KixouWidgetSnapshot {
+        let data = try await request("/api/telemetry", host: host, port: port, token: token, useHTTPS: useHTTPS)
+        return try KixouWidgetSnapshot.decoder.decode(KixouWidgetSnapshot.self, from: data)
+    }
+
+    /// Fetches the saved scenes so the widget can offer one-tap macros.
+    static func fetchScenes(host: String, port: String, token: String, useHTTPS: Bool) async throws -> [KixouWidgetScene] {
+        let data = try await request("/api/scenes", host: host, port: port, token: token, useHTTPS: useHTTPS)
+        return try KixouWidgetSnapshot.decoder.decode(KixouWidgetScenes.self, from: data).scenes
+    }
+
+    private static func request(_ path: String, host: String, port: String,
+                                token: String, useHTTPS: Bool) async throws -> Data {
         let base = KixouShared.baseURL(host: host, port: port, useHTTPS: useHTTPS)
-        guard !host.isEmpty, let url = URL(string: base + "/api/telemetry") else {
+        guard !host.isEmpty, let url = URL(string: base + path) else {
             throw URLError(.badURL)
         }
         var request = URLRequest(url: url)
@@ -51,6 +77,6 @@ enum KixouWidgetClient {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
-        return try KixouWidgetSnapshot.decoder.decode(KixouWidgetSnapshot.self, from: data)
+        return data
     }
 }

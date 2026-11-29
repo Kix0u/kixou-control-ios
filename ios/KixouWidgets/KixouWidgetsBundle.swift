@@ -5,9 +5,11 @@ import WidgetKit
 struct KixouWidgetsBundle: WidgetBundle {
     var body: some Widget {
         KixouStatusWidget()
+        KixouScenesWidget()
         KixouShutdownActivity()
         KixouLockControl()
         KixouNightModeControl()
         KixouEcoControl()
+        KixouSceneControl()
     }
 }

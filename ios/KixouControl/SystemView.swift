@@ -37,6 +37,7 @@ struct SystemView: View {
                 diagnosticsCard
                 restoreCard
                 alertsCard
+                pushCard
                 httpsCard
                 configCard
             }
@@ -88,6 +89,7 @@ struct SystemView: View {
         await api.fetchAlerts()
         await api.fetchHttpsStatus()
         await api.fetchWatchdog()
+        await api.fetchPushStatus()
         syncAlerts()
     }
 
@@ -506,6 +508,67 @@ struct SystemView: View {
         Toggle(title, isOn: isOn)
             .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
             .tint(KixouTheme.cyan)
+    }
+
+    // MARK: - Native push (APNs)
+
+    private var pushCard: some View {
+        let status = api.apnsStatus
+        return KixouCard(title: "Notifications APNs", icon: "iphone.radiowaves.left.and.right",
+                         badge: status.configured ? "APNs" : "NON CONFIGURÉ",
+                         badgeTone: status.configured ? .green : .orange) {
+            MetricRow(label: "Serveur APNs",
+                      value: status.configured ? (status.environment ?? "—") : "Clés absentes",
+                      tone: status.configured ? .green : .orange,
+                      monospaced: true)
+            if let topic = status.topic, !topic.isEmpty {
+                MetricRow(label: "Bundle", value: topic, tone: .neutral, monospaced: true)
+            }
+            MetricRow(label: "Appareils enregistrés",
+                      value: "\(status.deviceCount)",
+                      tone: status.deviceCount > 0 ? .green : .neutral)
+
+            if !status.devices.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(status.devices.indices, id: \.self) { index in
+                        let device = status.devices[index]
+                        HStack(spacing: 8) {
+                            Image(systemName: "iphone")
+                                .font(.kixou(size: 11, weight: .medium))
+                                .foregroundStyle(KixouTheme.muted)
+                            Text("•••• \(device.tokenSuffix ?? "—")")
+                                .font(.kixou(size: 10.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(KixouTheme.secondary)
+                            Spacer()
+                            Text(device.environment ?? "—")
+                                .font(.kixou(size: 9, weight: .medium, design: .rounded))
+                                .foregroundStyle(KixouTheme.muted)
+                        }
+                    }
+                }
+            }
+
+            Text(status.configured
+                 ? "Les alertes du PC arrivent même quand l'app est en arrière-plan."
+                 : "Ajoute les variables KIXOU_APNS_* côté PC pour activer les notifications distantes.")
+                .font(.kixou(size: 9, weight: .regular, design: .rounded))
+                .foregroundStyle(KixouTheme.muted)
+
+            HStack(spacing: 8) {
+                ActionButton(title: "Activer", icon: "bell.badge.fill", tone: .cyan) {
+                    Task {
+                        await api.enablePushNotifications()
+                        await api.fetchPushStatus()
+                    }
+                }
+                ActionButton(title: "Tester", icon: "paperplane.fill", tone: .purple, filled: false) {
+                    Task {
+                        await api.sendPushTest()
+                        await api.fetchPushStatus()
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - HTTPS

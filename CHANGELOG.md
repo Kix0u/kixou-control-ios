@@ -27,6 +27,28 @@ encore de version numérotée, les sections sont datées.
 - **Lisibilité** : plus aucun texte sous 11 pt, cibles tactiles à 44 pt, titres
   de section en casse de phrase, une seule famille de caractères.
 
+### Scènes, streaming et notifications
+
+- **Scènes (macros)** : `core/scenes.py` persiste quatre scènes par défaut
+  (`Gaming`, `Focus`, `Nuit`, `Éco max`) dans `scenes.json`, avec validation
+  pure et actions partielles (une clé absente ne touche à rien). Routes
+  `GET/POST /api/scenes`, `GET /api/scenes/current`, `POST /api/scenes/capture`,
+  `DELETE /api/scenes/{id}` et `POST /api/scenes/{id}/apply`. L'application
+  enchaîne nuit → profil → écran/luminosité/volume → périphériques → QoS.
+- **Écran iOS** : rangée de scènes sur l'accueil (appui = application immédiate,
+  appui long = modifier/supprimer), éditeur complet avec capteur d'état courant.
+- **Widgets et Centre de contrôle** : widget « Scènes » (petit/moyen) et
+  contrôle « Scène Focus », tous deux sans ouvrir l'app.
+- **Streaming d'écran fluide** : WebSocket `/ws/screen` poussant des JPEG
+  binaires (auth par en-tête, cookie ou `?token=`), plafond 1–15 fps, indices
+  `fps`/`quality`/`monitor`/`paused`, capture hors boucle d'événements.
+  L'app garde le socket ouvert, mesure le FPS réel et se reconnecte seule.
+- **Notifications push APNs** : `core/push_apns.py` (JWT ES256, HTTP/2 via
+  `httpx` + `h2`) enregistre les appareils dans `push_devices.json` et relaie
+  les alertes du hub. Routes `GET /api/push/apns/status` et
+  `POST /api/push/apns/register|unregister|test`. Configuration par
+  `KIXOU_APNS_*` ; sans clés, l'état reste `not_configured` sans erreur.
+
 ### Ajouté
 
 - **État partagé atomique** (`core/state_store.py`) : un seul verrou par
