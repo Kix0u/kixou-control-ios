@@ -33,6 +33,86 @@ VK_F4 = 0x73
 VK_LWIN = 0x5B
 VK_D = 0x44
 
+# SendInput (Unicode text injection)
+INPUT_KEYBOARD = 1
+KEYEVENTF_UNICODE = 0x0004
+
+
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_long),
+        ("dy", ctypes.c_long),
+        ("mouseData", ctypes.c_ulong),
+        ("dwFlags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.c_void_p),
+    ]
+
+
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", ctypes.c_ushort),
+        ("wScan", ctypes.c_ushort),
+        ("dwFlags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.c_void_p),
+    ]
+
+
+class _HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", ctypes.c_ulong),
+        ("wParamL", ctypes.c_ushort),
+        ("wParamH", ctypes.c_ushort),
+    ]
+
+
+class _INPUTUNION(ctypes.Union):
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT), ("hi", _HARDWAREINPUT)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_ulong), ("union", _INPUTUNION)]
+
+
+def _utf16_units(text: str) -> list:
+    """Return UTF-16 code units, mapping newlines to a real Enter key."""
+    data = text.replace("\r\n", "\n").replace("\r", "\n")
+    encoded = data.encode("utf-16-le")
+    units = [int.from_bytes(encoded[i:i + 2], "little") for i in range(0, len(encoded), 2)]
+    return [VK_RETURN if unit == 0x0A else unit for unit in units]
+
+
+def _send_unicode_text(text: str) -> bool:
+    """Types arbitrary Unicode text with SendInput (no SendKeys escaping).
+
+    ``SendKeys`` treats ``+ ^ % ~ ( ) { } [ ]`` as control characters, so the
+    old PowerShell fallback mangled common text. Unicode injection types the
+    exact characters, including accents, and needs no extra process.
+    """
+    units = _utf16_units(text)
+    if not units:
+        return True
+    user32 = ctypes.windll.user32
+    chunk = 256
+    for start in range(0, len(units), chunk):
+        part = units[start:start + chunk]
+        inputs = (_INPUT * (len(part) * 2))()
+        index = 0
+        for unit in part:
+            for flags in (KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP):
+                inputs[index].type = INPUT_KEYBOARD
+                inputs[index].union.ki.wVk = 0
+                inputs[index].union.ki.wScan = unit & 0xFFFF
+                inputs[index].union.ki.dwFlags = flags
+                inputs[index].union.ki.time = 0
+                inputs[index].union.ki.dwExtraInfo = None
+                index += 1
+        sent = user32.SendInput(len(inputs), inputs, ctypes.sizeof(_INPUT))
+        if sent != len(inputs):
+            return False
+    return True
+
 
 class ScreenStreamer:
     """Manages on-demand screen capture, resolution downscaling, and Win32 input translation."""
@@ -211,6 +291,9 @@ class ScreenStreamer:
                 user32.keybd_event(VK_D, 0, 0, 0)
                 user32.keybd_event(VK_D, 0, KEYEVENTF_KEYUP, 0)
                 user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+            else:
+                logger.debug(f"Unknown key shortcut: {key_action!r}")
+                return False
             return True
         except Exception as e:
             logger.error(f"Key shortcut error: {e}")
@@ -297,16 +380,30 @@ class ScreenStreamer:
             return False
 
     def send_text_string(self, text: str) -> bool:
-        """Types a string of text remotely via SendInput / SendKeys."""
+        """Types a string of text remotely (Unicode SendInput, then fallbacks)."""
+        if not text:
+            return True
+        try:
+            if _send_unicode_text(text):
+                return True
+        except Exception as exc:
+            logger.debug(f"Unicode SendInput failed ({exc}), trying fallbacks...")
         try:
             import pyautogui  # fallback if installed
             pyautogui.write(text, interval=0.01)
             return True
         except Exception:
-            # Fallback to PowerShell SendKeys
+            # Last resort: PowerShell SendKeys. Escape PowerShell string
+            # metacharacters first, then SendKeys' own control characters
+            # (+ ^ % ~ ( ) { } [ ]) so ordinary text is typed literally.
             try:
-                escaped = text.replace('"', '`"').replace("'", "''")
-                ps = f'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait("{escaped}")'
+                escaped = text.replace("`", "``").replace("$", "`$").replace('"', '`"')
+                for char in ("+", "^", "%", "~", "(", ")", "{", "}", "[", "]"):
+                    escaped = escaped.replace(char, "{" + char + "}")
+                ps = (
+                    "Add-Type -AssemblyName System.Windows.Forms; "
+                    f'[System.Windows.Forms.SendKeys]::SendWait("{escaped}")'
+                )
                 import subprocess
                 subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False)
                 return True

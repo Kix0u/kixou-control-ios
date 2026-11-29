@@ -72,6 +72,11 @@ encore de version numérotée, les sections sont datées.
   (route absente, serveur non redémarré) est signalée et retentée lentement au
   lieu de boucler toutes les 1,5 s ; un jeton invalide ouvre l'écran
   d'appairage au lieu de marteler le serveur.
+- **Saisie de texte distante** : `send_text_string` utilise `SendInput` en
+  Unicode (accents, ponctuation) au lieu de PowerShell `SendKeys`, qui
+  interprétait `+ ^ % ~ ( ) { } [ ]` comme des raccourcis ; le repli PowerShell
+  échappe désormais ces caractères. Une touche inconnue renvoie enfin une
+  erreur au lieu d'un faux succès.
 
 ### Ajouté
 
