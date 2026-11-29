@@ -20,6 +20,12 @@ encore de version numérotée, les sections sont datées.
   l'accueil ou l'onglet Plus, avec retour système.
 - Statut de connexion et réglages accessibles depuis la barre de navigation de
   chaque onglet.
+- **Direction instrument** : palette encre unique, un seul accent ambre, chiffres
+  en mono tabulaire et rail de consommation mesuré contre la baseline stock de
+  115 W. Les dégradés mesh, halos colorés, tuiles KPI multicolores et badges en
+  pastille sont supprimés.
+- **Lisibilité** : plus aucun texte sous 11 pt, cibles tactiles à 44 pt, titres
+  de section en casse de phrase, une seule famille de caractères.
 
 ### Ajouté
 

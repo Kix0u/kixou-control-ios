@@ -25,45 +25,19 @@ struct PowerView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 24) {
                     profilesCard
-                    kpiGrid
+                    metricsCard
                     limitsCard
-                    chartCard(
-                        title: "Consommation",
-                        icon: "bolt.fill",
-                        series: [
-                            ("Wall", api.wallHistory, KixouTheme.cyan),
-                            ("CPU", api.cpuPowerHistory, KixouTheme.green),
-                            ("GPU", api.gpuPowerHistory, KixouTheme.orange)
-                        ],
-                        unit: "W"
-                    )
-                    chartCard(
-                        title: "Températures",
-                        icon: "thermometer.medium",
-                        series: [
-                            ("CPU", api.cpuTempHistory, KixouTheme.cyan),
-                            ("GPU", api.gpuTempHistory, KixouTheme.orange),
-                            ("NVMe", api.nvmeTempHistory, KixouTheme.purple)
-                        ],
-                        unit: "°C"
-                    )
-                    chartCard(
-                        title: "Débit Hotspot",
-                        icon: "wifi",
-                        series: [
-                            ("Down", api.netRxHistory, KixouTheme.green),
-                            ("Up", api.netTxHistory, KixouTheme.cyan)
-                        ],
-                        unit: "Mbps"
-                    )
+                    consumptionChart
+                    temperaturesChart
+                    hotspotChart
                     siliconCard
                     watchdogCard
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 28)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
@@ -120,60 +94,44 @@ struct PowerView: View {
     // MARK: - Profiles
 
     private var profilesCard: some View {
-        KixouCard(title: "Profil de puissance", icon: "cpu", badge: profileLabel, badgeTone: profileTone) {
-            HStack(spacing: 8) {
-                profileButton(title: "ULTRA-ECO", subtitle: "22 threads parked", profile: "ULTRA_ECO", tone: .green)
-                profileButton(title: "LIGHT-ECO", subtitle: "6 threads actifs", profile: "LIGHT_ECO", tone: .orange)
-                profileButton(title: "STOCK", subtitle: "Gaming complet", profile: "STOCK_GAMING", tone: .cyan)
+        KixouCard(title: "Profil de puissance") {
+            VStack(spacing: 0) {
+                profileRow(title: "ULTRA-ECO", subtitle: "22 threads parked", profile: "ULTRA_ECO")
+                Divider().overlay(KixouTheme.stroke)
+                profileRow(title: "LIGHT-ECO", subtitle: "6 threads actifs", profile: "LIGHT_ECO")
+                Divider().overlay(KixouTheme.stroke)
+                profileRow(title: "STOCK", subtitle: "Gaming complet", profile: "STOCK_GAMING")
             }
+            .clipShape(RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
         }
     }
 
-    private func profileButton(title: String, subtitle: String, profile: String, tone: KixouTone) -> some View {
+    private func profileRow(title: String, subtitle: String, profile: String) -> some View {
         let active = isProfile(profile)
         return Button {
+            KixouHaptics.tap()
             Task { await api.setProfile(profile) }
         } label: {
-            VStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(subtitle)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .opacity(0.75)
+            HStack(spacing: 12) {
+                Image(systemName: active ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(active ? KixouTheme.accent : KixouTheme.muted)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 15, weight: active ? .medium : .regular))
+                        .foregroundStyle(KixouTheme.text)
+                    Text(subtitle)
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+                Spacer(minLength: 8)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(active ? tone.color : tone.color.opacity(0.12))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(tone.color.opacity(active ? 0 : 0.35), lineWidth: 1)
-                    )
-            )
-            .foregroundStyle(active ? Color.black.opacity(0.82) : tone.color)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .background(active ? KixouTheme.cardRaised : Color.clear)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private var profileLabel: String {
-        switch api.profile {
-        case "ULTRA_ECO": return "ULTRA-ECO"
-        case "LIGHT_ECO": return "LIGHT-ECO"
-        default: return "STOCK"
-        }
-    }
-
-    private var profileTone: KixouTone {
-        switch api.profile {
-        case "ULTRA_ECO": return .green
-        case "LIGHT_ECO": return .orange
-        default: return .cyan
-        }
     }
 
     private func isProfile(_ profile: String) -> Bool {
@@ -183,57 +141,65 @@ struct PowerView: View {
         return api.profile == profile
     }
 
-    // MARK: - KPIs
+    // MARK: - Metrics
 
-    private var kpiGrid: some View {
-        TwoColumnGrid {
-            KpiCard(label: "Wall Power", value: Fmt.number(power?.totalWallWatts, digits: 1),
-                    unit: "W", detail: "Baseline stock 115 W", icon: "bolt.fill", tone: .cyan)
-            KpiCard(label: "Énergie économisée", value: Fmt.number(power?.cumulativeWhSaved, digits: 1),
-                    unit: "Wh", detail: "Delta cumulé", icon: "leaf.fill", tone: .green)
-            KpiCard(label: "CPU Package", value: Fmt.number(power?.cpuPackageWatts, digits: 1),
-                    unit: "W", detail: "Vcore \(Fmt.number(cpu?.vcoreVolts, digits: 2)) V · \(Fmt.int(cpu?.packageTempC)) °C",
-                    icon: "cpu", tone: .green)
-            KpiCard(label: "GPU Board", value: Fmt.number(power?.gpuBoardWatts, digits: 1),
-                    unit: "W", detail: "\(gpu?.pstate ?? "P8") · \(Fmt.int(gpu?.coreTempC)) °C · \(Fmt.int(gpu?.coreClockMhz))/\(Fmt.int(gpu?.memoryClockMhz)) MHz",
-                    icon: "rectangle.inset.filled.and.person.filled", tone: .orange)
-            KpiCard(label: "Threads parked", value: "\(cpu?.parkedThreadsCount ?? 22)",
-                    unit: "/ 24", detail: "Deep hardware C6 sleep", icon: "square.grid.3x3.fill", tone: .purple)
-            KpiCard(label: "Hotspot Wi-Fi 6", value: Fmt.number(network?.hotspotTotalMbps, digits: 1),
-                    unit: "Mbps", detail: "\(network?.activeClientsCount ?? 1) client(s) actif(s)", icon: "wifi", tone: .cyan)
+    private var metricsCard: some View {
+        KixouCard(title: "Relevé") {
+            VStack(spacing: 12) {
+                BaselineRail(watts: power?.totalWallWatts)
+                Divider().overlay(KixouTheme.stroke)
+                MetricRow(label: "Puissance murale",
+                          value: Fmt.watts(power?.totalWallWatts, digits: 1))
+                MetricRow(label: "CPU package",
+                          value: Fmt.watts(power?.cpuPackageWatts, digits: 1))
+                MetricRow(label: "Vcore · température",
+                          value: "\(Fmt.number(cpu?.vcoreVolts, digits: 2)) V · \(Fmt.celsius(cpu?.packageTempC))")
+                MetricRow(label: "GPU board",
+                          value: Fmt.watts(power?.gpuBoardWatts, digits: 1))
+                MetricRow(label: "P-state · horloges",
+                          value: "\(gpu?.pstate ?? "P8") · \(Fmt.int(gpu?.coreClockMhz))/\(Fmt.int(gpu?.memoryClockMhz)) MHz")
+                MetricRow(label: "Threads parked",
+                          value: "\(cpu?.parkedThreadsCount ?? 22) / 24")
+                MetricRow(label: "Hotspot",
+                          value: "\(Fmt.number(network?.hotspotTotalMbps, digits: 1)) Mbps · \(network?.activeClientsCount ?? 1) client(s)")
+                MetricRow(label: "Énergie économisée",
+                          value: "\(Fmt.number(power?.cumulativeWhSaved, digits: 1)) Wh",
+                          tone: .green)
+            }
         }
     }
 
     // MARK: - Limits
 
     private var limitsCard: some View {
-        KixouCard(title: "Limites matérielles", icon: "slider.horizontal.3",
-                  badge: (api.limits.gpu?.configuredWatts != nil || api.limits.cpu?.configuredPercent != nil) ? "CUSTOM" : "AUTO",
-                  badgeTone: (api.limits.gpu?.configuredWatts != nil || api.limits.cpu?.configuredPercent != nil) ? .orange : .green) {
+        KixouCard(title: "Limites matérielles") {
             SliderRow(title: "Power limit GPU",
                       valueLabel: "\(Int(gpuWatts)) W",
                       value: $gpuWatts,
                       range: gpuMin...gpuMax,
                       step: 5,
-                      tint: KixouTheme.orange)
+                      tint: KixouTheme.accent)
+            Divider().overlay(KixouTheme.stroke)
             SliderRow(title: "CPU max",
                       valueLabel: "\(Int(cpuPercent)) %",
                       value: $cpuPercent,
                       range: 5...100,
                       step: 5,
-                      tint: KixouTheme.green)
+                      tint: KixouTheme.accent)
+            Divider().overlay(KixouTheme.stroke)
             ToggleRow(title: "CPU Boost", subtitle: "Désactiver réduit les pics de consommation",
-                      badge: cpuBoost ? "ON" : "OFF", badgeTone: cpuBoost ? .green : .orange,
+                      badge: cpuBoost ? "Activé" : "Désactivé",
+                      badgeTone: cpuBoost ? .green : .neutral,
                       isOn: $cpuBoost)
-            HStack(spacing: 8) {
-                ActionButton(title: "Appliquer", icon: "checkmark.circle.fill", tone: .cyan) {
+            HStack(spacing: 12) {
+                ActionButton(title: "Appliquer", icon: "checkmark") {
                     Task {
                         await api.setGpuLimit(gpuWatts)
                         await api.setCpuLimit(percent: cpuPercent, boost: cpuBoost)
                         applyLimits()
                     }
                 }
-                ActionButton(title: "Réinitialiser", icon: "arrow.uturn.backward", tone: .orange, filled: false) {
+                ActionButton(title: "Réinitialiser", icon: "arrow.uturn.backward", filled: false) {
                     Task {
                         await api.resetLimits()
                         applyLimits()
@@ -245,21 +211,61 @@ struct PowerView: View {
 
     // MARK: - Charts
 
-    private func chartCard(title: String, icon: String,
-                           series: [(String, [ChartPoint], Color)], unit: String) -> some View {
-        KixouCard(title: title, icon: icon, badge: "60 PTS", badgeTone: .neutral) {
-            HStack(spacing: 12) {
+    private var consumptionChart: some View {
+        chartCard(
+            title: "Consommation",
+            series: [
+                ("Wall", api.wallHistory, KixouTheme.accent),
+                ("CPU", api.cpuPowerHistory, KixouTheme.accentSecondary),
+                ("GPU", api.gpuPowerHistory, KixouTheme.muted)
+            ],
+            unit: "W",
+            height: 200
+        )
+    }
+
+    private var temperaturesChart: some View {
+        chartCard(
+            title: "Températures",
+            series: [
+                ("CPU", api.cpuTempHistory, KixouTheme.accent),
+                ("GPU", api.gpuTempHistory, KixouTheme.accentSecondary),
+                ("NVMe", api.nvmeTempHistory, KixouTheme.muted)
+            ],
+            unit: "°C",
+            height: 132
+        )
+    }
+
+    private var hotspotChart: some View {
+        chartCard(
+            title: "Débit hotspot",
+            series: [
+                ("Descendant", api.netRxHistory, KixouTheme.accent),
+                ("Montant", api.netTxHistory, KixouTheme.accentSecondary)
+            ],
+            unit: "Mbps",
+            height: 132
+        )
+    }
+
+    private func chartCard(title: String, series: [(String, [ChartPoint], Color)],
+                           unit: String, height: CGFloat) -> some View {
+        KixouCard(title: title) {
+            HStack(spacing: 14) {
                 ForEach(series.indices, id: \.self) { index in
-                    HStack(spacing: 4) {
-                        Circle().fill(series[index].2).frame(width: 6, height: 6)
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(series[index].2)
+                            .frame(width: 5, height: 5)
                         Text(series[index].0)
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .font(.system(size: 12))
                             .foregroundStyle(KixouTheme.muted)
                     }
                 }
                 Spacer()
                 Text(unit)
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
             }
 
@@ -271,7 +277,8 @@ struct PowerView: View {
                             y: .value("Valeur", point.value)
                         )
                         .foregroundStyle(series[index].2)
-                        .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
+                        .lineStyle(StrokeStyle(lineWidth: index == 0 ? 1.8 : 1.2,
+                                               lineCap: .round, lineJoin: .round))
                         .interpolationMethod(.catmullRom)
                     }
                 }
@@ -279,33 +286,40 @@ struct PowerView: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                     AxisValueLabel(format: .dateTime.hour().minute())
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(KixouTheme.muted)
                 }
             }
             .chartYAxis {
                 AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                     AxisGridLine().foregroundStyle(KixouTheme.stroke)
-                    AxisValueLabel().foregroundStyle(KixouTheme.muted)
+                    AxisValueLabel()
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(KixouTheme.muted)
                 }
             }
-            .frame(height: 138)
+            .frame(height: height)
         }
     }
 
     // MARK: - Silicon matrix
 
     private var siliconCard: some View {
-        KixouCard(title: "Ryzen 9 5900X Silicon Matrix", icon: "cpu", badge: "ZEN 3 · 12C/24T", badgeTone: .green) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("CCD 0 — Cores 0..5 (Threads 0..11)")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
+        let threads = displayThreads
+        let parked = threads.filter { $0.isParked ?? true }.count
+        return KixouCard(title: "Ryzen 9 5900X",
+                         badge: "\(threads.count - parked) actifs · \(parked) en C6",
+                         badgeTone: .neutral) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("CCD 0 — cœurs 0 à 5")
+                    .font(.system(size: 12))
                     .foregroundStyle(KixouTheme.muted)
-                threadGrid(Array(displayThreads.prefix(12)))
-                Text("CCD 1 — Cores 6..11 (Threads 12..23) [FULL C6]")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
+                threadGrid(Array(threads.prefix(12)))
+                Text("CCD 1 — cœurs 6 à 11")
+                    .font(.system(size: 12))
                     .foregroundStyle(KixouTheme.muted)
-                    .padding(.top, 4)
-                threadGrid(Array(displayThreads.dropFirst(12)))
+                    .padding(.top, 6)
+                threadGrid(Array(threads.dropFirst(12)))
             }
         }
     }
@@ -322,7 +336,7 @@ struct PowerView: View {
     }
 
     private func threadGrid(_ threads: [ThreadMetric]) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 6), spacing: 5) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
             ForEach(threads) { thread in
                 threadCell(thread)
             }
@@ -331,24 +345,21 @@ struct PowerView: View {
 
     private func threadCell(_ thread: ThreadMetric) -> some View {
         let parked = thread.isParked ?? true
-        return VStack(spacing: 1) {
+        return VStack(spacing: 2) {
             Text("T\(thread.threadId)")
-                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                .foregroundStyle(parked ? KixouTheme.muted : KixouTheme.cyan)
-            Text(parked ? "C6" : "\(Int(thread.usagePct ?? 0))%")
-                .font(.system(size: 7.5, weight: .bold, design: .monospaced))
-                .foregroundStyle(parked ? KixouTheme.muted.opacity(0.7) : KixouTheme.text)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .foregroundStyle(parked ? KixouTheme.muted : KixouTheme.accent)
+            Text(parked ? "C6" : "\(Int(thread.usagePct ?? 0)) %")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(parked ? KixouTheme.muted.opacity(0.65) : KixouTheme.text)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 5)
-        .background(
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(parked ? KixouTheme.cardRaised.opacity(0.55) : KixouTheme.cyan.opacity(0.14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .strokeBorder(parked ? KixouTheme.stroke : KixouTheme.cyan.opacity(0.35), lineWidth: 0.7)
-                )
-        )
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(parked ? KixouTheme.backgroundLift : KixouTheme.accent.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(parked ? KixouTheme.stroke : KixouTheme.accent.opacity(0.28), lineWidth: 1)
+        }
     }
 
     // MARK: - Watchdog
@@ -356,59 +367,65 @@ struct PowerView: View {
     private var watchdogCard: some View {
         let alert = api.telemetry.watchdogAlert ?? api.watchdog.activeAlert
         let level = (alert?.level ?? "normal").lowercased()
-        return KixouCard(title: "Thermal Watchdog", icon: "shield.checkered",
-                         badge: level == "critical" ? "CRITICAL" : level == "warning" ? "WARNING" : "PROTECTED",
+        return KixouCard(title: "Protection thermique",
+                         badge: level == "critical" ? "Critique" : level == "warning" ? "Alerte" : "Actif",
                          badgeTone: level == "critical" ? .red : level == "warning" ? .orange : .green) {
             if let message = alert?.message {
-                HStack(spacing: 7) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 15, weight: .regular))
                         .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
                     Text(message)
-                        .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13))
                         .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
                 }
-                .padding(9)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 9).fill((level == "critical" ? KixouTheme.red : KixouTheme.orange).opacity(0.1)))
+                .background((level == "critical" ? KixouTheme.red : KixouTheme.orange).opacity(0.10),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
-            SliderRow(title: "Seuil d'alerte (CPU/GPU)",
-                      valueLabel: "\(Int(warnTemp)) °C / \(Int(warnTemp + 2)) °C",
+            SliderRow(title: "Seuil d'alerte",
+                      valueLabel: "\(Int(warnTemp)) / \(Int(warnTemp + 2)) °C",
                       value: $warnTemp, range: 55...85, step: 1, tint: KixouTheme.orange)
+            Divider().overlay(KixouTheme.stroke)
             SliderRow(title: "Clamp critique",
-                      valueLabel: "\(Int(critTemp)) °C / \(Int(critTemp + 2)) °C",
+                      valueLabel: "\(Int(critTemp)) / \(Int(critTemp + 2)) °C",
                       value: $critTemp, range: 65...90, step: 1, tint: KixouTheme.orange)
-            SliderRow(title: "Arrêt d'urgence (15 s)",
-                      valueLabel: "\(Int(shutdownTemp)) °C / \(Int(shutdownTemp - 2)) °C",
+            Divider().overlay(KixouTheme.stroke)
+            SliderRow(title: "Arrêt d'urgence",
+                      valueLabel: "\(Int(shutdownTemp)) / \(Int(shutdownTemp - 2)) °C",
                       value: $shutdownTemp, range: 75...95, step: 1, tint: KixouTheme.red)
+            Divider().overlay(KixouTheme.stroke)
             ToggleRow(title: "Auto-kill des tâches runaway",
-                      subtitle: "> 80 % CPU pendant plus de 30 s",
-                      badge: autoKill ? "ON" : "OFF", badgeTone: autoKill ? .red : .neutral,
+                      subtitle: "Plus de 80 % CPU pendant 30 s",
+                      badge: autoKill ? "Activé" : "Désactivé",
+                      badgeTone: autoKill ? .red : .neutral,
                       isOn: $autoKill, danger: true)
-            HStack(spacing: 8) {
-                ActionButton(title: "Enregistrer", icon: "checkmark.circle.fill", tone: .cyan) {
+            HStack(spacing: 12) {
+                ActionButton(title: "Enregistrer", icon: "checkmark") {
                     Task {
                         await api.saveWatchdog(warn: warnTemp, crit: critTemp, shutdown: shutdownTemp, autoKill: autoKill)
                         applyWatchdog()
                     }
                 }
-                ActionButton(title: "Vider le log", icon: "trash", tone: .orange, filled: false) {
+                ActionButton(title: "Vider le log", icon: "trash", filled: false) {
                     Task { await api.clearWatchdogLog() }
                 }
             }
 
             if api.watchdog.recentEvents.isEmpty {
-                EmptyStateRow(text: "Aucun incident thermique détecté.")
+                EmptyStateRow(text: "Aucun incident thermique détecté")
             } else {
-                VStack(spacing: 5) {
+                VStack(spacing: 8) {
                     ForEach(api.watchdog.recentEvents.prefix(8)) { event in
-                        HStack(alignment: .top, spacing: 6) {
+                        HStack(alignment: .top, spacing: 10) {
                             Text(event.formattedTime ?? Fmt.clock(event.timestamp))
-                                .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
+                                .font(.system(size: 12, design: .monospaced))
                                 .foregroundStyle(KixouTheme.muted)
                             Text(event.message ?? event.type ?? "")
-                                .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                                .foregroundStyle(KixouTheme.text)
+                                .font(.system(size: 13))
+                                .foregroundStyle(KixouTheme.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }

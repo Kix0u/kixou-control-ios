@@ -79,35 +79,27 @@ struct NightView: View {
     // MARK: - Hero
 
     private var nightHero: some View {
-        KixouCard(title: "Silent Night Mode", icon: "moon.stars.fill",
-                  badge: nightActive ? "ACTIVE" : "READY",
-                  badgeTone: nightActive ? .green : .purple,
-                  accent: KixouTheme.purple) {
+        KixouCard(title: "Mode nuit silencieux", icon: "moon",
+                  badge: nightActive ? "Actif" : "Prêt",
+                  badgeTone: nightActive ? .green : .neutral) {
             Button {
                 Task { await api.toggleNightMode(!nightActive) }
             } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: nightActive ? "sun.max.fill" : "moon.stars.fill")
-                        .font(.kixou(size: 20, weight: .semibold))
-                    Text(nightActive ? "QUITTER LE MODE NUIT" : "ACTIVER LE MODE NUIT")
-                        .font(.kixou(size: 12.5, weight: .black, design: .rounded))
-                        .tracking(0.4)
-                }
-                .foregroundStyle(nightActive ? KixouTheme.orange : KixouTheme.purple)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill((nightActive ? KixouTheme.orange : KixouTheme.purple).opacity(0.13))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder((nightActive ? KixouTheme.orange : KixouTheme.purple).opacity(0.35), lineWidth: 1)
-                        )
-                )
+                Label(nightActive ? "Quitter le mode nuit" : "Activer le mode nuit",
+                      systemImage: nightActive ? "sun.max" : "moon")
+                    .font(.system(size: 15, weight: .medium))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(nightActive ? KixouTheme.cardRaised : KixouTheme.accent,
+                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                            .strokeBorder(nightActive ? KixouTheme.stroke : Color.clear, lineWidth: 1)
+                    }
+                    .foregroundStyle(nightActive ? KixouTheme.text : Color(hex: 0x14100A))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KixouPressStyle())
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
                 checklistItem("Écrans coupés (hard-lock)")
                 checklistItem("Ryzen verrouillé 1.8 GHz · 22 threads C6")
                 checklistItem("RTX 4060 Ti P8 · 210/405 MHz · 0 RPM")
@@ -120,15 +112,15 @@ struct NightView: View {
     }
 
     private func checklistItem(_ text: String) -> some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 10) {
             Circle()
-                .fill(KixouTheme.purple)
+                .fill(KixouTheme.muted)
                 .frame(width: 4, height: 4)
-                .shadow(color: KixouTheme.purple, radius: 3)
             Text(text)
-                .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
-                .foregroundStyle(KixouTheme.muted)
+                .font(.system(size: 13))
+                .foregroundStyle(KixouTheme.secondary)
         }
+        .frame(minHeight: 20)
     }
 
     // MARK: - Scheduler
@@ -141,18 +133,18 @@ struct NightView: View {
 
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("DÉBUT")
-                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
+                    Text("Début")
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.secondary)
                     DatePicker("", selection: $startTime, displayedComponents: .hourAndMinute)
                         .labelsHidden()
                         .datePickerStyle(.compact)
                         .tint(KixouTheme.cyan)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("FIN")
-                        .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
+                    Text("Fin")
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.secondary)
                     DatePicker("", selection: $endTime, displayedComponents: .hourAndMinute)
                         .labelsHidden()
                         .datePickerStyle(.compact)
@@ -162,9 +154,9 @@ struct NightView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("ACTION AU RÉVEIL")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                Text("Action au réveil")
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
                 Picker("Action au réveil", selection: $restoreMode) {
                     Text("Restaurer 100 % stock").tag("STOCK_RESTORE")
                     Text("Rester en LIGHT-ECO").tag("LIGHT_ECO")
@@ -329,7 +321,7 @@ struct NightView: View {
             Task { await api.sendMediaKey(action) }
         } label: {
             Image(systemName: icon)
-                .font(.kixou(size: 15, weight: .bold))
+                .font(.kixou(size: 15, weight: .medium))
                 .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)

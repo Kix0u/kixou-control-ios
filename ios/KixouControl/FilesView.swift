@@ -107,7 +107,7 @@ struct FilesView: View {
                         .font(.kixou(size: 24, weight: .semibold))
                         .foregroundStyle(KixouTheme.purple)
                     Text("Choisir un fichier")
-                        .font(.kixou(size: 11.5, weight: .bold, design: .rounded))
+                        .font(.kixou(size: 11.5, weight: .medium, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                     Text("Le fichier arrive dans le Dropzone du PC")
                         .font(.kixou(size: 9, weight: .medium, design: .rounded))
@@ -138,7 +138,7 @@ struct FilesView: View {
                             .lineLimit(1)
                         Spacer()
                         Text("\(Int(api.uploadProgress * 100)) %")
-                            .font(.kixou(size: 10, weight: .bold, design: .monospaced))
+                            .font(.kixou(size: 10, weight: .medium, design: .monospaced))
                             .foregroundStyle(KixouTheme.purple)
                     }
                     ProgressView(value: api.uploadProgress)

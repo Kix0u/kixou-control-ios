@@ -25,7 +25,7 @@ struct NetworkView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 24) {
                     modeCard
                     hotspotCard
                     hotspotConfigCard
@@ -35,8 +35,8 @@ struct NetworkView: View {
                     toolsCard
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 28)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
@@ -104,82 +104,85 @@ struct NetworkView: View {
     // MARK: - Mode
 
     private var modeCard: some View {
-        KixouCard(title: "Double réseau", icon: "network",
-                  badge: mode == "LAN_ONLY" ? "LAN ONLY" : "LAN + HOTSPOT",
-                  badgeTone: mode == "LAN_ONLY" ? .orange : .green) {
-            HStack(spacing: 8) {
-                modeButton(title: "LAN + HOTSPOT", subtitle: "Bbox + Wi-Fi 6 iPhone",
-                           target: "LAN_HOTSPOT", tone: .green,
-                           active: mode != "LAN_ONLY")
-                modeButton(title: "LAN ONLY", subtitle: "Hotspot radio off",
-                           target: "LAN_ONLY", tone: .orange,
-                           active: mode == "LAN_ONLY")
+        KixouCard(title: "Double réseau",
+                  badge: mode == "LAN_ONLY" ? "LAN seulement" : "LAN et hotspot",
+                  badgeTone: mode == "LAN_ONLY" ? .neutral : .green) {
+            HStack(spacing: 12) {
+                modeButton(title: "LAN et hotspot", subtitle: "Bbox et Wi-Fi 6",
+                           target: "LAN_HOTSPOT", active: mode != "LAN_ONLY")
+                modeButton(title: "LAN seulement", subtitle: "Radio hotspot coupée",
+                           target: "LAN_ONLY", active: mode == "LAN_ONLY")
             }
 
-            MetricRow(label: "Catégorie réseau",
-                      value: category, tone: category == "Private" ? .green : .orange)
-            HStack(spacing: 8) {
-                ActionButton(title: "Privé", icon: "lock.shield.fill", tone: .green,
-                             filled: category == "Private", compact: true) {
-                    Task { await api.setNetworkCategory(private: true) }
-                }
-                ActionButton(title: "Public", icon: "globe", tone: .orange,
-                             filled: category == "Public", compact: true) {
-                    Task { await api.setNetworkCategory(private: false) }
+            Divider().overlay(KixouTheme.stroke)
+
+            VStack(spacing: 12) {
+                MetricRow(label: "Catégorie réseau",
+                          value: category,
+                          tone: category == "Private" ? .green : .orange)
+                HStack(spacing: 12) {
+                    ActionButton(title: "Privé", icon: "lock.shield",
+                                 filled: category == "Private", compact: true) {
+                        Task { await api.setNetworkCategory(private: true) }
+                    }
+                    ActionButton(title: "Public", icon: "globe",
+                                 filled: category != "Private", compact: true) {
+                        Task { await api.setNetworkCategory(private: false) }
+                    }
                 }
             }
 
             Divider().overlay(KixouTheme.stroke)
 
-            endpointRow("LAN", api.networkEndpoints.lanUrl ?? api.networkEndpoints.lanIp ?? "--", tone: .cyan)
-            endpointRow("Hotspot", api.networkEndpoints.hotspotUrl ?? api.networkEndpoints.hotspotIp ?? "--", tone: .green)
-            endpointRow("mDNS", api.networkEndpoints.mdnsUrl ?? "http://kixou.local:8080", tone: .purple)
-            endpointRow("MAC Ethernet", api.networkEndpoints.mac ?? "--", tone: .neutral, mono: true)
+            VStack(spacing: 12) {
+                endpointRow("LAN", api.networkEndpoints.lanUrl ?? api.networkEndpoints.lanIp ?? "--")
+                endpointRow("Hotspot", api.networkEndpoints.hotspotUrl ?? api.networkEndpoints.hotspotIp ?? "--")
+                endpointRow("mDNS", api.networkEndpoints.mdnsUrl ?? "http://kixou.local:8080")
+                endpointRow("MAC Ethernet", api.networkEndpoints.mac ?? "--")
+            }
 
-            ActionButton(title: "Ré-armer Wake-on-LAN", icon: "powerplug.fill", tone: .cyan, filled: false) {
+            ActionButton(title: "Ré-armer Wake-on-LAN", icon: "powerplug", filled: false) {
                 Task { await api.enableWOL() }
             }
         }
     }
 
-    private func modeButton(title: String, subtitle: String, target: String,
-                            tone: KixouTone, active: Bool) -> some View {
+    private func modeButton(title: String, subtitle: String, target: String, active: Bool) -> some View {
         Button {
             attemptMode(target)
         } label: {
-            VStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(active ? KixouTheme.text : KixouTheme.secondary)
                 Text(subtitle)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .opacity(0.8)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(active ? tone.color : tone.background)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(tone.color.opacity(active ? 0 : 0.35), lineWidth: 1)
-                    )
-            )
-            .foregroundStyle(active ? Color.black.opacity(0.82) : tone.color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 52)
+            .background(active ? KixouTheme.cardRaised : Color.clear,
+                        in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                    .strokeBorder(active ? KixouTheme.accent.opacity(0.35) : KixouTheme.stroke, lineWidth: 1)
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KixouPressStyle())
     }
 
-    private func endpointRow(_ label: String, _ value: String,
-                             tone: KixouTone, mono: Bool = false) -> some View {
-        HStack(spacing: 8) {
-            Text(label.uppercased())
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .foregroundStyle(KixouTheme.muted)
-                .frame(width: 76, alignment: .leading)
+    private func endpointRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 12) {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(KixouTheme.secondary)
+                .frame(width: 92, alignment: .leading)
             Text(value)
-                .font(.system(size: 12, weight: .semibold,
-                              design: mono ? .monospaced : .rounded))
-                .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(KixouTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
@@ -188,49 +191,48 @@ struct NetworkView: View {
                 api.showToast("Copié : \(value)", tone: .info)
             } label: {
                 Image(systemName: "doc.on.doc")
-                    .font(.kixou(size: 9, weight: .bold))
+                    .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.muted)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Copier \(label)")
         }
+        .frame(minHeight: 32)
     }
 
     // MARK: - Hotspot
 
     private var hotspotCard: some View {
-        KixouCard(title: "Hotspot Wi-Fi 6", icon: "wifi.router.fill",
-                  badge: hotspotOnline ? "ONLINE" : "OFFLINE",
+        KixouCard(title: "Hotspot Wi-Fi 6",
+                  badge: hotspotOnline ? "En ligne" : "Hors ligne",
                   badgeTone: hotspotOnline ? .green : .red) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(api.hotspotInfo.ssid ?? "Bbox-XXXXXXXX")
-                        .font(.kixou(size: 13, weight: .bold, design: .monospaced))
+                        .font(.system(size: 15, weight: .medium, design: .monospaced))
                         .foregroundStyle(KixouTheme.text)
                     Text("Bande \(api.hotspotInfo.band ?? "5 GHz") · \(api.hotspotInfo.clientCount ?? api.hotspotInfo.clients.count) client(s)")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .font(.system(size: 12))
                         .foregroundStyle(KixouTheme.muted)
                 }
-                Spacer()
-                TechBadge(text: api.hotspotInfo.status ?? "N/A",
-                          tone: hotspotOnline ? .green : .red)
+                Spacer(minLength: 8)
             }
 
-            HStack(spacing: 8) {
-                ActionButton(title: "Démarrer", icon: "play.fill", tone: .green,
-                             filled: !hotspotOnline, compact: true) {
+            HStack(spacing: 12) {
+                ActionButton(title: "Démarrer", icon: "play", filled: !hotspotOnline, compact: true) {
                     Task { await api.hotspotAction("start") }
                 }
-                ActionButton(title: "Redémarrer", icon: "arrow.clockwise", tone: .orange,
-                             filled: false, compact: true) {
+                ActionButton(title: "Redémarrer", icon: "arrow.clockwise", filled: false, compact: true) {
                     Task { await api.hotspotAction("restart") }
                 }
-                ActionButton(title: "Arrêter", icon: "stop.fill", tone: .red,
-                             filled: false, compact: true) {
+                ActionButton(title: "Arrêter", icon: "stop", filled: false, compact: true) {
                     Task { await api.hotspotAction("stop") }
                 }
             }
 
-            ActionButton(title: "Partager le Wi-Fi (QR)", icon: "qrcode", tone: .cyan, filled: false) {
+            ActionButton(title: "Partager le Wi-Fi", icon: "qrcode", filled: false) {
                 Task { hotspotShare = await api.fetchHotspotShare() }
             }
 
@@ -241,25 +243,28 @@ struct NetworkView: View {
                     Task { await api.setHotspotAutostart(value) }
                 }
 
+            Divider().overlay(KixouTheme.stroke)
+
             if api.hotspotInfo.clients.isEmpty {
-                EmptyStateRow(text: "Aucun client connecté au hotspot.")
+                EmptyStateRow(text: "Aucun client connecté au hotspot")
             } else {
-                VStack(spacing: 7) {
+                VStack(spacing: 12) {
                     ForEach(api.hotspotInfo.clients) { client in
-                        HStack(spacing: 8) {
+                        HStack(spacing: 12) {
                             Image(systemName: "iphone")
-                                .font(.kixou(size: 12, weight: .semibold))
-                                .foregroundStyle(KixouTheme.green)
-                            VStack(alignment: .leading, spacing: 1) {
+                                .font(.system(size: 15))
+                                .foregroundStyle(KixouTheme.muted)
+                                .frame(width: 20)
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(client.hostname ?? client.ip ?? "Client")
-                                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 14))
                                     .foregroundStyle(KixouTheme.text)
                                 Text("\(client.ip ?? "--") · \(client.mac ?? "--")")
-                                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
+                                    .font(.system(size: 11, design: .monospaced))
                                     .foregroundStyle(KixouTheme.muted)
                             }
-                            Spacer()
-                            TechBadge(text: client.type ?? "DHCP", tone: .green)
+                            Spacer(minLength: 4)
+                            TechBadge(text: client.type ?? "DHCP", tone: .neutral)
                         }
                     }
                 }
@@ -270,30 +275,33 @@ struct NetworkView: View {
     // MARK: - Hotspot config
 
     private var hotspotConfigCard: some View {
-        KixouCard(title: "Configuration AP", icon: "slider.horizontal.3",
-                  badge: "WINRT", badgeTone: .purple) {
-            VStack(alignment: .leading, spacing: 5) {
+        KixouCard(title: "Configuration du point d'accès") {
+            VStack(alignment: .leading, spacing: 6) {
                 Text("SSID")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
                 TextField("Bbox-XXXXXXXX", text: $ssid)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+                    .font(.system(size: 15, design: .monospaced))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(KixouTheme.cardRaised,
+                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
             }
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("MOT DE PASSE")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Mot de passe")
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
                 SecureField("Laisser vide pour conserver", text: $passphrase)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+                    .font(.system(size: 15, design: .monospaced))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(KixouTheme.cardRaised,
+                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
             }
 
             Picker("Bande", selection: $band) {
@@ -303,24 +311,24 @@ struct NetworkView: View {
             }
             .pickerStyle(.segmented)
 
-            HStack(spacing: 8) {
-                ActionButton(title: "Appliquer", icon: "checkmark.circle.fill", tone: .cyan) {
+            HStack(spacing: 12) {
+                ActionButton(title: "Appliquer", icon: "checkmark") {
                     Task {
                         await api.configureHotspot(ssid: ssid, passphrase: passphrase, band: band)
                         passphrase = ""
                     }
                 }
-                ActionButton(title: "SSID Bbox", icon: "sparkles", tone: .purple, filled: false) {
+                ActionButton(title: "SSID Bbox", filled: false) {
                     Task { await api.generateBbox(band: band) }
                 }
             }
 
             if let bbox = api.generatedBbox {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("SSID BBOX GÉNÉRÉ")
-                            .font(.kixou(size: 8.5, weight: .heavy, design: .rounded))
-                            .foregroundStyle(KixouTheme.purple)
+                        Text("SSID Bbox généré")
+                            .font(.system(size: 12))
+                            .foregroundStyle(KixouTheme.secondary)
                         Spacer()
                         if let ssid = bbox.ssid {
                             Button {
@@ -328,20 +336,22 @@ struct NetworkView: View {
                                 api.showToast("SSID copié", tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
-                                    .font(.kixou(size: 9, weight: .bold))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(KixouTheme.muted)
+                                    .frame(width: 32, height: 32)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     Text(bbox.ssid ?? "—")
-                        .font(.kixou(size: 11, weight: .bold, design: .monospaced))
+                        .font(.system(size: 14, weight: .medium, design: .monospaced))
                         .foregroundStyle(KixouTheme.text)
                     if let passphrase = bbox.passphrase, !passphrase.isEmpty {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(passphrase)
-                                .font(.kixou(size: 10.5, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(KixouTheme.green)
+                                .font(.system(size: 14, design: .monospaced))
+                                .foregroundStyle(KixouTheme.accent)
                                 .textSelection(.enabled)
                             Spacer()
                             Button {
@@ -349,22 +359,29 @@ struct NetworkView: View {
                                 api.showToast("Mot de passe copié", tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
-                                    .font(.kixou(size: 9, weight: .bold))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(KixouTheme.muted)
+                                    .frame(width: 32, height: 32)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
                     }
                 }
-                .padding(9)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.purple.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(KixouTheme.purple.opacity(0.25), lineWidth: 1))
+                .background(KixouTheme.backgroundLift,
+                            in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                        .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+                }
             }
 
             Text("Le SSID Bbox usurpé permet aux appareils déjà appairés de se reconnecter automatiquement.")
-                .font(.kixou(size: 9, weight: .regular, design: .rounded))
+                .font(.system(size: 12))
                 .foregroundStyle(KixouTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -372,46 +389,48 @@ struct NetworkView: View {
 
     private var securityCard: some View {
         let overview = api.wifiSecurity
-        return KixouCard(title: "Sécurité Wi-Fi", icon: "lock.shield.fill",
-                         badge: (overview.hasIntruderAlert ?? false) ? "INTRUS" : "SECURE",
+        return KixouCard(title: "Sécurité Wi-Fi",
+                         badge: (overview.hasIntruderAlert ?? false) ? "Intrusion" : "Sécurisé",
                          badgeTone: (overview.hasIntruderAlert ?? false) ? .red : .green) {
             if let message = overview.alertMessage {
-                HStack(spacing: 7) {
-                    Image(systemName: "exclamationmark.shield.fill")
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.shield")
+                        .font(.system(size: 15))
                         .foregroundStyle(KixouTheme.red)
                     Text(message)
-                        .font(.kixou(size: 10.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13))
                         .foregroundStyle(KixouTheme.red)
                 }
-                .padding(9)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.red.opacity(0.1)))
+                .background(KixouTheme.red.opacity(0.10),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
-            HStack(spacing: 8) {
-                statPill("Actifs", "\(overview.clientCount ?? 0)", .cyan)
-                statPill("Inconnus", "\(overview.unknownCount ?? 0)", .orange)
-                statPill("Bloqués", "\(overview.blockedCount ?? 0)", .red)
+            HStack(spacing: 12) {
+                statTile("Actifs", "\(overview.clientCount ?? 0)")
+                statTile("Inconnus", "\(overview.unknownCount ?? 0)")
+                statTile("Bloqués", "\(overview.blockedCount ?? 0)")
             }
 
             ToggleRow(title: "Whitelist MAC stricte",
-                      subtitle: "Bloque automatiquement tout appareil non approuvé",
-                      badge: (overview.strictWhitelistMode ?? false) ? "STRICT" : "OFF",
+                      subtitle: "Bloque tout appareil non approuvé",
+                      badge: (overview.strictWhitelistMode ?? false) ? "Activée" : "Désactivée",
                       badgeTone: (overview.strictWhitelistMode ?? false) ? .green : .neutral,
                       isOn: Binding(
                         get: { api.wifiSecurity.strictWhitelistMode ?? false },
                         set: { value in Task { await api.setStrictWhitelist(value) } }
                       ))
 
-            ActionButton(title: "Scanner le réseau (ARP)", icon: "antenna.radiowaves.left.and.right",
-                         tone: .cyan, filled: false) {
+            ActionButton(title: "Scanner le réseau (ARP)", icon: "antenna.radiowaves.left.and.right", filled: false) {
                 Task { await api.scanWifi() }
             }
 
             if overview.activeClients.isEmpty {
-                EmptyStateRow(text: "Aucun appareil détecté sur 192.168.137.0/24.")
+                EmptyStateRow(text: "Aucun appareil détecté sur 192.168.137.0/24")
             } else {
-                VStack(spacing: 7) {
+                Divider().overlay(KixouTheme.stroke)
+                VStack(spacing: 14) {
                     ForEach(overview.activeClients) { client in
                         wifiRow(client)
                     }
@@ -419,19 +438,20 @@ struct NetworkView: View {
             }
 
             if !overview.allKnownDevices.isEmpty {
+                Divider().overlay(KixouTheme.stroke)
                 SectionTitle(text: "Appareils connus")
-                VStack(spacing: 5) {
+                VStack(spacing: 10) {
                     ForEach(overview.allKnownDevices) { device in
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Circle()
                                 .fill((device.status ?? "").uppercased() == "BLOCKED" ? KixouTheme.red : KixouTheme.green)
                                 .frame(width: 5, height: 5)
                             Text(device.name ?? device.mac ?? "Appareil")
-                                .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                                .font(.system(size: 13))
                                 .foregroundStyle(KixouTheme.text)
                                 .lineLimit(1)
                             Spacer()
-                            TechBadge(text: device.status ?? "TRUSTED",
+                            TechBadge(text: (device.status ?? "TRUSTED").capitalized,
                                       tone: (device.status ?? "").uppercased() == "BLOCKED" ? .red : .green)
                         }
                     }
@@ -442,64 +462,69 @@ struct NetworkView: View {
 
     private func wifiRow(_ client: WifiClient) -> some View {
         let status = (client.status ?? "").uppercased()
-        return HStack(spacing: 8) {
-            Image(systemName: status == "BLOCKED" ? "xmark.circle.fill" : "wifi")
-                .font(.kixou(size: 12, weight: .semibold))
-                .foregroundStyle(status == "BLOCKED" ? KixouTheme.red : KixouTheme.cyan)
-            VStack(alignment: .leading, spacing: 1) {
+        return HStack(spacing: 12) {
+            Image(systemName: status == "BLOCKED" ? "xmark.circle" : "wifi")
+                .font(.system(size: 15))
+                .foregroundStyle(status == "BLOCKED" ? KixouTheme.red : KixouTheme.muted)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(client.name ?? client.ip ?? "Appareil")
-                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14))
                     .foregroundStyle(KixouTheme.text)
-                Text("\(client.ip ?? "--") · \(client.mac ?? "--") · \(client.vendor ?? "Vendor ?")")
-                    .font(.kixou(size: 8.5, weight: .medium, design: .monospaced))
+                Text("\(client.ip ?? "--") · \(client.vendor ?? "Fabricant inconnu")")
+                    .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            TechBadge(text: status.isEmpty ? "UNKNOWN" : status,
-                      tone: status == "TRUSTED" ? .green : status == "BLOCKED" ? .red : .orange)
             if status == "BLOCKED" {
-                MiniButton(title: "Débloquer", icon: "lock.open", tone: .green) {
+                MiniButton(title: "Débloquer", icon: "lock.open") {
                     Task { await api.unblockWifi(client) }
                 }
             } else if status == "UNKNOWN" {
-                MiniButton(title: "Trust", icon: "checkmark", tone: .green) {
+                MiniButton(title: "Approuver", icon: "checkmark") {
                     Task { await api.trustWifi(client) }
                 }
-                MiniButton(title: "Block", icon: "hand.raised", tone: .red) {
+                MiniButton(title: "Bloquer", icon: "hand.raised") {
                     Task { await api.blockWifi(client) }
                 }
+            } else {
+                TechBadge(text: "Approuvé", tone: .green)
             }
         }
     }
 
-    private func statPill(_ label: String, _ value: String, _ tone: KixouTone) -> some View {
-        VStack(spacing: 2) {
+    private func statTile(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(.kixou(size: 17, weight: .heavy, design: .rounded))
-                .foregroundStyle(tone.color)
-            Text(label.uppercased())
-                .font(.kixou(size: 7.5, weight: .heavy, design: .rounded))
+                .font(.system(size: 20, weight: .medium, design: .monospaced))
+                .foregroundStyle(KixouTheme.text)
+                .monospacedDigit()
+            Text(label)
+                .font(.system(size: 11))
                 .foregroundStyle(KixouTheme.muted)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(tone.background))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(KixouTheme.backgroundLift,
+                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
     }
 
     // MARK: - Whitelist
 
     private var whitelistCard: some View {
-        KixouCard(title: "Whitelist hotspot", icon: "list.bullet.rectangle",
-                  badge: "\(api.whitelist.count) MAC", badgeTone: .purple) {
+        KixouCard(title: "Whitelist hotspot",
+                  badge: "\(api.whitelist.count) adresse(s)",
+                  badgeTone: .neutral) {
             if api.whitelist.isEmpty {
-                EmptyStateRow(text: "Aucune MAC autorisée pour le moment.")
+                EmptyStateRow(text: "Aucune adresse MAC autorisée")
             } else {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     ForEach(api.whitelist, id: \.self) { mac in
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             Text(mac)
-                                .font(.kixou(size: 10, weight: .medium, design: .monospaced))
+                                .font(.system(size: 13, design: .monospaced))
                                 .foregroundStyle(KixouTheme.text)
                             Spacer()
                             Button {
@@ -508,23 +533,28 @@ struct NetworkView: View {
                                 Task { await api.saveWhitelist(list) }
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.kixou(size: 9, weight: .bold))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(KixouTheme.red)
+                                    .frame(width: 32, height: 32)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Retirer \(mac)")
                         }
-                        .padding(.vertical, 4)
+                        .frame(minHeight: 32)
                     }
                 }
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 12) {
                 TextField("AA:BB:CC:DD:EE:FF", text: $newMac)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 11, weight: .medium, design: .monospaced))
-                    .padding(9)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
+                    .font(.system(size: 14, design: .monospaced))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(KixouTheme.cardRaised,
+                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
                 Button {
                     let value = newMac.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                     guard !value.isEmpty else { return }
@@ -534,12 +564,14 @@ struct NetworkView: View {
                     Task { await api.saveWhitelist(list) }
                 } label: {
                     Image(systemName: "plus")
-                        .font(.kixou(size: 12, weight: .bold))
-                        .foregroundStyle(.black.opacity(0.8))
-                        .frame(width: 34, height: 34)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cyan))
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Color(hex: 0x14100A))
+                        .frame(width: 44, height: 44)
+                        .background(KixouTheme.accent,
+                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KixouPressStyle())
+                .accessibilityLabel("Ajouter l'adresse")
             }
         }
     }
@@ -548,19 +580,19 @@ struct NetworkView: View {
 
     private var qosCard: some View {
         let status = api.qos
-        return KixouCard(title: "QoS & priorité", icon: "speedometer",
-                         badge: (status.qosEnabled ?? false) ? "VIP" : "OFF",
+        return KixouCard(title: "QoS et priorité",
+                         badge: (status.qosEnabled ?? false) ? "Priorité iPhone" : "Standard",
                          badgeTone: (status.qosEnabled ?? false) ? .green : .neutral) {
-            HStack(spacing: 8) {
-                statPill("Hotspot", Fmt.number(status.hotspotMbps, digits: 1), .cyan)
-                statPill("PC", Fmt.number(status.pcTotalMbps, digits: 1), .purple)
-                statPill("WAN", Fmt.number(status.totalWanMbps, digits: 1), .green)
+            HStack(spacing: 12) {
+                statTile("Hotspot", Fmt.number(status.hotspotMbps, digits: 1))
+                statTile("PC", Fmt.number(status.pcTotalMbps, digits: 1))
+                statTile("WAN", Fmt.number(status.totalWanMbps, digits: 1))
             }
             Text("Débits en Mbps — le PC et le hotspot partagent la même liaison montante.")
-                .font(.kixou(size: 8.5, weight: .regular, design: .rounded))
+                .font(.system(size: 12))
                 .foregroundStyle(KixouTheme.muted)
 
-            ToggleRow(title: "Priorité hotspot (VIP)",
+            ToggleRow(title: "Priorité hotspot",
                       subtitle: "L'iPhone passe devant les téléchargements du PC",
                       isOn: Binding(
                         get: { api.qos.qosEnabled ?? false },
@@ -568,19 +600,19 @@ struct NetworkView: View {
                       ))
 
             ToggleRow(title: "Pause Windows Update",
-                      subtitle: "Suspend les téléchargements lourds en arrière-plan",
-                      badge: (status.wuPaused ?? status.updatesPaused ?? false) ? "PAUSED" : "ACTIVE",
+                      subtitle: "Suspend les téléchargements lourds",
+                      badge: (status.wuPaused ?? status.updatesPaused ?? false) ? "En pause" : "Actif",
                       badgeTone: (status.wuPaused ?? status.updatesPaused ?? false) ? .orange : .green,
                       isOn: Binding(
                         get: { api.qos.wuPaused ?? api.qos.updatesPaused ?? false },
                         set: { value in Task { await api.setPauseUpdates(value) } }
                       ))
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("PLAFOND ARRIÈRE-PLAN")
-                    .font(.kixou(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Plafond arrière-plan")
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
+                HStack(spacing: 8) {
                     ForEach(["uncapped", "10mbps", "5mbps", "1mbps", "100kbps"], id: \.self) { preset in
                         presetButton(preset)
                     }
@@ -595,18 +627,15 @@ struct NetworkView: View {
             Task { await api.setQosCap(preset) }
         } label: {
             Text(presetLabel(preset))
-                .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(active ? KixouTheme.cyan : KixouTheme.cardRaised)
-                )
-                .foregroundStyle(active ? Color.black.opacity(0.8) : KixouTheme.muted)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(active ? KixouTheme.accent : KixouTheme.cardRaised,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .foregroundStyle(active ? Color(hex: 0x14100A) : KixouTheme.secondary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KixouPressStyle())
     }
 
     private func presetLabel(_ preset: String) -> String {
@@ -623,18 +652,20 @@ struct NetworkView: View {
     // MARK: - Tools
 
     private var toolsCard: some View {
-        KixouCard(title: "Diagnostic réseau", icon: "stethoscope", badge: "LIVE", badgeTone: .cyan) {
-            HStack(spacing: 8) {
+        KixouCard(title: "Diagnostic réseau") {
+            HStack(spacing: 12) {
                 TextField("1.1.1.1", text: $pingTarget)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 11, weight: .medium, design: .monospaced))
-                    .padding(9)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
-                ActionButton(title: "Ping", icon: "waveform.path.ecg", tone: .cyan, compact: true) {
+                    .font(.system(size: 14, design: .monospaced))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(KixouTheme.cardRaised,
+                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                ActionButton(title: "Ping", compact: true) {
                     Task { await api.runPing(target: pingTarget) }
                 }
-                .frame(width: 90)
+                .frame(width: 92)
             }
 
             if let ping = api.pingResult {
@@ -643,20 +674,22 @@ struct NetworkView: View {
                           tone: ping.ok == true ? .green : .red)
             }
 
+            Divider().overlay(KixouTheme.stroke)
+
             SectionTitle(text: "Journal hotspot")
             if api.hotspotEvents.isEmpty {
-                EmptyStateRow(text: "Aucun événement hotspot récent.")
+                EmptyStateRow(text: "Aucun événement hotspot récent")
             } else {
-                VStack(spacing: 5) {
+                VStack(spacing: 8) {
                     ForEach(api.hotspotEvents.prefix(12)) { event in
-                        HStack(alignment: .top, spacing: 6) {
-                            Text(event.timestamp ?? "")
-                                .font(.kixou(size: 8, weight: .medium, design: .monospaced))
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(event.timestamp ?? "--:--")
+                                .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(KixouTheme.muted)
-                                .frame(width: 108, alignment: .leading)
+                                .frame(width: 96, alignment: .leading)
                             Text(event.message ?? event.type ?? "")
-                                .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                                .foregroundStyle(KixouTheme.text)
+                                .font(.system(size: 13))
+                                .foregroundStyle(KixouTheme.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }

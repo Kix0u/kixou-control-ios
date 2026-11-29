@@ -213,7 +213,7 @@ struct ScreenView: View {
                         Task { await api.sendScreenKey(keyChips[index].1) }
                     } label: {
                         Text(keyChips[index].0)
-                            .font(.kixou(size: 9.5, weight: .bold, design: .rounded))
+                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 8).fill(KixouTheme.cardRaised))
@@ -239,7 +239,7 @@ struct ScreenView: View {
                     Task { await api.sendScreenText(text) }
                 } label: {
                     Image(systemName: "paperplane.fill")
-                        .font(.kixou(size: 12, weight: .bold))
+                        .font(.kixou(size: 12, weight: .medium))
                         .foregroundStyle(.black.opacity(0.8))
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cyan))
@@ -283,7 +283,7 @@ struct ScreenView: View {
                 Image(systemName: icon)
                     .font(.kixou(size: 13, weight: .semibold))
                 Text(title)
-                    .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
+                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -343,7 +343,7 @@ struct ScreenView: View {
                     Task { await api.deleteCustomApp(app.id) }
                 } label: {
                     Image(systemName: "trash")
-                        .font(.kixou(size: 9, weight: .bold))
+                        .font(.kixou(size: 9, weight: .medium))
                         .foregroundStyle(KixouTheme.red)
                 }
                 .buttonStyle(.plain)
@@ -437,7 +437,7 @@ struct ScreenView: View {
                     runCommand()
                 } label: {
                     Image(systemName: "return")
-                        .font(.kixou(size: 12, weight: .bold))
+                        .font(.kixou(size: 12, weight: .medium))
                         .foregroundStyle(.black.opacity(0.8))
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.purple))

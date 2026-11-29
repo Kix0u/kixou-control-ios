@@ -26,7 +26,7 @@ struct HotspotShareSheet: View {
 
                     VStack(spacing: 3) {
                         Text(info.ssid)
-                            .font(.kixou(size: 17, weight: .bold, design: .monospaced))
+                            .font(.kixou(size: 17, weight: .medium, design: .monospaced))
                             .foregroundStyle(KixouTheme.text)
                         Text("Bande \(info.band ?? "--") · \(info.security == "nopass" ? "réseau ouvert" : "WPA2")")
                             .font(.kixou(size: 10, weight: .medium, design: .rounded))
@@ -62,9 +62,9 @@ struct HotspotShareSheet: View {
     private func shareRow(label: String, value: String, secret: Bool = false) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(label.uppercased())
-                    .font(.kixou(size: 8, weight: .heavy, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                Text(label)
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
                 Text(value)
                     .font(.kixou(size: secret ? 13 : 12, weight: .semibold, design: .monospaced))
                     .foregroundStyle(KixouTheme.text)
@@ -110,7 +110,7 @@ struct FileShareSheet: View {
 
                     VStack(spacing: 3) {
                         Text(link.filename)
-                            .font(.kixou(size: 13, weight: .bold, design: .rounded))
+                            .font(.kixou(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(KixouTheme.text)
                             .lineLimit(1)
                         Text("Lien valable jusqu'à \(expiresText)")
@@ -138,7 +138,7 @@ struct FileShareSheet: View {
                         }
                         ShareLink(item: link.url) {
                             Label("Partager", systemImage: "square.and.arrow.up")
-                                .font(.kixou(size: 12, weight: .bold, design: .rounded))
+                                .font(.kixou(size: 12, weight: .medium, design: .rounded))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 11)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.orange.opacity(0.15)))

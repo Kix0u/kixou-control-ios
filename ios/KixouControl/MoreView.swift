@@ -8,36 +8,28 @@ struct MoreView: View {
         NavigationStack {
             List {
                 Section("Contrôle") {
-                    NavigationLink {
-                        NightView()
-                    } label: {
+                    NavigationLink { NightView() } label: {
                         moreRow(title: "Mode nuit",
                                 subtitle: "Silence, écrans et périphériques",
-                                icon: "moon.stars.fill", tone: .purple)
+                                icon: "moon")
                     }
-                    NavigationLink {
-                        ScreenView()
-                    } label: {
+                    NavigationLink { ScreenView() } label: {
                         moreRow(title: "Écran distant",
                                 subtitle: "Capture, trackpad, clavier et apps",
-                                icon: "display", tone: .cyan)
+                                icon: "display")
                     }
-                    NavigationLink {
-                        FilesView()
-                    } label: {
+                    NavigationLink { FilesView() } label: {
                         moreRow(title: "Fichiers",
                                 subtitle: "Dropzone, partage et presse-papiers",
-                                icon: "folder.fill", tone: .orange)
+                                icon: "folder")
                     }
                 }
 
                 Section("Système") {
-                    NavigationLink {
-                        SystemView()
-                    } label: {
-                        moreRow(title: "Système & réglages",
+                    NavigationLink { SystemView() } label: {
+                        moreRow(title: "Système et réglages",
                                 subtitle: "Boot, processus, alertes et diagnostic",
-                                icon: "gearshape.2.fill", tone: .green)
+                                icon: "gearshape")
                     }
                 }
 
@@ -47,22 +39,26 @@ struct MoreView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "network")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 30, height: 30)
-                                .background(KixouTheme.blue, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .font(.system(size: 16))
+                                .foregroundStyle(KixouTheme.muted)
+                                .frame(width: 20)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Serveur & sécurité")
-                                    .font(.body)
+                                Text("Serveur et sécurité")
+                                    .font(.system(size: 15))
                                     .foregroundStyle(KixouTheme.text)
                                 Text(api.baseURL)
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(size: 12, design: .monospaced))
+                                    .foregroundStyle(KixouTheme.muted)
                             }
                             Spacer()
-                            StatusDot(active: api.isConnected)
+                            HStack(spacing: 6) {
+                                StatusDot(active: api.isConnected)
+                                Text(api.isConnected ? "En ligne" : "Hors ligne")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(KixouTheme.muted)
+                            }
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, 4)
                     }
                     .buttonStyle(.plain)
                 }
@@ -70,14 +66,15 @@ struct MoreView: View {
                 Section("Application") {
                     HStack {
                         Text("Version")
+                            .font(.system(size: 15))
                         Spacer()
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(KixouTheme.muted)
                     }
                     Text("Kixou Control Center · pilotage local du PC depuis l'iPhone.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.muted)
                 }
             }
             .listStyle(.insetGrouped)
@@ -97,22 +94,21 @@ struct MoreView: View {
         }
     }
 
-    private func moreRow(title: String, subtitle: String, icon: String, tone: KixouTone) -> some View {
+    private func moreRow(title: String, subtitle: String, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(tone.color, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .font(.system(size: 16))
+                .foregroundStyle(KixouTheme.muted)
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body)
+                    .font(.system(size: 15))
                     .foregroundStyle(KixouTheme.text)
                 Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.muted)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 }

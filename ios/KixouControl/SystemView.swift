@@ -149,7 +149,7 @@ struct SystemView: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.kixou(size: 10, weight: .bold))
+                    .font(.kixou(size: 10, weight: .medium))
                     .foregroundStyle(KixouTheme.muted)
             }
             .padding(9)
@@ -177,18 +177,18 @@ struct SystemView: View {
             Button {
                 showEmergencyConfirm = true
             } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "power.circle.fill")
-                        .font(.kixou(size: 15, weight: .bold))
-                    Text("ARRÊT D'URGENCE")
-                        .font(.kixou(size: 11, weight: .black, design: .rounded))
-                        .tracking(0.5)
+                HStack(spacing: 8) {
+                    Image(systemName: "power.circle")
+                        .font(.system(size: 15))
+                    Text("Arrêt d'urgence")
+                        .font(.system(size: 14, weight: .medium))
                 }
                 .foregroundStyle(KixouTheme.red)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(RoundedRectangle(cornerRadius: 11).fill(KixouTheme.red.opacity(0.1)))
-                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(KixouTheme.red.opacity(0.35), lineWidth: 1))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                    .fill(KixouTheme.red.opacity(0.10)))
+                .overlay(RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                    .strokeBorder(KixouTheme.red.opacity(0.28), lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
@@ -397,7 +397,7 @@ struct SystemView: View {
                     ForEach(dryRun.checks) { check in
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName: check.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .font(.kixou(size: 10, weight: .bold))
+                                .font(.kixou(size: 10, weight: .medium))
                                 .foregroundStyle(check.ok ? KixouTheme.green : KixouTheme.red)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(check.name)
@@ -484,9 +484,9 @@ struct SystemView: View {
     private func alertField(_ label: String, text: Binding<String>,
                             secure: Bool, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label.uppercased())
-                .font(.kixou(size: 8.5, weight: .bold, design: .rounded))
-                .foregroundStyle(KixouTheme.muted)
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(KixouTheme.secondary)
             Group {
                 if secure {
                     SecureField(placeholder, text: text)

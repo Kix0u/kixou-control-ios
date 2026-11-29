@@ -71,15 +71,15 @@ struct ConnectionStatusButton: View {
             HStack(spacing: 6) {
                 Circle()
                     .fill(api.isConnected ? KixouTheme.green : KixouTheme.red)
-                    .frame(width: 8, height: 8)
-                    .shadow(color: (api.isConnected ? KixouTheme.green : KixouTheme.red).opacity(0.7), radius: 4)
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 7, height: 7)
+                Image(systemName: "gearshape")
+                    .font(.system(size: 14, weight: .regular))
             }
             .foregroundStyle(KixouTheme.text)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(.ultraThinMaterial, in: Capsule())
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
+            .background(KixouTheme.cardRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
         }
         .accessibilityLabel("Connexion et réglages")
         .sheet(isPresented: $showSettings) {
@@ -99,14 +99,14 @@ struct OfflineBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 16, weight: .regular))
                 .foregroundStyle(KixouTheme.orange)
             VStack(alignment: .leading, spacing: 2) {
                 Text("PC injoignable")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KixouTheme.orange)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(KixouTheme.text)
                 Text(message)
-                    .font(.caption)
+                    .font(.system(size: 12))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(1)
             }
@@ -125,24 +125,24 @@ struct OfflineBanner: View {
                         ProgressView().controlSize(.mini).tint(KixouTheme.orange)
                     } else {
                         Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 12, weight: .medium))
                     }
                     Text("Réessayer")
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 12, weight: .medium))
                 }
                 .foregroundStyle(KixouTheme.orange)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(KixouTheme.orange.opacity(0.12)))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .background(KixouTheme.cardRaised, in: Capsule())
             }
             .buttonStyle(KixouPressStyle())
             .disabled(retrying)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.regularMaterial)
+        .background(KixouTheme.card)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(KixouTheme.orange.opacity(0.2)).frame(height: 1)
+            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
         }
     }
 }
@@ -154,34 +154,34 @@ struct AuthBanner: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(KixouTheme.yellow)
+            Image(systemName: "lock")
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(KixouTheme.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Jeton d'accès requis")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KixouTheme.yellow)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(KixouTheme.text)
                 Text("Colle le jeton affiché sur le PC pour déverrouiller l'app.")
-                    .font(.caption)
+                    .font(.system(size: 12))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
             Button(action: action) {
                 Text("Configurer")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(KixouTheme.yellow)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(KixouTheme.yellow.opacity(0.12)))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(KixouTheme.accent)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(KixouTheme.cardRaised, in: Capsule())
             }
             .buttonStyle(KixouPressStyle())
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.regularMaterial)
+        .background(KixouTheme.card)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(KixouTheme.yellow.opacity(0.2)).frame(height: 1)
+            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
         }
     }
 }
