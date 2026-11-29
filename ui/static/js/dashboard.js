@@ -1443,7 +1443,8 @@
         state.lastTap = now;
         fireAndForget("/api/screen/click", {
           method: "POST",
-          body: { x_pct: x, y_pct: y, button: "left", double: isDouble, monitor_idx: currentMonitor() },
+          // The API expects percentages (0–100), not a 0–1 fraction.
+          body: { x_pct: x * 100, y_pct: y * 100, button: "left", double: isDouble, monitor_idx: currentMonitor() },
         });
       }, { passive: false });
     }

@@ -45,7 +45,7 @@ struct ScreenView: View {
                 didLoad = true
                 await loadAll()
             }
-            startStream()
+            if !api.isStreamingScreen { startStream() }
         }
         .onChange(of: monitorIndex) { _, _ in configureStream() }
         .onChange(of: quality) { _, _ in configureStream() }
@@ -58,10 +58,18 @@ struct ScreenView: View {
 
     private var streamMonitor: Int { max(1, monitorIndex) }
 
+    /// Indices of the real monitors. `/api/screen/monitors` returns the
+    /// combined virtual desktop at index 0, but the stream endpoint clamps
+    /// any index below 1 to the primary screen, so index 0 must not be
+    /// offered as a distinct "Tous" choice.
+    private var monitorChoices: [Int] {
+        let indices = Array(api.monitors.indices).filter { $0 > 0 }
+        return indices.isEmpty ? [1] : indices
+    }
+
     private func loadAll() async {
         await api.fetchMonitors()
         await api.fetchApps()
-        if !api.isStreamingScreen { startStream() }
     }
 
     private func startStream() {
@@ -91,8 +99,8 @@ struct ScreenView: View {
                   badgeTone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral)) {
             HStack(spacing: 8) {
                 Picker("Moniteur", selection: $monitorIndex) {
-                    ForEach(api.monitors.indices, id: \.self) { index in
-                        Text(index == 0 ? "Tous" : "Écran \(index)").tag(index)
+                    ForEach(monitorChoices, id: \.self) { index in
+                        Text("Écran \(index)").tag(index)
                     }
                 }
                 .pickerStyle(.menu)
@@ -123,8 +131,20 @@ struct ScreenView: View {
                             .gesture(
                                 SpatialTapGesture()
                                     .onEnded { value in
-                                        let x = min(max(0, value.location.x / max(1, geo.size.width)), 1)
-                                        let y = min(max(0, value.location.y / max(1, geo.size.height)), 1)
+                                        // Map the tap onto the letterboxed image
+                                        // instead of the whole card, otherwise
+                                        // clicks drift towards the top-left.
+                                        let imageSize = image.size
+                                        guard imageSize.width > 0, imageSize.height > 0 else { return }
+                                        let scale = min(geo.size.width / imageSize.width,
+                                                        geo.size.height / imageSize.height)
+                                        let shownWidth = imageSize.width * scale
+                                        let shownHeight = imageSize.height * scale
+                                        let originX = (geo.size.width - shownWidth) / 2
+                                        let originY = (geo.size.height - shownHeight) / 2
+                                        let x = (value.location.x - originX) / max(1, shownWidth)
+                                        let y = (value.location.y - originY) / max(1, shownHeight)
+                                        guard (0...1).contains(x), (0...1).contains(y) else { return }
                                         Task {
                                             await api.clickScreen(xPct: x * 100, yPct: y * 100,
                                                                   monitor: monitorIndex)
@@ -137,9 +157,17 @@ struct ScreenView: View {
                         Image(systemName: "display.trianglebadge.exclamationmark")
                             .font(.kixou(size: 26, weight: .light))
                             .foregroundStyle(KixouTheme.muted)
-                        Text(api.isStreamingScreen ? "Connexion au flux…" : "Flux en pause.")
+                        Text(api.isStreamingScreen ? "Connexion au flux…"
+                             : (api.screenStreamError == nil ? "Flux en pause." : "Flux indisponible."))
                             .font(.kixou(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(KixouTheme.muted)
+                        if let error = api.screenStreamError {
+                            Text(error)
+                                .font(.kixou(size: 9, weight: .medium, design: .rounded))
+                                .foregroundStyle(KixouTheme.orange)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 18)
+                        }
                     }
                 }
             }
@@ -225,10 +253,10 @@ struct ScreenView: View {
                     Task { await api.mouseButton("right", action: "click") }
                 }
                 ActionButton(title: "Molette ↑", icon: "chevron.up", tone: .neutral, filled: false, compact: true) {
-                    Task { await api.scrollMouse(amount: 120) }
+                    Task { await api.scrollMouse(amount: 3) }
                 }
                 ActionButton(title: "Molette ↓", icon: "chevron.down", tone: .neutral, filled: false, compact: true) {
-                    Task { await api.scrollMouse(amount: -120) }
+                    Task { await api.scrollMouse(amount: -3) }
                 }
             }
         }

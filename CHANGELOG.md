@@ -54,6 +54,25 @@ encore de version numérotée, les sections sont datées.
   `POST /api/push/apns/register|unregister|test`. Configuration par
   `KIXOU_APNS_*` ; sans clés, l'état reste `not_configured` sans erreur.
 
+### Corrigé
+
+- **Clic sur l'écran distant (web)** : le dashboard envoyait `x_pct`/`y_pct`
+  en fraction 0–1 alors que l'API attend des pourcentages 0–100 ; les clics
+  tombaient donc près du coin supérieur gauche. Les coordonnées sont
+  désormais converties (`× 100`).
+- **Molette iOS** : l'app envoyait ±120 « clics », saturés à ±20 par le
+  serveur ; elle envoie maintenant ±3 crans, un pas de défilement normal.
+- **Sélecteur de moniteur iOS** : l'entrée « Tous » (index 0, bureau virtuel
+  combiné) était en réalité ramenée à l'écran principal par le flux ; elle est
+  retirée, seuls les vrais moniteurs sont proposés.
+- **Clic tactile iOS** : la conversion tient compte du letterbox de l'image
+  (`scaledToFit`) pour viser le pixel réellement touché.
+- **Flux `/ws/screen`** : une erreur de capture transitoire ne ferme plus le
+  socket ; le serveur réessaie au tick suivant. Côté iOS, une réponse 403/404
+  (route absente, serveur non redémarré) est signalée et retentée lentement au
+  lieu de boucler toutes les 1,5 s ; un jeton invalide ouvre l'écran
+  d'appairage au lieu de marteler le serveur.
+
 ### Ajouté
 
 - **État partagé atomique** (`core/state_store.py`) : un seul verrou par

@@ -84,6 +84,9 @@ final class KixouAPI: ObservableObject {
     @Published var screenImage: UIImage?
     @Published var isStreamingScreen = false
     @Published var screenStreamFPS: Double = 0
+    /// Human-readable reason the live stream is not running (wrong token,
+    /// server too old, capture failure…). Cleared on the next `ready`.
+    @Published var screenStreamError: String?
     @Published var apps: [RemoteAppItem] = []
     @Published var processes: [ProcessItem] = []
     @Published var terminalOutput = "Kixou PowerShell prêt.\n"
@@ -1052,6 +1055,7 @@ final class KixouAPI: ObservableObject {
                           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                     if object["type"] as? String == "ready" {
                         isStreamingScreen = true
+                        screenStreamError = nil
                     }
                 @unknown default:
                     break
@@ -1059,7 +1063,26 @@ final class KixouAPI: ObservableObject {
             } catch {
                 guard !Task.isCancelled else { return }
                 isStreamingScreen = false
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
+                if task.closeCode.rawValue == 4401 || httpStatus == 401 {
+                    // Wrong/missing token: stop hammering the server and let
+                    // the pairing screen ask for a fresh token.
+                    authRequired = true
+                    screenStreamError = "Jeton d'accès requis pour le flux écran."
+                    return
+                }
+                // A 403/404 here means the route does not exist: the PC is
+                // still running an older build of the server. Retry slowly
+                // instead of hammering it, and say why.
+                let delay: UInt64
+                if httpStatus == 403 || httpStatus == 404 {
+                    screenStreamError = "Flux écran indisponible : redémarrez le serveur Kixou."
+                    delay = 5_000_000_000
+                } else {
+                    screenStreamError = "Flux interrompu, reconnexion…"
+                    delay = 1_500_000_000
+                }
+                try? await Task.sleep(nanoseconds: delay)
                 guard !Task.isCancelled else { return }
                 startScreenStream(monitor: screenStreamConfig.monitor,
                                   quality: screenStreamConfig.quality,

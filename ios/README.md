@@ -186,6 +186,9 @@ puis des images JPEG binaires ; l'app peut envoyer des hints JSON
 - la capture tourne dans un thread dédié côté serveur ;
 - le client mesure le FPS réel et affiche un badge `LIVE` / `n FPS` ;
 - reconnexion automatique et bouton Pause/Reprendre ;
+- si le serveur ne connaît pas encore `/ws/screen` (build plus ancien), l'app
+  affiche « redémarrez le serveur Kixou » et réessaie lentement ; un jeton
+  invalide (close 4401 / HTTP 401) ouvre l'écran d'appairage ;
 - repli « Peek 3 s » pour une capture ponctuelle.
 
 ## Notifications push (APNs)

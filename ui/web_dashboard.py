@@ -2150,12 +2150,23 @@ async def screen_stream_endpoint(websocket: WebSocket):
                 await asyncio.sleep(0.15)
                 continue
             started = time.perf_counter()
-            frame_bytes, _mime = await asyncio.to_thread(
-                screen_streamer.capture_frame,
-                monitor_idx=int(state["monitor"]),
-                quality_preset=str(state["quality"]),
-                wake_and_peek=False,
-            )
+            try:
+                frame_bytes, _mime = await asyncio.to_thread(
+                    screen_streamer.capture_frame,
+                    monitor_idx=int(state["monitor"]),
+                    quality_preset=str(state["quality"]),
+                    wake_and_peek=False,
+                )
+            except Exception as exc:
+                # A transient capture error (locked session, monitor hot-plug,
+                # mss hiccup) must not tear down the whole socket: keep it open
+                # and retry on the next tick so the client recovers on its own.
+                logger.debug(f"Screen frame capture failed: {exc}")
+                await asyncio.sleep(0.5)
+                continue
+            if not frame_bytes:
+                await asyncio.sleep(0.2)
+                continue
             await websocket.send_bytes(frame_bytes)
             budget = 1.0 / max(1, int(state["fps"]))
             elapsed = time.perf_counter() - started
