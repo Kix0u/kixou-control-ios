@@ -4,6 +4,7 @@ import Foundation
 
 struct ScreenView: View {
     @EnvironmentObject var api: KixouAPI
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var monitorIndex = 1
     @State private var quality = "medium"
@@ -49,6 +50,15 @@ struct ScreenView: View {
         }
         .onChange(of: monitorIndex) { _, _ in configureStream() }
         .onChange(of: quality) { _, _ in configureStream() }
+        .onChange(of: scenePhase) { _, phase in
+            // iOS suspends the socket in the background: restart cleanly when
+            // the user comes back instead of showing a frozen last frame.
+            if phase == .background {
+                api.stopScreenStream()
+            } else if phase == .active && !api.isStreamingScreen {
+                startStream()
+            }
+        }
         .onDisappear { api.stopScreenStream() }
         .sheet(isPresented: $showAddApp) {
             addAppSheet
@@ -56,14 +66,12 @@ struct ScreenView: View {
         }
     }
 
-    private var streamMonitor: Int { max(1, monitorIndex) }
+    private var streamMonitor: Int { max(0, monitorIndex) }
 
-    /// Indices of the real monitors. `/api/screen/monitors` returns the
-    /// combined virtual desktop at index 0, but the stream endpoint clamps
-    /// any index below 1 to the primary screen, so index 0 must not be
-    /// offered as a distinct "Tous" choice.
+    /// Index 0 is the combined virtual desktop ("Tous"), 1..n the physical
+    /// screens. The server clamps out-of-range values defensively.
     private var monitorChoices: [Int] {
-        let indices = Array(api.monitors.indices).filter { $0 > 0 }
+        let indices = Array(api.monitors.indices)
         return indices.isEmpty ? [1] : indices
     }
 
@@ -88,6 +96,7 @@ struct ScreenView: View {
 
     private var screenBadge: String {
         guard api.isStreamingScreen else { return api.screenImage == nil ? "NO FRAME" : "PAUSE" }
+        if api.screenFallbackActive { return "CAPTURE" }
         return api.screenStreamFPS >= 1
             ? String(format: "%.0f FPS", api.screenStreamFPS)
             : "LIVE"
@@ -100,7 +109,7 @@ struct ScreenView: View {
             HStack(spacing: 8) {
                 Picker("Moniteur", selection: $monitorIndex) {
                     ForEach(monitorChoices, id: \.self) { index in
-                        Text("Écran \(index)").tag(index)
+                        Text(index == 0 ? "Tous" : "Écran \(index)").tag(index)
                     }
                 }
                 .pickerStyle(.menu)
@@ -181,6 +190,12 @@ struct ScreenView: View {
             Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
                 .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
+
+            if api.screenFallbackActive {
+                Text("Repli capture HTTP : le WebSocket est bloqué sur ce réseau.")
+                    .font(.kixou(size: 9, weight: .medium, design: .rounded))
+                    .foregroundStyle(KixouTheme.orange)
+            }
 
             HStack(spacing: 8) {
                 ActionButton(title: api.isStreamingScreen ? "Pause" : "Reprendre",

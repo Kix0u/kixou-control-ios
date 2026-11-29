@@ -77,9 +77,69 @@ encore de version numérotée, les sections sont datées.
   interprétait `+ ^ % ~ ( ) { } [ ]` comme des raccourcis ; le repli PowerShell
   échappe désormais ces caractères. Une touche inconnue renvoie enfin une
   erreur au lieu d'un faux succès.
+- **Écran en direct iOS quand le WebSocket est bloqué** : un chien de garde
+  bascule automatiquement sur `GET /api/screen/frame` (≤ 2 fps) si aucune
+  trame n'arrive en 3 s, puis revient au socket dès qu'il repart. Le badge
+  affiche `CAPTURE` pendant le repli. Une session `URLSession` dédiée, un
+  plafond de 8 Mo par message et une reprise propre au retour au premier plan
+  évitent les flux figés.
+- **« Tous » les écrans** : `monitor=0` (bureau virtuel combiné) est accepté
+  par `/ws/screen`, `/api/screen/frame` et la capture ; une valeur hors plage
+  retombe sur l'écran principal au lieu de lever une exception.
+- **Dashboard** : la vignette d'écran charge la JPEG directement dans
+  l'`<img>` (une seule capture par frame au lieu de deux) et n'affiche qu'un
+  seul message d'erreur au lieu d'un toast par frame.
+- **PC invisible sur le réseau de la Box** : l'app iOS ne dépend plus du
+  multicast. Balise UDP 5354 (broadcast + réponse à une sonde `KIXOU?`),
+  balayage rapide de tous les sous-réseaux actifs, adresse du dernier serveur
+  mémorisée et découverte automatique au lancement quand l'app est hors ligne.
+  Les interfaces virtuelles (WARP, VPN, Hyper-V) sont exclues pour ne pas
+  envoyer la balise hors du LAN.
+- **Diagnostic** : `self_diagnostics` signale désormais un Cloudflare WARP
+  connecté (cause fréquente d'un PC injoignable sur le LAN) et vérifie la
+  règle pare-feu `Kixou_Discovery_5354`.
+
+### Corrigé
+
+- **Clic sur l'écran distant (web)** : le dashboard envoyait `x_pct`/`y_pct`
+  en fraction 0–1 alors que l'API attend des pourcentages 0–100 ; les clics
+  tombaient donc près du coin supérieur gauche. Les coordonnées sont
+  désormais converties (`× 100`).
+- **Molette iOS** : l'app envoyait ±120 « clics », saturés à ±20 par le
+  serveur ; elle envoie maintenant ±3 crans, un pas de défilement normal.
+- **Sélecteur de moniteur iOS** : « Tous » (index 0, bureau virtuel combiné)
+  est de nouveau proposé et réellement diffusé. Côté serveur,
+  `_clamp_monitor` ramène un index négatif ou hors bornes sur l'écran
+  principal, donc un sélecteur périmé ne peut plus figer ou faire échouer la
+  capture.
+- **Clic tactile iOS** : la conversion tient compte du letterbox de l'image
+  (`scaledToFit`) pour viser le pixel réellement touché.
+- **Flux `/ws/screen`** : une erreur de capture transitoire ne ferme plus le
+  socket ; le serveur réessaie au tick suivant. Côté iOS, un repli par
+  polling HTTP prend le relais quand le WebSocket est bloqué par le réseau
+  (badge `CAPTURE`), le flux reprend au retour au premier plan, et un jeton
+  invalide ouvre l'écran d'appairage au lieu de marteler le serveur.
+- **Saisie de texte distante** : `send_text_string` utilise `SendInput` en
+  Unicode (accents, ponctuation) au lieu de PowerShell `SendKeys`, qui
+  interprétait `+ ^ % ~ ( ) { } [ ]` comme des raccourcis ; le repli PowerShell
+  échappe désormais ces caractères. Une touche inconnue renvoie enfin une
+  erreur au lieu d'un faux succès.
+- **Aperçu d'écran du dashboard** : chaque JPEG était capturé deux fois (une
+  `Image()` cachée puis l'élément visible). Le chargement se fait maintenant
+  directement dans l'image affichée, avec un seul message d'erreur au lieu
+  d'un par frame.
 
 ### Ajouté
 
+- **Balise UDP de découverte** (`core/discovery_beacon.py`) : le PC diffuse
+  `KIXOU1 {"service":"kixou","port":…}` sur le port 5354 vers l'adresse de
+  diffusion de chaque interface active et répond à une sonde `KIXOU?`. L'app
+  iOS écoute cette balise en parallèle de Bonjour, ce qui contourne le
+  filtrage multicast de certaines box. Règle pare-feu `Kixou_Discovery_5354`
+  créée par les scripts et vérifiée par l'auto-diagnostic.
+- **Reconnexion automatique iOS** : au lancement et au retour au premier plan,
+  si le serveur enregistré ne répond pas, l'app relance la découverte et se
+  connecte au premier PC trouvé (Box ou hotspot).
 - **État partagé atomique** (`core/state_store.py`) : un seul verrou par
   fichier, lecture tolérante au BOM et écriture `tmp` + `os.replace`. Le
   planificateur de nuit et le limiteur QoS ne peuvent plus perdre de clés ni
@@ -97,6 +157,13 @@ encore de version numérotée, les sections sont datées.
 - Dropzone : plafond de taille configurable (`KIXOU_MAX_UPLOAD_GB`), refus des
   extensions exécutables (`KIXOU_ALLOW_EXECUTE=1` pour forcer), stockage
   résolu via `KIXOU_DROPZONE`.
+- **Balise de découverte UDP** (`core/discovery_beacon.py`) : datagramme
+  `KIXOU1 {json}` diffusé toutes les 3 s sur le port 5354 (broadcast de chaque
+  sous-réseau + `255.255.255.255`), avec réponse immédiate à la sonde
+  `KIXOU?` ; pare-feu `Kixou_Discovery_5354` ajouté pour les profils privés.
+- **Tests** : contrat de la balise UDP (aller-retour, datagrammes étrangers)
+  et `monitor=0` sur `/ws/screen` ; les tests de capture sont ignorés quand
+  `mss`/`Pillow` ne sont pas installés (CI Linux).
 
 ### Modifié
 
@@ -120,6 +187,8 @@ encore de version numérotée, les sections sont datées.
   (ou `KIXOU_TERMINAL_CWD`) au lieu d'un chemin de profil codé en dur.
 - Dashboard : reconnexion WebSocket avec jitter pour éviter les tempêtes de
   reconnexion quand plusieurs onglets sont ouverts.
+- Auto-diagnostic : signale Cloudflare WARP connecté (cause fréquente d'un PC
+  invisible sur le LAN, même pare-feu ouvert) et vérifie la règle UDP 5354.
 
 ## 2026-11-28
 

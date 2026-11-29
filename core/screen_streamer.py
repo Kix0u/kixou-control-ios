@@ -83,6 +83,23 @@ def _utf16_units(text: str) -> list:
     return [VK_RETURN if unit == 0x0A else unit for unit in units]
 
 
+def _clamp_monitor(monitor_idx: int, monitor_count: int) -> int:
+    """Maps a requested monitor index onto ``mss``'s ``monitors`` list.
+
+    Index 0 is the combined virtual desktop, 1..n are the physical screens.
+    Anything negative or beyond the last screen falls back to the primary
+    screen so a stale iOS picker can never crash or freeze the stream.
+    """
+    if monitor_count <= 0:
+        return 0
+    last = monitor_count - 1
+    if monitor_idx <= 0:
+        return 0
+    if monitor_idx > last:
+        return 1 if last >= 1 else 0
+    return monitor_idx
+
+
 def _send_unicode_text(text: str) -> bool:
     """Types arbitrary Unicode text with SendInput (no SendKeys escaping).
 
@@ -139,7 +156,7 @@ class ScreenStreamer:
         try:
             with mss.mss() as sct:
                 monitors = sct.monitors
-                idx = min(monitor_idx, len(monitors) - 1) if monitor_idx < len(monitors) else 1
+                idx = _clamp_monitor(monitor_idx, len(monitors))
                 bbox = monitors[idx]
                 sct_img = sct.grab(bbox)
                 img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
@@ -227,7 +244,7 @@ class ScreenStreamer:
         try:
             with mss.mss() as sct:
                 monitors = sct.monitors
-                idx = min(monitor_idx, len(monitors) - 1) if monitor_idx < len(monitors) else 1
+                idx = _clamp_monitor(monitor_idx, len(monitors))
                 m = monitors[idx]
 
                 pixel_x = int(m["left"] + (x_pct / 100.0) * m["width"])

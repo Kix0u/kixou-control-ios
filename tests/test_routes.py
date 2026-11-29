@@ -63,6 +63,22 @@ def test_screen_stream_websocket_exists():
     assert "/ws/screen" in paths
 
 
+def test_screen_stream_supports_the_combined_desktop():
+    """monitor=0 is the "Tous" view offered by the iOS picker."""
+    from fastapi.testclient import TestClient
+
+    from core.auth import current_token
+
+    with TestClient(app) as client:
+        url = f"/ws/screen?token={current_token()}&monitor=0&quality=low&fps=2"
+        with client.websocket_connect(url) as socket:
+            ready = socket.receive_json()
+            assert ready["type"] == "ready"
+            message = socket.receive()
+            data = message.get("bytes") or b""
+            assert data[:2] == b"\xff\xd8", "the stream must send a JPEG frame"
+
+
 def test_security_headers_present():
     from fastapi.testclient import TestClient
 

@@ -103,19 +103,23 @@ politique `.deviceOwnerAuthentication`) :
 
 ## Découverte du PC
 
-`KixouDiscovery` combine deux stratégies pour trouver le PC, que l'iPhone soit
-sur le réseau de la Box ou sur le hotspot :
+`KixouDiscovery` combine trois stratégies pour trouver le PC, que l'iPhone
+soit sur le réseau de la Box ou sur le hotspot :
 
 - **Bonjour** (`NetServiceBrowser`) liste les services `_http._tcp` du réseau
   local ;
+- **balise UDP** (`KixouBeaconListener`) écoute le port 5354 : le PC diffuse
+  `KIXOU1 {json}` toutes les 3 s et répond immédiatement à une sonde `KIXOU?`
+  (envoyée en broadcast et en unicast). C'est le chemin le plus rapide et il
+  fonctionne même quand le routeur filtre le multicast ;
 - **balayage direct** : sonde `/api/health` sur la passerelle du hotspot
-  (`192.168.137.1`), sur `kixou.local`, puis sur les 254 adresses du sous-réseau
-  Wi-Fi courant. Ce repli trouve le PC sur la Box même quand le routeur bloque
-  le multicast ou isole les clients Wi-Fi.
+  (`192.168.137.1`), sur `kixou.local`, puis sur les 254 adresses de **chaque**
+  sous-réseau actif de l'iPhone (Wi-Fi de la Box et hotspot), 48 en parallèle.
 
-Chaque serveur trouvé affiche sa source (Hotspot, Box LAN, mDNS, Bonjour) et
-remplit l'adresse et le port dans les réglages : plus besoin de taper l'IP. La
-découverte s'arrête à la fermeture de l'écran de connexion.
+Chaque serveur trouvé affiche sa source (Box LAN, Hotspot, balise, mDNS,
+Bonjour) et remplit l'adresse et le port dans les réglages : plus besoin de
+taper l'IP. L'app mémorise le dernier serveur joignable et relance seule la
+découverte au lancement ou au retour au premier plan si le PC ne répond pas.
 
 ## Widgets
 
@@ -182,10 +186,15 @@ en-tête, cookie ou `?token=`). Le serveur envoie d'abord un message `ready`,
 puis des images JPEG binaires ; l'app peut envoyer des hints JSON
 `{"fps":…,"quality":…,"monitor":…,"paused":…}` pour ajuster le flux.
 
-- plafond 1–15 fps, qualité `low` / `medium` / `high` ;
+- plafond 1–15 fps, qualité `low` / `medium` / `high`, moniteur `0` = « Tous »
+  (bureau virtuel combiné) ;
 - la capture tourne dans un thread dédié côté serveur ;
 - le client mesure le FPS réel et affiche un badge `LIVE` / `n FPS` ;
 - reconnexion automatique et bouton Pause/Reprendre ;
+- **repli HTTP** : si aucune trame n'arrive en 3 s (socket bloqué par le
+  routeur, un VPN ou le pare-feu), l'app interroge `GET /api/screen/frame`
+  jusqu'à 2 fps et affiche le badge `CAPTURE` ; elle revient au WebSocket dès
+  qu'il repart ;
 - si le serveur ne connaît pas encore `/ws/screen` (build plus ancien), l'app
   affiche « redémarrez le serveur Kixou » et réessaie lentement ; un jeton
   invalide (close 4401 / HTTP 401) ouvre l'écran d'appairage ;

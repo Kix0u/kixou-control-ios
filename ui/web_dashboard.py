@@ -2099,7 +2099,7 @@ async def screen_stream_endpoint(websocket: WebSocket):
         "closed": False,
     }
     try:
-        state["monitor"] = max(1, int(websocket.query_params.get("monitor", "1")))
+        state["monitor"] = max(0, int(websocket.query_params.get("monitor", "1")))
     except (TypeError, ValueError):
         pass
 
@@ -2127,7 +2127,7 @@ async def screen_stream_endpoint(websocket: WebSocket):
                     state["quality"] = _quality_preset(str(hint["quality"]))
                 if "monitor" in hint:
                     try:
-                        state["monitor"] = max(1, int(hint["monitor"]))
+                        state["monitor"] = max(0, int(hint["monitor"]))
                     except (TypeError, ValueError):
                         pass
                 if "paused" in hint:

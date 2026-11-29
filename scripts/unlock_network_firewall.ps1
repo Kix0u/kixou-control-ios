@@ -81,6 +81,17 @@ New-NetFirewallRule -DisplayName "Kixou_mDNS_5353" `
     -RemoteAddress LocalSubnet `
     -Description "Allows incoming mDNS discovery for kixou.local" -ErrorAction SilentlyContinue | Out-Null
 
+# UDP Port 5354 (Kixou discovery beacon, fallback when multicast is filtered)
+Remove-NetFirewallRule -DisplayName "Kixou_Discovery_5354" -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "Kixou_Discovery_5354" `
+    -Direction Inbound `
+    -Protocol UDP `
+    -LocalPort 5354 `
+    -Action Allow `
+    -Profile Any `
+    -RemoteAddress LocalSubnet `
+    -Description "Allows the iPhone to detect the PC on the Box LAN / hotspot (UDP beacon)" -ErrorAction SilentlyContinue | Out-Null
+
 # Python Executable Inbound Allow (Binary Rule)
 if ($PythonPath) {
     Remove-NetFirewallRule -DisplayName "Kixou_Python_Binary" -ErrorAction SilentlyContinue | Out-Null

@@ -2,26 +2,30 @@ import Foundation
 import Combine
 import Darwin
 
-/// Zero-config server discovery over Bonjour (`_http._tcp`) plus a direct
-/// sweep of the current Wi-Fi subnet.
+/// Zero-config server discovery.
 ///
-/// Bonjour usually finds the PC on both the home box LAN and the PC hotspot,
-/// but some routers block multicast or isolate wireless clients. The direct
-/// sweep is the fallback: it probes `/api/health` on the hotspot gateway and
-/// on every host of the iPhone's current subnet, so the box LAN server is
-/// found even when mDNS is filtered.
+/// Four complementary paths, because home routers love to break at least one
+/// of them (multicast filtering, AP isolation, VPN adapters, wrong subnet):
+///
+/// 1. Bonjour `_http._tcp` (works on most Box LANs and on the PC hotspot) ;
+/// 2. the PC's UDP beacon on port 5354 (`KIXOU1 {...}`), which is plain
+///    broadcast and survives routers that drop mDNS multicast ;
+/// 3. a fast direct sweep of every active iPhone subnet, probing
+///    `/api/health` so a filtered LAN still finds the PC ;
+/// 4. remembered addresses: the hotspot gateway, `kixou.local` and the last
+///    server that worked are probed first.
 final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegate, NetServiceDelegate {
     enum Source: String {
-        case hotspot = "Hotspot"
         case box = "Box LAN"
+        case hotspot = "Hotspot"
         case mdns = "mDNS"
         case bonjour = "Bonjour"
 
-        /// Display order: the two direct routes first, then aliases.
+        /// Display order: direct LAN first, then hotspot, then name aliases.
         var rank: Int {
             switch self {
-            case .hotspot: return 0
-            case .box: return 1
+            case .box: return 0
+            case .hotspot: return 1
             case .mdns: return 2
             case .bonjour: return 3
             }
@@ -29,8 +33,8 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
 
         var title: String {
             switch self {
-            case .hotspot: return "Hotspot PC"
             case .box: return "PC sur la Box"
+            case .hotspot: return "Hotspot PC"
             case .mdns: return "kixou.local"
             case .bonjour: return "Bonjour"
             }
@@ -47,20 +51,23 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
 
     @Published var services: [Found] = []
     @Published var isSearching = false
+    @Published var progress = ""
 
     private var browser: NetServiceBrowser?
     private var scanTask: Task<Void, Never>?
+    private var beacon: KixouBeaconListener?
     private var generation = 0
     private let probeSession: URLSession
 
     private let hotspotHost = "192.168.137.1"
     private let mdnsHost = "kixou.local"
     private let defaultPort = 8080
+    private let beaconPort: UInt16 = 5354
 
     override init() {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 0.6
-        config.timeoutIntervalForResource = 1.0
+        config.timeoutIntervalForRequest = 0.45
+        config.timeoutIntervalForResource = 0.8
         config.waitsForConnectivity = false
         config.allowsCellularAccess = false
         config.httpMaximumConnectionsPerHost = 8
@@ -76,11 +83,13 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         let token = generation
         services = []
         isSearching = true
+        progress = "Recherche du PC…"
         startBonjour()
+        startBeacon()
         scanTask = Task { [weak self] in
             guard let self else { return }
             await self.probeKnownHosts()
-            await self.scanLocalSubnet()
+            await self.scanLocalSubnets()
             guard !Task.isCancelled else { return }
             await MainActor.run { [weak self] in
                 guard let self, self.generation == token else { return }
@@ -93,15 +102,21 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         generation += 1
         browser?.stop()
         browser = nil
+        beacon?.stop()
+        beacon = nil
         scanTask?.cancel()
         scanTask = nil
         isSearching = false
+        progress = ""
     }
 
     private func finish() {
-        // Keep the Bonjour browser alive until the sheet closes: late
-        // resolutions are still merged even after the direct sweep is done.
+        // Keep the Bonjour browser and the beacon alive until the sheet
+        // closes: late resolutions are still merged after the sweep.
         isSearching = false
+        progress = services.isEmpty
+            ? "Aucun PC trouvé. Vérifie qu'il est allumé et sur le même réseau."
+            : "\(services.count) adresse(s) trouvée(s)."
     }
 
     // MARK: - Bonjour
@@ -137,31 +152,82 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         // Ignore services that cannot be resolved (printers, TVs, ...).
     }
 
+    // MARK: - UDP beacon
+
+    private func startBeacon() {
+        let listener = KixouBeaconListener(port: beaconPort)
+        listener.onBeacon = { [weak self] host, port in
+            guard let self else { return }
+            let found = Found(name: Source.box.title, host: host, port: port, source: .box)
+            DispatchQueue.main.async { self.merge([found]) }
+        }
+        beacon = listener
+        listener.start()
+    }
+
     // MARK: - Direct probing
 
-    /// Probes the two stable addresses first: the Windows hotspot gateway and
-    /// the universal mDNS alias (works on the box LAN too).
+    private struct Target {
+        let host: String
+        let port: Int
+        let source: Source
+    }
+
+    /// Probes the stable addresses first: the last working server, the Windows
+    /// hotspot gateway and the universal mDNS alias.
     private func probeKnownHosts() async {
-        async let hotspot = probe(host: hotspotHost, port: defaultPort, source: .hotspot)
-        async let mdns = probe(host: mdnsHost, port: defaultPort, source: .mdns)
-        let hotspotResult = await hotspot
-        let mdnsResult = await mdns
-        guard !Task.isCancelled else { return }
-        let found = [hotspotResult, mdnsResult].compactMap { $0 }
-        guard !found.isEmpty else { return }
+        var targets: [Target] = []
+        let defaults = UserDefaults.standard
+        if let lastHost = defaults.string(forKey: "kixou_last_host"), !lastHost.isEmpty {
+            let lastPort = Int(defaults.string(forKey: "kixou_last_port") ?? "") ?? defaultPort
+            targets.append(Target(host: lastHost, port: lastPort, source: Self.source(for: lastHost)))
+        }
+        if !targets.contains(where: { $0.host == hotspotHost }) {
+            targets.append(Target(host: hotspotHost, port: defaultPort, source: .hotspot))
+        }
+        if !targets.contains(where: { $0.host == mdnsHost }) {
+            targets.append(Target(host: mdnsHost, port: defaultPort, source: .mdns))
+        }
+
+        let found = await withTaskGroup(of: Found?.self) { group -> [Found] in
+            for target in targets {
+                group.addTask { [weak self] in
+                    guard let self else { return nil }
+                    return await self.probe(host: target.host, port: target.port, source: target.source)
+                }
+            }
+            var results: [Found] = []
+            for await result in group {
+                if let result { results.append(result) }
+            }
+            return results
+        }
+        guard !Task.isCancelled, !found.isEmpty else { return }
         await MainActor.run { self.merge(found) }
     }
 
-    /// Sweeps the iPhone's current /24 (typically the box network) so the PC is
-    /// found even when the router drops Bonjour multicast.
-    private func scanLocalSubnet() async {
-        guard !Task.isCancelled, let subnet = Self.activeWiFiSubnet() else { return }
-        // The hotspot gateway is already probed directly; no need to sweep it.
-        guard subnet.prefix != "192.168.137", subnet.prefix != "172.20.10" else { return }
-        let hosts = subnet.hosts.filter { $0 != subnet.address }
-        guard !hosts.isEmpty else { return }
+    /// Sweeps the iPhone's current /24 so the PC is found even when the router
+    /// drops both Bonjour multicast and UDP broadcast.
+    private func scanLocalSubnets() async {
+        guard !Task.isCancelled else { return }
+        let subnets = Self.activeSubnets().filter {
+            $0.prefix != "192.168.137" && $0.prefix != "172.20.10"
+        }
+        guard !subnets.isEmpty else { return }
+        await MainActor.run { [weak self] in
+            guard let self else { return }
+            self.progress = "Balayage de \(subnets.map { $0.prefix + ".x" }.joined(separator: ", "))…"
+        }
+        for subnet in subnets {
+            guard !Task.isCancelled else { return }
+            let hosts = subnet.hosts.filter { $0 != subnet.address }
+            guard !hosts.isEmpty else { continue }
+            await sweep(hosts: hosts)
+        }
+    }
 
-        let limit = 32
+    private func sweep(hosts: [String]) async {
+        let limit = 48
         await withTaskGroup(of: Found?.self) { group in
             var iterator = hosts.makeIterator()
             var running = 0
@@ -195,7 +261,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
             return nil
         }
         var request = URLRequest(url: url)
-        request.timeoutInterval = 0.6
+        request.timeoutInterval = 0.45
         request.cachePolicy = .reloadIgnoringLocalCacheData
         do {
             let (data, response) = try await probeSession.data(for: request)
@@ -241,12 +307,14 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         let hosts: [String]
     }
 
-    /// Returns the IPv4 /24 of the active Wi-Fi interface, ignoring cellular.
-    private static func activeWiFiSubnet() -> Subnet? {
+    /// Returns the IPv4 /24 of every active Wi-Fi/Ethernet iPhone interface,
+    /// ignoring cellular and VPN tunnels.
+    private static func activeSubnets() -> [Subnet] {
         var ifaddr: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return nil }
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return [] }
         defer { freeifaddrs(ifaddr) }
 
+        var subnets: [Subnet] = []
         for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
             let interface = pointer.pointee
             let flags = Int32(interface.ifa_flags)
@@ -263,10 +331,17 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
             let octets = address.split(separator: ".").compactMap { Int($0) }
             guard octets.count == 4 else { continue }
             let prefix = "\(octets[0]).\(octets[1]).\(octets[2])"
+            if subnets.contains(where: { $0.prefix == prefix }) { continue }
             let hosts = (1...254).map { "\(prefix).\($0)" }
-            return Subnet(address: address, prefix: prefix, hosts: hosts)
+            subnets.append(Subnet(address: address, prefix: prefix, hosts: hosts))
         }
-        return nil
+        return subnets
+    }
+
+    private static func source(for host: String) -> Source {
+        if host.hasPrefix("192.168.137.") { return .hotspot }
+        if host == "kixou.local" { return .mdns }
+        return .box
     }
 
     private static func ipv4String(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {
@@ -299,5 +374,161 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
             if let ip { return ip }
         }
         return nil
+    }
+}
+
+// MARK: - UDP beacon listener
+
+/// Listens for the PC's `KIXOU1 {"service":"kixou","port":8080}` datagrams on
+/// UDP 5354 and reports the sender's IPv4 address. Broadcast reaches the PC
+/// even when the router filters mDNS multicast or the VPN steals DNS.
+final class KixouBeaconListener {
+    private let port: UInt16
+    private let queue = DispatchQueue(label: "com.kixou.discovery.beacon")
+    private let lock = NSLock()
+    private var socketFD: Int32 = -1
+    private var stopped = true
+
+    /// Called from a background queue with the sender IP and the server port.
+    var onBeacon: ((String, Int) -> Void)?
+
+    private static let prefix = "KIXOU1 "
+    private static let probe = Data("KIXOU?".utf8)
+
+    init(port: UInt16) {
+        self.port = port
+    }
+
+    deinit {
+        stop()
+    }
+
+    func start() {
+        lock.lock()
+        let alreadyRunning = !stopped
+        stopped = false
+        lock.unlock()
+        guard !alreadyRunning else { return }
+        queue.async { [weak self] in
+            self?.run()
+        }
+    }
+
+    func stop() {
+        lock.lock()
+        stopped = true
+        let fd = socketFD
+        socketFD = -1
+        lock.unlock()
+        if fd >= 0 {
+            close(fd)
+        }
+    }
+
+    private var isStopped: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return stopped
+    }
+
+    private func run() {
+        let fd = socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else { return }
+        lock.lock()
+        socketFD = fd
+        lock.unlock()
+
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &yes, socklen_t(MemoryLayout<Int32>.size))
+        var timeout = timeval(tv_sec: 1, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.s_addr = INADDR_ANY
+        let bound = withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bound == 0 else {
+            close(fd)
+            lock.lock()
+            socketFD = -1
+            lock.unlock()
+            return
+        }
+
+        sendProbe(fd)
+
+        var buffer = [UInt8](repeating: 0, count: 2048)
+        while !isStopped {
+            var sender = sockaddr_storage()
+            var senderLength = socklen_t(MemoryLayout<sockaddr_storage>.size)
+            let count = withUnsafeMutablePointer(to: &sender) { pointer in
+                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    recvfrom(fd, &buffer, buffer.count, 0, $0, &senderLength)
+                }
+            }
+            if count <= 0 { continue }
+            let data = Data(buffer[0..<count])
+            guard let serverPort = KixouBeaconListener.parse(data),
+                  let host = KixouBeaconListener.host(from: sender) else { continue }
+            onBeacon?(host, serverPort)
+        }
+        // `stop()` may already have closed the descriptor; only close it once.
+        lock.lock()
+        let shouldClose = socketFD == fd
+        if shouldClose { socketFD = -1 }
+        lock.unlock()
+        if shouldClose { close(fd) }
+    }
+
+    private func sendProbe(_ fd: Int32) {
+        var target = sockaddr_in()
+        target.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        target.sin_family = sa_family_t(AF_INET)
+        target.sin_port = port.bigEndian
+        target.sin_addr.s_addr = UInt32(0xFFFF_FFFF).bigEndian
+        _ = KixouBeaconListener.probe.withUnsafeBytes { raw in
+            withUnsafePointer(to: &target) { pointer in
+                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    sendto(fd, raw.baseAddress, raw.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+        }
+    }
+
+    static func parse(_ data: Data) -> Int? {
+        guard let text = String(data: data, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+            text.hasPrefix(prefix) else { return nil }
+        let json = String(text.dropFirst(prefix.count))
+        guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)),
+              let body = object as? [String: Any],
+              (body["service"] as? String)?.lowercased() == "kixou",
+              let port = body["port"] as? Int,
+              (1...65535).contains(port) else { return nil }
+        return port
+    }
+
+    static func host(from storage: sockaddr_storage) -> String? {
+        var storage = storage
+        return withUnsafePointer(to: &storage) { pointer -> String? in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sock in
+                guard sock.pointee.sa_family == sa_family_t(AF_INET) else { return nil }
+                return sock.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { sin -> String? in
+                    var addr = sin.pointee.sin_addr
+                    var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+                    guard inet_ntop(AF_INET, &addr, &buffer, socklen_t(INET_ADDRSTRLEN)) != nil else {
+                        return nil
+                    }
+                    return String(cString: buffer)
+                }
+            }
+        }
     }
 }

@@ -32,6 +32,32 @@ MEDIATEK_NAME = "MediaTek Wi-Fi 6 MT7921 Wireless LAN Card"
 HOTSPOT_GATEWAY_IP = "192.168.137.1"
 HOTSPOT_SUBNET_PREFIX = "192.168.137."
 
+# Adapters that must never be advertised over mDNS / UDP discovery: their
+# addresses are unreachable from the iPhone even though they look private.
+VIRTUAL_INTERFACE_HINTS = (
+    "vmware", "vmnet", "virtualbox", "vbox", "vethernet", "hyper-v", "wsl",
+    "loopback", "bluetooth", "wi-fi direct", "virtual", "cloudflarewarp",
+    "warp", "tailscale", "zerotier", "openvpn", "tap-", "tun", "vpn",
+)
+
+
+def is_private_ipv4(value: str) -> bool:
+    """True for an RFC1918 IPv4 address (Box LAN or PC hotspot)."""
+    try:
+        octets = [int(part) for part in str(value).split(".")]
+    except (TypeError, ValueError):
+        return False
+    if len(octets) != 4 or any(octet < 0 or octet > 255 for octet in octets):
+        return False
+    first, second = octets[0], octets[1]
+    if first == 10:
+        return True
+    if first == 172 and 16 <= second <= 31:
+        return True
+    if first == 192 and second == 168:
+        return True
+    return False
+
 # Secondary / Auxiliary Adapters to shed in Ultra-Eco
 SECONDARY_ADAPTERS = [
     "VMware Virtual Ethernet Adapter for VMnet1",
@@ -812,14 +838,39 @@ class NetworkFortress:
         return None
 
     def get_all_active_ips(self) -> List[str]:
-        """Returns list of active non-loopback IPv4 addresses (True LAN and Hotspot, ignoring VMware)."""
-        ips = []
-        lan = self.get_true_lan_ip()
-        if lan and lan not in ips:
-            ips.append(lan)
-        hs = self.get_hotspot_ip()
-        if hs and hs not in ips:
-            ips.append(hs)
+        """Every reachable private IPv4 address: Box LAN, secondary LAN, Hotspot.
+
+        mDNS and the UDP beacon advertise all of them, so the iPhone finds the
+        PC whichever network it is currently attached to (Box Wi-Fi, Ethernet
+        subnet or the PC hotspot).
+        """
+        ips: List[str] = []
+
+        def add(value: Optional[str]) -> None:
+            if value and is_private_ipv4(value) and value not in ips:
+                ips.append(value)
+
+        try:
+            stats = psutil.net_if_stats()
+            addrs = psutil.net_if_addrs()
+            for iface_name, if_addrs in addrs.items():
+                lowered = iface_name.lower()
+                if any(hint in lowered for hint in VIRTUAL_INTERFACE_HINTS):
+                    continue
+                st = stats.get(iface_name)
+                if st is not None and not st.isup:
+                    continue
+                for addr in if_addrs:
+                    if addr.family == socket.AF_INET:
+                        add(addr.address)
+        except Exception as exc:
+            logger.debug(f"Multi-interface IP discovery error: {exc}")
+            # psutil unavailable: fall back to the best-effort LAN probe.
+            add(self.get_true_lan_ip())
+
+        # The hotspot gateway is bound whenever the hotspot reports ACTIVE;
+        # add it explicitly in case its adapter name was filtered above.
+        add(self.get_hotspot_ip())
         return ips
 
     def get_ethernet_mac(self) -> str:
@@ -931,6 +982,8 @@ class NetworkFortress:
                 "New-NetFirewallRule -DisplayName 'Kixou_HTTPS_8443' -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming HTTPS (PWA / Web Push) connections to Kixou Control Center' | Out-Null; "
                 "Remove-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -ErrorAction SilentlyContinue | Out-Null; "
                 "New-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -Direction Inbound -Protocol UDP -LocalPort 5353 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming mDNS discovery for kixou.local' | Out-Null; "
+                "Remove-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -ErrorAction SilentlyContinue | Out-Null; "
+                "New-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -Direction Inbound -Protocol UDP -LocalPort 5354 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows the iPhone to detect the PC over the Box LAN / hotspot (UDP beacon)' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -ErrorAction SilentlyContinue | Out-Null; "
                 f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -ErrorAction SilentlyContinue | Out-Null; "
@@ -953,6 +1006,8 @@ class NetworkFortress:
                 'netsh advfirewall firewall add rule name="Kixou_HTTPS_8443" dir=in action=allow protocol=TCP localport=8443 profile=any remoteip=localsubnet',
                 'netsh advfirewall firewall delete rule name="Kixou_mDNS_5353" 2>nul',
                 'netsh advfirewall firewall add rule name="Kixou_mDNS_5353" dir=in action=allow protocol=UDP localport=5353 profile=any remoteip=localsubnet,224.0.0.251,192.168.0.0/16',
+                'netsh advfirewall firewall delete rule name="Kixou_Discovery_5354" 2>nul',
+                'netsh advfirewall firewall add rule name="Kixou_Discovery_5354" dir=in action=allow protocol=UDP localport=5354 profile=any remoteip=localsubnet',
                 f'netsh advfirewall firewall delete rule name="Kixou_Python_Inbound" 2>nul',
                 f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any remoteip=localsubnet'
             ]
@@ -1050,13 +1105,14 @@ class UniversalMdnsAdvertiser:
             pass
 
     def _get_target_interfaces(self) -> List[str]:
-        """Returns clean list of true LAN and Hotspot IPs, strictly excluding VMware."""
-        lan_ip = network_fortress.get_true_lan_ip()
-        targets = [lan_ip]
-        hs_ip = network_fortress.get_hotspot_ip() or HOTSPOT_GATEWAY_IP
-        if hs_ip and hs_ip not in targets:
-            targets.append(hs_ip)
-        return targets
+        """Every reachable private IPv4 the responder must advertise.
+
+        Never invents the hotspot gateway when the hotspot is off: binding
+        Zeroconf to a missing interface used to leave ``kixou.local``
+        unresolved on the Box LAN.
+        """
+        targets = [ip for ip in network_fortress.get_all_active_ips() if is_private_ipv4(ip)]
+        return targets or ["127.0.0.1"]
 
     def _start_zeroconf_unlocked(self) -> None:
         try:

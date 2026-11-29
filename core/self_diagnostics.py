@@ -502,7 +502,7 @@ class SelfDiagnostics:
             })
 
         # 2. Check Windows Firewall rules
-        for rule_name in ["Kixou_LAN_And_Hotspot_8080", "Kixou_mDNS_5353", "Kixou_Safari_8080"]:
+        for rule_name in ["Kixou_LAN_And_Hotspot_8080", "Kixou_Discovery_5354", "Kixou_mDNS_5353", "Kixou_Safari_8080"]:
             try:
                 res = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={rule_name}"],
                                      capture_output=True, text=True, errors="replace", check=False)
@@ -517,7 +517,30 @@ class SelfDiagnostics:
             except Exception as e:
                 result["details"].append({"name": f"Firewall Check ({rule_name})", "status": "INFO", "value": str(e)})
 
-        # 3. Check Wake-on-LAN capability
+        # 3. VPN adapters (Cloudflare WARP, Tailscale, ...) can hide the PC from
+        # the iPhone on the Box LAN and break mDNS even with the firewall open.
+        try:
+            warp = subprocess.run(["warp-cli", "status"], capture_output=True, text=True,
+                                  errors="replace", check=False, timeout=8)
+            warp_status = (warp.stdout or "").strip()
+            if "connected" in warp_status.lower():
+                result["details"].append({
+                    "name": "Cloudflare WARP",
+                    "status": "WARNING",
+                    "value": ("Connected. Enable 'Exclude local networks' (or disconnect WARP) "
+                              "or the iPhone may never reach the PC on the Box LAN.")
+                })
+                result["status"] = "WARNING"
+            elif warp_status:
+                result["details"].append({
+                    "name": "Cloudflare WARP",
+                    "status": "INFO",
+                    "value": warp_status.splitlines()[0]
+                })
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+        # 4. Check Wake-on-LAN capability
         try:
             from core.network_fortress import network_fortress
             mac = network_fortress.get_ethernet_mac()

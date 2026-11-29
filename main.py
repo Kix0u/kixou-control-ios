@@ -24,6 +24,7 @@ from zeroconf import Zeroconf, ServiceInfo
 from core.boot_manager import boot_manager, MODE_STOCK_RESTORE, MODE_HEADLESS_ECO, MODE_STOCK_HOTSPOT
 from core.telemetry_engine import telemetry_engine
 from core.network_fortress import network_fortress, universal_mdns
+from core.discovery_beacon import discovery_beacon
 from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
 from core.gpu_optimizer import gpu_optimizer
 from core.peripheral_manager import peripheral_manager
@@ -228,6 +229,8 @@ def main():
     # 3. Multi-interface mDNS Zeroconf advertiser (kixou.local on LAN + Hotspot)
     universal_mdns.port = args.port
     universal_mdns.start()
+    discovery_beacon.port = args.port
+    discovery_beacon.start()
 
     lan_ip = network_fortress.get_true_lan_ip() or DEFAULT_LAN_IP
     hotspot_ip = network_fortress.get_hotspot_ip() or DEFAULT_HOTSPOT_IP
@@ -287,6 +290,7 @@ def main():
     # Register cleanup
     def cleanup():
         logger.info("[*] Shutting down services...")
+        discovery_beacon.stop()
         universal_mdns.stop()
         network_fortress.stop_watchdog()
         thermal_watchdog.stop()

@@ -26,12 +26,18 @@ final class KixouAPI: ObservableObject {
     @Published var serverHost: String {
         didSet {
             UserDefaults.standard.set(serverHost, forKey: "kixou_host")
+            if !serverHost.trimmingCharacters(in: .whitespaces).isEmpty {
+                UserDefaults.standard.set(serverHost, forKey: "kixou_last_host")
+            }
             syncSharedSettings()
         }
     }
     @Published var serverPort: String {
         didSet {
             UserDefaults.standard.set(serverPort, forKey: "kixou_port")
+            if !serverPort.trimmingCharacters(in: .whitespaces).isEmpty {
+                UserDefaults.standard.set(serverPort, forKey: "kixou_last_port")
+            }
             syncSharedSettings()
         }
     }
@@ -84,8 +90,10 @@ final class KixouAPI: ObservableObject {
     @Published var screenImage: UIImage?
     @Published var isStreamingScreen = false
     @Published var screenStreamFPS: Double = 0
+    /// True while frames come from HTTP polling instead of the WebSocket.
+    @Published var screenFallbackActive = false
     /// Human-readable reason the live stream is not running (wrong token,
-    /// server too old, capture failure…). Cleared on the next `ready`.
+    /// server too old, capture failure…). Cleared on the next frame.
     @Published var screenStreamError: String?
     @Published var apps: [RemoteAppItem] = []
     @Published var processes: [ProcessItem] = []
@@ -124,7 +132,11 @@ final class KixouAPI: ObservableObject {
     private var socketTask: URLSessionWebSocketTask?
     private var socketReceiveTask: Task<Void, Never>?
     private var screenSocketTask: URLSessionWebSocketTask?
+    private var screenSession: URLSession?
     private var screenReceiveTask: Task<Void, Never>?
+    private var screenWatchdogTask: Task<Void, Never>?
+    private var screenFallbackTask: Task<Void, Never>?
+    private var screenLastFrameAt: Date?
     private var screenStreamConfig: (monitor: Int, quality: String, fps: Int) = (1, "medium", 8)
     private var screenFrameTimes: [Date] = []
     private var pushObserver: NSObjectProtocol?
@@ -998,29 +1010,53 @@ final class KixouAPI: ObservableObject {
     func startScreenStream(monitor: Int = 1, quality: String = "medium", fps: Int = 8) {
         screenStreamConfig = (monitor: monitor, quality: quality, fps: fps)
         stopScreenStream()
-        guard let url = screenStreamURL else { return }
-        let task = URLSession.shared.webSocketTask(with: url)
+        screenStreamError = nil
+        screenFrameTimes.removeAll()
+        screenLastFrameAt = Date()
+        guard let url = screenStreamURL else {
+            screenStreamError = "Adresse du PC invalide."
+            return
+        }
+        let configuration = URLSessionConfiguration.default
+        configuration.waitsForConnectivity = false
+        configuration.timeoutIntervalForRequest = 15
+        let session = URLSession(configuration: configuration)
+        let task = session.webSocketTask(with: url)
+        // 4K frames at "high" quality can exceed the 1 MB default and would
+        // fail every receive, leaving the screen stuck on "Connexion…".
+        task.maximumMessageSize = 8 * 1024 * 1024
+        screenSession = session
         screenSocketTask = task
         isStreamingScreen = true
-        screenFrameTimes.removeAll()
         task.resume()
         screenReceiveTask = Task { [weak self] in
             await self?.listenScreenStream(task)
         }
+        startScreenWatchdog()
     }
 
     func stopScreenStream() {
         isStreamingScreen = false
         screenStreamFPS = 0
+        screenStreamError = nil
+        screenFallbackActive = false
+        screenLastFrameAt = nil
+        screenWatchdogTask?.cancel()
+        screenWatchdogTask = nil
+        screenFallbackTask?.cancel()
+        screenFallbackTask = nil
         screenReceiveTask?.cancel()
         screenReceiveTask = nil
         screenSocketTask?.cancel(with: .goingAway, reason: nil)
         screenSocketTask = nil
+        screenSession?.invalidateAndCancel()
+        screenSession = nil
     }
 
     /// Updates monitor/quality/FPS on the fly without dropping the socket.
     func configureScreenStream(monitor: Int, quality: String, fps: Int = 8) {
         screenStreamConfig = (monitor: monitor, quality: quality, fps: fps)
+        screenLastFrameAt = Date()
         guard screenSocketTask != nil else {
             startScreenStream(monitor: monitor, quality: quality, fps: fps)
             return
@@ -1048,6 +1084,8 @@ final class KixouAPI: ObservableObject {
                     guard !Task.isCancelled else { return }
                     if let image {
                         screenImage = image
+                        screenLastFrameAt = Date()
+                        screenStreamError = nil
                         registerScreenFrame()
                     }
                 case .string(let text):
@@ -1055,7 +1093,6 @@ final class KixouAPI: ObservableObject {
                           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                     if object["type"] as? String == "ready" {
                         isStreamingScreen = true
-                        screenStreamError = nil
                     }
                 @unknown default:
                     break
@@ -1069,6 +1106,7 @@ final class KixouAPI: ObservableObject {
                     // the pairing screen ask for a fresh token.
                     authRequired = true
                     screenStreamError = "Jeton d'accès requis pour le flux écran."
+                    startScreenFallback()
                     return
                 }
                 // A 403/404 here means the route does not exist: the PC is
@@ -1082,12 +1120,81 @@ final class KixouAPI: ObservableObject {
                     screenStreamError = "Flux interrompu, reconnexion…"
                     delay = 1_500_000_000
                 }
+                // The WebSocket may be blocked by the router, a VPN or a
+                // firewall while plain HTTP works: keep a live picture thanks
+                // to the polling fallback instead of a frozen placeholder.
+                startScreenFallback()
                 try? await Task.sleep(nanoseconds: delay)
                 guard !Task.isCancelled else { return }
                 startScreenStream(monitor: screenStreamConfig.monitor,
                                   quality: screenStreamConfig.quality,
                                   fps: screenStreamConfig.fps)
                 return
+            }
+        }
+    }
+
+    // MARK: - HTTP frame fallback
+
+    /// Watches for stalled WebSocket frames and switches to HTTP polling.
+    private func startScreenWatchdog() {
+        screenWatchdogTask?.cancel()
+        screenWatchdogTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_500_000_000)
+                guard let self, !Task.isCancelled, self.isStreamingScreen else { return }
+                let last = self.screenLastFrameAt ?? .distantPast
+                let stalled = Date().timeIntervalSince(last) > 3.0
+                if stalled && !self.screenFallbackActive {
+                    self.startScreenFallback()
+                } else if !stalled && self.screenFallbackActive {
+                    self.stopScreenFallback()
+                }
+            }
+        }
+    }
+
+    private func startScreenFallback() {
+        guard screenFallbackTask == nil else { return }
+        screenFallbackActive = true
+        if screenStreamError == nil {
+            screenStreamError = "Flux direct indisponible, capture HTTP utilisée."
+        }
+        let fps = max(1, min(2, screenStreamConfig.fps))
+        screenFallbackTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                guard self.isStreamingScreen else { return }
+                await self.fetchScreenFrameFallback(monitor: self.screenStreamConfig.monitor,
+                                                    quality: self.screenStreamConfig.quality)
+                try? await Task.sleep(nanoseconds: UInt64(1_000_000_000 / fps))
+            }
+        }
+    }
+
+    private func stopScreenFallback() {
+        guard screenFallbackTask != nil else { return }
+        screenFallbackActive = false
+        screenFallbackTask?.cancel()
+        screenFallbackTask = nil
+        if screenStreamError == "Flux direct indisponible, capture HTTP utilisée." {
+            screenStreamError = nil
+        }
+    }
+
+    private func fetchScreenFrameFallback(monitor: Int, quality: String) async {
+        let path = "/api/screen/frame?monitor=\(monitor)&quality=\(quality)"
+        do {
+            let data = try await request(path)
+            guard !Task.isCancelled, isStreamingScreen else { return }
+            if let image = UIImage(data: data) {
+                screenImage = image
+                screenLastFrameAt = Date()
+                registerScreenFrame()
+            }
+        } catch {
+            if let apiError = error as? APIError, case .server(let message) = apiError {
+                screenStreamError = message
             }
         }
     }

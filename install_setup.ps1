@@ -169,6 +169,18 @@ New-NetFirewallRule -DisplayName "Kixou_mDNS_5353" `
     -Description "Allows incoming mDNS zeroconf discovery for kixou.local" | Out-Null
 Write-Host "    [+] Firewall rule 'Kixou_mDNS_5353' active for UDP port 5353 (LocalSubnet)." -ForegroundColor Green
 
+# UDP Port 5354 (Kixou discovery beacon, used when the Box filters multicast)
+Remove-NetFirewallRule -DisplayName "Kixou_Discovery_5354" -ErrorAction SilentlyContinue | Out-Null
+New-NetFirewallRule -DisplayName "Kixou_Discovery_5354" `
+    -Direction Inbound `
+    -Protocol UDP `
+    -LocalPort 5354 `
+    -Action Allow `
+    -Profile Any `
+    -RemoteAddress LocalSubnet `
+    -Description "Allows the iPhone to detect the PC on the Box LAN / hotspot (UDP beacon)" | Out-Null
+Write-Host "    [+] Firewall rule 'Kixou_Discovery_5354' active for UDP port 5354 (LocalSubnet)." -ForegroundColor Green
+
 # -----------------------------------------------------------------------------
 # 6. Windows Scheduled Task (Boot Orchestrator)
 # -----------------------------------------------------------------------------

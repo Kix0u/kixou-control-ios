@@ -41,6 +41,7 @@
     persistAt: 0,
     screenTimer: 0,
     screenBusy: false,
+    screenErrorShown: false,
     processTimer: 0,
     lastTap: 0,
     modalResolve: null,
@@ -1507,15 +1508,20 @@
     const quality = ($("select-screen-quality") || {}).value || "medium";
     const url = `/api/screen/frame?monitor=${currentMonitor()}&quality=${encodeURIComponent(quality)}&t=${Date.now()}`;
     state.screenBusy = true;
-    const loader = new Image();
-    loader.onload = () => {
-      image.src = url;
+    // Load straight into the visible <img>: the old code fetched the JPEG in
+    // a hidden Image() and then set src, which captured every frame twice.
+    image.onload = () => {
       state.screenBusy = false;
+      state.screenErrorShown = false;
     };
-    loader.onerror = () => {
+    image.onerror = () => {
       state.screenBusy = false;
+      if (!state.screenErrorShown) {
+        state.screenErrorShown = true;
+        showToast("Capture d'écran indisponible", "error");
+      }
     };
-    loader.src = url;
+    image.src = url;
   }
 
   // ---------------------------------------------------------------------------

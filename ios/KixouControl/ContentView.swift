@@ -1,11 +1,15 @@
 import SwiftUI
 import UIKit
+import Combine
 
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: KixouTab = .home
     @State private var showAuthSheet = false
+    /// Automatic LAN search: runs when the saved server does not answer, so
+    /// moving from the PC hotspot to the Box network reconnects by itself.
+    @StateObject private var autoDiscovery = KixouDiscovery()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -41,7 +45,12 @@ struct ContentView: View {
         }
         .overlay(alignment: .top) { ToastOverlay() }
         .preferredColorScheme(.dark)
-        .task { api.start() }
+        .task {
+            api.start()
+            // Give the saved address a moment, then sweep the current network.
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            autoDiscover()
+        }
         .sheet(isPresented: $showAuthSheet) {
             ConnectionSettingsView()
                 .environmentObject(api)
@@ -49,11 +58,29 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 api.start()
+                autoDiscover()
             } else if phase == .background {
                 api.stop()
+                autoDiscovery.stop()
             }
         }
+        .onReceive(autoDiscovery.$services) { services in
+            guard !api.isConnected, !showAuthSheet, let best = services.first else { return }
+            guard best.host != api.serverHost || String(best.port) != api.serverPort else { return }
+            api.serverHost = best.host
+            api.serverPort = String(best.port)
+            api.applyServerSettings()
+            api.showToast("PC détecté sur le réseau : \(best.host)", tone: .success)
+            autoDiscovery.stop()
+            Task { _ = await api.testConnection() }
+        }
         .kixouShareSheet()
+    }
+
+    /// Starts a background discovery only when the saved server is unreachable.
+    private func autoDiscover() {
+        guard !api.isConnected, !showAuthSheet, !autoDiscovery.isSearching else { return }
+        autoDiscovery.start()
     }
 }
 
@@ -255,6 +282,11 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     .disabled(discovery.isSearching)
+                    if !discovery.progress.isEmpty {
+                        Text(discovery.progress)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                     ForEach(discovery.services) { service in
                         Button {
                             api.serverHost = service.host
@@ -285,7 +317,7 @@ struct ConnectionSettingsView: View {
                 } header: {
                     Text("Découverte automatique")
                 } footer: {
-                    Text("La recherche couvre le réseau de la Box et le hotspot du PC, même si le routeur bloque le multicast.")
+                    Text("La recherche couvre le réseau de la Box et le hotspot du PC (Bonjour, balayage IP et balise UDP), même si le routeur bloque le multicast. Elle se lance aussi automatiquement au démarrage si le PC enregistré ne répond pas.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
