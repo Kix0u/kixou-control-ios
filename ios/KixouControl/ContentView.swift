@@ -470,6 +470,15 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     .disabled(testing)
+                    Button {
+                        Task { await api.reconnect() }
+                    } label: {
+                        HStack {
+                            if api.isRefreshing { ProgressView().controlSize(.small) }
+                            Text(api.isRefreshing ? "Reconnexion…" : "Reconnecter le flux")
+                        }
+                    }
+                    .disabled(api.isRefreshing)
                 }
 
                 Section("Application") {

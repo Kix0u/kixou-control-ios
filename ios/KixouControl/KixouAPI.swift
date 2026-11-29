@@ -228,10 +228,15 @@ final class KixouAPI: ObservableObject {
         isSocketConnected = false
     }
 
-    /// Reconnects the live stream after the server address changed.
-    func reconnect() {
+    /// Restarts the live transport (WebSocket + bootstrap) and pulls a fresh
+    /// telemetry snapshot. Bound to the "Reconnecter le flux" button in the
+    /// connection settings; `isRefreshing` drives its spinner.
+    func reconnect() async {
+        isRefreshing = true
+        defer { isRefreshing = false }
         stop()
         start()
+        await fetchTelemetry()
     }
 
     /// Re-applies the current host/port/TLS/token choice without resetting app state.
@@ -241,8 +246,11 @@ final class KixouAPI: ObservableObject {
         connectSocket()
     }
 
+    /// Forces a single telemetry round-trip while keeping the busy flag in sync.
     func refreshLive() async {
+        isRefreshing = true
         await fetchTelemetry()
+        isRefreshing = false
     }
 
     private var webSocketURL: URL? {
