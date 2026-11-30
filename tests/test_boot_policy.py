@@ -1,10 +1,17 @@
 """Hard policy tests: every Windows boot starts in STOCK, once."""
 
+from __future__ import annotations
+
 from unittest import mock
 
-import psutil
+import pytest
 
-from core.boot_manager import MODE_STOCK_RESTORE, BootManager
+pytest.importorskip("psutil", reason="Runtime dependency not installed in the lint job")
+pytest.importorskip("winreg", reason="Windows-only boot manager")
+
+import psutil  # noqa: E402
+
+from core.boot_manager import MODE_STOCK_RESTORE, BootManager  # noqa: E402
 
 
 def _boot_manager(tmp_path) -> BootManager:

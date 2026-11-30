@@ -1,10 +1,10 @@
 """Dropzone must resolve the desktop user's folder, not SYSTEM's profile."""
 
-import os
-
 import pytest
 
-from core import file_dropzone
+pytest.importorskip("psutil", reason="Runtime dependency not installed in the lint job")
+
+from core import file_dropzone  # noqa: E402
 
 
 @pytest.fixture
