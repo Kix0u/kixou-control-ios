@@ -35,6 +35,8 @@ from core.night_scheduler import night_scheduler
 from core.qos_limiter import qos_limiter
 from core.hardware_limits import hardware_limits
 from core.auth import ensure_token
+from core.instance_guard import InstanceGuard
+from core.background_service import service_health, launch_background_service
 from ui.web_dashboard import app as fastapi_app, configure_server
 from ui.tui_dashboard import run_tui
 
@@ -195,119 +197,226 @@ def run_https_server(port: int = 8443) -> None:
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Kixou Control Center")
     parser.add_argument("--headless", action="store_true", help="Run without Textual TUI (Headless Server)")
+    parser.add_argument(
+        "--service",
+        action="store_true",
+        help="Always-on background server: no window, single instance, survives the visual app.",
+    )
+    parser.add_argument(
+        "--boot-stock",
+        action="store_true",
+        help="Apply the mandatory STOCK profile once per Windows boot (service mode).",
+    )
     parser.add_argument("--port", "-p", type=int, default=DEFAULT_PORT, help="Port to bind web server (default 8080)")
     parser.add_argument("--mode", "-m", type=str, choices=["ultra-eco", "light-eco", "stock"],
                         help="Initial optimization mode to apply")
     return parser.parse_args()
 
 
-def main():
-    args = parse_arguments()
-    elevate_if_needed()
-
-    # Propagate the CLI port to the dashboard so every generated link (LAN,
-    # hotspot, mDNS, roaming probe) honours --port instead of hardcoding 8080.
+def _configure_ports(port: int) -> None:
+    """Propagates the CLI port so every generated link honours --port."""
     try:
         from core.https_manager import HTTPS_PORT as _HTTPS_PORT
     except Exception:
         _HTTPS_PORT = 8443
-    configure_server(args.port, _HTTPS_PORT)
+    configure_server(port, _HTTPS_PORT)
 
-    logger.info("==================================================================")
-    logger.info("   Starting KIXOU CONTROL CENTER — Power-Throttling & Hotspot    ")
-    logger.info("==================================================================")
 
-    # 1. Telemetry & autonomous guardians first: the UI has live data on first paint.
+def _report_endpoints(port: int) -> tuple[str, str]:
+    lan_ip = network_fortress.get_true_lan_ip() or DEFAULT_LAN_IP
+    hotspot_ip = network_fortress.get_hotspot_ip() or DEFAULT_HOTSPOT_IP
+    access_token = ensure_token()
+    logger.info("[+] Web Server running on:")
+    logger.info(f"    - Home LAN (Bbox Wi-Fi): http://{lan_ip}:{port}")
+    logger.info(f"    - Direct Hotspot (PC):   http://{hotspot_ip}:{port}")
+    logger.info(f"    - Universal mDNS:        http://kixou.local:{port}")
+    print(f"\n[+] Verified Home LAN Access (Realtek 2.5GbE): http://{lan_ip}:{port}", flush=True)
+    print(f"[+] Direct Wi-Fi 6 Hotspot:                   http://{hotspot_ip}:{port}", flush=True)
+    print(f"[+] Universal mDNS URL:                       http://kixou.local:{port}", flush=True)
+    print(f"[+] Pairing token (auth_token.txt):           {access_token}", flush=True)
+    print(f"[+] One-tap pairing URL:                      http://{hotspot_ip}:{port}/?token={access_token}\n", flush=True)
+    return lan_ip, hotspot_ip
+
+
+def _start_web_stack(port: int) -> threading.Thread:
+    """Starts telemetry, autonomous guardians, FastAPI and mDNS discovery."""
     telemetry_engine.start()
     thermal_watchdog.start()
     night_scheduler.start()
 
-    # 2. Launch FastAPI/Uvicorn immediately (slow PowerShell/netsh work is deferred).
-    server_thread = threading.Thread(target=run_web_server, args=(args.port,), name="KixouWebServer", daemon=True)
+    server_thread = threading.Thread(target=run_web_server, args=(port,), name="KixouWebServer", daemon=True)
     server_thread.start()
 
-    # 3. Multi-interface mDNS Zeroconf advertiser (kixou.local on LAN + Hotspot)
-    universal_mdns.port = args.port
+    universal_mdns.port = port
     universal_mdns.start()
-    discovery_beacon.port = args.port
+    discovery_beacon.port = port
     discovery_beacon.start()
+    return server_thread
 
-    lan_ip = network_fortress.get_true_lan_ip() or DEFAULT_LAN_IP
-    hotspot_ip = network_fortress.get_hotspot_ip() or DEFAULT_HOTSPOT_IP
-    access_token = ensure_token()
-    logger.info(f"[+] Web Server running on:")
-    logger.info(f"    - Home LAN (Bbox Wi-Fi): http://{lan_ip}:{args.port}")
-    logger.info(f"    - Direct Hotspot (PC):   http://{hotspot_ip}:{args.port}")
-    logger.info(f"    - Universal mDNS:        http://kixou.local:{args.port}")
-    print(f"\n[+] Verified Home LAN Access (Realtek 2.5GbE): http://{lan_ip}:{args.port}", flush=True)
-    print(f"[+] Direct Wi-Fi 6 Hotspot:                   http://{hotspot_ip}:{args.port}", flush=True)
-    print(f"[+] Universal mDNS URL:                       http://kixou.local:{args.port}", flush=True)
-    print(f"[+] Pairing token (auth_token.txt):           {access_token}", flush=True)
-    print(f"[+] One-tap pairing URL:                      http://{hotspot_ip}:{args.port}/?token={access_token}\n", flush=True)
 
-    # 4. Heavy Windows hardening runs in the background so the dashboard is usable instantly.
-    def late_boot_init() -> None:
-        # The Mobile Hotspot / ICS must stay up no matter which profile boots.
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        try:
+def _late_boot_init(lan_ip: str, hotspot_ip: str, mode: str | None, register_task: bool = True) -> None:
+    """Heavy Windows hardening, run in a worker thread after the UI is up."""
+    hotspot_was_running = network_fortress.is_hotspot_running()
+    try:
+        if register_task:
             boot_manager.register_boot_orchestrator_task()
-            network_fortress.boost_and_protect_network()
-            network_fortress.ensure_firewall_rules()
-            network_fortress.enable_wake_on_lan()
-            network_fortress.start_watchdog()
-            if args.mode == "ultra-eco":
-                cpu_optimizer.apply_ultra_eco_mode()
-                gpu_optimizer.apply_p8_lockdown()
-                network_fortress.set_secondary_nics_disabled(True)
-            elif args.mode == "light-eco":
-                cpu_optimizer.apply_light_eco_mode()
-                gpu_optimizer.reset_to_stock()
-            elif args.mode == "stock":
-                cpu_optimizer.apply_stock_mode()
-                gpu_optimizer.reset_to_stock()
-            # Persisted fine-grained GPU/CPU limits survive a restart.
-            hardware_limits.apply_saved()
-        except Exception as exc:
-            logger.error(f"Late boot initialization error: {exc}")
-        finally:
-            network_fortress.ensure_hotspot_alive(hotspot_was_running)
+        network_fortress.boost_and_protect_network()
+        network_fortress.ensure_firewall_rules()
+        network_fortress.enable_wake_on_lan()
+        network_fortress.start_watchdog()
+        if mode == "ultra-eco":
+            cpu_optimizer.apply_ultra_eco_mode()
+            gpu_optimizer.apply_p8_lockdown()
+            network_fortress.set_secondary_nics_disabled(True)
+        elif mode == "light-eco":
+            cpu_optimizer.apply_light_eco_mode()
+            gpu_optimizer.reset_to_stock()
+        elif mode == "stock":
+            cpu_optimizer.apply_stock_mode()
+            gpu_optimizer.reset_to_stock()
+        # Persisted fine-grained GPU/CPU limits survive a restart.
+        hardware_limits.apply_saved()
+    except Exception as exc:
+        logger.error(f"Late boot initialization error: {exc}")
+    finally:
+        network_fortress.ensure_hotspot_alive(hotspot_was_running)
 
-        # Local HTTPS (iOS Service Worker / PWA / Web Push). Generated once, reused.
+    # Local HTTPS (iOS Service Worker / PWA / Web Push). Generated once, reused.
+    try:
+        from core.https_manager import https_manager, HTTPS_PORT
+        status = https_manager.ensure_certificate(lan_ip, hotspot_ip)
+        if status.get("enabled"):
+            logger.info(f"[+] HTTPS dashboard: https://{lan_ip}:{HTTPS_PORT}")
+            threading.Thread(
+                target=run_https_server, args=(HTTPS_PORT,),
+                name="KixouHttpsServer", daemon=True,
+            ).start()
+    except Exception as exc:
+        logger.warning(f"HTTPS bootstrap error: {exc}")
+
+
+def _cleanup_services() -> None:
+    logger.info("[*] Shutting down services...")
+    discovery_beacon.stop()
+    universal_mdns.stop()
+    network_fortress.stop_watchdog()
+    thermal_watchdog.stop()
+    night_scheduler.stop()
+    qos_limiter.remove_all_qos_policies()
+    telemetry_engine.stop()
+
+
+def _run_service(args) -> None:
+    """Always-on background server: no window, single instance, no TUI."""
+    guard = InstanceGuard()
+    if not guard.acquire():
+        logger.info("Another Kixou server already owns the instance lock; duplicate service exiting.")
+        return
+    try:
+        # Refuse to run a useless service when another process (legacy build,
+        # another app) already owns the port: the supervisor retries later.
+        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
-            from core.https_manager import https_manager, HTTPS_PORT
-            status = https_manager.ensure_certificate(lan_ip, hotspot_ip)
-            if status.get("enabled"):
-                logger.info(f"[+] HTTPS dashboard: https://{lan_ip}:{HTTPS_PORT}")
-                threading.Thread(
-                    target=run_https_server, args=(HTTPS_PORT,),
-                    name="KixouHttpsServer", daemon=True,
-                ).start()
-        except Exception as exc:
-            logger.warning(f"HTTPS bootstrap error: {exc}")
+            probe.bind(("0.0.0.0", int(args.port)))
+        except OSError as exc:
+            logger.error("Port %s is already in use (%s); background service not started.", args.port, exc)
+            return
+        finally:
+            probe.close()
 
-    threading.Thread(target=late_boot_init, name="KixouLateBoot", daemon=True).start()
+        # The marker is tied to the Windows boot time, so this restores stock
+        # exactly once per boot and never fights a live tuning on a service restart.
+        if args.boot_stock:
+            boot_manager.ensure_stock_on_boot()
 
-    # Register cleanup
-    def cleanup():
-        logger.info("[*] Shutting down services...")
-        discovery_beacon.stop()
-        universal_mdns.stop()
-        network_fortress.stop_watchdog()
-        thermal_watchdog.stop()
-        night_scheduler.stop()
-        qos_limiter.remove_all_qos_policies()
-        telemetry_engine.stop()
+        logger.info("==================================================================")
+        logger.info("   KIXOU CONTROL CENTER — BACKGROUND SERVICE (always on)         ")
+        logger.info("==================================================================")
+        _configure_ports(args.port)
+        _start_web_stack(args.port)
+        lan_ip, hotspot_ip = _report_endpoints(args.port)
+        threading.Thread(
+            target=_late_boot_init,
+            args=(lan_ip, hotspot_ip, args.mode, not args.service),
+            name="KixouLateBoot",
+            daemon=True,
+        ).start()
+        atexit.register(_cleanup_services)
+        logger.info("[+] Background service active. Telemetry and history keep recording.")
+        while True:
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        logger.info("Background service interrupted, shutting down...")
+    finally:
+        guard.release()
+        logger.info("[+] Background service stopped.")
 
-    atexit.register(cleanup)
 
-    # 7. Execution Mode (Headless vs Textual TUI)
+def main():
+    args = parse_arguments()
+
+    # ``--service`` (boot task) and legacy ``--headless`` both mean "own the
+    # server in this process, never show a TUI". Only the interactive launch
+    # attaches to an existing service.
+    if args.service or args.headless:
+        if not args.service:
+            elevate_if_needed()
+        args.headless = True
+        _run_service(args)
+        return
+
+    # Visual launch: the desktop UI is only a front-end. It attaches to the
+    # always-on background service (starting it if needed) and never owns it,
+    # so closing the TUI/window cannot stop telemetry or the web dashboard.
+    elevate_if_needed()
+    _configure_ports(args.port)
+
+    if not service_health(args.port):
+        logger.info("[*] No Kixou server detected: starting the background service...")
+        launch_background_service(args.port)
+        deadline = time.monotonic() + 20.0
+        while time.monotonic() < deadline and not service_health(args.port):
+            time.sleep(0.5)
+
+    if service_health(args.port):
+        logger.info("[+] Attached to the always-on background service (port %s).", args.port)
+        lan_ip, hotspot_ip = _report_endpoints(args.port)
+        # Re-heal the startup task while we have an elevated UI process: the
+        # service itself cannot re-register its own task reliably at boot.
+        threading.Thread(
+            target=boot_manager.register_boot_orchestrator_task,
+            name="KixouTaskRegister",
+            daemon=False,
+        ).start()
+        # The TUI samples its own snapshot for a fluid display; history, alerts
+        # and the web dashboard belong to the background service process.
+        telemetry_engine.start()
+        try:
+            run_tui()
+        except KeyboardInterrupt:
+            pass
+        except Exception as e:
+            logger.error(f"TUI encountered error: {e}")
+        finally:
+            telemetry_engine.stop()
+        logger.info("[+] Visual dashboard closed. Background service keeps running.")
+        return
+
+    # Fallback: the detached service refused to start (permissions, port...).
+    # Run the full stack in-process so the user still gets a working dashboard.
+    logger.warning("[!] Background service unavailable. Falling back to in-process server.")
+    logger.info("==================================================================")
+    logger.info("   Starting KIXOU CONTROL CENTER — Power-Throttling & Hotspot    ")
+    logger.info("==================================================================")
+    _start_web_stack(args.port)
+    lan_ip, hotspot_ip = _report_endpoints(args.port)
+    threading.Thread(
+        target=_late_boot_init, args=(lan_ip, hotspot_ip, args.mode, True),
+        name="KixouLateBoot", daemon=True,
+    ).start()
+    atexit.register(_cleanup_services)
+
     if args.headless:
-        print(f"\n==================================================================", flush=True)
-        print(f"   KIXOU CONTROL CENTER // ACTIVE NETWORK ACCESS ENDPOINTS       ", flush=True)
-        print(f"   • Home LAN (Realtek 2.5GbE) : http://{lan_ip}:{args.port}     ", flush=True)
-        print(f"   • Direct Hotspot (PC Wi-Fi) : http://{hotspot_ip}:{args.port} ", flush=True)
-        print(f"   • Universal mDNS Endpoint   : http://kixou.local:{args.port}  ", flush=True)
-        print(f"==================================================================\n", flush=True)
         logger.info("[+] Running in Headless Server Mode. Press Ctrl+C to terminate.")
         try:
             while True:
@@ -315,7 +424,6 @@ def main():
         except KeyboardInterrupt:
             logger.info("Terminating Headless Server...")
     else:
-        # Standard Desktop launch -> Run Textual TUI
         try:
             run_tui()
         except KeyboardInterrupt:

@@ -56,6 +56,14 @@ final class KixouAPI: ObservableObject {
     }
     /// Set when the backend answers 401: the pairing screen must be opened.
     @Published var authRequired = false
+    /// Last known Ethernet MAC and directed broadcast, persisted so the iPhone
+    /// can wake the PC even when the backend is unreachable (PC fully off).
+    @Published var wolMac: String {
+        didSet { UserDefaults.standard.set(wolMac, forKey: "kixou_wol_mac") }
+    }
+    @Published var wolBroadcast: String {
+        didSet { UserDefaults.standard.set(wolBroadcast, forKey: "kixou_wol_broadcast") }
+    }
     /// Face ID / Touch ID gate for destructive actions.
     @Published var requireBiometrics: Bool {
         didSet { UserDefaults.standard.set(requireBiometrics, forKey: "kixou_biometrics") }
@@ -155,6 +163,8 @@ final class KixouAPI: ObservableObject {
         self.serverPort = UserDefaults.standard.string(forKey: "kixou_port") ?? "8080"
         self.useHTTPS = UserDefaults.standard.bool(forKey: "kixou_https")
         self.apiToken = KixouKeychain.string(for: "api_token") ?? ""
+        self.wolMac = UserDefaults.standard.string(forKey: "kixou_wol_mac") ?? ""
+        self.wolBroadcast = UserDefaults.standard.string(forKey: "kixou_wol_broadcast") ?? KixouWakeOnLAN.defaultBroadcast
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
         KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
         observePushToken()
@@ -197,6 +207,11 @@ final class KixouAPI: ObservableObject {
 
     var isNightActive: Bool {
         telemetry.nightMode ?? night.isNightModeActive ?? night.isNightMode ?? false
+    }
+
+    /// True once a MAC was learned from the PC and remembered locally.
+    var canWakePC: Bool {
+        KixouWakeOnLAN.normalize(wolMac) != nil
     }
 
     var peripherals: PeripheralStatus {
@@ -510,9 +525,21 @@ final class KixouAPI: ObservableObject {
             if let q = payload.qos { qos = q }
             if let h = payload.hotspot { hotspotInfo = h }
             if let net = payload.network {
-                if let value = net.lanIp { networkEndpoints.lanIp = value }
+                if let value = net.lanIp {
+                    networkEndpoints.lanIp = value
+                    let target = KixouWakeOnLAN.broadcastAddress(for: value)
+                    if !value.isEmpty, target != KixouWakeOnLAN.defaultBroadcast {
+                        wolBroadcast = target
+                    }
+                }
+                if let value = net.wolBroadcast, !value.isEmpty {
+                    wolBroadcast = value
+                }
                 if let value = net.hotspotIp { networkEndpoints.hotspotIp = value }
-                if let value = net.ethernetMac { networkEndpoints.mac = value }
+                if let value = net.ethernetMac {
+                    networkEndpoints.mac = value
+                    if let normalized = KixouWakeOnLAN.normalize(value) { wolMac = normalized }
+                }
                 if let value = net.networkCategory { networkEndpoints.category = value }
                 if let value = net.networkMode { networkEndpoints.mode = value }
             }
@@ -743,7 +770,15 @@ final class KixouAPI: ObservableObject {
 
     // MARK: - Network
     func fetchNetworkEndpoints() async {
-        if let value: NetworkEndpoints = try? await get("/api/network/endpoints") { networkEndpoints = value }
+        if let value: NetworkEndpoints = try? await get("/api/network/endpoints") {
+            networkEndpoints = value
+            if let mac = value.mac, let normalized = KixouWakeOnLAN.normalize(mac) {
+                wolMac = normalized
+            }
+            if let broadcast = value.wolBroadcast, !broadcast.isEmpty {
+                wolBroadcast = broadcast
+            }
+        }
     }
 
     @discardableResult
@@ -775,6 +810,23 @@ final class KixouAPI: ObservableObject {
     func enableWOL() async {
         guard await postAction("/api/network/wol", [:], success: "Wake-on-LAN ré-armé") else { return }
         await fetchNetworkEndpoints()
+    }
+
+    /// Sends a real magic packet from the iPhone (works while the PC is off).
+    func wakePC() async {
+        guard let mac = KixouWakeOnLAN.normalize(wolMac) else {
+            showToast("MAC inconnue : connecte-toi une fois au PC allumé.", tone: .warning)
+            return
+        }
+        let broadcast = wolBroadcast.isEmpty ? KixouWakeOnLAN.defaultBroadcast : wolBroadcast
+        let sent = await Task.detached(priority: .userInitiated) {
+            KixouWakeOnLAN.send(mac: mac, broadcast: broadcast)
+        }.value
+        if sent {
+            showToast("Réveil envoyé à \(mac) via \(broadcast).", tone: .success)
+        } else {
+            showToast("Envoi impossible : vérifie que l'iPhone est sur le Wi-Fi de la maison.", tone: .error)
+        }
     }
 
     func runPing(target: String = "1.1.1.1") async {

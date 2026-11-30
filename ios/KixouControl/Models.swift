@@ -127,6 +127,7 @@ struct EndpointContext: Decodable {
     var lanIp: String?
     var hotspotIp: String?
     var ethernetMac: String?
+    var wolBroadcast: String?
     var networkCategory: String?
     var networkMode: String?
 }
@@ -240,6 +241,8 @@ struct NetworkEndpoints: Decodable {
     var hotspotUrl: String?
     var mdnsUrl: String?
     var mac: String?
+    var wolBroadcast: String?
+    var wolReady: Bool?
     var category: String?
     var mode: String?
 }

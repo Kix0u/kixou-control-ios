@@ -27,7 +27,7 @@ hotspot Wi-Fi dédié au PC. Il n'est pas prévu pour être exposé sur Internet
 | Surface de contrôle (REST + WebSocket) | Jeton partagé (`auth_token.txt`), comparaison à temps constant, 8 échecs/min/IP |
 | Dashboard web | Cookie `kixou_token` (HttpOnly), en-tête `X-Kixou-Token`, appairage `?token=` |
 | App iOS | Jeton dans le trousseau, Face ID sur les actions critiques |
-| Secrets locaux | `auth_token.txt`, `certs/`, `vapid_private.pem` ignorés par Git |
+| Secrets locaux | `auth_token.txt`, `certs/`, `vapid_private.pem` ignorés par Git ; ACL NTFS limitée au compte utilisateur et à `NT AUTHORITY\SYSTEM` (le service tourne sans session) |
 | Transport | HTTPS local optionnel (port 8443), certificat généré sur le PC |
 
 Hors périmètre : utilisateurs multiples, révocation par appareil, exposition

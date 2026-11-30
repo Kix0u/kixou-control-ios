@@ -185,6 +185,8 @@ Write-Host "    [+] Firewall rule 'Kixou_Discovery_5354' active for UDP port 535
 # 6. Windows Scheduled Task (Boot Orchestrator)
 # -----------------------------------------------------------------------------
 Write-Host "[*] Step 5/6: Registering Kixou Boot Orchestrator Task..." -ForegroundColor Yellow
+Write-Host "    [*] Preparing the pairing token for the SYSTEM service..." -ForegroundColor DarkGray
+& $venvPython -c "from core.auth import ensure_token; ensure_token()"
 & $venvPython -m core.boot_manager --register
 Write-Host "    [+] Boot Orchestrator registered (AtStartup under NT AUTHORITY\SYSTEM)." -ForegroundColor Green
 

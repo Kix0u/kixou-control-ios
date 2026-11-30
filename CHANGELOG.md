@@ -4,6 +4,45 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-11-30
+
+### Service d'arrière-plan permanent
+
+- **Séparation front-end / service** : `main.py` visuel ne possède plus le
+  serveur. Il détecte `127.0.0.1:8080/api/health`, démarre le service détaché
+  s'il est absent, puis s'y attache. Fermer la TUI ne coupe plus la télémétrie,
+  le dashboard web ni l'échantillonnage de consommation.
+- **Instance unique** : verrou exclusif `logs/kixou_server.lock`
+  (`core/instance_guard.py`), utilisé par le service et les lancements manuels.
+- **Supervision au démarrage** : `scripts/kixou_background_service.ps1` relance
+  `main.py --headless --service --boot-stock` s'il meurt, sans fenêtre. Tâche
+  planifiée `Kixou_Boot_Orchestrator` réenregistrée via `ScheduledTasks`
+  (`ExecutionTimeLimit = 0`, redémarrage auto), avec repli `schtasks.exe`.
+- **Démarrage toujours stock** : `boot_manager.ensure_stock_on_boot()` applique
+  `STOCK` une seule fois par session Windows (marqueur `psutil.boot_time()`) et
+  efface les limites GPU/CPU personnalisées. La TUI route ses profils par l'API
+  du service pour que web, iOS et terminal restent synchronisés.
+- **Jeton lisible par le service** : l'ACL de `auth_token.txt` autorise le compte
+  utilisateur et `NT AUTHORITY\SYSTEM`, avec réparation automatique si une
+  ancienne version l'avait restreint au seul utilisateur.
+- **Activation à chaud** : `scripts/activate_now.ps1` arrête l'ancien serveur
+  manuel, libère le port puis démarre la tâche ; `scripts/apply_task_elevated.ps1`
+  réenregistre la tâche avec un rapport de vérification.
+
+### Wake-on-LAN réel
+
+- `core/wake_on_lan.py` construit et envoie le paquet magique (6×`FF` +
+  16×MAC), avec diffusion dirigée `/24` ; route `POST /api/network/wol/wake`.
+- **App iOS** : `KixouWakeOnLAN.swift` envoie le paquet en UDP natif
+  (SO_BROADCAST), mémorise la MAC et la diffusion apprises, et expose un bouton
+  **« Réveiller »** dans la bannière hors-ligne et l'onglet Réseau — utile PC
+  éteint.
+- Côté Windows : détection du bon sous-carté réseau Realtek, activation
+  `WakeOnMagicPacket` / `S5WakeOnLan`, `powercfg /deviceenablewake` et
+  désactivation du démarrage rapide (`HiberbootEnabled = 0`).
+- `network` expose désormais `wol_broadcast` et `wol_ready` dans
+  `/api/bootstrap` et `/api/network/endpoints`.
+
 ## 2026-11-29
 
 ### Application iOS

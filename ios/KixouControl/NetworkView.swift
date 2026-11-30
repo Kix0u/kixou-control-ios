@@ -138,8 +138,14 @@ struct NetworkView: View {
                 endpointRow("LAN", api.networkEndpoints.lanUrl ?? api.networkEndpoints.lanIp ?? "--")
                 endpointRow("Hotspot", api.networkEndpoints.hotspotUrl ?? api.networkEndpoints.hotspotIp ?? "--")
                 endpointRow("mDNS", api.networkEndpoints.mdnsUrl ?? "http://kixou.local:8080")
-                endpointRow("MAC Ethernet", api.networkEndpoints.mac ?? "--")
+                endpointRow("MAC Ethernet", api.wolMac.isEmpty ? (api.networkEndpoints.mac ?? "--") : api.wolMac)
+                endpointRow("Diffusion WOL", api.wolBroadcast)
             }
+
+            ActionButton(title: "Réveiller le PC (éteint)", icon: "power", filled: true) {
+                Task { await api.wakePC() }
+            }
+            .disabled(!api.canWakePC)
 
             ActionButton(title: "Ré-armer Wake-on-LAN", icon: "powerplug", filled: false) {
                 Task { await api.enableWOL() }

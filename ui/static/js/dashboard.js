@@ -1933,13 +1933,13 @@
     };
 
     const eco = $("btn-reboot-eco");
-    if (eco) eco.addEventListener("click", () => reboot("HEADLESS_ECO_HOTSPOT", "Redémarrer en ULTRA-ECO ?", "Kixou redémarrera headless avec hotspot et ultra-éco actifs."));
+    if (eco) eco.addEventListener("click", () => reboot("HEADLESS_ECO_HOTSPOT", "Redémarrer en ULTRA-ECO ?", "Le service redémarrera headless avec le hotspot actif."));
 
     const stockHotspot = $("btn-reboot-stock-hs");
     if (stockHotspot) stockHotspot.addEventListener("click", () => reboot("STOCK_HOTSPOT", "Redémarrer en STOCK + Hotspot ?", "Puissance complète avec dashboard distant prêt au boot."));
 
     const stock = $("btn-reboot-stock");
-    if (stock) stock.addEventListener("click", () => reboot("STOCK_RESTORE", "Redémarrage standard ?", "Restaure 100 % des réglages d'usine Windows."));
+    if (stock) stock.addEventListener("click", () => reboot("STOCK_RESTORE", "Redémarrer maintenant ?", "Chaque démarrage repart en profil STOCK ; le service d'arrière-plan redémarre seul."));
 
     const shutdown = $("btn-shutdown-now");
     if (shutdown) {

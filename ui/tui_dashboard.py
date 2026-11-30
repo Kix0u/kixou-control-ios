@@ -7,7 +7,9 @@ Strictly zero emojis, non-blocking async refreshes, and instant interactive hotk
 """
 
 import io
+import json
 import time
+import urllib.request
 from typing import Dict, Any, Optional
 import qrcode
 from rich.text import Text
@@ -30,6 +32,29 @@ from core import auth as kixou_auth
 
 HOTSPOT_URL = "http://192.168.137.1:8080"
 MDNS_URL = "http://kixou.local:8080"
+LOCAL_API = "http://127.0.0.1:8080"
+
+
+def post_to_background(path: str, payload: Dict[str, Any], timeout: float = 4.0) -> bool:
+    """Routes a TUI action through the always-on server so both UIs stay in sync.
+
+    The visual app is only a front-end: when the background service is alive it
+    owns the hardware state (/api/health, /api/bootstrap). Falls back to the
+    local engines when the service is unreachable.
+    """
+    try:
+        token = kixou_auth.ensure_token()
+        request = urllib.request.Request(
+            f"{LOCAL_API}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "X-Kixou-Token": token},
+            method="POST",
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(request, timeout=timeout) as response:
+            return 200 <= response.status < 300
+    except Exception:
+        return False
 
 
 def generate_ascii_qr(data: str) -> str:
@@ -490,6 +515,15 @@ class KixouTuiApp(App):
 
     def action_apply_ultra_eco(self) -> None:
         """Engages Ultra-Eco Mode (22 Cores C6, GPU P8 Lockdown, Peripherals Locked)."""
+        if post_to_background("/api/profile", {"profile": "ULTRA_ECO"}):
+            self.notify(
+                "Ultra-Eco Mode Applied: 22 Cores C6 Parked, GPU P8 Locked, Peripherals Silenced.",
+                title="KIXOU DISPATCH",
+                severity="information",
+                timeout=3.5
+            )
+            self.refresh_dashboard_data()
+            return
         hotspot_was_running = network_fortress.is_hotspot_running()
         cpu_optimizer.apply_ultra_eco_mode()
         gpu_optimizer.apply_p8_lockdown()
@@ -507,6 +541,15 @@ class KixouTuiApp(App):
 
     def action_apply_light_eco(self) -> None:
         """Applies Light-Eco Mode (Moderate CPU throttling, Stock GPU)."""
+        if post_to_background("/api/profile", {"profile": "LIGHT_ECO"}):
+            self.notify(
+                "Light-Eco Mode Applied: Balanced Power Profile Engaged.",
+                title="KIXOU DISPATCH",
+                severity="information",
+                timeout=3.5
+            )
+            self.refresh_dashboard_data()
+            return
         hotspot_was_running = network_fortress.is_hotspot_running()
         cpu_optimizer.apply_light_eco_mode()
         gpu_optimizer.reset_to_stock()
@@ -622,13 +665,19 @@ class KixouTuiApp(App):
         self.refresh_dashboard_data()
 
     def action_restore_and_quit(self) -> None:
-        """Cleanly restores 100% stock silicon configuration and terminates application."""
-        self.notify("Initiating 100% Stock Restoration & Clean Shutdown...", title="KIXOU SYSTEM", severity="warning")
-        cpu_optimizer.apply_stock_mode()
-        gpu_optimizer.reset_to_stock()
-        peripheral_manager.set_power_button_lock(False)
-        peripheral_manager.set_chassis_power_led(False)
-        boot_manager.restore_all_to_stock()
+        """Cleanly restores 100% stock silicon configuration and closes the UI.
+
+        The always-on background service keeps running: only the visual window
+        terminates.
+        """
+        self.notify("Restoring 100% stock silicon and closing the visual dashboard...",
+                    title="KIXOU SYSTEM", severity="warning")
+        if not post_to_background("/api/profile", {"profile": "STOCK_GAMING"}):
+            cpu_optimizer.apply_stock_mode()
+            gpu_optimizer.reset_to_stock()
+            peripheral_manager.set_power_button_lock(False)
+            peripheral_manager.set_chassis_power_led(False)
+            boot_manager.restore_all_to_stock()
         self.exit()
 
 

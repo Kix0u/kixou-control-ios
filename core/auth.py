@@ -54,6 +54,10 @@ logger = logging.getLogger("Kixou.Auth")
 
 _lock = threading.Lock()
 _failures: Dict[str, Deque[float]] = {}
+_cached_token: Optional[str] = None
+
+SYSTEM_SID = "*S-1-5-18"
+USERS_SID = "*S-1-5-32-545"
 
 
 def _read_token() -> Optional[str]:
@@ -64,20 +68,47 @@ def _read_token() -> Optional[str]:
     return value or None
 
 
+def _desktop_user() -> str:
+    """Best-effort name of the interactive Windows user (when running as SYSTEM)."""
+    try:
+        import psutil
+
+        for entry in psutil.users():
+            name = str(entry.name or "").split("\\")[-1].strip()
+            if name and name.upper() not in ("SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"):
+                return name
+    except Exception:
+        pass
+    return ""
+
+
 def _restrict_permissions(path: Path) -> None:
-    """Keep the token readable by the current user only (POSIX + NTFS)."""
+    """Keep the token readable by the interactive user and the SYSTEM service.
+
+    The always-on server runs as ``NT AUTHORITY\\SYSTEM`` while the visual app
+    runs as the desktop user, so both need access. A token created by a service
+    account also grants read access to ``BUILTIN\\Users`` so the user can pair.
+    """
     try:
         path.chmod(0o600)
     except OSError:
         pass
     if os.name != "nt":
         return
-    user = os.environ.get("USERNAME")
-    if not user:
-        return
+    user = os.environ.get("USERNAME", "")
+    if not user or user.upper() in ("SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE") or user.endswith("$"):
+        user = _desktop_user()
+    grants = [f"{SYSTEM_SID}:F"]
+    if user:
+        grants.insert(0, f"{user}:F")
+    else:
+        grants.append(f"{USERS_SID}:R")
     try:
+        command = ["icacls", str(path), "/inheritance:r"]
+        for grant in grants:
+            command += ["/grant:r", grant]
         subprocess.run(
-            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:F"],
+            command,
             capture_output=True,
             timeout=10,
             check=False,
@@ -87,11 +118,50 @@ def _restrict_permissions(path: Path) -> None:
         pass
 
 
+def _repair_permissions() -> None:
+    """Best-effort ACL repair for a token created by the other account.
+
+    Under SYSTEM, ``takeown`` succeeds on a user-owned file and restores access
+    after a legacy version restricted the ACL to the desktop user only.
+    """
+    if os.name != "nt" or not TOKEN_FILE.exists():
+        return
+    try:
+        subprocess.run(
+            ["takeown", "/f", str(TOKEN_FILE)],
+            capture_output=True,
+            timeout=10,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
+    _restrict_permissions(TOKEN_FILE)
+
+
 def ensure_token() -> str:
     """Return the access token, creating it on first launch."""
+    global _cached_token
+    if _cached_token:
+        return _cached_token
+
     token = _read_token()
     if token:
+        _cached_token = token
+        # Self-heal the ACL once per process: legacy versions granted the
+        # desktop user only, which locks the SYSTEM background service out.
+        _restrict_permissions(TOKEN_FILE)
         return token
+
+    # The file exists but this account cannot read it (legacy user-only ACL).
+    if TOKEN_FILE.exists():
+        _repair_permissions()
+        token = _read_token()
+        if token:
+            _cached_token = token
+            return token
+        logger.error("Access token exists but is unreadable by %s.", os.environ.get("USERNAME", "?"))
+
     token = secrets.token_urlsafe(24)
     try:
         TOKEN_FILE.write_text(token + "\n", encoding="utf-8")
@@ -99,6 +169,7 @@ def ensure_token() -> str:
         logger.info("[+] Access token generated in %s", TOKEN_FILE)
     except OSError as exc:
         logger.warning("Could not persist the access token: %s", exc)
+    _cached_token = token
     return token
 
 

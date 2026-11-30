@@ -1075,22 +1075,21 @@
       <!-- ============ TAB 7 : SYSTEM ============ -->
       <section class="tab-pane" id="tab-power-boot">
         <div class="card-section">
-          <div class="card-title-row"><span class="card-title">Redémarrage orchestré</span></div>
+          <div class="card-title-row">
+            <span class="card-title">Redémarrage & service</span>
+            <span class="tech-badge green" id="badge-service-mode">ALWAYS-ON</span>
+          </div>
 
-          <button type="button" class="action-btn success full-width" id="btn-reboot-eco">
-            <span class="btn-text">Reboot ULTRA-ECO + Hotspot</span>
-          </button>
-          <div class="card-sub-hint">Headless : hotspot, serveur web et ultra-éco avant ouverture de session, écrans éteints.</div>
-
-          <button type="button" class="action-btn primary full-width spaced" id="btn-reboot-stock-hs">
-            <span class="btn-text">Reboot STOCK + Hotspot</span>
-          </button>
-          <div class="card-sub-hint">Puissance gaming complète, hotspot et dashboard prêts au boot.</div>
+          <div class="kv-card">
+            <div class="kv-row"><span class="kv-key">Service d'arrière-plan</span><span class="kv-val text-cyan">Actif sans fenêtre</span></div>
+            <div class="kv-row"><span class="kv-key">Démarrage Windows</span><span class="kv-val text-cyan">Profil STOCK imposé</span></div>
+          </div>
+          <div class="card-sub-hint">Le service démarre avec Windows, enregistre la consommation en continu et survit à la fermeture de cette interface. Chaque démarrage repart en STOCK ; les profils éco restent des réglages de session.</div>
 
           <button type="button" class="action-btn secondary full-width spaced" id="btn-reboot-stock">
-            <span class="btn-text">Reboot standard (reset stock)</span>
+            <span class="btn-text">Redémarrer maintenant (reset stock)</span>
           </button>
-          <div class="card-sub-hint">Restaure 100 % des réglages d'usine Windows et périphériques.</div>
+          <div class="card-sub-hint">Restaure 100 % des réglages d'usine Windows et périphériques avant le redémarrage.</div>
         </div>
 
         <div class="card-section">

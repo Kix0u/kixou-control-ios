@@ -40,6 +40,9 @@ energy_history.db
 logs/
 *.log
 
+# Generated at task-registration time (contains this machine's absolute paths).
+scripts/kixou_background_service.ps1
+
 # ---------------------------------------------------------------------------
 # iOS / Xcode
 # ---------------------------------------------------------------------------

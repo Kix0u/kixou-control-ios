@@ -58,6 +58,7 @@ from core.energy_history import energy_history
 from core.alert_hub import alert_hub
 from core.push_apns import apns
 from core.scenes import scene_store
+from core.wake_on_lan import send_magic_packet, subnet_broadcast, normalize_mac
 from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
 from core.share_links import (
     build_share_link,
@@ -211,6 +212,7 @@ _net_ctx: Dict[str, Any] = {
     "lan_ip": "",
     "hotspot_ip": DEFAULT_HOTSPOT_IP,
     "ethernet_mac": "",
+    "wol_broadcast": "255.255.255.255",
     "network_category": "Private",
     "network_mode": "LAN_HOTSPOT",
 }
@@ -248,6 +250,7 @@ def _refresh_net_ctx() -> None:
         "lan_ip": lan_ip or _net_ctx.get("lan_ip", ""),
         "hotspot_ip": hotspot_ip,
         "ethernet_mac": mac or _net_ctx.get("ethernet_mac", ""),
+        "wol_broadcast": subnet_broadcast(lan_ip) if lan_ip else _net_ctx.get("wol_broadcast", "255.255.255.255"),
         "network_category": category or "Private",
         "network_mode": getattr(network_fortress, "_network_mode", "LAN_HOTSPOT"),
     })
@@ -1163,6 +1166,8 @@ _STATE_SCHEMA: Dict[str, Any] = {
     "original_gpu_clocks": dict,
     "network_mode": str,
     "hotspot_mac_whitelist": list,
+    "force_stock_on_boot": (bool, type(None)),
+    "last_stock_boot": (int, float, type(None)),
     "last_saved_timestamp": (int, float),
 }
 
@@ -1752,6 +1757,8 @@ async def get_network_endpoints(request: Request):
         "port": port,
         "scheme": scheme,
         "mac": ctx.get("ethernet_mac", ""),
+        "wol_broadcast": ctx.get("wol_broadcast") or "255.255.255.255",
+        "wol_ready": bool(normalize_mac(ctx.get("ethernet_mac", ""))),
         "category": ctx.get("network_category", "Private"),
         "mode": ctx.get("network_mode", "LAN_HOTSPOT"),
     }
@@ -1805,6 +1812,33 @@ async def set_network_category_endpoint(req: NetworkCategoryRequest):
 async def enable_wol_endpoint():
     success = await asyncio.to_thread(network_fortress.enable_wake_on_lan)
     return {"status": "ok" if success else "error", "mac": _net_ctx.get("ethernet_mac", "")}
+
+
+@app.post("/api/network/wol/wake")
+async def wake_network_device(request: Request):
+    """Sends a real magic packet (the sender must be another powered-on device).
+
+    Kept for scripts/diagnostics: the PC itself cannot answer while it is off,
+    so the iOS app sends its own packet directly on the LAN.
+    """
+    body: Dict[str, Any] = {}
+    try:
+        payload = await request.json()
+        if isinstance(payload, dict):
+            body = payload
+    except Exception:
+        body = {}
+    mac = str(body.get("mac") or _net_ctx.get("ethernet_mac") or "")
+    broadcast = str(body.get("broadcast") or _net_ctx.get("wol_broadcast") or "255.255.255.255")
+    if not normalize_mac(mac):
+        return JSONResponse(status_code=400, content={"error": "Adresse MAC invalide", "mac": mac})
+    sent = await asyncio.to_thread(send_magic_packet, mac, broadcast)
+    return {
+        "status": "ok" if sent else "error",
+        "mac": normalize_mac(mac),
+        "broadcast": broadcast,
+        "message": "Paquet magique envoyé sur le réseau local." if sent else "Envoi impossible.",
+    }
 
 
 # -----------------------------------------------------------------------------

@@ -21,7 +21,8 @@ logger = logging.getLogger("Kixou.BootManager")
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = BASE_DIR / "scripts"
 STATE_BACKUP_FILE = BASE_DIR / "state_backup.json"
-BOOT_SCRIPT_FILE = SCRIPTS_DIR / "boot_orchestrator.ps1"
+BOOT_SCRIPT_FILE = SCRIPTS_DIR / "kixou_background_service.ps1"
+REGISTER_SCRIPT_FILE = SCRIPTS_DIR / "register_background_task.ps1"
 TASK_NAME = "Kixou_Boot_Orchestrator"
 
 # Boot Mode Constants
@@ -62,6 +63,8 @@ class BootManager:
                 "original_pbutton_action": 3,
                 "original_sbutton_action": 1,
                 "original_gpu_clocks": {"core": None, "memory": None, "power_limit": 160},
+                "force_stock_on_boot": True,
+                "last_stock_boot": 0.0,
                 "last_saved_timestamp": time.time()
             }
             self.save_state(initial_state)
@@ -75,7 +78,9 @@ class BootManager:
             "boot_mode": MODE_STOCK_RESTORE,
             "original_power_scheme_guid": DEFAULT_HIGH_PERF_GUID,
             "disabled_pnp_instances": [],
-            "disabled_secondary_adapters": []
+            "disabled_secondary_adapters": [],
+            "force_stock_on_boot": True,
+            "last_stock_boot": 0.0,
         }
 
     def save_state(self, state: Dict[str, Any]) -> None:
@@ -96,6 +101,49 @@ class BootManager:
             get_state_store(self.state_file).update(_mutate)
         except Exception as e:
             logger.error(f"Failed to update state field '{key}': {e}")
+
+    def ensure_stock_on_boot(self) -> bool:
+        """Restores a 100 % stock profile once per Windows boot.
+
+        This is a hard policy: every boot starts in STOCK, whatever was active
+        before shutdown. The marker is tied to ``psutil.boot_time()`` instead
+        of the process lifetime, so a service restart during the same session
+        does NOT wipe the user's live tuning, while the next real boot starts
+        stock again.
+        """
+        state = self.load_state()
+
+        try:
+            import psutil
+
+            boot_ts = float(psutil.boot_time())
+        except Exception:
+            boot_ts = 0.0
+
+        last_boot = float(state.get("last_stock_boot", 0.0) or 0.0)
+        if boot_ts > 0 and last_boot > 0 and abs(last_boot - boot_ts) < 300.0:
+            logger.info("Stock profile already restored for this Windows boot session.")
+            return False
+
+        logger.info("[*] Applying the mandatory STOCK profile for this boot...")
+        try:
+            self.restore_all_to_stock()
+            from core.cpu_optimizer import cpu_optimizer
+            from core.gpu_optimizer import gpu_optimizer
+            from core.hardware_limits import hardware_limits
+
+            cpu_optimizer.apply_stock_mode()
+            gpu_optimizer.reset_to_stock()
+            # The user asked for a true stock start: drop persisted fine-grained
+            # GPU/CPU caps so they cannot override the stock profile on boot.
+            hardware_limits.reset_limits()
+            self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
+            self.update_state_field("last_stock_boot", boot_ts or time.time())
+            logger.info("[+] STOCK boot profile applied (custom limits cleared).")
+            return True
+        except Exception as exc:
+            logger.error("Stock boot profile failed: %s", exc)
+            return False
 
     def record_disabled_device(self, instance_id: str) -> None:
         """Records a PnP device instance that was disabled for safe restoration."""
@@ -144,25 +192,36 @@ class BootManager:
     # Scheduled Task & RunOnce Registration
     # -------------------------------------------------------------------------
     def register_boot_orchestrator_task(self) -> bool:
-        """
-        Registers high-privilege Windows Scheduled Task running AtStartup
-        as NT AUTHORITY\\SYSTEM with highest elevation.
+        """Registers the always-on background service as an AtStartup SYSTEM task.
+
+        The task runs a tiny supervisor loop: it starts ``main.py --headless``
+        before any user logs in, restarts it if it exits, and therefore keeps
+        telemetry, energy sampling and the dashboard reachable even when the
+        visual desktop app is closed.
         """
         try:
             SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+            (BASE_DIR / "logs").mkdir(parents=True, exist_ok=True)
+            # Seed the pairing token as the elevated desktop user so the
+            # SYSTEM service can read it (and grant SYSTEM access explicitly).
+            try:
+                from core.auth import ensure_token
+                ensure_token()
+            except Exception:
+                pass
+            self._write_background_service_script()
+            self._register_runonce_failsafe()
 
-            venv_python = BASE_DIR / ".venv" / "Scripts" / "python.exe"
-            python_exec = str(venv_python if venv_python.exists() else sys.executable)
+            if self._register_task_via_powershell():
+                logger.info("Task '%s' registered (AtStartup / SYSTEM / unlimited).", TASK_NAME)
+                return True
 
-            ps_script = (
-                f'$ErrorActionPreference = "SilentlyContinue"\r\n'
-                f'Set-Location "{BASE_DIR}"\r\n'
-                f'& "{python_exec}" -m core.boot_manager --on-boot\r\n'
+            # Compatibility fallback for systems where the ScheduledTasks
+            # cmdlets are unavailable.
+            action = (
+                f'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden '
+                f'-ExecutionPolicy Bypass -File "{BOOT_SCRIPT_FILE}"'
             )
-            with open(BOOT_SCRIPT_FILE, "w", encoding="utf-8") as f:
-                f.write(ps_script)
-
-            action = f'powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -File "{BOOT_SCRIPT_FILE}"'
             cmd = [
                 "schtasks.exe", "/create",
                 "/tn", TASK_NAME,
@@ -170,18 +229,86 @@ class BootManager:
                 "/sc", "onstart",
                 "/ru", "NT AUTHORITY\\SYSTEM",
                 "/rl", "HIGHEST",
-                "/f"
+                "/f",
             ]
-            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            res = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=60)
             if res.returncode == 0:
-                logger.info(f"Task '{TASK_NAME}' registered successfully (AtStartup / SYSTEM).")
-                self._register_runonce_failsafe()
+                logger.info("Task '%s' registered via schtasks (AtStartup / SYSTEM).", TASK_NAME)
                 return True
-            else:
-                logger.warning(f"Failed to register task: {res.stderr}")
+            logger.warning("Failed to register background task: %s", res.stderr or res.stdout)
         except Exception as e:
-            logger.error(f"Error registering boot orchestrator task: {e}")
+            logger.error(f"Error registering background service task: {e}")
         return False
+
+    def _write_background_service_script(self) -> None:
+        venv_python = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+        python_exec = str(venv_python if venv_python.exists() else sys.executable)
+        ps_script = (
+            f'# Auto-generated by core.boot_manager. Do not edit.\r\n'
+            f'$ErrorActionPreference = "SilentlyContinue"\r\n'
+            f'$root = "{BASE_DIR}"\r\n'
+            f'$python = "{python_exec}"\r\n'
+            f'if (-not (Test-Path $python)) {{ $python = "python.exe" }}\r\n'
+            f'Set-Location $root\r\n'
+            f'$logDir = Join-Path $root "logs"\r\n'
+            f'New-Item -ItemType Directory -Force -Path $logDir | Out-Null\r\n'
+            f'$log = Join-Path $logDir "background_service.log"\r\n'
+            f'while ($true) {{\r\n'
+            f'  # Never spawn a duplicate server: the single-instance lock would reject it.\r\n'
+            f'  $alive = $false\r\n'
+            f'  try {{\r\n'
+            f'    $probe = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:8080/api/health" -TimeoutSec 3\r\n'
+            f'    if ($probe.StatusCode -eq 200) {{ $alive = $true }}\r\n'
+            f'  }} catch {{}}\r\n'
+            f'  if ($alive) {{\r\n'
+            f'    Start-Sleep -Seconds 30\r\n'
+            f'    continue\r\n'
+            f'  }}\r\n'
+            f'  $started = Get-Date\r\n'
+            f'  & $python (Join-Path $root "main.py") --headless --service --boot-stock *>> $log\r\n'
+            f'  $elapsed = ((Get-Date) - $started).TotalSeconds\r\n'
+            f'  if ($elapsed -lt 10) {{ Start-Sleep -Seconds 15 }} else {{ Start-Sleep -Seconds 5 }}\r\n'
+            f'}}\r\n'
+        )
+        with open(BOOT_SCRIPT_FILE, "w", encoding="utf-8") as f:
+            f.write(ps_script)
+
+    def _register_task_via_powershell(self) -> bool:
+        """Creates the task with no execution-time limit so it can run 24/7."""
+        if not REGISTER_SCRIPT_FILE.exists():
+            return False
+        try:
+            res = subprocess.run(
+                [
+                    "powershell.exe", "-NoProfile", "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass",
+                    "-File", str(REGISTER_SCRIPT_FILE),
+                    "-TaskName", TASK_NAME,
+                    "-ServiceScript", str(BOOT_SCRIPT_FILE),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+            return res.returncode == 0 and "OK" in (res.stdout or "")
+        except Exception as exc:
+            logger.debug("ScheduledTasks cmdlet registration failed: %s", exc)
+            return False
+
+    def unregister_background_task(self) -> bool:
+        """Stops and removes the always-on background task (manual opt-out)."""
+        try:
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+                 f"Unregister-ScheduledTask -TaskName '{TASK_NAME}' -Confirm:$false -ErrorAction SilentlyContinue"],
+                capture_output=True,
+                check=False,
+            )
+            return True
+        except Exception as exc:
+            logger.warning("Could not unregister background task: %s", exc)
+            return False
 
     def _register_runonce_failsafe(self) -> None:
         """Registers a fallback entry in HKLM RunOnce to restore stock if boot hangs.
@@ -356,37 +483,19 @@ class BootManager:
         return True
 
     def on_system_boot(self) -> None:
-        """
-        Executed AtStartup by Windows Task Scheduler (before user logon).
-        Inspects boot_mode and acts accordingly.
+        """Executed AtStartup by Windows Task Scheduler (before user logon).
+
+        Hard policy: restore STOCK once, then keep the server alive forever in
+        the background. Legacy boot-mode values are ignored on purpose.
         """
         state = self.load_state()
-        mode = state.get("boot_mode", MODE_STOCK_RESTORE)
-        logger.info(f"System boot triggered. Active boot mode: {mode}")
-
-        if mode == MODE_HEADLESS_ECO:
-            # Mode 2 — Headless Server Mode:
-            # 1. Start Mobile Hotspot immediately
-            self._start_hotspot_service()
-            # 2. Launch FastAPI Safari Web Server
-            self._launch_background_server()
-            # 3. Apply Ultra-Eco hardware locks
-            self._apply_eco_profile()
-            # 4. Force displays into hardware D3 standby
-            self._turn_off_screens()
-            # Reset next boot mode back to STOCK_RESTORE for safety unless re-selected
-            self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
-
-        elif mode == MODE_STOCK_HOTSPOT:
-            # Mode 3 — Stock Gaming Performance with Hotspot active at lock screen
-            self._start_hotspot_service()
-            self._launch_background_server()
-            self.restore_all_to_stock()
-            self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
-
-        else:
-            # Mode 1 — Pure Stock Restore (Default)
-            self.restore_all_to_stock()
+        logger.info(
+            "System boot triggered. Forcing STOCK profile (previous boot_mode was %s).",
+            state.get("boot_mode", MODE_STOCK_RESTORE),
+        )
+        self.ensure_stock_on_boot()
+        self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
+        self._launch_background_server()
 
     def _start_hotspot_service(self) -> None:
         """Starts Windows Mobile Hotspot (Wi-Fi radio checked, gateway awaited)."""
@@ -398,16 +507,28 @@ class BootManager:
             logger.error(f"Failed to trigger hotspot on boot: {e}")
 
     def _launch_background_server(self) -> None:
-        """Launches the Safari Web Server in headless daemon mode."""
+        """Launches the always-on server in its own detached, windowless process."""
         venv_python = BASE_DIR / ".venv" / "Scripts" / "python.exe"
         python_exec = str(venv_python if venv_python.exists() else sys.executable)
         main_py = BASE_DIR / "main.py"
         try:
-            subprocess.Popen(
-                [python_exec, str(main_py), "--headless"],
-                cwd=str(BASE_DIR),
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS if os.name == 'nt' else 0
-            )
+            (BASE_DIR / "logs").mkdir(parents=True, exist_ok=True)
+            creationflags = 0
+            if os.name == "nt":
+                creationflags = (
+                    getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    | getattr(subprocess, "DETACHED_PROCESS", 0)
+                    | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                )
+            with open(BASE_DIR / "logs" / "background_service_console.log", "ab", buffering=0) as console:
+                subprocess.Popen(
+                    [python_exec, str(main_py), "--headless", "--service", "--boot-stock"],
+                    cwd=str(BASE_DIR),
+                    stdin=subprocess.DEVNULL,
+                    stdout=console,
+                    stderr=subprocess.STDOUT,
+                    creationflags=creationflags,
+                )
         except Exception as e:
             logger.error(f"Failed to launch background server: {e}")
 

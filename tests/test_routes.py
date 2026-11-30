@@ -63,6 +63,11 @@ def test_screen_stream_websocket_exists():
     assert "/ws/screen" in paths
 
 
+def test_wake_on_lan_routes_target_the_real_handlers():
+    assert _route("/api/network/wol", "POST").endpoint.__name__ == "enable_wol_endpoint"
+    assert _route("/api/network/wol/wake", "POST").endpoint.__name__ == "wake_network_device"
+
+
 def test_screen_stream_supports_the_combined_desktop():
     """monitor=0 is the "Tous" view offered by the iOS picker."""
     from fastapi.testclient import TestClient
@@ -107,6 +112,19 @@ def test_config_import_rejects_wrong_types():
     clean, error = _sanitize_state_backup({"original_pbutton_action": True})
     assert clean is None
     assert error
+
+
+def test_config_import_keeps_force_stock_markers():
+    from ui.web_dashboard import _sanitize_state_backup
+
+    clean, error = _sanitize_state_backup({"force_stock_on_boot": True, "last_stock_boot": 1766000000.0})
+    assert error is None
+    assert clean == {"force_stock_on_boot": True, "last_stock_boot": 1766000000.0}
+
+    # A never-restored-yet marker is null on disk and must survive an import.
+    clean, error = _sanitize_state_backup({"force_stock_on_boot": None, "last_stock_boot": None})
+    assert error is None
+    assert clean == {"force_stock_on_boot": None, "last_stock_boot": None}
 
 
 def test_config_import_rejects_empty_payload():

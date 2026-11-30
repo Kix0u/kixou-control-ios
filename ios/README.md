@@ -121,6 +121,16 @@ Bonjour) et remplit l'adresse et le port dans les réglages : plus besoin de
 taper l'IP. L'app mémorise le dernier serveur joignable et relance seule la
 découverte au lancement ou au retour au premier plan si le PC ne répond pas.
 
+## Réveil du PC (Wake-on-LAN)
+
+Quand le PC est éteint, l'app ne peut joindre aucun serveur : elle envoie
+elle-même le paquet magique (`KixouWakeOnLAN.swift`) en UDP broadcast depuis
+le Wi-Fi de la maison. La MAC Ethernet et l'adresse de diffusion `/24` sont
+mémorisées à la dernière connexion ; le bouton **Réveiller** apparaît dans la
+bannière « PC injoignable » et dans l'onglet Réseau. Côté PC, la tâche de
+démarrage arme la carte Realtek (`WakeOnMagicPacket`, `S5WakeOnLan`) et
+désactive le démarrage rapide pour que le réveil depuis S5 fonctionne.
+
 ## Widgets
 
 Cible `KixouWidgets` (WidgetKit, `AppIntentConfiguration`) :

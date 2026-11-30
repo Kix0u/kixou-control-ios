@@ -917,28 +917,79 @@ class NetworkFortress:
             logger.warning(f"Could not switch NetworkCategory: {e}")
             return False
 
+    def _realtek_registry_keys(self) -> List[str]:
+        """Finds every network-class subkey belonging to the Realtek 2.5GbE NIC."""
+        keys: List[str] = []
+        class_key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, class_key) as root:
+                index = 0
+                while True:
+                    try:
+                        name = winreg.EnumKey(root, index)
+                    except OSError:
+                        break
+                    index += 1
+                    if not re.fullmatch(r"\d{4}", name):
+                        continue
+                    try:
+                        with winreg.OpenKey(root, name) as sub:
+                            desc = str(winreg.QueryValueEx(sub, "DriverDesc")[0])
+                    except OSError:
+                        continue
+                    lowered = desc.lower()
+                    if "realtek" in lowered and ("2.5g" in lowered or "gaming" in lowered):
+                        keys.append(name)
+        except OSError as exc:
+            logger.debug("Could not enumerate network class keys: %s", exc)
+        return keys
+
     def enable_wake_on_lan(self) -> bool:
-        """Configures Realtek Gaming 2.5GbE for Wake-on-Magic-Packet."""
+        """Configures the Realtek Gaming 2.5GbE for Wake-on-Magic-Packet at S5.
+
+        Fast Startup is disabled as well: Windows "hybrid shutdown" keeps the
+        NIC in a low-power state that many boards refuse to wake from.
+        """
         try:
             ps_cmd = (
                 "$ErrorActionPreference = 'SilentlyContinue'; "
                 "Enable-NetAdapterPowerManagement -Name 'Ethernet*' -WakeOnMagicPacket -Confirm:$false; "
-                "Set-NetAdapterAdvancedProperty -DisplayName '*Wake on Magic Packet*' -DisplayValue 'Enabled'; "
-                "Set-NetAdapterAdvancedProperty -DisplayName '*Shutdown Wake-On-Lan*' -DisplayValue 'Enabled'; "
+                "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Wake on Magic Packet*' -DisplayValue 'Enabled'; "
+                "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Shutdown Wake-On-Lan*' -DisplayValue 'Enabled'; "
             )
             subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
                            capture_output=True, check=False)
 
+            class_key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
+            targets = self._realtek_registry_keys()
+            if not targets:
+                # Fallback for drivers exposing a different DriverDesc.
+                targets = ["0001"]
+            for subkey in targets:
+                try:
+                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, f"{class_key}\\{subkey}", 0,
+                                        winreg.KEY_SET_VALUE) as key:
+                        winreg.SetValueEx(key, "*WakeOnMagicPacket", 0, winreg.REG_SZ, "1")
+                        winreg.SetValueEx(key, "*WakeOnPattern", 0, winreg.REG_SZ, "1")
+                        winreg.SetValueEx(key, "S5WakeOnLan", 0, winreg.REG_SZ, "1")
+                        winreg.SetValueEx(key, "WakeOnLink", 0, winreg.REG_SZ, "1")
+                except Exception as exc:
+                    logger.debug("WOL registry key %s: %s", subkey, exc)
+
+            # Fast Startup must stay off or S5 wake-up is unreliable.
             try:
-                key_path = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\0001"
-                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path, 0, winreg.KEY_SET_VALUE) as key:
-                    winreg.SetValueEx(key, "*WakeOnMagicPacket", 0, winreg.REG_SZ, "1")
-                    winreg.SetValueEx(key, "S5WakeOnLan", 0, winreg.REG_SZ, "1")
-            except Exception:
-                pass
+                with winreg.OpenKey(
+                    winreg.HKEY_LOCAL_MACHINE,
+                    r"SYSTEM\CurrentControlSet\Control\Session Manager\Power",
+                    0,
+                    winreg.KEY_SET_VALUE,
+                ) as power_key:
+                    winreg.SetValueEx(power_key, "HiberbootEnabled", 0, winreg.REG_DWORD, 0)
+            except Exception as exc:
+                logger.debug("Fast Startup registry update: %s", exc)
 
             subprocess.run(["powercfg", "/deviceenablewake", REALTEK_NAME], capture_output=True, check=False)
-            logger.info("[+] Wake-on-LAN (Magic Packet) enabled on Realtek 2.5GbE.")
+            logger.info("[+] Wake-on-LAN (Magic Packet / S5) enabled on Realtek 2.5GbE.")
             try:
                 universal_mdns.refresh()
             except Exception:

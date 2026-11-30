@@ -1,0 +1,67 @@
+"""Hard policy tests: every Windows boot starts in STOCK, once."""
+
+from unittest import mock
+
+import psutil
+
+from core.boot_manager import MODE_STOCK_RESTORE, BootManager
+
+
+def _boot_manager(tmp_path) -> BootManager:
+    manager = BootManager()
+    manager.state_file = tmp_path / "state_backup.json"
+    return manager
+
+
+def _patch_hardware():
+    return (
+        mock.patch("core.cpu_optimizer.cpu_optimizer.apply_stock_mode", return_value=True),
+        mock.patch("core.gpu_optimizer.gpu_optimizer.reset_to_stock", return_value=True),
+        mock.patch("core.hardware_limits.hardware_limits.reset_limits", return_value={}),
+    )
+
+
+def test_stock_restored_once_per_windows_boot(tmp_path):
+    manager = _boot_manager(tmp_path)
+    manager.save_state({"boot_mode": "HEADLESS_ECO_HOTSPOT", "last_stock_boot": 0.0})
+    cpu, gpu, limits = _patch_hardware()
+
+    with mock.patch.object(manager, "restore_all_to_stock", return_value=True) as restore, cpu, gpu, limits:
+        assert manager.ensure_stock_on_boot() is True
+        assert restore.call_count == 1
+
+        state = manager.load_state()
+        assert state["boot_mode"] == MODE_STOCK_RESTORE
+        assert abs(float(state["last_stock_boot"]) - psutil.boot_time()) < 300
+
+        # A service restart during the same Windows session must not wipe the
+        # user's live tuning.
+        assert manager.ensure_stock_on_boot() is False
+        assert restore.call_count == 1
+
+
+def test_next_boot_applies_stock_again(tmp_path):
+    manager = _boot_manager(tmp_path)
+    manager.save_state({"boot_mode": "STOCK_HOTSPOT", "last_stock_boot": 0.0})
+    cpu, gpu, limits = _patch_hardware()
+
+    with mock.patch.object(manager, "restore_all_to_stock", return_value=True) as restore, cpu, gpu, limits:
+        # Simulate a marker left by a *previous* Windows boot.
+        manager.update_state_field("last_stock_boot", psutil.boot_time() - 3600)
+        assert manager.ensure_stock_on_boot() is True
+        assert restore.call_count == 1
+
+
+def test_on_system_boot_forces_stock_and_starts_service(tmp_path):
+    manager = _boot_manager(tmp_path)
+    manager.save_state({"boot_mode": "HEADLESS_ECO_HOTSPOT"})
+
+    with (
+        mock.patch.object(manager, "ensure_stock_on_boot", return_value=True) as ensure,
+        mock.patch.object(manager, "_launch_background_server") as launch,
+    ):
+        manager.on_system_boot()
+
+    ensure.assert_called_once()
+    launch.assert_called_once()
+    assert manager.load_state()["boot_mode"] == MODE_STOCK_RESTORE

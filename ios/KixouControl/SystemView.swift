@@ -109,24 +109,15 @@ struct SystemView: View {
     }
 
     private var rebootTitle: String {
-        switch rebootMode ?? "" {
-        case "STOCK_RESTORE": return "Redémarrer en stock complet ?"
-        case "HEADLESS_ECO_HOTSPOT": return "Redémarrer en headless ultra-eco ?"
-        case "STOCK_HOTSPOT": return "Redémarrer en stock + hotspot ?"
-        default: return "Redémarrer ?"
-        }
+        "Redémarrer le PC en profil stock ?"
     }
 
     // MARK: - Reboot
 
     private var rebootCard: some View {
-        KixouCard(title: "Redémarrage", icon: "restart.circle", badge: "BOOT", badgeTone: .orange) {
-            rebootRow(mode: "STOCK_RESTORE", title: "Stock complet",
-                      subtitle: "Windows normal, hotspot désactivé", icon: "desktopcomputer", tone: .cyan)
-            rebootRow(mode: "HEADLESS_ECO_HOTSPOT", title: "Headless ultra-eco",
-                      subtitle: "Profil ULTRA_ECO + hotspot automatique", icon: "leaf.fill", tone: .green)
-            rebootRow(mode: "STOCK_HOTSPOT", title: "Stock + hotspot",
-                      subtitle: "Performances complètes + Wi-Fi 6", icon: "wifi.router.fill", tone: .purple)
+        KixouCard(title: "Redémarrage", icon: "restart.circle", badge: "STOCK", badgeTone: .cyan) {
+            rebootRow(mode: "STOCK_RESTORE", title: "Redémarrer maintenant",
+                      subtitle: "Chaque boot repart en STOCK, service actif", icon: "desktopcomputer", tone: .cyan)
         }
     }
 

@@ -138,6 +138,24 @@ struct OfflineBanner: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
+            if api.canWakePC {
+                Button {
+                    KixouHaptics.tap()
+                    Task { await api.wakePC() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "power")
+                            .font(.system(size: 12, weight: .medium))
+                        Text("Réveiller")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .foregroundStyle(KixouTheme.green)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(KixouTheme.cardRaised, in: Capsule())
+                }
+                .buttonStyle(KixouPressStyle())
+            }
             Button {
                 retrying = true
                 KixouHaptics.tap()
