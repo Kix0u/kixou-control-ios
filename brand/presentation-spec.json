@@ -1,0 +1,43 @@
+{
+  "brand": "Kixou",
+  "tagline": "Control Center",
+  "brief": "Un tableau de bord qui mesure, bride et contr\u00f4le la consommation d'un PC, depuis le web comme depuis l'iPhone. L'ic\u00f4ne doit tenir sur l'\u00e9cran d'accueil, dans un onglet de navigateur et dans l'en-t\u00eate du dashboard, sans d\u00e9grad\u00e9 ni halo.",
+  "adjectives": ["pr\u00e9cis", "calme", "technique", "nocturne", "mesur\u00e9"],
+  "criteria": "Lisible \u00e0 16 px, une seule couleur, sur fond sombre. Distinct de l'\u00e9clair \u00ab boost \u00bb. Le K reste le nom.",
+  "industry": "software",
+  "mockups": ["app-icon", "website", "favicon-tab", "terminal", "readme", "business-card"],
+  "nav": ["Puissance", "R\u00e9seau", "\u00c9nergie"],
+  "brand_color": "#F0A34E",
+  "tile_color": "#0B0D14",
+  "greyscale": false,
+  "final": true,
+  "label": "Sceau K",
+  "designer": "Kixou",
+  "date": "2026-11-30",
+  "concepts": [
+    {
+      "name": "Sceau K",
+      "symbol": "logo/kixou-symbol.svg",
+      "lockup": "logo/kixou-lockup-horizontal-mono-black.svg",
+      "stacked": "logo/kixou-lockup-stacked-mono-black.svg",
+      "avatar": "logo/kixou-favicon.svg",
+      "symbol_on_tile": "logo/kixou-symbol.svg",
+      "symbol_on_dark": "logo/kixou-symbol.svg",
+      "lockup_on_dark": "logo/kixou-lockup-horizontal.svg",
+      "stacked_on_dark": "logo/kixou-lockup-stacked.svg",
+      "idea": "Un disque ambre, un K \u00e9vid\u00e9 : le sceau de la machine, la mesure \u00e0 la place du boost.",
+      "rationale": [
+        "Le K est le nom, pas un pictogramme de plus",
+        "Plein et dense : il tient \u00e0 16 px",
+        "Deux couleurs, aucun d\u00e9grad\u00e9 ni halo",
+        "Se d\u00e9cline en mono et en positif pour le favicon"
+      ]
+    }
+  ],
+  "recommendation": "Sceau K remplace l'anneau d\u00e9grad\u00e9 et l'\u00e9clair cyan : le mark passe de \u00ab boost \u00bb \u00e0 \u00ab mesure \u00bb, dans la palette encre + ambre de l'app iOS.",
+  "next_steps": [
+    "Ic\u00f4ne iOS, logo in-app, favicon et en-t\u00eate web livr\u00e9s depuis la m\u00eame source SVG",
+    "Le K positif sur tuile encre sert sous 32 px, le sceau au-dessus",
+    "Les fichiers mono couvrent l'impression et les fonds clairs"
+  ]
+}

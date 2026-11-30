@@ -8,6 +8,11 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
+L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
+sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
+`AppIcon-1024.png` est un PNG 1024 RGB sans alpha ; `ControlCenterLogo.imageset`
+contient le sceau transparent (128/256/384).
+
 ## Navigation
 
 L'app utilise une `TabView` native à cinq onglets : **Accueil**, **Puissance**,

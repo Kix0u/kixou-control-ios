@@ -6,6 +6,25 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-11-30
 
+### Identité visuelle — Sceau K
+
+- **Nouveau logo** : disque ambre, K évidé. Il remplace l'anneau dégradé
+  bleu/violet et l'éclair cyan à halo, qui disaient « boost » alors que
+  l'app mesure, bride et contrôle.
+- **Kit livré** : 17 SVG dans `brand/logo/` (sceau, tuile, mono, petit K,
+  wordmark, lockups, icône d'app, favicon), rasters dans `brand/exports/`,
+  planche dans `brand/kixou-presentation.png`, guide dans
+  `brand/guidelines.md`.
+- **Un seul chemin even-odd** pour le sceau : le K est découpé au cercle
+  intérieur, sans masque ni `clipPath`. Rendu identique dans Chrome, Safari
+  et iOS, et le K reste un vrai trou dans les variantes transparentes.
+- **Deux tailles** : le sceau au-dessus de 32 px ; sous 32 px, le même K en
+  positif ambre sur tuile encre (favicon, en-tête web).
+- **Intégrations** : icône iOS 1024 (RGB, sans alpha), logo in-app 128/256/384
+  transparent, favicon et icônes PWA, en-tête du dashboard. La palette encre
+  + ambre est conservée ; les accents cyan/violet des graphiques ne changent
+  pas.
+
 ### Service d'arrière-plan permanent
 
 - **Séparation front-end / service** : `main.py` visuel ne possède plus le

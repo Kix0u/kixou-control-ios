@@ -18,6 +18,8 @@
 
   --cyan: #22d3ee;
   --cyan-soft: rgba(34, 211, 238, 0.12);
+  /* Brand mark only: the iOS house amber, never a data colour. */
+  --brand-amber: #f0a34e;
   --green: #34d399;
   --green-soft: rgba(52, 211, 153, 0.12);
   --orange: #fbbf24;
@@ -139,10 +141,10 @@ svg { display: block; }
   height: 36px;
   flex: 0 0 auto;
   border-radius: 11px;
-  background: linear-gradient(145deg, rgba(34, 211, 238, 0.22), rgba(167, 139, 250, 0.14));
-  border: 1px solid rgba(34, 211, 238, 0.30);
+  background: #0b0d14;
+  border: 1px solid rgba(240, 163, 78, 0.32);
 }
-.brand-icon svg { width: 19px; height: 19px; fill: var(--cyan); }
+.brand-icon svg { width: 26px; height: 26px; fill: var(--brand-amber); }
 
 .brand-meta { min-width: 0; }
 .brand-title {
