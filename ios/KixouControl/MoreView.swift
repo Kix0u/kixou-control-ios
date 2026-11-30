@@ -68,7 +68,7 @@ struct MoreView: View {
                         Text("Version")
                             .font(.system(size: 15))
                         Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1")
                             .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(KixouTheme.muted)
                     }

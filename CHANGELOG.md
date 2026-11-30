@@ -6,6 +6,13 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-11-30
 
+### Versions
+
+- **App iOS 1.1** (build 2) : premier build qui embarque le profil au démarrage
+  et l'identité Sceau K. La version affichée dans l'app suit désormais
+  `MARKETING_VERSION` (`ios/KixouControl/project.yml`).
+- **Backend 2.1.0** : `core/__init__.py`.
+
 ### Profil au démarrage
 
 - **Choix persistant** : `core/boot_profile.py` mémorise le profil que le PC

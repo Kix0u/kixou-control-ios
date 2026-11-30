@@ -456,7 +456,7 @@ struct ConnectionSettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                     }
