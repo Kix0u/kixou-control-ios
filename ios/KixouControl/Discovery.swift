@@ -155,7 +155,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
     // MARK: - UDP beacon
 
     private func startBeacon() {
-        let listener = KixouBeaconListener(port: beaconPort)
+        let listener = KixouBeaconListener(port: beaconPort, probeTargets: Self.probeTargets())
         listener.onBeacon = { [weak self] host, port in
             guard let self else { return }
             let found = Found(name: Source.box.title, host: host, port: port, source: .box)
@@ -163,6 +163,19 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         }
         beacon = listener
         listener.start()
+    }
+
+    /// Global broadcast plus the directed broadcast of each active subnet:
+    /// routers that drop `255.255.255.255` often still forward the latter.
+    private static func probeTargets() -> [String] {
+        var targets = ["255.255.255.255"]
+        for subnet in activeSubnets() {
+            let directed = "\(subnet.prefix).255"
+            if !targets.contains(directed) {
+                targets.append(directed)
+            }
+        }
+        return targets
     }
 
     // MARK: - Direct probing
@@ -384,6 +397,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
 /// even when the router filters mDNS multicast or the VPN steals DNS.
 final class KixouBeaconListener {
     private let port: UInt16
+    private let probeTargets: [String]
     private let queue = DispatchQueue(label: "com.kixou.discovery.beacon")
     private let lock = NSLock()
     private var socketFD: Int32 = -1
@@ -395,8 +409,9 @@ final class KixouBeaconListener {
     private static let prefix = "KIXOU1 "
     private static let probe = Data("KIXOU?".utf8)
 
-    init(port: UInt16) {
+    init(port: UInt16, probeTargets: [String] = ["255.255.255.255"]) {
         self.port = port
+        self.probeTargets = probeTargets
     }
 
     deinit {
@@ -463,9 +478,16 @@ final class KixouBeaconListener {
         }
 
         sendProbe(fd)
+        var lastProbe = Date()
 
         var buffer = [UInt8](repeating: 0, count: 2048)
         while !isStopped {
+            // Re-probe regularly: broadcast reception may be filtered on iOS
+            // (multicast entitlement) while the PC's unicast answer is not.
+            if Date().timeIntervalSince(lastProbe) >= 2.0 {
+                lastProbe = Date()
+                sendProbe(fd)
+            }
             var sender = sockaddr_storage()
             var senderLength = socklen_t(MemoryLayout<sockaddr_storage>.size)
             let count = withUnsafeMutablePointer(to: &sender) { pointer in
@@ -488,15 +510,19 @@ final class KixouBeaconListener {
     }
 
     private func sendProbe(_ fd: Int32) {
-        var target = sockaddr_in()
-        target.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        target.sin_family = sa_family_t(AF_INET)
-        target.sin_port = port.bigEndian
-        target.sin_addr.s_addr = UInt32(0xFFFF_FFFF).bigEndian
-        _ = KixouBeaconListener.probe.withUnsafeBytes { raw in
-            withUnsafePointer(to: &target) { pointer in
-                pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    sendto(fd, raw.baseAddress, raw.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+        for target in probeTargets {
+            var address = in_addr()
+            guard inet_pton(AF_INET, target, &address) == 1 else { continue }
+            var destination = sockaddr_in()
+            destination.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            destination.sin_family = sa_family_t(AF_INET)
+            destination.sin_port = port.bigEndian
+            destination.sin_addr = address
+            _ = KixouBeaconListener.probe.withUnsafeBytes { raw in
+                withUnsafePointer(to: &destination) { pointer in
+                    pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                        sendto(fd, raw.baseAddress, raw.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                    }
                 }
             }
         }

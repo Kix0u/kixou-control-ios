@@ -28,6 +28,7 @@ limits_config.json
 kixou_state.json
 state_backup.json
 watchdog_config.json
+watchdog_events.json
 wifi_security_config.json
 energy_history.db
 *.db
