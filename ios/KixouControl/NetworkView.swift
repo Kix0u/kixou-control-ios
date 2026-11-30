@@ -144,6 +144,26 @@ struct NetworkView: View {
                   badgeTone: api.wakeInProgress ? .orange : .neutral) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
+                    Text("Profil au démarrage")
+                        .font(.system(size: 13))
+                        .foregroundStyle(KixouTheme.secondary)
+                    Spacer(minLength: 8)
+                    Picker("Profil au démarrage", selection: $api.bootProfile) {
+                        ForEach(BootProfile.allCases) { choice in
+                            Text(choice.title).tag(choice.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(KixouTheme.accent)
+                }
+                Text(api.bootProfileChoice.detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+
+                Divider().overlay(KixouTheme.stroke)
+
+                HStack(spacing: 12) {
                     Text("Profil au réveil")
                         .font(.system(size: 13))
                         .foregroundStyle(KixouTheme.secondary)

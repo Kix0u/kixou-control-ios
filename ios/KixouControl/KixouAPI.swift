@@ -49,6 +49,32 @@ enum WakeProfile: String, CaseIterable, Identifiable {
     }
 }
 
+/// Power profile applied automatically at every Windows boot.
+/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`).
+enum BootProfile: String, CaseIterable, Identifiable {
+    case stock = "STOCK_GAMING"
+    case lightEco = "LIGHT_ECO"
+    case ultraEco = "ULTRA_ECO"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .stock: return "Stock"
+        case .lightEco: return "Light éco"
+        case .ultraEco: return "Ultra éco"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .stock: return "Chaque démarrage repart en stock, tous les cœurs disponibles."
+        case .lightEco: return "Quelques threads parqués au démarrage, GPU en stock."
+        case .ultraEco: return "Démarrage bridé : threads parqués, GPU P8 et réseau réduit."
+        }
+    }
+}
+
 @MainActor
 final class KixouAPI: ObservableObject {
     // MARK: - Connection
@@ -100,6 +126,14 @@ final class KixouAPI: ObservableObject {
         didSet {
             UserDefaults.standard.set(wakeProfile, forKey: "kixou_wake_profile")
             mirrorWakeProfileToServer()
+        }
+    }
+    /// Profile applied at every Windows boot. Persisted locally and mirrored
+    /// on the PC; fetched back on connect so web and iPhone stay in sync.
+    @Published var bootProfile: String {
+        didSet {
+            UserDefaults.standard.set(bootProfile, forKey: "kixou_boot_profile")
+            mirrorBootProfileToServer()
         }
     }
     @Published var wakeInProgress = false
@@ -209,6 +243,7 @@ final class KixouAPI: ObservableObject {
         self.wolMac = UserDefaults.standard.string(forKey: "kixou_wol_mac") ?? ""
         self.wolBroadcast = UserDefaults.standard.string(forKey: "kixou_wol_broadcast") ?? KixouWakeOnLAN.defaultBroadcast
         self.wakeProfile = UserDefaults.standard.string(forKey: "kixou_wake_profile") ?? WakeProfile.keep.rawValue
+        self.bootProfile = UserDefaults.standard.string(forKey: "kixou_boot_profile") ?? BootProfile.stock.rawValue
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
         KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
         observePushToken()
@@ -260,6 +295,10 @@ final class KixouAPI: ObservableObject {
 
     var wakeProfileChoice: WakeProfile {
         WakeProfile(rawValue: wakeProfile) ?? .keep
+    }
+
+    var bootProfileChoice: BootProfile {
+        BootProfile(rawValue: bootProfile) ?? .stock
     }
 
     var peripherals: PeripheralStatus {
@@ -429,6 +468,7 @@ final class KixouAPI: ObservableObject {
 
     func bootstrapAll() async {
         await fetchBootstrap()
+        await fetchBootProfile()
         await fetchHotspotInfo()
         await fetchNetworkEndpoints()
         await fetchNight()
@@ -952,6 +992,29 @@ final class KixouAPI: ObservableObject {
             _ = try? await self?.rawRequest("/api/system/wake-profile",
                                             method: "POST",
                                             body: ["profile": profile])
+        }
+    }
+
+    /// Mirrors the boot-profile picker on the PC so the next Windows boot uses
+    /// it even if the iPhone is offline. Silent, like the wake mirror.
+    private func mirrorBootProfileToServer() {
+        guard isRunning, isConnected, !serverHost.isEmpty else { return }
+        let profile = bootProfile
+        Task { [weak self] in
+            _ = try? await self?.rawRequest("/api/system/boot-profile",
+                                            method: "POST",
+                                            body: ["profile": profile])
+        }
+    }
+
+    /// Pulls the boot profile stored on the PC so web and iPhone agree.
+    func fetchBootProfile() async {
+        struct BootProfileResponse: Decodable { let profile: String? }
+        guard let value: BootProfileResponse = try? await get("/api/system/boot-profile"),
+              let profile = value.profile,
+              BootProfile(rawValue: profile) != nil else { return }
+        if bootProfile != profile {
+            bootProfile = profile
         }
     }
 

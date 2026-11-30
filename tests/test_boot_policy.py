@@ -59,6 +59,44 @@ def test_next_boot_applies_stock_again(tmp_path):
         assert restore.call_count == 1
 
 
+def test_stock_boot_profile_clears_custom_limits(tmp_path, monkeypatch):
+    manager = _boot_manager(tmp_path)
+    manager.save_state({"boot_mode": "STOCK_HOTSPOT", "last_stock_boot": 0.0})
+    monkeypatch.setattr(
+        "core.boot_profile.load",
+        lambda: {"profile": "STOCK_GAMING", "applied_boot": 0.0},
+    )
+    cpu, gpu, limits = _patch_hardware()
+
+    with (
+        mock.patch.object(manager, "restore_all_to_stock", return_value=True),
+        cpu,
+        gpu,
+        limits as limits_mock,
+    ):
+        assert manager.ensure_stock_on_boot() is True
+        limits_mock.assert_called_once()
+
+
+def test_eco_boot_profile_keeps_custom_limits(tmp_path, monkeypatch):
+    manager = _boot_manager(tmp_path)
+    manager.save_state({"boot_mode": "STOCK_HOTSPOT", "last_stock_boot": 0.0})
+    monkeypatch.setattr(
+        "core.boot_profile.load",
+        lambda: {"profile": "ULTRA_ECO", "applied_boot": 0.0},
+    )
+    cpu, gpu, limits = _patch_hardware()
+
+    with (
+        mock.patch.object(manager, "restore_all_to_stock", return_value=True),
+        cpu,
+        gpu,
+        limits as limits_mock,
+    ):
+        assert manager.ensure_stock_on_boot() is True
+        limits_mock.assert_not_called()
+
+
 def test_on_system_boot_applies_stock_policy_only(tmp_path):
     manager = _boot_manager(tmp_path)
     manager.save_state({"boot_mode": "HEADLESS_ECO_HOTSPOT"})

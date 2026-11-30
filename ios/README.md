@@ -151,6 +151,23 @@ applique quand même le profil juste après le rétablissement stock, **une seul
 fois**, puis remet le réglage à `Ne rien changer` pour ne pas peser sur les
 redémarrages suivants. Le même sélecteur existe sur le dashboard web.
 
+**Profil au démarrage** : le sélecteur « Profil au démarrage » (onglet Réseau)
+choisit le profil que le PC adopte à **chaque** démarrage : `Stock`,
+`Light éco` ou `Ultra éco`. Le choix est mémorisé dans `UserDefaults` et
+recopié sur le PC (`POST /api/system/boot-profile`), puis relu via
+`GET /api/system/boot-profile` à la connexion pour rester synchronisé avec le
+dashboard web. Contrairement au profil au réveil (one-shot), il est durable ;
+le profil au réveil reste prioritaire sur lui. Par défaut, le PC démarre en
+`Stock`.
+
+**Profil au démarrage** : juste au-dessus, le sélecteur « Profil au démarrage »
+choisit le profil appliqué à **chaque** démarrage Windows (`Stock`, `Light éco`,
+`Ultra éco`). Il est mémorisé dans `UserDefaults` et recopié sur le PC
+(`POST /api/system/boot-profile`) ; le service l'applique une fois par boot,
+après la restauration de sécurité stock. Contrairement au profil au réveil, ce
+choix reste actif aux démarrages suivants, et le profil au réveil reste
+prioritaire sur lui.
+
 ## Widgets
 
 Cible `KixouWidgets` (WidgetKit, `AppIntentConfiguration`) :

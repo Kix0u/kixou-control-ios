@@ -912,11 +912,12 @@
 
   async function loadNetwork() {
     try {
-      const [boot, wifi, qos, wake] = await Promise.all([
+      const [boot, wifi, qos, wake, bootProfile] = await Promise.all([
         api("/api/bootstrap"),
         api("/api/wifi/security"),
         api("/api/qos/status"),
         api("/api/system/wake-profile").catch(() => null),
+        api("/api/system/boot-profile").catch(() => null),
       ]);
       if (boot && boot.hotspot) {
         const ssid = $("input-hotspot-ssid");
@@ -928,6 +929,8 @@
       }
       const wakeSelect = $("select-wake-profile");
       if (wakeSelect && wake && wake.profile) wakeSelect.value = wake.profile;
+      const bootSelect = $("select-boot-profile");
+      if (bootSelect && bootProfile && bootProfile.profile) bootSelect.value = bootProfile.profile;
       renderWifiClients(wifi);
       applyQosStatus(qos);
       markFresh("network");
@@ -1307,6 +1310,15 @@
     }
 
     bindPress("btn-rearm-wol", "/api/network/wol", "Wake-on-LAN réarmé");
+
+    const bootProfile = $("select-boot-profile");
+    if (bootProfile) {
+      bootProfile.addEventListener("change", () => {
+        api("/api/system/boot-profile", { method: "POST", body: { profile: bootProfile.value } })
+          .then(() => showToast("Profil au démarrage enregistré", "success"))
+          .catch(() => showToast("Échec du profil au démarrage", "error"));
+      });
+    }
 
     const wakeProfile = $("select-wake-profile");
     if (wakeProfile) {

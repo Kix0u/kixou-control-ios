@@ -6,6 +6,25 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-11-30
 
+### Profil au démarrage
+
+- **Choix persistant** : `core/boot_profile.py` mémorise le profil que le PC
+  doit adopter à chaque démarrage (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`).
+  Contrairement au profil de réveil (one-shot), il reste en place jusqu'au
+  prochain changement.
+- **Application unique par boot** : le service applique le profil après la
+  restauration de sécurité `STOCK`, une seule fois par session Windows
+  (marqueur `psutil.boot_time()`). Un redémarrage du service dans la même
+  session ne réécrase pas un réglage fait à la main.
+- **Priorité** : un `--mode` explicite remplace le profil au démarrage ; le
+  profil au réveil à distance est appliqué en dernier et reste prioritaire sur
+  les deux.
+- **Limites personnalisées** : elles ne sont effacées que si le profil de
+  démarrage est `STOCK` ; un profil éco les réapplique.
+- **API et clients** : `GET/POST /api/system/boot-profile`, sélecteur « Profil
+  au démarrage » dans la carte réseau du dashboard, sélecteur `BootProfile`
+  dans l'onglet Réseau iOS, et `boot_profile` dans `/api/bootstrap`.
+
 ### Identité visuelle — Sceau K
 
 - **Nouveau logo** : disque ambre, K évidé. Il remplace l'anneau dégradé
@@ -39,8 +58,17 @@ encore de version numérotée, les sections sont datées.
   (`ExecutionTimeLimit = 0`, redémarrage auto), avec repli `schtasks.exe`.
 - **Démarrage toujours stock** : `boot_manager.ensure_stock_on_boot()` applique
   `STOCK` une seule fois par session Windows (marqueur `psutil.boot_time()`) et
-  efface les limites GPU/CPU personnalisées. La TUI route ses profils par l'API
-  du service pour que web, iOS et terminal restent synchronisés.
+  efface les limites GPU/CPU personnalisées quand aucun profil de démarrage
+  éco n'est configuré. La TUI route ses profils par l'API du service pour que
+  web, iOS et terminal restent synchronisés.
+- **Profil au démarrage** : `core/boot_profile.py` mémorise le profil choisi
+  (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`) dans `boot_profile.json` et
+  l'applique une fois par démarrage Windows, juste après la restauration de
+  sécurité. Contrairement au profil de réveil (one-shot), ce choix est durable.
+  Réglable via `GET/POST /api/system/boot-profile`, le sélecteur « Profil au
+  démarrage » du dashboard et le picker iOS. Le profil au réveil reste
+  prioritaire sur celui du démarrage. Avec un profil éco, les limites fines
+  enregistrées ne sont plus effacées par la restauration stock.
 - **Jeton lisible par le service** : l'ACL de `auth_token.txt` autorise le compte
   utilisateur et `NT AUTHORITY\SYSTEM`, avec réparation automatique si une
   ancienne version l'avait restreint au seul utilisateur.

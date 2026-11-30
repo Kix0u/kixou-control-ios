@@ -282,8 +282,21 @@ def _late_boot_init(lan_ip: str, hotspot_ip: str, mode: str | None, register_tas
         # Persisted fine-grained GPU/CPU limits survive a restart.
         hardware_limits.apply_saved()
 
+        # Durable boot profile chosen in the dashboard / iOS app. Applied
+        # after the mandatory STOCK restore and the saved limits, once per
+        # Windows boot. An explicit --mode keeps the last word.
+        if mode is None:
+            try:
+                from core.boot_profile import apply_on_boot as apply_boot_profile
+
+                applied = apply_boot_profile()
+                if applied:
+                    logger.info("[+] Boot profile applied: %s", applied)
+            except Exception as exc:
+                logger.warning("Boot profile skipped: %s", exc)
+
         # Remote-wake profile chosen from the iOS app / dashboard. Applied
-        # after the mandatory STOCK restore, once per Windows boot.
+        # after the boot profile, once per Windows boot, and wins over it.
         try:
             from core.wake_profile import apply_on_boot
 

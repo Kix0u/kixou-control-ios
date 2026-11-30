@@ -88,7 +88,7 @@ Deux tâches planifiées portent l'architecture :
 
 | Tâche | Déclencheur | Rôle |
 | --- | --- | --- |
-| `Kixou_Boot_Orchestrator` | Au démarrage, `SYSTEM` | Politique unique : profil `STOCK` + Wake-on-LAN, puis sortie. |
+| `Kixou_Boot_Orchestrator` | Au démarrage, `SYSTEM` | Politique unique : profil `STOCK` de sécurité + Wake-on-LAN, puis sortie. Le profil de démarrage choisi par l'utilisateur est appliqué ensuite par le service. |
 | `Kixou_Control_Center_Service` | À l'ouverture de session, utilisateur, niveau élevé | Superviseur du serveur permanent (`scripts/kixou_background_service.ps1`), redémarrage auto et verrou d'instance unique (`logs/kixou_server.lock`). |
 
 Le serveur tourne volontairement **dans la session de l'utilisateur** : un
@@ -97,7 +97,12 @@ capture d'écran ne voient pas le vrai bureau. Conséquence : la télémétrie e
 l'historique démarrent à l'ouverture de session Windows, tandis que le profil
 `STOCK` et le Wake-on-LAN sont appliqués dès le démarrage, avant toute
 connexion. **Chaque démarrage Windows repart en profil `STOCK`** (marqueur lié à
-`psutil.boot_time()`), même si un profil éco était actif avant l'arrêt.
+`psutil.boot_time()`) par défaut, même si un profil éco était actif avant
+l'arrêt. Un **profil au démarrage** optionnel (`STOCK_GAMING`, `LIGHT_ECO` ou
+`ULTRA_ECO`, réglé depuis le dashboard ou l'iPhone) est appliqué juste après
+cette restauration de sécurité, une fois par démarrage, et reste actif aux
+démarrages suivants. Le profil choisi pour un réveil à distance reste prioritaire
+sur lui.
 
 Le serveur écoute sur `0.0.0.0:8080` et publie :
 

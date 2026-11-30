@@ -140,10 +140,22 @@ class BootManager:
             gpu_optimizer.reset_to_stock()
             # The user asked for a true stock start: drop persisted fine-grained
             # GPU/CPU caps so they cannot override the stock profile on boot.
-            hardware_limits.reset_limits()
+            # A non-stock boot profile keeps them: it re-applies the saved
+            # limits right after this safety restore.
+            try:
+                from core.boot_profile import STOCK as BOOT_STOCK, load as load_boot_profile
+
+                boot_choice = load_boot_profile().get("profile", BOOT_STOCK)
+            except Exception:
+                boot_choice = BOOT_STOCK
+            if boot_choice == BOOT_STOCK:
+                hardware_limits.reset_limits()
             self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
             self.update_state_field("last_stock_boot", boot_ts or time.time())
-            logger.info("[+] STOCK boot profile applied (custom limits cleared).")
+            if boot_choice == BOOT_STOCK:
+                logger.info("[+] STOCK boot profile applied (custom limits cleared).")
+            else:
+                logger.info("[+] STOCK safety restore done; boot profile %s applies next.", boot_choice)
             return True
         except Exception as exc:
             logger.error("Stock boot profile failed: %s", exc)

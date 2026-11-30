@@ -66,6 +66,11 @@ from core.wake_profile import (
     save as save_wake_profile,
     clear as clear_wake_profile,
 )
+from core.boot_profile import (
+    VALID_PROFILES as BOOT_PROFILES,
+    load as load_boot_profile,
+    save as save_boot_profile,
+)
 from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
 from core.share_links import (
     build_share_link,
@@ -977,8 +982,10 @@ async def get_bootstrap():
     hs_state = await cached_call("hotspot.state", 10.0, network_fortress.get_hotspot_operational_state)
     hus = await cached_call("hotspot.clients", 10.0, network_fortress.get_connected_clients)
     boot_state = await cached_call("boot.state", 10.0, boot_manager.load_state)
+    boot_profile = await asyncio.to_thread(load_boot_profile)
     return {
         "profile": cpu_optimizer.current_profile,
+        "boot_profile": boot_profile["profile"],
         "peripherals": peripheral_manager.get_status_dict(),
         "gpu_locked": bool(gpu_optimizer.is_locked),
         "secondary_nics_disabled": bool(getattr(network_fortress, "_secondary_nics_disabled", False)),
@@ -1296,6 +1303,25 @@ async def set_power_profile(req: ProfileRequest):
 
 class WakeProfileRequest(BaseModel):
     profile: str
+
+
+class BootProfileRequest(BaseModel):
+    profile: str
+
+
+@app.get("/api/system/boot-profile")
+async def get_boot_profile_endpoint():
+    """Profile applied at every Windows boot (persisted on disk)."""
+    data = await asyncio.to_thread(load_boot_profile)
+    return {"status": "ok", "profile": data["profile"], "options": list(BOOT_PROFILES)}
+
+
+@app.post("/api/system/boot-profile")
+async def set_boot_profile_endpoint(req: BootProfileRequest):
+    data = await asyncio.to_thread(save_boot_profile, req.profile)
+    if data is None:
+        return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
+    return {"status": "ok", "profile": data["profile"], "options": list(BOOT_PROFILES)}
 
 
 @app.get("/api/system/wake-profile")
