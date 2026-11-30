@@ -29,6 +29,22 @@ encore de version numérotée, les sections sont datées.
   manuel, libère le port puis démarre la tâche ; `scripts/apply_task_elevated.ps1`
   réenregistre la tâche avec un rapport de vérification.
 
+### Service dans la session utilisateur (correctif dropzone)
+
+- **Cause racine** : le service SYSTEM tournait en session 0 ; `Path.home()`
+  pointait vers `systemprofile` (dropzone vide) et la capture d'écran/le
+  presse-papiers ne voyaient pas le bureau de l'utilisateur.
+- **Deux tâches** : `Kixou_Boot_Orchestrator` (AtStartup, SYSTEM) applique
+  seulement `STOCK` + Wake-on-LAN puis sort ; `Kixou_Control_Center_Service`
+  (AtLogOn, utilisateur, niveau élevé) supervise le serveur dans la session
+  interactive — fermer le dashboard ne l'arrête pas.
+- **Dropzone robuste** : `file_dropzone` résout le dossier du compte connecté
+  même si un processus SYSTEM l'interroge (repli `C:\Users\Public`).
+- **Bascule à chaud** : `scripts/activate_now.ps1` arrête d'abord les deux
+  tâches (sinon le superviseur ressuscite l'ancien serveur), réenregistre,
+  démarre la tâche utilisateur et vérifie que le listener est bien dans la
+  session de la console.
+
 ### Wake-on-LAN réel
 
 - `core/wake_on_lan.py` construit et envoie le paquet magique (6×`FF` +

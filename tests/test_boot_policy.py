@@ -52,16 +52,37 @@ def test_next_boot_applies_stock_again(tmp_path):
         assert restore.call_count == 1
 
 
-def test_on_system_boot_forces_stock_and_starts_service(tmp_path):
+def test_on_system_boot_applies_stock_policy_only(tmp_path):
     manager = _boot_manager(tmp_path)
     manager.save_state({"boot_mode": "HEADLESS_ECO_HOTSPOT"})
 
     with (
         mock.patch.object(manager, "ensure_stock_on_boot", return_value=True) as ensure,
-        mock.patch.object(manager, "_launch_background_server") as launch,
+        mock.patch(
+            "core.network_fortress.network_fortress.enable_wake_on_lan",
+            return_value=True,
+        ) as wol,
+        mock.patch(
+            "core.network_fortress.network_fortress.ensure_firewall_rules",
+            return_value=True,
+        ),
     ):
         manager.on_system_boot()
 
     ensure.assert_called_once()
-    launch.assert_called_once()
+    wol.assert_called_once()
     assert manager.load_state()["boot_mode"] == MODE_STOCK_RESTORE
+
+
+def test_desktop_user_never_returns_system(monkeypatch):
+    from types import SimpleNamespace
+
+    manager = BootManager()
+    monkeypatch.setenv("USERNAME", "SYSTEM")
+    monkeypatch.setenv("USERDOMAIN", "NT AUTHORITY")
+    monkeypatch.setattr(
+        "psutil.users",
+        lambda: [SimpleNamespace(name="valki", host="KIXOU")],
+    )
+
+    assert manager.interactive_desktop_user() == "KIXOU\\valki"

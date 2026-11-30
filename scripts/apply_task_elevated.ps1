@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    One-shot elevated helper: register (or refresh) the Kixou startup task.
+    One-shot elevated helper: register (or refresh) the Kixou startup tasks.
 
 .DESCRIPTION
     Intended to be launched with `Start-Process -Verb RunAs`. It registers the
-    always-on background service task, then writes a machine-readable report to
-    `logs/apply_task_result.txt` because the non-elevated shell cannot query a
-    SYSTEM task directly.
+    SYSTEM boot policy task and the user-session service task, then writes a
+    machine-readable report to `logs/apply_task_result.txt` because the
+    non-elevated shell cannot query those tasks directly.
 #>
 $ErrorActionPreference = "Stop"
 
@@ -30,18 +30,26 @@ try {
     $lines.Add("REGISTER_OUTPUT:")
     $lines.Add($output.Trim())
 
-    $task = Get-ScheduledTask -TaskName "Kixou_Boot_Orchestrator" -ErrorAction Stop
-    $info = Get-ScheduledTaskInfo -TaskName "Kixou_Boot_Orchestrator" -ErrorAction SilentlyContinue
+    $tasks = @(
+        @{ Name = "Kixou_Boot_Orchestrator"; Prefix = "SYSTEM" },
+        @{ Name = "Kixou_Control_Center_Service"; Prefix = "USER" }
+    )
+    foreach ($entry in $tasks) {
+        $task = Get-ScheduledTask -TaskName $entry.Name -ErrorAction Stop
+        $info = Get-ScheduledTaskInfo -TaskName $entry.Name -ErrorAction SilentlyContinue
+        $prefix = $entry.Prefix
 
-    $lines.Add("TASK_STATE=$($task.State)")
-    $lines.Add("TASK_TRIGGER_COUNT=$($task.Triggers.Count)")
-    $lines.Add("TASK_ACTION=$($task.Actions[0].Execute) $($task.Actions[0].Arguments)")
-    $lines.Add("TASK_USER=$($task.Principal.UserId)")
-    $lines.Add("TASK_RUNLEVEL=$($task.Principal.RunLevel)")
-    $lines.Add("TASK_LOGONTYPE=$($task.Principal.LogonType)")
-    $lines.Add("TASK_EXECUTION_LIMIT=$($task.Settings.ExecutionTimeLimit)")
-    $lines.Add("TASK_RESTART_COUNT=$($task.Settings.RestartCount)")
-    if ($info) { $lines.Add("TASK_NEXT_RUN=$($info.NextRunTime)") }
+        $lines.Add("${prefix}_TASK_NAME=$($entry.Name)")
+        $lines.Add("${prefix}_TASK_STATE=$($task.State)")
+        $lines.Add("${prefix}_TASK_TRIGGER_COUNT=$($task.Triggers.Count)")
+        $lines.Add("${prefix}_TASK_ACTION=$($task.Actions[0].Execute) $($task.Actions[0].Arguments)")
+        $lines.Add("${prefix}_TASK_USER=$($task.Principal.UserId)")
+        $lines.Add("${prefix}_TASK_RUNLEVEL=$($task.Principal.RunLevel)")
+        $lines.Add("${prefix}_TASK_LOGONTYPE=$($task.Principal.LogonType)")
+        $lines.Add("${prefix}_TASK_EXECUTION_LIMIT=$($task.Settings.ExecutionTimeLimit)")
+        $lines.Add("${prefix}_TASK_RESTART_COUNT=$($task.Settings.RestartCount)")
+        if ($info) { $lines.Add("${prefix}_TASK_NEXT_RUN=$($info.NextRunTime)") }
+    }
     $lines.Add("RESULT=OK")
 }
 catch {

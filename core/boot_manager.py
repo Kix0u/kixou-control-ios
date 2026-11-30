@@ -24,6 +24,10 @@ STATE_BACKUP_FILE = BASE_DIR / "state_backup.json"
 BOOT_SCRIPT_FILE = SCRIPTS_DIR / "kixou_background_service.ps1"
 REGISTER_SCRIPT_FILE = SCRIPTS_DIR / "register_background_task.ps1"
 TASK_NAME = "Kixou_Boot_Orchestrator"
+USER_TASK_NAME = "Kixou_Control_Center_Service"
+
+# Windows accounts that never own an interactive desktop session.
+_SERVICE_ACCOUNTS = {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE", "ANONYMOUS LOGON"}
 
 # Boot Mode Constants
 MODE_STOCK_RESTORE = "STOCK_RESTORE"          # Pure Stock reset on boot
@@ -191,19 +195,48 @@ class BootManager:
     # -------------------------------------------------------------------------
     # Scheduled Task & RunOnce Registration
     # -------------------------------------------------------------------------
-    def register_boot_orchestrator_task(self) -> bool:
-        """Registers the always-on background service as an AtStartup SYSTEM task.
+    def interactive_desktop_user(self) -> Optional[str]:
+        """Windows account that owns the interactive desktop (never SYSTEM).
 
-        The task runs a tiny supervisor loop: it starts ``main.py --headless``
-        before any user logs in, restarts it if it exits, and therefore keeps
-        telemetry, energy sampling and the dashboard reachable even when the
-        visual desktop app is closed.
+        The always-on server must run inside the user's session: a SYSTEM
+        process sits in session 0, where the user's dropzone, clipboard and
+        screen cannot be reached. Returns e.g. ``KIXOU\\valki``.
+        """
+        env_user = os.environ.get("USERNAME", "")
+        if env_user and env_user.upper() not in _SERVICE_ACCOUNTS:
+            domain = os.environ.get("USERDOMAIN") or os.environ.get("COMPUTERNAME")
+            return f"{domain}\\{env_user}" if domain else env_user
+        try:
+            import psutil
+
+            sessions = [
+                entry for entry in psutil.users()
+                if entry.name and entry.name.upper() not in _SERVICE_ACCOUNTS
+            ]
+            if sessions:
+                active = sessions[-1]
+                domain = active.host or os.environ.get("COMPUTERNAME")
+                return f"{domain}\\{active.name}" if domain else active.name
+        except Exception:
+            pass
+        return None
+
+    def register_boot_orchestrator_task(self) -> bool:
+        """Registers both halves of the always-on architecture.
+
+        * ``Kixou_Boot_Orchestrator`` — ``AtStartup``, ``SYSTEM``: one-shot
+          boot policy (STOCK restore + Wake-on-LAN) before anyone logs in.
+        * ``Kixou_Control_Center_Service`` — ``AtLogOn``, desktop user: the
+          supervisor loop that owns the server inside the interactive session,
+          so dropzone/clipboard/screen capture keep working.
+
+        The service task runs elevated without a UAC prompt (Scheduled Task
+        "Highest" run level) and survives closing the visual dashboard.
         """
         try:
             SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
             (BASE_DIR / "logs").mkdir(parents=True, exist_ok=True)
-            # Seed the pairing token as the elevated desktop user so the
-            # SYSTEM service can read it (and grant SYSTEM access explicitly).
+            # Seed the pairing token as the desktop user so the service can read it.
             try:
                 from core.auth import ensure_token
                 ensure_token()
@@ -213,14 +246,18 @@ class BootManager:
             self._register_runonce_failsafe()
 
             if self._register_task_via_powershell():
-                logger.info("Task '%s' registered (AtStartup / SYSTEM / unlimited).", TASK_NAME)
+                logger.info(
+                    "Tasks '%s' (SYSTEM AtStartup) and '%s' (user AtLogOn) registered.",
+                    TASK_NAME, USER_TASK_NAME,
+                )
                 return True
 
             # Compatibility fallback for systems where the ScheduledTasks
-            # cmdlets are unavailable.
+            # cmdlets are unavailable: the boot policy task still restores
+            # STOCK (the visual app starts the service on demand).
             action = (
-                f'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden '
-                f'-ExecutionPolicy Bypass -File "{BOOT_SCRIPT_FILE}"'
+                f'"{BASE_DIR / ".venv" / "Scripts" / "python.exe"}" '
+                f'"{BASE_DIR / "main.py"}" --boot-policy'
             )
             cmd = [
                 "schtasks.exe", "/create",
@@ -274,34 +311,50 @@ class BootManager:
             f.write(ps_script)
 
     def _register_task_via_powershell(self) -> bool:
-        """Creates the task with no execution-time limit so it can run 24/7."""
+        """Creates both tasks with no execution-time limit so they run 24/7."""
         if not REGISTER_SCRIPT_FILE.exists():
             return False
+        venv_python = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+        python_exec = str(venv_python if venv_python.exists() else sys.executable)
         try:
+            cmd = [
+                "powershell.exe", "-NoProfile", "-NonInteractive",
+                "-ExecutionPolicy", "Bypass",
+                "-File", str(REGISTER_SCRIPT_FILE),
+                "-Mode", "Both",
+                "-TaskName", TASK_NAME,
+                "-ServiceTaskName", USER_TASK_NAME,
+                "-ServiceScript", str(BOOT_SCRIPT_FILE),
+                "-MainPy", str(BASE_DIR / "main.py"),
+                "-PythonPath", python_exec,
+            ]
+            desktop_user = self.interactive_desktop_user()
+            if desktop_user:
+                cmd.extend(["-UserId", desktop_user])
             res = subprocess.run(
-                [
-                    "powershell.exe", "-NoProfile", "-NonInteractive",
-                    "-ExecutionPolicy", "Bypass",
-                    "-File", str(REGISTER_SCRIPT_FILE),
-                    "-TaskName", TASK_NAME,
-                    "-ServiceScript", str(BOOT_SCRIPT_FILE),
-                ],
+                cmd,
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=60,
+                timeout=90,
             )
-            return res.returncode == 0 and "OK" in (res.stdout or "")
+            if res.returncode == 0 and "OK" in (res.stdout or ""):
+                return True
+            logger.debug("Task registration output: %s %s", res.stdout, res.stderr)
+            return False
         except Exception as exc:
             logger.debug("ScheduledTasks cmdlet registration failed: %s", exc)
             return False
 
     def unregister_background_task(self) -> bool:
-        """Stops and removes the always-on background task (manual opt-out)."""
+        """Stops and removes both the boot policy and the user service tasks."""
         try:
+            names = "','".join((TASK_NAME, USER_TASK_NAME))
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                 f"Unregister-ScheduledTask -TaskName '{TASK_NAME}' -Confirm:$false -ErrorAction SilentlyContinue"],
+                 f"foreach ($n in @('{names}')) {{ "
+                 f"Stop-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue; "
+                 f"Unregister-ScheduledTask -TaskName $n -Confirm:$false -ErrorAction SilentlyContinue }}"],
                 capture_output=True,
                 check=False,
             )
@@ -482,20 +535,37 @@ class BootManager:
         logger.info(f"Next boot mode configured to: {mode}")
         return True
 
+    def apply_boot_policy(self) -> None:
+        """One-shot SYSTEM boot policy (AtStartup task).
+
+        Restores the mandatory STOCK profile once per Windows boot and arms
+        Wake-on-LAN. It never starts the long-running server: that one belongs
+        to the interactive user session so the dropzone, clipboard and screen
+        capture see the real desktop.
+        """
+        self.ensure_stock_on_boot()
+        self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
+        try:
+            # Local import avoids the boot_manager <-> network_fortress circular import.
+            from core.network_fortress import network_fortress
+
+            network_fortress.enable_wake_on_lan()
+            network_fortress.ensure_firewall_rules()
+        except Exception as exc:
+            logger.warning("Boot policy network step failed: %s", exc)
+
     def on_system_boot(self) -> None:
         """Executed AtStartup by Windows Task Scheduler (before user logon).
 
-        Hard policy: restore STOCK once, then keep the server alive forever in
-        the background. Legacy boot-mode values are ignored on purpose.
+        Hard policy: restore STOCK once, arm Wake-on-LAN, then exit. The logon
+        task starts the server in the user's session.
         """
         state = self.load_state()
         logger.info(
             "System boot triggered. Forcing STOCK profile (previous boot_mode was %s).",
             state.get("boot_mode", MODE_STOCK_RESTORE),
         )
-        self.ensure_stock_on_boot()
-        self.update_state_field("boot_mode", MODE_STOCK_RESTORE)
-        self._launch_background_server()
+        self.apply_boot_policy()
 
     def _start_hotspot_service(self) -> None:
         """Starts Windows Mobile Hotspot (Wi-Fi radio checked, gateway awaited)."""
@@ -505,32 +575,6 @@ class BootManager:
             network_fortress.start_hotspot()
         except Exception as e:
             logger.error(f"Failed to trigger hotspot on boot: {e}")
-
-    def _launch_background_server(self) -> None:
-        """Launches the always-on server in its own detached, windowless process."""
-        venv_python = BASE_DIR / ".venv" / "Scripts" / "python.exe"
-        python_exec = str(venv_python if venv_python.exists() else sys.executable)
-        main_py = BASE_DIR / "main.py"
-        try:
-            (BASE_DIR / "logs").mkdir(parents=True, exist_ok=True)
-            creationflags = 0
-            if os.name == "nt":
-                creationflags = (
-                    getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-                    | getattr(subprocess, "DETACHED_PROCESS", 0)
-                    | getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                )
-            with open(BASE_DIR / "logs" / "background_service_console.log", "ab", buffering=0) as console:
-                subprocess.Popen(
-                    [python_exec, str(main_py), "--headless", "--service", "--boot-stock"],
-                    cwd=str(BASE_DIR),
-                    stdin=subprocess.DEVNULL,
-                    stdout=console,
-                    stderr=subprocess.STDOUT,
-                    creationflags=creationflags,
-                )
-        except Exception as e:
-            logger.error(f"Failed to launch background server: {e}")
 
     def _apply_eco_profile(self) -> None:
         """Imports and triggers CPU/GPU Ultra-Eco optimizations."""
@@ -620,9 +664,13 @@ if __name__ == "__main__":
     bm = BootManager()
     if "--on-boot" in sys.argv:
         bm.on_system_boot()
+        print("OK")
     elif "--restore-stock" in sys.argv:
         bm.restore_all_to_stock()
+        print("OK")
     elif "--register" in sys.argv:
-        bm.register_boot_orchestrator_task()
+        registered = bm.register_boot_orchestrator_task()
+        print("OK" if registered else "FAILED")
+        sys.exit(0 if registered else 1)
     else:
         print(f"Current State: {json.dumps(bm.load_state(), indent=2)}")

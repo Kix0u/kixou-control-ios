@@ -73,6 +73,7 @@ pip install -r requirements.txt
 ```powershell
 python main.py                          # interface visuelle (s'attache au service)
 python main.py --service --boot-stock   # service permanent, sans fenêtre
+python main.py --boot-policy            # politique boot unique (STOCK + WOL), puis sortie
 python main.py --headless               # serveur seul (compatibilité)
 python main.py --port 9090              # port personnalisé
 python main.py --mode ultra-eco
@@ -83,12 +84,20 @@ service d'arrière-plan (`127.0.0.1:8080/api/health`), le démarre s'il est abse
 puis s'y attache. Fermer la TUI ou la fenêtre ne coupe donc ni le serveur, ni la
 télémétrie, ni l'historique de consommation.
 
-Le service est enregistré comme tâche planifiée `Kixou_Boot_Orchestrator`
-(`AtStartup`, `NT AUTHORITY\SYSTEM`) et supervisé par
-`scripts/kixou_background_service.ps1` : il redémarre seul en cas de crash et
-verrouille une instance unique (`logs/kixou_server.lock`). **Chaque démarrage
-Windows repart en profil `STOCK`** (marqueur lié à `psutil.boot_time()`), même
-si un profil éco était actif avant l'arrêt.
+Deux tâches planifiées portent l'architecture :
+
+| Tâche | Déclencheur | Rôle |
+| --- | --- | --- |
+| `Kixou_Boot_Orchestrator` | Au démarrage, `SYSTEM` | Politique unique : profil `STOCK` + Wake-on-LAN, puis sortie. |
+| `Kixou_Control_Center_Service` | À l'ouverture de session, utilisateur, niveau élevé | Superviseur du serveur permanent (`scripts/kixou_background_service.ps1`), redémarrage auto et verrou d'instance unique (`logs/kixou_server.lock`). |
+
+Le serveur tourne volontairement **dans la session de l'utilisateur** : un
+service `SYSTEM` resterait en session 0, où la dropzone, le presse-papiers et la
+capture d'écran ne voient pas le vrai bureau. Conséquence : la télémétrie et
+l'historique démarrent à l'ouverture de session Windows, tandis que le profil
+`STOCK` et le Wake-on-LAN sont appliqués dès le démarrage, avant toute
+connexion. **Chaque démarrage Windows repart en profil `STOCK`** (marqueur lié à
+`psutil.boot_time()`), même si un profil éco était actif avant l'arrêt.
 
 Le serveur écoute sur `0.0.0.0:8080` et publie :
 
@@ -217,9 +226,9 @@ et ignorés par Git**.
 | `Lancer_Kixou_Admin.bat` | Lancement élevé du Control Center. |
 | `scripts/check_auth.py` | Test de l'authentification sans navigateur. |
 | `scripts/check_share.py` | Test des liens de partage signés et du QR Wi-Fi (sans navigateur). |
-| `scripts/apply_task_elevated.ps1` | (Ré)enregistre la tâche `Kixou_Boot_Orchestrator` avec UAC et écrit un rapport. |
-| `scripts/activate_now.ps1` | Bascule la machine vers le service permanent sans redémarrage (UAC). |
-| `scripts/register_background_task.ps1` | Enregistrement `ScheduledTasks` (appelé par `core.boot_manager --register`). |
+| `scripts/apply_task_elevated.ps1` | (Ré)enregistre les deux tâches (démarrage système + service utilisateur) avec UAC et écrit un rapport. |
+| `scripts/activate_now.ps1` | Bascule la machine vers le service de session utilisateur sans redémarrage (UAC). |
+| `scripts/register_background_task.ps1` | Enregistrement `ScheduledTasks` des deux tâches (appelé par `core.boot_manager --register`). |
 | `boot_rollback.ps1` | Retour à un démarrage Windows stock. |
 | `emergency_restore.bat` | Restauration matérielle complète (100 % stock). |
 

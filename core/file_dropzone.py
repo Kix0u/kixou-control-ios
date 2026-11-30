@@ -17,13 +17,48 @@ import psutil
 logger = logging.getLogger("Kixou.Dropzone")
 
 
+def _interactive_user_home() -> Optional[Path]:
+    """Home of the desktop user, even when Python runs as SYSTEM.
+
+    A SYSTEM process resolves ``Path.home()`` to
+    ``C:\\Windows\\system32\\config\\systemprofile``, which made the dropzone
+    look empty. Prefer the account actually logged on to the console.
+    """
+    env_user = os.environ.get("USERNAME", "")
+    home = Path.home()
+    service_account = (
+        env_user.upper() in {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"}
+        or "systemprofile" in str(home).lower()
+    )
+    if not service_account:
+        return home
+    try:
+        import psutil
+
+        sessions = [
+            entry for entry in psutil.users()
+            if entry.name and entry.name.upper() not in {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"}
+        ]
+        if sessions:
+            candidate = Path(os.environ.get("SystemDrive", "C:")) / "Users" / sessions[-1].name
+            if candidate.exists():
+                return candidate
+    except Exception:
+        pass
+    public = Path(os.environ.get("SystemDrive", "C:")) / "Users" / "Public"
+    return public if public.exists() else None
+
+
 def _default_dropzone() -> Path:
     """Resolve the dropzone without hardcoding a specific Windows user."""
     override = os.environ.get("KIXOU_DROPZONE")
     if override:
         return Path(override).expanduser()
-    desktop = Path.home() / "Desktop"
-    base = desktop if desktop.exists() else Path.home()
+    home = _interactive_user_home()
+    if home is None:
+        home = Path.home()
+    desktop = home / "Desktop"
+    base = desktop if desktop.exists() else home
     return base / "Kixou_Dropzone"
 
 

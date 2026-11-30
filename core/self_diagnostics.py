@@ -26,6 +26,7 @@ GUID_CPMINCORES = "0cc5b647-c1df-4637-891a-dec35c318583"
 GUID_CPMAXCORES = "ea062031-0e34-4ff1-9b6d-eb1059334028"
 GUID_PERFBOOSTMODE = "be337238-0d82-4146-a960-4f3749d470c7"
 TASK_NAME = "Kixou_Boot_Orchestrator"
+USER_TASK_NAME = "Kixou_Control_Center_Service"
 
 
 class SelfDiagnostics:
@@ -421,26 +422,30 @@ class SelfDiagnostics:
         else:
             result["details"].append({"name": "state_backup.json", "status": "WARNING", "value": "Missing state file"})
 
-        # 3. Verify Scheduled Task query / creation
-        try:
-            res = subprocess.run(["schtasks.exe", "/query", "/tn", TASK_NAME],
-                                 capture_output=True, text=True, errors="replace", check=False)
-            if res.returncode == 0:
-                result["details"].append({
-                    "name": f"Scheduled Task '{TASK_NAME}'",
-                    "status": "OK",
-                    "value": "Registered and queryable (AtStartup / SYSTEM)"
-                })
-            else:
-                is_access_denied = "accs refus" in res.stderr.lower() or "access is denied" in res.stderr.lower() or "accès" in res.stderr.lower()
-                status = "OK (Admin Required)" if is_access_denied else "INFO"
-                result["details"].append({
-                    "name": f"Scheduled Task '{TASK_NAME}'",
-                    "status": status,
-                    "value": "Present (Protected by SYSTEM / Highest Elevation)" if is_access_denied else "Unregistered"
-                })
-        except Exception as e:
-            result["details"].append({"name": "Scheduled Task Check", "status": "INFO", "value": str(e)})
+        # 3. Verify Scheduled Tasks (SYSTEM boot policy + user-session service)
+        for task_name, task_note in (
+            (TASK_NAME, "AtStartup / SYSTEM boot policy"),
+            (USER_TASK_NAME, "AtLogOn / interactive user service"),
+        ):
+            try:
+                res = subprocess.run(["schtasks.exe", "/query", "/tn", task_name],
+                                     capture_output=True, text=True, errors="replace", check=False)
+                if res.returncode == 0:
+                    result["details"].append({
+                        "name": f"Scheduled Task '{task_name}'",
+                        "status": "OK",
+                        "value": f"Registered and queryable ({task_note})"
+                    })
+                else:
+                    is_access_denied = "accs refus" in res.stderr.lower() or "access is denied" in res.stderr.lower() or "accès" in res.stderr.lower()
+                    status = "OK (Admin Required)" if is_access_denied else "INFO"
+                    result["details"].append({
+                        "name": f"Scheduled Task '{task_name}'",
+                        "status": status,
+                        "value": "Present (protected by SYSTEM / Highest Elevation)" if is_access_denied else "Unregistered"
+                    })
+            except Exception as e:
+                result["details"].append({"name": f"Scheduled Task '{task_name}'", "status": "INFO", "value": str(e)})
 
         # 4. Verify RunOnce failsafe registry key access
         try:

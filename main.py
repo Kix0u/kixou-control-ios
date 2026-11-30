@@ -207,6 +207,11 @@ def parse_arguments():
         action="store_true",
         help="Apply the mandatory STOCK profile once per Windows boot (service mode).",
     )
+    parser.add_argument(
+        "--boot-policy",
+        action="store_true",
+        help="Apply the one-shot boot policy (STOCK + Wake-on-LAN) and exit.",
+    )
     parser.add_argument("--port", "-p", type=int, default=DEFAULT_PORT, help="Port to bind web server (default 8080)")
     parser.add_argument("--mode", "-m", type=str, choices=["ultra-eco", "light-eco", "stock"],
                         help="Initial optimization mode to apply")
@@ -354,6 +359,13 @@ def _run_service(args) -> None:
 
 def main():
     args = parse_arguments()
+
+    # One-shot SYSTEM boot task: restore STOCK and arm Wake-on-LAN, then exit.
+    # The long-running server is started later, inside the user's interactive
+    # session (logon task), so dropzone, clipboard and screen capture work.
+    if args.boot_policy:
+        boot_manager.apply_boot_policy()
+        return
 
     # ``--service`` (boot task) and legacy ``--headless`` both mean "own the
     # server in this process, never show a TUI". Only the interactive launch
