@@ -281,6 +281,17 @@ def _late_boot_init(lan_ip: str, hotspot_ip: str, mode: str | None, register_tas
             gpu_optimizer.reset_to_stock()
         # Persisted fine-grained GPU/CPU limits survive a restart.
         hardware_limits.apply_saved()
+
+        # Remote-wake profile chosen from the iOS app / dashboard. Applied
+        # after the mandatory STOCK restore, once per Windows boot.
+        try:
+            from core.wake_profile import apply_on_boot
+
+            applied = apply_on_boot()
+            if applied:
+                logger.info("[+] Remote-wake profile applied: %s", applied)
+        except Exception as exc:
+            logger.warning("Remote-wake profile skipped: %s", exc)
     except Exception as exc:
         logger.error(f"Late boot initialization error: {exc}")
     finally:

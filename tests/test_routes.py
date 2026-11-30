@@ -68,6 +68,11 @@ def test_wake_on_lan_routes_target_the_real_handlers():
     assert _route("/api/network/wol/wake", "POST").endpoint.__name__ == "wake_network_device"
 
 
+def test_wake_profile_routes_target_the_real_handlers():
+    assert _route("/api/system/wake-profile", "GET").endpoint.__name__ == "get_wake_profile_endpoint"
+    assert _route("/api/system/wake-profile", "POST").endpoint.__name__ == "set_wake_profile_endpoint"
+
+
 def test_screen_stream_supports_the_combined_desktop():
     """monitor=0 is the "Tous" view offered by the iOS picker."""
     from fastapi.testclient import TestClient

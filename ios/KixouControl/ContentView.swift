@@ -124,64 +124,90 @@ struct OfflineBanner: View {
     @State private var retrying = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(KixouTheme.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("PC injoignable")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(KixouTheme.text)
-                Text(message)
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if api.canWakePC {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(KixouTheme.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("PC injoignable")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(KixouTheme.text)
+                    Text(message)
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.muted)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if api.canWakePC {
+                    Button {
+                        KixouHaptics.tap()
+                        Task { await api.wakePC() }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "power")
+                                .font(.system(size: 12, weight: .medium))
+                            Text("Réveiller")
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundStyle(KixouTheme.green)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 32)
+                        .background(KixouTheme.cardRaised, in: Capsule())
+                    }
+                    .buttonStyle(KixouPressStyle())
+                    .disabled(api.wakeInProgress)
+                }
                 Button {
+                    retrying = true
                     KixouHaptics.tap()
-                    Task { await api.wakePC() }
+                    Task {
+                        _ = await api.testConnection()
+                        api.applyServerSettings()
+                        retrying = false
+                    }
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "power")
-                            .font(.system(size: 12, weight: .medium))
-                        Text("Réveiller")
+                        if retrying {
+                            ProgressView().controlSize(.mini).tint(KixouTheme.orange)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        Text("Réessayer")
                             .font(.system(size: 12, weight: .medium))
                     }
-                    .foregroundStyle(KixouTheme.green)
+                    .foregroundStyle(KixouTheme.orange)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 32)
                     .background(KixouTheme.cardRaised, in: Capsule())
                 }
                 .buttonStyle(KixouPressStyle())
+                .disabled(retrying)
             }
-            Button {
-                retrying = true
-                KixouHaptics.tap()
-                Task {
-                    _ = await api.testConnection()
-                    api.applyServerSettings()
-                    retrying = false
-                }
-            } label: {
-                HStack(spacing: 5) {
-                    if retrying {
-                        ProgressView().controlSize(.mini).tint(KixouTheme.orange)
-                    } else {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 12, weight: .medium))
+
+            if api.canWakePC {
+                HStack(spacing: 8) {
+                    Text("Au réveil")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
+                    Picker("Profil au réveil", selection: $api.wakeProfile) {
+                        ForEach(WakeProfile.allCases) { choice in
+                            Text(choice.title).tag(choice.rawValue)
+                        }
                     }
-                    Text("Réessayer")
-                        .font(.system(size: 12, weight: .medium))
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(KixouTheme.accent)
+                    if let progress = api.wakeProgress {
+                        Text(progress)
+                            .font(.system(size: 11))
+                            .foregroundStyle(KixouTheme.orange)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                 }
-                .foregroundStyle(KixouTheme.orange)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 32)
-                .background(KixouTheme.cardRaised, in: Capsule())
             }
-            .buttonStyle(KixouPressStyle())
-            .disabled(retrying)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

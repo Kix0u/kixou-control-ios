@@ -30,6 +30,7 @@ state_backup.json
 watchdog_config.json
 watchdog_events.json
 wifi_security_config.json
+wake_profile.json
 energy_history.db
 *.db
 *.db-journal

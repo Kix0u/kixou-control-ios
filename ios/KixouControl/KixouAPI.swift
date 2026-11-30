@@ -20,6 +20,35 @@ enum APIError: LocalizedError {
     }
 }
 
+/// Power profile applied automatically once a remote wake-up succeeds.
+/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`).
+enum WakeProfile: String, CaseIterable, Identifiable {
+    case keep = "KEEP"
+    case stock = "STOCK_GAMING"
+    case lightEco = "LIGHT_ECO"
+    case ultraEco = "ULTRA_ECO"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .keep: return "Ne rien changer"
+        case .stock: return "Stock"
+        case .lightEco: return "Light éco"
+        case .ultraEco: return "Ultra éco"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .keep: return "Le PC garde le profil restauré au démarrage."
+        case .stock: return "Tous les cœurs et le GPU à pleine puissance."
+        case .lightEco: return "Quelques threads parqués, GPU en stock."
+        case .ultraEco: return "Threads parqués, GPU P8 et réseau bridé."
+        }
+    }
+}
+
 @MainActor
 final class KixouAPI: ObservableObject {
     // MARK: - Connection
@@ -64,6 +93,17 @@ final class KixouAPI: ObservableObject {
     @Published var wolBroadcast: String {
         didSet { UserDefaults.standard.set(wolBroadcast, forKey: "kixou_wol_broadcast") }
     }
+    /// Profile chosen for the next remote wake-up. Remembered across launches
+    /// and mirrored on the PC so it survives the app being killed while the PC
+    /// boots (the server applies it once, then resets to `KEEP`).
+    @Published var wakeProfile: String {
+        didSet {
+            UserDefaults.standard.set(wakeProfile, forKey: "kixou_wake_profile")
+            mirrorWakeProfileToServer()
+        }
+    }
+    @Published var wakeInProgress = false
+    @Published var wakeProgress: String?
     /// Face ID / Touch ID gate for destructive actions.
     @Published var requireBiometrics: Bool {
         didSet { UserDefaults.standard.set(requireBiometrics, forKey: "kixou_biometrics") }
@@ -148,6 +188,9 @@ final class KixouAPI: ObservableObject {
     private var screenStreamConfig: (monitor: Int, quality: String, fps: Int) = (1, "medium", 8)
     private var screenFrameTimes: [Date] = []
     private var pushObserver: NSObjectProtocol?
+    private var wakeTask: Task<Void, Never>?
+    private var wakeGeneration = 0
+    private var wakeBackgroundTask: UIBackgroundTaskIdentifier = .invalid
     private var isRunning = false
     private var lastHistoryStamp: Double = 0
     private let maxPoints = 90
@@ -165,6 +208,7 @@ final class KixouAPI: ObservableObject {
         self.apiToken = KixouKeychain.string(for: "api_token") ?? ""
         self.wolMac = UserDefaults.standard.string(forKey: "kixou_wol_mac") ?? ""
         self.wolBroadcast = UserDefaults.standard.string(forKey: "kixou_wol_broadcast") ?? KixouWakeOnLAN.defaultBroadcast
+        self.wakeProfile = UserDefaults.standard.string(forKey: "kixou_wake_profile") ?? WakeProfile.keep.rawValue
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
         KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
         observePushToken()
@@ -212,6 +256,10 @@ final class KixouAPI: ObservableObject {
     /// True once a MAC was learned from the PC and remembered locally.
     var canWakePC: Bool {
         KixouWakeOnLAN.normalize(wolMac) != nil
+    }
+
+    var wakeProfileChoice: WakeProfile {
+        WakeProfile(rawValue: wakeProfile) ?? .keep
     }
 
     var peripherals: PeripheralStatus {
@@ -812,21 +860,132 @@ final class KixouAPI: ObservableObject {
         await fetchNetworkEndpoints()
     }
 
-    /// Sends a real magic packet from the iPhone (works while the PC is off).
+    /// Sends a real magic packet from the iPhone (works while the PC is off),
+    /// then applies the chosen power profile as soon as the server answers.
     func wakePC() async {
         guard let mac = KixouWakeOnLAN.normalize(wolMac) else {
             showToast("MAC inconnue : connecte-toi une fois au PC allumé.", tone: .warning)
             return
         }
         let broadcast = wolBroadcast.isEmpty ? KixouWakeOnLAN.defaultBroadcast : wolBroadcast
+        wakeTask?.cancel()
+        wakeTask = nil
+
         let sent = await Task.detached(priority: .userInitiated) {
             KixouWakeOnLAN.send(mac: mac, broadcast: broadcast)
         }.value
-        if sent {
-            showToast("Réveil envoyé à \(mac) via \(broadcast).", tone: .success)
-        } else {
+        guard sent else {
             showToast("Envoi impossible : vérifie que l'iPhone est sur le Wi-Fi de la maison.", tone: .error)
+            return
         }
+
+        let choice = wakeProfileChoice
+        guard choice != .keep else {
+            showToast("Réveil envoyé à \(mac) via \(broadcast).", tone: .success)
+            return
+        }
+
+        showToast("Réveil envoyé — \(choice.title) dès que le PC répond.", tone: .success)
+        wakeGeneration += 1
+        let token = wakeGeneration
+        wakeInProgress = true
+        wakeProgress = "Réveil du PC…"
+        beginWakeBackgroundTask()
+        wakeTask = Task { [weak self] in
+            await self?.waitForWakeAndApply(choice, token: token)
+        }
+    }
+
+    /// Polls the PC until it answers after a wake-up, then applies the profile.
+    /// Uses a silent probe: the regular `testConnection()` would toast on every
+    /// failed attempt while Windows is still booting.
+    private func waitForWakeAndApply(_ choice: WakeProfile, token: Int) async {
+        let started = Date()
+        let deadline = started.addingTimeInterval(180)
+        let port = serverPort.isEmpty ? "8080" : serverPort
+        var candidates: [String] = []
+        for host in [serverHost, networkEndpoints.lanIp ?? "", "kixou.local"] {
+            let value = host.trimmingCharacters(in: .whitespaces)
+            if !value.isEmpty, !candidates.contains(value) { candidates.append(value) }
+        }
+
+        defer {
+            // A newer wake request may already own the UI state.
+            if wakeGeneration == token {
+                wakeInProgress = false
+                wakeProgress = nil
+                endWakeBackgroundTask()
+                wakeTask = nil
+            }
+        }
+
+        while !Task.isCancelled, Date() < deadline {
+            wakeProgress = "Réveil du PC… \(Int(Date().timeIntervalSince(started))) s"
+            for host in candidates {
+                guard !Task.isCancelled else { return }
+                guard await silentHealthCheck(host: host, port: port) else { continue }
+                if host != serverHost {
+                    serverHost = host
+                    serverPort = port
+                    applyServerSettings()
+                }
+                isConnected = true
+                lastError = nil
+                showToast("PC réveillé · application de \(choice.title)", tone: .success)
+                await setProfile(choice.rawValue)
+                await fetchNetworkEndpoints()
+                return
+            }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+
+        guard !Task.isCancelled else { return }
+        showToast("Le PC n'a pas répondu en 3 min. Vérifie WOL et le réseau.", tone: .warning)
+    }
+
+    /// Mirrors the picker on the PC so a choice survives the app being killed
+    /// during the boot. Silent: a failure must not toast while the PC is off.
+    private func mirrorWakeProfileToServer() {
+        guard isRunning, isConnected, !serverHost.isEmpty else { return }
+        let profile = wakeProfile
+        Task { [weak self] in
+            _ = try? await self?.rawRequest("/api/system/wake-profile",
+                                            method: "POST",
+                                            body: ["profile": profile])
+        }
+    }
+
+    /// Unauthenticated `/api/health` probe used while the PC is booting.
+    private func silentHealthCheck(host: String, port: String) async -> Bool {
+        guard let url = URL(string: "http://\(host):\(port)/api/health") else { return false }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 2
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let service = object["service"] as? String,
+                  service.localizedCaseInsensitiveContains("kixou") else { return false }
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Keeps the polling alive for a few extra seconds if the user backgrounds
+    /// the app right after tapping "Réveiller".
+    private func beginWakeBackgroundTask() {
+        guard wakeBackgroundTask == .invalid else { return }
+        wakeBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "KixouWakeApply") { [weak self] in
+            Task { @MainActor in self?.endWakeBackgroundTask() }
+        }
+    }
+
+    private func endWakeBackgroundTask() {
+        guard wakeBackgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(wakeBackgroundTask)
+        wakeBackgroundTask = .invalid
     }
 
     func runPing(target: String = "1.1.1.1") async {

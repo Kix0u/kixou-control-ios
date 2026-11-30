@@ -27,6 +27,7 @@ struct NetworkView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     modeCard
+                    wakeCard
                     hotspotCard
                     hotspotConfigCard
                     securityCard
@@ -131,6 +132,44 @@ struct NetworkView: View {
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Remote wake
+
+    private var wakeCard: some View {
+        KixouCard(title: "Réveil à distance",
+                  icon: "power",
+                  badge: api.wakeInProgress ? "EN COURS" : nil,
+                  badgeTone: api.wakeInProgress ? .orange : .neutral) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
+                    Text("Profil au réveil")
+                        .font(.system(size: 13))
+                        .foregroundStyle(KixouTheme.secondary)
+                    Spacer(minLength: 8)
+                    Picker("Profil au réveil", selection: $api.wakeProfile) {
+                        ForEach(WakeProfile.allCases) { choice in
+                            Text(choice.title).tag(choice.rawValue)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(KixouTheme.accent)
+                }
+                Text(api.wakeProfileChoice.detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+
+            if let progress = api.wakeProgress {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.mini).tint(KixouTheme.orange)
+                    Text(progress)
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.orange)
+                }
+            }
 
             Divider().overlay(KixouTheme.stroke)
 
@@ -145,7 +184,7 @@ struct NetworkView: View {
             ActionButton(title: "Réveiller le PC (éteint)", icon: "power", filled: true) {
                 Task { await api.wakePC() }
             }
-            .disabled(!api.canWakePC)
+            .disabled(!api.canWakePC || api.wakeInProgress)
 
             ActionButton(title: "Ré-armer Wake-on-LAN", icon: "powerplug", filled: false) {
                 Task { await api.enableWOL() }

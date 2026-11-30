@@ -59,6 +59,13 @@ from core.alert_hub import alert_hub
 from core.push_apns import apns
 from core.scenes import scene_store
 from core.wake_on_lan import send_magic_packet, subnet_broadcast, normalize_mac
+from core.power_profiles import apply_profile_now
+from core.wake_profile import (
+    VALID_PROFILES as WAKE_PROFILES,
+    load as load_wake_profile,
+    save as save_wake_profile,
+    clear as clear_wake_profile,
+)
 from core.https_manager import https_manager, CA_CERT_FILE as HTTPS_CA_FILE, HTTPS_PORT
 from core.share_links import (
     build_share_link,
@@ -1273,35 +1280,6 @@ async def get_energy_savings(kwh_price: float = 0.25):
     }
 
 
-def _apply_profile_now(profile: str) -> None:
-    """Applies a power profile synchronously (hardware worker thread)."""
-    # The Mobile Hotspot / ICS ("partage de connexion") must survive every switch.
-    hotspot_was_running = network_fortress.is_hotspot_running()
-    try:
-        if profile == PROFILE_ULTRA_ECO:
-            cpu_optimizer.apply_ultra_eco_mode()
-            gpu_optimizer.apply_p8_lockdown()
-            network_fortress.boost_and_protect_network()
-            network_fortress.set_secondary_nics_disabled(True)
-            peripheral_manager.set_power_button_lock(True)
-            peripheral_manager.set_chassis_power_led(True)
-        elif profile == PROFILE_LIGHT_ECO:
-            cpu_optimizer.apply_light_eco_mode()
-            gpu_optimizer.reset_to_stock()
-            network_fortress.set_secondary_nics_disabled(False)
-        else:
-            cpu_optimizer.apply_stock_mode()
-            gpu_optimizer.reset_to_stock()
-            network_fortress.set_secondary_nics_disabled(False)
-            peripheral_manager.set_power_button_lock(False)
-            peripheral_manager.set_chassis_power_led(False)
-
-        # Custom GPU/CPU limits must survive a profile switch.
-        hardware_limits.apply_saved(include_gpu=(profile != PROFILE_ULTRA_ECO))
-    finally:
-        network_fortress.ensure_hotspot_alive(hotspot_was_running)
-
-
 @app.post("/api/profile")
 @app.post("/api/power/profile")
 async def set_power_profile(req: ProfileRequest):
@@ -1310,8 +1288,29 @@ async def set_power_profile(req: ProfileRequest):
         return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
 
     cpu_optimizer.current_profile = profile
-    queue_hardware_action(_apply_profile_now, profile)
+    queue_hardware_action(apply_profile_now, profile)
+    # An explicit profile switch supersedes a pending remote-wake request.
+    await asyncio.to_thread(clear_wake_profile)
     return {"status": "ok", "profile": profile, "queued": True}
+
+
+class WakeProfileRequest(BaseModel):
+    profile: str
+
+
+@app.get("/api/system/wake-profile")
+async def get_wake_profile_endpoint():
+    """Profile applied after the next remote wake-up (persisted on disk)."""
+    data = await asyncio.to_thread(load_wake_profile)
+    return {"status": "ok", "profile": data["profile"], "options": list(WAKE_PROFILES)}
+
+
+@app.post("/api/system/wake-profile")
+async def set_wake_profile_endpoint(req: WakeProfileRequest):
+    data = await asyncio.to_thread(save_wake_profile, req.profile)
+    if data is None:
+        return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
+    return {"status": "ok", "profile": data["profile"], "options": list(WAKE_PROFILES)}
 
 
 # -----------------------------------------------------------------------------
@@ -1367,7 +1366,7 @@ def _apply_scene_now(scene: Dict[str, Any]) -> None:
     profile = actions.get("profile")
     if profile:
         cpu_optimizer.current_profile = profile
-        _apply_profile_now(profile)
+        apply_profile_now(profile)
 
     if "screen_on" in actions:
         screen_on = bool(actions["screen_on"])

@@ -59,6 +59,26 @@ encore de version numérotée, les sections sont datées.
 - `network` expose désormais `wol_broadcast` et `wol_ready` dans
   `/api/bootstrap` et `/api/network/endpoints`.
 
+### Profil appliqué après un réveil à distance
+
+- **App iOS** : un sélecteur « Profil au réveil » (bannière « PC injoignable »
+  et onglet Réseau) mémorise `Ne rien changer`, `Stock`, `Light éco` ou
+  `Ultra éco`. Après l'envoi du paquet magique, l'app sonde `/api/health`
+  toutes les 3 s (adresse enregistrée, IP LAN connue puis `kixou.local`,
+  jusqu'à 3 min) et applique le profil via `/api/profile` dès que le PC répond.
+  Le choix est conservé dans `UserDefaults` et une tâche d'arrière-plan iOS
+  couvre le temps du démarrage si l'app passe en veille.
+- **Filet de sécurité côté PC** : le choix est recopié sur
+  `POST /api/system/wake-profile` (`core/wake_profile.py`, `wake_profile.json`).
+  Le service applique la demande juste après le rétablissement stock du
+  démarrage, **une seule fois**, puis remet le réglage à `KEEP` pour ne pas
+  peser sur les redémarrages suivants.
+- **Dashboard** : même sélecteur dans la carte Wake-on-LAN, alimenté par
+  `GET /api/system/wake-profile`.
+- **Refactor** : la séquence d'application d'un profil (CPU, GPU, réseau,
+  périphériques, limites personnalisées, hotspot préservé) vit désormais dans
+  `core/power_profiles.py` et sert à la fois `/api/profile` et le démarrage.
+
 ## 2026-11-29
 
 ### Application iOS

@@ -708,6 +708,17 @@
             <div class="kv-row"><span class="kv-key">Magic Packet</span><span class="kv-val">UDP 7 / 9 (broadcast)</span></div>
           </div>
 
+          <div class="form-group spaced">
+            <label class="form-label" for="select-wake-profile">Profil au réveil</label>
+            <select class="ios-select" id="select-wake-profile">
+              <option value="KEEP" selected>Ne rien changer (stock)</option>
+              <option value="STOCK_GAMING">Stock / Gaming</option>
+              <option value="LIGHT_ECO">Light éco</option>
+              <option value="ULTRA_ECO">Ultra éco</option>
+            </select>
+            <div class="switch-desc">Appliqué par le service au prochain démarrage après un réveil à distance.</div>
+          </div>
+
           <button type="button" class="action-btn secondary full-width spaced" id="btn-rearm-wol">
             <span class="btn-text">Ré-armer Wake-on-LAN</span>
           </button>

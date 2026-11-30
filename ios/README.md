@@ -131,6 +131,21 @@ bannière « PC injoignable » et dans l'onglet Réseau. Côté PC, la tâche de
 démarrage arme la carte Realtek (`WakeOnMagicPacket`, `S5WakeOnLan`) et
 désactive le démarrage rapide pour que le réveil depuis S5 fonctionne.
 
+**Profil au réveil** : le sélecteur « Profil au réveil » (bannière et onglet
+Réseau) mémorise `Ne rien changer`, `Stock`, `Light éco` ou `Ultra éco`. Après
+l'envoi du paquet magique, l'app sonde `/api/health` toutes les 3 s (jusqu'à
+3 min, en essayant l'adresse enregistrée, l'IP LAN connue puis
+`kixou.local`) et poste le profil choisi sur `/api/profile` dès que le PC
+répond. Le réglage est conservé dans `UserDefaults` ; une tâche d'arrière-plan
+iOS laisse le temps nécessaire si l'app est mise en veille juste après le
+réveil. Le PC démarre toujours en stock, puis bascule sur le profil demandé.
+
+Le choix est aussi recopié sur le PC (`POST /api/system/wake-profile`) quand
+l'app est connectée : si iOS tue l'app pendant le démarrage, le service
+applique quand même le profil juste après le rétablissement stock, **une seule
+fois**, puis remet le réglage à `Ne rien changer` pour ne pas peser sur les
+redémarrages suivants. Le même sélecteur existe sur le dashboard web.
+
 ## Widgets
 
 Cible `KixouWidgets` (WidgetKit, `AppIntentConfiguration`) :

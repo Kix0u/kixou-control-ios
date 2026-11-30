@@ -912,10 +912,11 @@
 
   async function loadNetwork() {
     try {
-      const [boot, wifi, qos] = await Promise.all([
+      const [boot, wifi, qos, wake] = await Promise.all([
         api("/api/bootstrap"),
         api("/api/wifi/security"),
         api("/api/qos/status"),
+        api("/api/system/wake-profile").catch(() => null),
       ]);
       if (boot && boot.hotspot) {
         const ssid = $("input-hotspot-ssid");
@@ -925,6 +926,8 @@
           band.value = Number(boot.hotspot.band_code) === 1 ? "2.4ghz" : "5ghz";
         }
       }
+      const wakeSelect = $("select-wake-profile");
+      if (wakeSelect && wake && wake.profile) wakeSelect.value = wake.profile;
       renderWifiClients(wifi);
       applyQosStatus(qos);
       markFresh("network");
@@ -1304,6 +1307,15 @@
     }
 
     bindPress("btn-rearm-wol", "/api/network/wol", "Wake-on-LAN réarmé");
+
+    const wakeProfile = $("select-wake-profile");
+    if (wakeProfile) {
+      wakeProfile.addEventListener("change", () => {
+        api("/api/system/wake-profile", { method: "POST", body: { profile: wakeProfile.value } })
+          .then(() => showToast("Profil au réveil enregistré", "success"))
+          .catch(() => showToast("Échec du profil au réveil", "error"));
+      });
+    }
     bindToggle("switch-hotspot-autostart", "/api/hotspot/auto-start", "enabled", "Watchdog hotspot mis à jour");
 
     const generate = $("btn-gen-bbox");
