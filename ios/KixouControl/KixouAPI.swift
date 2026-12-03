@@ -1801,7 +1801,7 @@ final class KixouAPI: ObservableObject {
                let pretty = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]),
                let text = String(data: pretty, encoding: .utf8) {
                 exportedConfigText = text
-                let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-config.json")
+                let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-backup.json")
                 try pretty.write(to: target, options: .atomic)
                 shareURL = target
                 showToast("Configuration exportée", tone: .success)

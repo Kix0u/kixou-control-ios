@@ -616,7 +616,7 @@ struct SystemView: View {
                     showImport = true
                 }
             }
-            Text("L'export contient state_backup.json (profils, whitelist, limites et préférences de boot).")
+            Text("L'export contient tous les réglages persistants : scènes, profils de démarrage/réveil, limites, automatisations, alertes et appareils connus. Les jetons d'alerte sont inclus : garde le fichier privé.")
                 .font(.kixou(size: 9, weight: .regular, design: .rounded))
                 .foregroundStyle(KixouTheme.muted)
         }

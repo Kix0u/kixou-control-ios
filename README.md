@@ -31,7 +31,7 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 | **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
 | **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
-| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, processus, diagnostics, alertes, HTTPS local, sauvegarde/restauration de configuration. |
+| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, processus, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils). |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | **Surveillance** | Watchdog thermique, détection d'intrusion Wi-Fi, alertes Telegram / Discord / ntfy et notifications Web Push. |
 

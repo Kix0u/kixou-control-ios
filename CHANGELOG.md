@@ -4,6 +4,41 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-03
+
+### Versions
+
+- **App iOS 1.2** (build 3) : embarque la sauvegarde complète et les compteurs
+  d'énergie persistants.
+- **Backend 2.2.0** : `core/__init__.py`.
+
+### Sauvegarde et restauration complètes
+
+- **Bundle v2** : `GET /api/config/export` exporte désormais tous les réglages
+  persistants — `state_backup`, scènes, profils de démarrage et de réveil,
+  limites matérielles, automatisations, alertes, tarif énergie, seuils du
+  watchdog, mode Wi-Fi et appareils connus (`core/config_bundle.py`).
+- **Import sûr** : `POST /api/config/import/preview` valide le fichier et liste
+  les fichiers qui changeraient sans rien écrire ; `POST /api/config/import`
+  applique l'ensemble d'un seul coup. Un seul fichier invalide annule tout,
+  donc une restauration ne peut plus laisser la configuration à moitié écrasée.
+- **Rétrocompatible** : les anciens exports v1 (`{"state_backup": …}`) restent
+  acceptés, et `state_backup` continue de passer par le sanitizer existant.
+- **Secrets** : les jetons d'alerte (Telegram, Discord, ntfy) sont inclus pour
+  qu'une sauvegarde soit réellement restaurable. Le bundle porte
+  `secrets_included`, et `?include_secrets=false` les vide à la demande.
+- **Dashboard** : nouvelle carte « Sauvegarde & restauration » dans l'onglet
+  Système (téléchargement, sélection de fichier, aperçu puis confirmation).
+- **iOS** : la carte de sauvegarde exporte le nouveau format et documente son
+  contenu.
+
+### Énergie
+
+- **Compteur à vie** : les Wh économisés sont persistés dans
+  `energy_saved.json` (flush toutes les 60 s et à l'arrêt) au lieu de repartir
+  de zéro à chaque redémarrage du service. Le snapshot expose
+  `power.lifetime_wh_saved` en plus de `cumulative_wh_saved`.
+
 ## 2026-11-30
 
 ### Versions

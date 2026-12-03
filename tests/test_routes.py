@@ -78,6 +78,12 @@ def test_boot_profile_routes_target_the_real_handlers():
     assert _route("/api/system/boot-profile", "POST").endpoint.__name__ == "set_boot_profile_endpoint"
 
 
+def test_config_bundle_routes_target_the_real_handlers():
+    assert _route("/api/config/export", "GET").endpoint.__name__ == "export_config"
+    assert _route("/api/config/import/preview", "POST").endpoint.__name__ == "preview_config_import"
+    assert _route("/api/config/import", "POST").endpoint.__name__ == "import_config"
+
+
 def test_screen_stream_supports_the_combined_desktop():
     """monitor=0 is the "Tous" view offered by the iOS picker."""
     from fastapi.testclient import TestClient

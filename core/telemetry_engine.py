@@ -13,6 +13,8 @@ import threading
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from core.state_store import atomic_read_json, atomic_write_json
+
 logger = logging.getLogger("Kixou.Telemetry")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,6 +23,10 @@ LHM_DLL_PATH = LIB_DIR / "LibreHardwareMonitorLib.dll"
 
 # Baseline stock power for Ryzen 9 5900X + RTX 4060 Ti idle (Watts)
 BASELINE_STOCK_IDLE_WATTS = 115.0
+
+# Lifetime energy-savings counter, written by the process that owns the server.
+SAVED_ENERGY_FILE = BASE_DIR / "energy_saved.json"
+SAVED_ENERGY_FLUSH_SECONDS = 60.0
 
 
 class TelemetryEngine:
@@ -37,6 +43,8 @@ class TelemetryEngine:
 
         # Telemetry State
         self._cumulative_wh_saved = 0.0
+        self._lifetime_wh_saved = self._load_lifetime_wh_saved()
+        self._last_saved_flush = time.time()
         self._last_tick_time = time.time()
         self._last_net_io: Dict[str, Any] = {}
         self._last_disk_io: Dict[str, Any] = {}
@@ -57,6 +65,27 @@ class TelemetryEngine:
 
         # Cached snapshot
         self._latest_telemetry: Dict[str, Any] = self._generate_default_snapshot()
+
+    # -------------------------------------------------------------------------
+    # Lifetime energy savings (survives service restarts)
+    # -------------------------------------------------------------------------
+    def _load_lifetime_wh_saved(self) -> float:
+        data = atomic_read_json(SAVED_ENERGY_FILE, {})
+        if isinstance(data, dict):
+            try:
+                return max(0.0, float(data.get("wh_saved", 0.0) or 0.0))
+            except (TypeError, ValueError):
+                pass
+        return 0.0
+
+    def _flush_lifetime_wh_saved(self) -> None:
+        try:
+            atomic_write_json(
+                SAVED_ENERGY_FILE,
+                {"wh_saved": round(self._lifetime_wh_saved, 3), "updated_at": time.time()},
+            )
+        except Exception as exc:
+            logger.debug("Could not persist lifetime savings: %s", exc)
 
     # -------------------------------------------------------------------------
     # Sensor Backend Initialization
@@ -162,6 +191,7 @@ class TelemetryEngine:
                 "gpu_board_watts": 10.5,
                 "misc_platform_watts": 19.5,
                 "cumulative_wh_saved": 0.0,
+                "lifetime_wh_saved": 0.0,
                 "baseline_watts": BASELINE_STOCK_IDLE_WATTS
             },
             "cpu": {
@@ -423,8 +453,15 @@ class TelemetryEngine:
         snapshot["power"]["misc_platform_watts"] = misc_w
 
         power_saved_watts = max(0.0, BASELINE_STOCK_IDLE_WATTS - total_w)
-        self._cumulative_wh_saved += (power_saved_watts * (dt / 3600.0))
+        saved_wh = power_saved_watts * (dt / 3600.0)
+        self._cumulative_wh_saved += saved_wh
+        self._lifetime_wh_saved += saved_wh
         snapshot["power"]["cumulative_wh_saved"] = round(self._cumulative_wh_saved, 2)
+        snapshot["power"]["lifetime_wh_saved"] = round(self._lifetime_wh_saved, 2)
+
+        if time.time() - self._last_saved_flush >= SAVED_ENERGY_FLUSH_SECONDS:
+            self._last_saved_flush = time.time()
+            self._flush_lifetime_wh_saved()
 
         with self._lock:
             self._latest_telemetry = snapshot
@@ -593,6 +630,7 @@ class TelemetryEngine:
         self._running = False
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=2.0)
+        self._flush_lifetime_wh_saved()
         if self._lhm_computer:
             try:
                 self._lhm_computer.Close()

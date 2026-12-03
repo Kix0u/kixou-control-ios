@@ -2376,6 +2376,99 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Full configuration backup / restore
+  // ---------------------------------------------------------------------------
+  function setupBackup() {
+    const exportButton = $("btn-backup-export");
+    const importButton = $("btn-backup-import");
+    const fileInput = $("input-backup-import");
+    const hint = $("backup-hint");
+
+    if (exportButton) {
+      exportButton.addEventListener("click", async () => {
+        exportButton.disabled = true;
+        try {
+          const bundle = await api("/api/config/export", { timeout: 30000 });
+          const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "").slice(0, 12);
+          link.href = url;
+          link.download = `kixou-backup-${stamp}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          const count = bundle && bundle.files ? Object.keys(bundle.files).length : 0;
+          showToast(`Sauvegarde téléchargée (${count} fichiers)`, "success");
+          if (hint) {
+            hint.textContent = bundle && bundle.secrets_included
+              ? "Jetons d'alerte inclus : conserve ce fichier en lieu sûr."
+              : "Sauvegarde sans jetons, prête à être archivée.";
+          }
+        } catch (error) {
+          showToast(error.message || "Export impossible", "error");
+        } finally {
+          exportButton.disabled = false;
+        }
+      });
+    }
+
+    if (importButton && fileInput) {
+      importButton.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", async () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = "";
+        if (!file) return;
+        if (file.size > 12 * 1024 * 1024) {
+          showToast("Fichier trop volumineux", "error");
+          return;
+        }
+        let bundle;
+        try {
+          bundle = JSON.parse(await file.text());
+        } catch (_) {
+          showToast("JSON invalide", "error");
+          return;
+        }
+        importButton.disabled = true;
+        try {
+          const preview = await api("/api/config/import/preview", {
+            method: "POST",
+            body: bundle,
+            timeout: 30000,
+          });
+          const changed = (preview.files || []).filter((entry) => entry.changes);
+          const names = changed.map((entry) => entry.filename).slice(0, 8).join(", ");
+          const extra = changed.length > 8 ? `, +${changed.length - 8}` : "";
+          const description = changed.length
+            ? `${changed.length} fichier(s) seront remplacés : ${names}${extra}.`
+            : "Aucune différence détectée avec la configuration actuelle.";
+          if (!(await confirmAction("Restaurer cette sauvegarde ?", description))) return;
+          const result = await api("/api/config/import", {
+            method: "POST",
+            body: bundle,
+            timeout: 30000,
+          });
+          const warnings = (result.warnings || []).length;
+          showToast(`Restauration terminée (${(result.written || []).length} fichiers)`, "success");
+          if (hint) {
+            hint.textContent = warnings
+              ? `${warnings} fichier(s) ignoré(s). Redémarre le service pour appliquer les réglages.`
+              : "Restauration terminée. Redémarre le service pour appliquer les réglages.";
+          }
+          state.tabFresh = Object.create(null);
+          activateTab(state.activeTab);
+        } catch (error) {
+          showToast(error.message || "Restauration impossible", "error");
+        } finally {
+          importButton.disabled = false;
+        }
+      });
+    }
+  }
+
   function setupEnergy() {
     document.querySelectorAll(".energy-range").forEach((button) => {
       button.addEventListener("click", () => {
@@ -2994,6 +3087,7 @@
     setupProcesses();
     setupPower();
     setupDiagnostics();
+    setupBackup();
     setupRoutePill();
     setupLimits();
     setupAutomation();

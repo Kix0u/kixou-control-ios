@@ -53,6 +53,7 @@ from core.app_terminal import app_terminal_manager
 from core.wifi_security import wifi_security
 from core.qos_limiter import qos_limiter
 from core.hardware_limits import hardware_limits
+from core import config_bundle
 from core.automation_engine import automation_engine
 from core.energy_history import energy_history
 from core.alert_hub import alert_hub
@@ -1156,10 +1157,21 @@ async def restore_dryrun():
 
 
 @app.get("/api/config/export")
-async def export_config():
-    """Exports state_backup.json and hotspot config as JSON."""
-    state = boot_manager.load_state()
-    return {"version": 1, "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"), "state_backup": state}
+async def export_config(include_secrets: bool = True):
+    """Downloads the full configuration bundle (v2).
+
+    Unlike the historical v1 export this includes every persistent JSON store:
+    scenes, boot/wake profiles, hardware limits, automation rules, alert
+    channels, energy tariff, watchdog thresholds, Wi-Fi mode and known devices.
+    """
+    payload = await asyncio.to_thread(config_bundle.export_bundle, include_secrets)
+    return JSONResponse(
+        content=payload,
+        headers={
+            "Content-Disposition": f'attachment; filename="{config_bundle.bundle_filename()}"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 # Expected shape of state_backup.json. Unknown keys are dropped and known keys
@@ -1208,21 +1220,41 @@ def _sanitize_state_backup(state_data: Dict[str, Any]) -> Tuple[Optional[Dict[st
     return clean, None
 
 
-@app.post("/api/config/import")
-async def import_config(req: Request):
-    """Imports a previously exported JSON configuration into state_backup.json."""
+@app.post("/api/config/import/preview")
+async def preview_config_import(req: Request):
+    """Validates a bundle and lists the files it would change (no write)."""
+    if int(req.headers.get("content-length") or 0) > config_bundle.MAX_TOTAL_BYTES * 2:
+        return JSONResponse(status_code=413, content={"error": "Sauvegarde trop volumineuse"})
     try:
         payload = await req.json()
-        state_data = payload.get("state_backup", payload) if isinstance(payload, dict) else None
-        if not isinstance(state_data, dict):
-            return JSONResponse(status_code=400, content={"error": "Format JSON invalide"})
-        clean, error = _sanitize_state_backup(state_data)
-        if error:
-            return JSONResponse(status_code=400, content={"error": error})
-        boot_manager.save_state(clean or {})
-        return {"status": "ok"}
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "JSON invalide"})
+    result = await asyncio.to_thread(
+        config_bundle.preview_bundle, payload, _sanitize_state_backup
+    )
+    if not result.get("ok"):
+        return JSONResponse(status_code=400, content=result)
+    return result
+
+
+@app.post("/api/config/import")
+async def import_config(req: Request):
+    """Restores a v1 or v2 configuration bundle after full validation."""
+    if int(req.headers.get("content-length") or 0) > config_bundle.MAX_TOTAL_BYTES * 2:
+        return JSONResponse(status_code=413, content={"error": "Sauvegarde trop volumineuse"})
+    try:
+        payload = await req.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "JSON invalide"})
+    try:
+        result = await asyncio.to_thread(
+            config_bundle.apply_bundle, payload, _sanitize_state_backup
+        )
+    except config_bundle.BundleError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
     except Exception as exc:
         return JSONResponse(status_code=400, content={"error": str(exc)})
+    return result
 
 
 @app.get("/api/network/ping")
