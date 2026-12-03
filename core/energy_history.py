@@ -70,7 +70,10 @@ class EnergyHistory:
     # --------------------------------------------------------------------- db
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(DB_FILE), timeout=5.0)
-        conn.execute("PRAGMA journal_mode=WAL")
+        # WAL is a persistent database setting (applied once in _init_db); only
+        # the per-connection durability pragma has to be re-applied here.
+        # Re-running `PRAGMA journal_mode=WAL` on every connect took a write
+        # lock for nothing, which the 10 s sampler paid on each insert.
         conn.execute("PRAGMA synchronous=NORMAL")
         return conn
 
@@ -86,6 +89,7 @@ class EnergyHistory:
     def _init_db(self) -> None:
         try:
             with self._db() as conn:
+                conn.execute("PRAGMA journal_mode=WAL")
                 conn.execute(
                     """
                     CREATE TABLE IF NOT EXISTS samples (
@@ -172,22 +176,21 @@ class EnergyHistory:
             logger.debug(f"energy prune: {exc}")
 
     # ----------------------------------------------------------------- summary
-    def _aggregate(self, since_ts: float, bucket_seconds: int) -> List[Dict[str, Any]]:
+    def _aggregate(self, conn: sqlite3.Connection, since_ts: float, bucket_seconds: int) -> List[Dict[str, Any]]:
         try:
-            with self._db() as conn:
-                rows = conn.execute(
-                    """
-                    SELECT (ts / ?) * ? AS bucket,
-                           SUM(wh) AS kwh_raw,
-                           AVG(wall_w) AS avg_w,
-                           MAX(wall_w) AS peak_w
-                    FROM samples
-                    WHERE ts >= ?
-                    GROUP BY bucket
-                    ORDER BY bucket
-                    """,
-                    (bucket_seconds, bucket_seconds, int(since_ts)),
-                ).fetchall()
+            rows = conn.execute(
+                """
+                SELECT (ts / ?) * ? AS bucket,
+                       SUM(wh) AS kwh_raw,
+                       AVG(wall_w) AS avg_w,
+                       MAX(wall_w) AS peak_w
+                FROM samples
+                WHERE ts >= ?
+                GROUP BY bucket
+                ORDER BY bucket
+                """,
+                (bucket_seconds, bucket_seconds, int(since_ts)),
+            ).fetchall()
         except Exception as exc:
             logger.debug(f"energy aggregate: {exc}")
             return []
@@ -201,22 +204,49 @@ class EnergyHistory:
             for row in rows
         ]
 
-    def _totals(self, since_ts: float) -> Dict[str, Any]:
+    @staticmethod
+    def _empty_totals() -> Dict[str, Any]:
+        return {"kwh": 0.0, "avg_w": 0.0, "peak_w": 0.0, "samples": 0}
+
+    def _totals_for(self, conn: sqlite3.Connection, windows: Dict[str, float]) -> Dict[str, Dict[str, Any]]:
+        """Aggregate several time windows in a single table scan.
+
+        ``summary`` used to open four SQLite connections and rescan the samples
+        table three times (today / week / window). One conditional aggregate
+        keeps the exact same output while touching the table only once, and the
+        caller now shares a single connection with the chart query.
+        """
+        labels = list(windows.items())
+        selects: List[str] = []
+        params: List[float] = []
+        for _, since_ts in labels:
+            selects.append(
+                "SUM(CASE WHEN ts >= ? THEN wh ELSE 0 END),"
+                "COUNT(CASE WHEN ts >= ? THEN 1 END),"
+                "AVG(CASE WHEN ts >= ? THEN wall_w END),"
+                "MAX(CASE WHEN ts >= ? THEN wall_w END)"
+            )
+            params.extend([int(since_ts)] * 4)
+
         try:
-            with self._db() as conn:
-                row = conn.execute(
-                    "SELECT SUM(wh), AVG(wall_w), MAX(wall_w), COUNT(*) FROM samples WHERE ts >= ?",
-                    (int(since_ts),),
-                ).fetchone()
+            row = conn.execute("SELECT " + ", ".join(selects) + " FROM samples", params).fetchone()
         except Exception as exc:
             logger.debug(f"energy totals: {exc}")
-            return {"kwh": 0.0, "avg_w": 0.0, "peak_w": 0.0, "samples": 0}
-        return {
-            "kwh": round((row[0] or 0.0) / 1000.0, 4),
-            "avg_w": round(row[1] or 0.0, 1),
-            "peak_w": round(row[2] or 0.0, 1),
-            "samples": int(row[3] or 0),
-        }
+            row = None
+
+        result: Dict[str, Dict[str, Any]] = {}
+        for index, (label, _) in enumerate(labels):
+            if row is None:
+                result[label] = self._empty_totals()
+                continue
+            base = index * 4
+            result[label] = {
+                "kwh": round((row[base] or 0.0) / 1000.0, 4),
+                "avg_w": round(row[base + 2] or 0.0, 1),
+                "peak_w": round(row[base + 3] or 0.0, 1),
+                "samples": int(row[base + 1] or 0),
+            }
+        return result
 
     def summary(self, days: int = 1) -> Dict[str, Any]:
         days = 7 if int(days) >= 7 else 1
@@ -227,13 +257,25 @@ class EnergyHistory:
         midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         today_ts = midnight.timestamp()
         week_ts = (midnight - timedelta(days=6)).timestamp()
-
-        day_totals = self._totals(today_ts)
-        week_totals = self._totals(week_ts)
-        window = self._totals(since)
         tariff = float(self.config.get("tariff_eur_kwh", 0.2516))
 
-        series = self._aggregate(since, bucket)
+        # One connection, one scan for the three totals and one grouped scan
+        # for the chart, instead of the previous four short-lived connections.
+        try:
+            with self._db() as conn:
+                totals = self._totals_for(
+                    conn,
+                    {"today": today_ts, "week": week_ts, "window": since},
+                )
+                series = self._aggregate(conn, since, bucket)
+        except Exception as exc:
+            logger.debug(f"energy summary: {exc}")
+            totals = {label: self._empty_totals() for label in ("today", "week", "window")}
+            series = []
+
+        day_totals = totals["today"]
+        week_totals = totals["week"]
+        window = totals["window"]
         # Fill the graph so the x-axis is stable when data is sparse.
         return {
             "range": "week" if days == 7 else "day",

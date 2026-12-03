@@ -10,7 +10,7 @@ encore de version numérotée, les sections sont datées.
 
 - **App iOS 1.2** (build 3) : embarque la sauvegarde complète et les compteurs
   d'énergie persistants.
-- **Backend 2.2.1** : `core/__init__.py` (correctifs énergie et CI).
+- **Backend 2.2.2** : `core/__init__.py` (correctifs énergie, CI et perf).
 
 ### Sauvegarde et restauration complètes
 
@@ -38,6 +38,16 @@ encore de version numérotée, les sections sont datées.
   `energy_saved.json` (flush toutes les 60 s et à l'arrêt) au lieu de repartir
   de zéro à chaque redémarrage du service. Le snapshot expose
   `power.lifetime_wh_saved` en plus de `cumulative_wh_saved`.
+
+### Performance
+
+- **Historique d'énergie** : `summary()` ouvre une seule connexion SQLite et
+  calcule les trois fenêtres (jour / semaine / période) en un seul scan
+  conditionnel, au lieu de quatre connexions et trois scans redondants. Le
+  `PRAGMA journal_mode=WAL` n'est plus réappliqué à chaque connexion.
+- **Jeton d'accès** : `current_token()` ne relit plus le fichier à chaque
+  requête ; il met le jeton en cache et ne le recharge que si `(mtime, taille)`
+  change, ce qui préserve la détection d'un jeton régénéré par l'autre compte.
 
 ### Correctifs et CI
 
