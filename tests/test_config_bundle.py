@@ -158,6 +158,29 @@ def test_empty_state_backup_is_skipped_not_fatal(bundle_dir):
     assert any("state_backup" in warning for warning in result["warnings"])
 
 
+def test_clean_string_list_accepts_plain_identifiers():
+    assert config_bundle.clean_string_list(["Ethernet 2", "USB2.0 Ethernet Adapter"]) == [
+        "Ethernet 2",
+        "USB2.0 Ethernet Adapter",
+    ]
+    assert config_bundle.clean_string_list([]) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "not-a-list",
+        [1],
+        [""],
+        ["line\nbreak"],
+        ["x" * 200],
+        ["a"] * 300,
+    ],
+)
+def test_clean_string_list_rejects_untrusted_content(value):
+    assert config_bundle.clean_string_list(value) is None
+
+
 def test_oversized_store_is_rejected(bundle_dir, monkeypatch):
     monkeypatch.setattr(config_bundle, "MAX_FILE_BYTES", 64)
     payload = {"version": 2, "files": {"scenes": {"scenes": [{"id": "x" * 500, "name": "X"}]}}}

@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import time
+import ipaddress
 import logging
 import subprocess
 from pathlib import Path
@@ -38,6 +39,32 @@ OUI_DATABASE = {
     "dc:a6:32": "Raspberry Pi",
     "e4:5d:51": "Bouygues Telecom / Arcadyan",
 }
+
+_MAC_PATTERN = re.compile(r"^[0-9a-f]{2}([:-][0-9a-f]{2}){5}$")
+
+
+def normalize_mac(mac: Optional[str]) -> Optional[str]:
+    """Return ``aa:bb:cc:dd:ee:ff`` or ``None`` for anything else."""
+    value = str(mac or "").strip().lower()
+    if not _MAC_PATTERN.fullmatch(value):
+        return None
+    return value.replace("-", ":")
+
+
+def is_valid_remote_ip(ip: Optional[str]) -> bool:
+    """Accept a concrete unicast address, never ``any``/``localsubnet``.
+
+    ``block_device`` feeds this value into ``netsh ... remoteip=``; an empty or
+    wildcard value would install a rule blocking far more than one intruder.
+    """
+    value = str(ip or "").strip()
+    if not value:
+        return False
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return not (address.is_unspecified or address.is_multicast)
 
 
 class WifiSecurityManager:
@@ -170,7 +197,11 @@ class WifiSecurityManager:
     # -------------------------------------------------------------------------
     def trust_device(self, mac: str, name: Optional[str] = None) -> bool:
         """Whitelists a device MAC address."""
-        mac = mac.lower().replace("-", ":")
+        normalized = normalize_mac(mac)
+        if not normalized:
+            logger.warning("[!] Refused to trust an invalid MAC address: %r", mac)
+            return False
+        mac = normalized
         entry = self.known_devices.get(mac, {})
         entry["mac"] = mac
         entry["status"] = "TRUSTED"
@@ -189,7 +220,12 @@ class WifiSecurityManager:
 
     def block_device(self, mac: str, ip: str, current_admin_ip: Optional[str] = None) -> bool:
         """Kicks and blocks a client via high-priority Windows Firewall rules."""
-        mac = mac.lower().replace("-", ":")
+        normalized = normalize_mac(mac)
+        if not normalized or not is_valid_remote_ip(ip):
+            logger.warning("[!] Refused firewall block with invalid MAC/IP: %r / %r", mac, ip)
+            return False
+        mac = normalized
+        ip = ip.strip()
         if current_admin_ip and ip == current_admin_ip:
             logger.warning(f"[!] Safety protection: Cannot block current admin IP {ip}!")
             return False
@@ -247,7 +283,11 @@ class WifiSecurityManager:
 
     def unblock_device(self, mac: str) -> bool:
         """Unblocks a previously blacklisted device."""
-        mac = mac.lower().replace("-", ":")
+        normalized = normalize_mac(mac)
+        if not normalized:
+            logger.warning("[!] Refused to unblock an invalid MAC address: %r", mac)
+            return False
+        mac = normalized
         if mac in self.known_devices:
             self.known_devices[mac]["status"] = "TRUSTED"
             self.save_known_devices()

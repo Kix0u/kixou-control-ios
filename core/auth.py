@@ -26,6 +26,7 @@ import time
 from collections import deque
 from pathlib import Path
 from typing import Deque, Dict, Optional
+from urllib.parse import urlsplit
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TOKEN_FILE = BASE_DIR / "auth_token.txt"
@@ -51,6 +52,10 @@ PUBLIC_PREFIXES = ("/static/", "/d/")
 
 MAX_FAILURES = 8
 FAILURE_WINDOW_SECONDS = 60.0
+
+# Methods that cannot change server state. Everything else must prove it is
+# same-origin when the credential comes from a browser cookie.
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 logger = logging.getLogger("Kixou.Auth")
 
@@ -227,6 +232,35 @@ def is_public_path(path: str) -> bool:
     if path in PUBLIC_PATHS:
         return True
     return any(path.startswith(prefix) for prefix in PUBLIC_PREFIXES)
+
+
+def is_same_origin(
+    origin: Optional[str],
+    fetch_site: Optional[str],
+    scheme: str,
+    netloc: str,
+) -> bool:
+    """Return whether a browser request may mutate state.
+
+    Cookie-authenticated POSTs are already covered by ``SameSite=Lax``, but a
+    same-site subdomain (or a client relaxing the cookie policy) would bypass
+    it. Requiring the ``Origin`` to match the request host closes that gap
+    without touching native clients: they authenticate with
+    ``X-Kixou-Token`` and never send ``Origin``.
+    """
+    if fetch_site and fetch_site.lower() not in ("same-origin", "none"):
+        return False
+    if not origin:
+        return True
+    try:
+        parsed = urlsplit(origin)
+    except ValueError:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False
+    expected = f"{scheme}://{netloc}".lower()
+    actual = f"{parsed.scheme}://{parsed.netloc}".lower()
+    return actual == expected
 
 
 def is_rate_limited(client: str) -> bool:

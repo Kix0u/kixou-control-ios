@@ -173,3 +173,59 @@ def test_config_import_rejects_empty_payload():
     clean, error = _sanitize_state_backup({})
     assert clean is None
     assert error
+
+
+def test_config_import_rejects_junk_in_hardware_lists():
+    from ui.web_dashboard import _sanitize_state_backup
+
+    clean, error = _sanitize_state_backup(
+        {"disabled_secondary_adapters": ["Ethernet 2", "x'*; Remove-Item C:\\ -Recurse\ny"]}
+    )
+    assert clean is None
+    assert error
+
+    clean, error = _sanitize_state_backup({"disabled_secondary_adapters": [42]})
+    assert clean is None
+    assert error
+
+
+def test_config_import_keeps_valid_hardware_lists():
+    from ui.web_dashboard import _sanitize_state_backup
+
+    clean, error = _sanitize_state_backup(
+        {"disabled_secondary_adapters": ["VMware Virtual Ethernet Adapter for VMnet1"]}
+    )
+    assert error is None
+    assert clean == {"disabled_secondary_adapters": ["VMware Virtual Ethernet Adapter for VMnet1"]}
+
+
+def test_cookie_mutations_require_a_same_origin(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import ui.web_dashboard as dashboard
+
+    monkeypatch.setattr(dashboard.kixou_auth, "matches", lambda candidate: True)
+    monkeypatch.setattr(dashboard.kixou_auth, "is_rate_limited", lambda client: False)
+    client = TestClient(app)
+
+    client.cookies.set(dashboard.kixou_auth.COOKIE_NAME, "test-token")
+    same = client.post(
+        "/api/auth/logout",
+        headers={"Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"},
+    )
+    assert same.status_code == 200
+
+    client.cookies.set(dashboard.kixou_auth.COOKIE_NAME, "test-token")
+    cross = client.post(
+        "/api/auth/logout",
+        headers={"Origin": "http://evil.example", "Sec-Fetch-Site": "cross-site"},
+    )
+    assert cross.status_code == 403
+    assert cross.json()["code"] == "bad_origin"
+
+    # The native app authenticates with a header, so it stays exempt.
+    header = client.post(
+        "/api/auth/logout",
+        headers={dashboard.kixou_auth.HEADER_NAME: "test-token", "Origin": "http://evil.example"},
+    )
+    assert header.status_code == 200

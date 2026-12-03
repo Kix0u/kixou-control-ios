@@ -81,6 +81,26 @@ def _now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+def clean_string_list(value: Any, *, max_items: int = 256, max_length: int = 128) -> Optional[List[str]]:
+    """Validate a list of short plain strings from an imported bundle.
+
+    Hardware lists (adapters, PnP IDs, trusted MACs) are later interpolated in
+    PowerShell commands. Rejecting embedded control characters and absurd
+    lengths here keeps a downloaded backup from smuggling a second statement.
+    """
+    if not isinstance(value, list) or len(value) > max_items:
+        return None
+    cleaned: List[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            return None
+        text = item.strip()
+        if not text or len(text) > max_length or any(ord(char) < 32 for char in text):
+            return None
+        cleaned.append(text)
+    return cleaned
+
+
 def _redact(value: Any) -> Any:
     """Returns a deep copy with credential fields emptied."""
     if isinstance(value, dict):

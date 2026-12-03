@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from core.shell_safety import ps_single_quote
 from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.BootManager")
@@ -459,6 +460,7 @@ class BootManager:
             ],
         )
         for nic in disabled_nics:
+            safe_nic = ps_single_quote(nic)
             try:
                 subprocess.run(
                     [
@@ -466,7 +468,7 @@ class BootManager:
                         "-ExecutionPolicy",
                         "Bypass",
                         "-Command",
-                        f"Enable-NetAdapter -InterfaceDescription '*{nic}*' -Confirm:$false -ErrorAction SilentlyContinue",
+                        f"Enable-NetAdapter -InterfaceDescription '*{safe_nic}*' -Confirm:$false -ErrorAction SilentlyContinue",
                     ],
                     capture_output=True,
                     check=False,

@@ -45,7 +45,7 @@ from core.peripheral_manager import peripheral_manager
 from core.system_shedder import system_shedder
 from core.boot_manager import BootManager, MODE_STOCK_RESTORE, MODE_HEADLESS_ECO, MODE_STOCK_HOTSPOT
 from core.self_diagnostics import self_diagnostics
-from core.file_dropzone import file_dropzone
+from core.file_dropzone import file_dropzone, sanitize_filename
 from core.thermal_watchdog import thermal_watchdog
 from core.night_scheduler import night_scheduler
 from core.screen_streamer import screen_streamer
@@ -665,10 +665,9 @@ async def auth_middleware(request: Request, call_next):
             status_code=429,
         )
 
+    header_token = request.headers.get(kixou_auth.HEADER_NAME)
     candidate = (
-        request.headers.get(kixou_auth.HEADER_NAME)
-        or request.cookies.get(kixou_auth.COOKIE_NAME)
-        or request.query_params.get(kixou_auth.QUERY_NAME)
+        header_token or request.cookies.get(kixou_auth.COOKIE_NAME) or request.query_params.get(kixou_auth.QUERY_NAME)
     )
     if not kixou_auth.matches(candidate):
         kixou_auth.register_failure(client)
@@ -676,6 +675,20 @@ async def auth_middleware(request: Request, call_next):
             {"error": "Jeton d'accès requis.", "code": "auth_required"},
             status_code=401,
         )
+
+    # The native app and CLI authenticate with a header and are not subject to
+    # CSRF. A browser using the cookie must prove the mutation is same-origin.
+    if header_token is None and request.method.upper() not in kixou_auth.SAFE_METHODS:
+        if not kixou_auth.is_same_origin(
+            request.headers.get("origin"),
+            request.headers.get("sec-fetch-site"),
+            request.url.scheme,
+            request.url.netloc,
+        ):
+            return JSONResponse(
+                {"error": "Origine non autorisée.", "code": "bad_origin"},
+                status_code=403,
+            )
 
     kixou_auth.clear_failures(client)
     return await call_next(request)
@@ -905,6 +918,20 @@ class DisplayModeRequest(BaseModel):
 # -----------------------------------------------------------------------------
 # WebSocket telemetry endpoints
 # -----------------------------------------------------------------------------
+def _websocket_origin_ok(websocket: WebSocket) -> bool:
+    """Reject a cross-site WebSocket that reuses the dashboard cookie.
+
+    Browsers attach cookies to the WS handshake and SameSite is the only
+    protection there; checking ``Origin`` also covers a page served from a
+    sibling host. Native clients send no ``Origin`` and stay unaffected.
+    """
+    origin = websocket.headers.get("origin")
+    if not origin:
+        return True
+    scheme = "https" if websocket.url.scheme in ("wss", "https") else "http"
+    return kixou_auth.is_same_origin(origin, None, scheme, websocket.url.netloc)
+
+
 @app.websocket("/ws")
 @app.websocket("/ws/telemetry")
 async def websocket_endpoint(websocket: WebSocket):
@@ -923,6 +950,10 @@ async def websocket_endpoint(websocket: WebSocket):
         return
     client = websocket.client.host if websocket.client else "unknown"
     kixou_auth.clear_failures(client)
+    if not _websocket_origin_ok(websocket):
+        await websocket.accept()
+        await websocket.close(code=4403, reason="origin refused")
+        return
     await hub.connect(websocket)
     try:
         while True:
@@ -1230,6 +1261,15 @@ _STATE_SCHEMA: Dict[str, Any] = {
 }
 
 
+# Lists of hardware identifiers that end up inside PowerShell one-liners.
+_STRING_LIST_FIELDS = {
+    "disabled_pnp_instances",
+    "disabled_secondary_adapters",
+    "wake_disabled_devices",
+    "hotspot_mac_whitelist",
+}
+
+
 def _sanitize_state_backup(state_data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Returns ``(clean_state, error)``.
 
@@ -1241,6 +1281,12 @@ def _sanitize_state_backup(state_data: Dict[str, Any]) -> Tuple[Optional[Dict[st
     for key, value in state_data.items():
         expected = _STATE_SCHEMA.get(key)
         if expected is None:
+            continue
+        if key in _STRING_LIST_FIELDS:
+            strings = config_bundle.clean_string_list(value)
+            if strings is None:
+                return None, f"Type invalide pour '{key}'"
+            clean[key] = strings
             continue
         if isinstance(value, bool) and expected is int:
             return None, f"Type invalide pour '{key}'"
@@ -1963,7 +2009,9 @@ async def upload_dropzone_file(file: UploadFile = File(...)):
             content={"error": "Espace disque insuffisant sur Kixou (seuil de sécurité < 5 Go)."},
         )
 
-    safe_name = Path(file.filename or "upload.bin").name
+    safe_name = sanitize_filename(file.filename or "upload.bin")
+    if not safe_name:
+        return JSONResponse(status_code=400, content={"error": "Nom de fichier invalide."})
     target_path = file_dropzone.target_dir / safe_name
     max_bytes = getattr(file_dropzone, "MAX_UPLOAD_BYTES", 8 * 1024**3)
     written = 0
@@ -2205,6 +2253,10 @@ async def screen_stream_endpoint(websocket: WebSocket):
         return
     client = websocket.client.host if websocket.client else "unknown"
     kixou_auth.clear_failures(client)
+    if not _websocket_origin_ok(websocket):
+        await websocket.accept()
+        await websocket.close(code=4403, reason="origin refused")
+        return
 
     try:
         fps = max(1, min(15, int(websocket.query_params.get("fps", "8"))))

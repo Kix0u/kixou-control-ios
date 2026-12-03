@@ -11,6 +11,8 @@ encore de version numérotée, les sections sont datées.
 - **App iOS 1.2** (build 3) : embarque la sauvegarde complète et les compteurs
   d'énergie persistants.
 - **Backend 2.2.2** : `core/__init__.py` (correctifs énergie, CI et perf).
+- **Backend 2.2.3** : `core/__init__.py` (durcissement des entrées, shell et
+  requêtes mutantes).
 
 ### Sauvegarde et restauration complètes
 
@@ -48,6 +50,29 @@ encore de version numérotée, les sections sont datées.
 - **Jeton d'accès** : `current_token()` ne relit plus le fichier à chaque
   requête ; il met le jeton en cache et ne le recharge que si `(mtime, taille)`
   change, ce qui préserve la détection d'un jeton régénéré par l'autre compte.
+
+### Sécurité
+
+- **Anti-CSRF** : les requêtes mutantes authentifiées par le cookie du dashboard
+  doivent désormais venir de la même origine (`Origin` / `Sec-Fetch-Site`). Un
+  client natif ou un script qui envoie `X-Kixou-Token` reste exempté, donc
+  l'app iOS et les automatisations ne changent pas. Les WebSockets télémétrie
+  et écran appliquent le même contrôle d'origine.
+- **Dropzone** : les noms de fichiers sont normalisés (traversée, noms réservés
+  Windows `CON`/`NUL`/`COM1`, caractères interdits, point/espaces finaux) et la
+  cible doit rester dans le dossier de dépôt, y compris via un lien symbolique.
+  L'upload refusé renvoie 400 au lieu d'écrire hors zone.
+- **Lancement de fichiers** : la liste noire d'exécution neutralise les
+  contournements Windows `evil.exe.`, `evil.exe ` et `evil.exe::$DATA`, et
+  couvre les formats de script/installeur supplémentaires (`.pif`, `.cpl`,
+  `.msc`, `.jar`, `.url`, `.scf`, `.inf`, `.chm`…).
+- **Wi-Fi** : `trust`/`block`/`unblock` valident l'adresse MAC et l'IP avant de
+  créer une règle de pare-feu. Une valeur vide ou `any` ne peut plus bloquer
+  tout le trafic.
+- **PowerShell** : les descriptions d'adaptateurs, le SSID, la phrase de passe
+  et le chemin de Python sont échappés comme littéraux (`core/shell_safety.py`).
+  Les listes de matériel importées depuis une sauvegarde sont validées
+  (chaînes courtes uniquement, sans caractère de contrôle).
 
 ### Correctifs et CI
 

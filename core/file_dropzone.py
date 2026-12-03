@@ -5,6 +5,7 @@ Storage defaults to <Desktop>\\Kixou_Dropzone and can be overridden with KIXOU_D
 """
 
 import os
+import re
 import sys
 import time
 import mimetypes
@@ -64,10 +65,38 @@ def _default_dropzone() -> Path:
 
 DROPZONE_DIR = _default_dropzone()
 MIN_FREE_SPACE_BYTES = 5 * 1024 * 1024 * 1024  # 5.0 GB safe threshold
+
+
+def _max_upload_bytes() -> int:
+    """Parse KIXOU_MAX_UPLOAD_GB without crashing on a bad environment value."""
+    raw = os.environ.get("KIXOU_MAX_UPLOAD_GB", "8")
+    try:
+        gigabytes = float(raw)
+    except (TypeError, ValueError):
+        logger.warning("Invalid KIXOU_MAX_UPLOAD_GB=%r, falling back to 8 GB.", raw)
+        gigabytes = 8.0
+    if gigabytes <= 0:
+        gigabytes = 8.0
+    return int(gigabytes * (1024**3))
+
+
 # Upper bound for a single upload; override with KIXOU_MAX_UPLOAD_GB.
-MAX_UPLOAD_BYTES = int(float(os.environ.get("KIXOU_MAX_UPLOAD_GB", "8")) * (1024**3))
+MAX_UPLOAD_BYTES = _max_upload_bytes()
+
+# Characters Windows refuses in a filename, plus control characters.
+_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_WINDOWS_RESERVED_NAMES = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
+MAX_FILENAME_LENGTH = 200
 
 # Never auto-launch these from the web UI unless KIXOU_ALLOW_EXECUTE=1.
+# Includes Windows script/installer shims that run code when opened.
 BLOCKED_EXECUTE_EXTENSIONS = {
     ".exe",
     ".bat",
@@ -77,6 +106,7 @@ BLOCKED_EXECUTE_EXTENSIONS = {
     ".msi",
     ".ps1",
     ".psm1",
+    ".psd1",
     ".vbs",
     ".vbe",
     ".js",
@@ -86,7 +116,64 @@ BLOCKED_EXECUTE_EXTENSIONS = {
     ".lnk",
     ".reg",
     ".hta",
+    ".pif",
+    ".cpl",
+    ".msc",
+    ".jar",
+    ".url",
+    ".scf",
+    ".inf",
+    ".application",
+    ".appref-ms",
+    ".gadget",
+    ".chm",
+    ".settingcontent-ms",
+    ".search-ms",
+    ".library-ms",
+    ".workflow",
+    ".xll",
 }
+
+
+def sanitize_filename(filename: Optional[str]) -> Optional[str]:
+    """Return a single, safe Windows filename or ``None`` if unusable.
+
+    ``Path.name`` already drops directories, but empty names, ``.``/``..`` and
+    Windows device names (``CON``, ``NUL``, ``COM1`` …) must be rejected
+    explicitly. Trailing dots and spaces are stripped because Windows ignores
+    them, which made ``evil.exe.`` slip past the execution blocklist.
+    """
+    raw = str(filename or "")
+    name = Path(raw).name
+    name = _INVALID_FILENAME_CHARS.sub("_", name).rstrip(" .")
+    if not name or name in {".", ".."}:
+        return None
+    stem = name.split(".", 1)[0].strip().lower()
+    if stem in _WINDOWS_RESERVED_NAMES:
+        return None
+    if len(name) > MAX_FILENAME_LENGTH:
+        stem, dot, suffix = name.rpartition(".")
+        if dot and len(suffix) <= 16:
+            keep = MAX_FILENAME_LENGTH - len(suffix) - 1
+            name = f"{stem[:keep]}.{suffix}"
+        else:
+            name = name[:MAX_FILENAME_LENGTH]
+    return name
+
+
+def effective_suffix(path: Path) -> str:
+    """Return the suffix Windows will actually use to open ``path``.
+
+    Windows strips trailing dots/spaces and ignores an alternate data stream
+    (``file.exe::$DATA``), so a naive ``Path.suffix`` let those variants bypass
+    the execution blocklist.
+    """
+    name = path.name.split(":", 1)[0].rstrip(" .")
+    return Path(name).suffix.lower()
+
+
+def is_blocked_executable(path: Path) -> bool:
+    return effective_suffix(path) in BLOCKED_EXECUTE_EXTENSIONS
 
 
 class FileDropzone:
@@ -148,8 +235,18 @@ class FileDropzone:
 
     def get_file_path(self, filename: str) -> Optional[Path]:
         """Returns the safe absolute path for a filename, preventing traversal attacks."""
-        safe_name = Path(filename).name
+        safe_name = sanitize_filename(filename)
+        if not safe_name:
+            return None
         target = self.target_dir / safe_name
+        try:
+            # resolve() also follows symlinks, so a link planted in the dropzone
+            # cannot expose a file outside it.
+            if target.resolve().parent != self.target_dir.resolve():
+                logger.warning("[!] Refused dropzone path outside storage: %r", filename)
+                return None
+        except OSError:
+            return None
         if target.exists() and target.is_file():
             return target
         return None
@@ -185,7 +282,7 @@ class FileDropzone:
         path = self.get_file_path(filename)
         if not path:
             return False
-        suffix = path.suffix.lower()
+        suffix = effective_suffix(path)
         if suffix in BLOCKED_EXECUTE_EXTENSIONS and os.environ.get("KIXOU_ALLOW_EXECUTE") != "1":
             logger.warning("[!] Refused to execute %s (blocked extension %s).", filename, suffix)
             return False

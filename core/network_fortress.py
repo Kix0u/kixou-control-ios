@@ -20,6 +20,7 @@ import psutil
 from zeroconf import Zeroconf, ServiceInfo, InterfaceChoice
 
 from core.boot_manager import BootManager
+from core.shell_safety import ps_single_quote
 
 logger = logging.getLogger("Kixou.NetworkFortress")
 
@@ -501,9 +502,14 @@ class NetworkFortress:
             else:
                 band_val = 2
 
-        # Sanitize arguments
-        clean_ssid = ssid.replace('"', "").replace("'", "")
-        clean_pass = passphrase.replace("'", "''") if passphrase else ""
+        # PowerShell single-quoted literals: only ``'`` needs doubling. Keep the
+        # rest of the SSID (including apostrophes) instead of silently dropping
+        # characters, but never let a newline split the statement.
+        clean_ssid = ps_single_quote(ssid.strip())
+        if not clean_ssid:
+            logger.warning("[!] Refused hotspot configuration with an empty SSID.")
+            return False
+        clean_pass = ps_single_quote(passphrase) if passphrase else ""
         passphrase_snippet = f"$cfg.Passphrase = '{clean_pass}'; " if passphrase else ""
 
         ps_cmd = (
@@ -613,7 +619,8 @@ class NetworkFortress:
             targets = list(recorded) or list(SECONDARY_ADAPTERS)
             for nic in targets:
                 ps_cmd = (
-                    f"Enable-NetAdapter -InterfaceDescription '*{nic}*' -Confirm:$false -ErrorAction SilentlyContinue"
+                    f"Enable-NetAdapter -InterfaceDescription '*{ps_single_quote(nic)}*' -Confirm:$false "
+                    "-ErrorAction SilentlyContinue"
                 )
                 try:
                     subprocess.run(
@@ -1136,9 +1143,9 @@ class NetworkFortress:
                 "Remove-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -ErrorAction SilentlyContinue | Out-Null; "
                 "New-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -Direction Inbound -Protocol UDP -LocalPort 5354 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows the iPhone to detect the PC over the Box LAN / hotspot (UDP beacon)' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
+                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{ps_single_quote(sys.executable)}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
                 f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -Direction Inbound -Program '{sys.executable}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python executable' | Out-Null; "
+                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -Direction Inbound -Program '{ps_single_quote(sys.executable)}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python executable' | Out-Null; "
                 # d) Ensure Windows Dnscache service is running
                 "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; "
             )
