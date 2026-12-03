@@ -21,6 +21,8 @@ aiofiles==25.1.0
 python-multipart==0.0.33
 mss==10.2.0
 Pillow==13.0.0
+simplejpeg==1.10.1
+numpy==2.4.6
 cryptography==50.0.2
 pywebpush==2.5.0
 httpx==0.28.1

@@ -9,6 +9,8 @@ silently freeze the stream.
 
 from __future__ import annotations
 
+import io
+
 import pytest
 
 pytest.importorskip("mss")
@@ -17,7 +19,6 @@ pytest.importorskip("PIL")
 from core import screen_streamer  # noqa: E402
 from PIL import Image  # noqa: E402
 
-from core import screen_streamer  # noqa: E402
 from core.screen_streamer import VK_RETURN, _clamp_monitor, _utf16_units  # noqa: E402
 
 
@@ -77,3 +78,33 @@ def test_remote_cursor_ignores_positions_outside_the_monitor(monkeypatch):
     img = Image.new("RGB", (64, 64), (0, 0, 0))
     screen_streamer._draw_remote_cursor(img, (0, 0), 1.0)
     assert img.getbbox() is None
+
+
+def test_downscale_uses_integer_reduce_for_exact_ratios():
+    img = Image.new("RGB", (800, 400), (10, 20, 30))
+    out, scale = screen_streamer._downscale_image(img, 200)
+    assert out.size == (200, 100)
+    assert scale == 0.25
+
+
+def test_downscale_falls_back_to_resize_for_fractional_ratios():
+    img = Image.new("RGB", (1000, 500), (10, 20, 30))
+    out, scale = screen_streamer._downscale_image(img, 400)
+    assert out.size == (400, 200)
+    assert scale == 0.4
+
+
+def test_downscale_keeps_small_frames_untouched():
+    img = Image.new("RGB", (320, 180), (10, 20, 30))
+    out, scale = screen_streamer._downscale_image(img, 1280)
+    assert out is img
+    assert scale == 1.0
+
+
+def test_jpeg_encoder_returns_a_decodable_jpeg():
+    img = Image.new("RGB", (32, 32), (255, 0, 0))
+    data = screen_streamer._encode_jpeg(img, 50)
+    assert data[:2] == b"\xff\xd8"
+    with Image.open(io.BytesIO(data)) as decoded:
+        decoded.load()
+        assert decoded.size == (32, 32)

@@ -13,12 +13,10 @@ cpu_module = pytest.importorskip("core.cpu_optimizer")
 
 def test_apply_supreme_eco_mode_sets_the_deepest_safe_clamp(monkeypatch):
     settings = {}
-    commands = []
+    activated = []
 
-    monkeypatch.setattr(
-        cpu_module, "subprocess", type("Fake", (), {"run": staticmethod(lambda *a, **k: commands.append(a[0]))})
-    )
-    monkeypatch.setattr(cpu_module.cpu_optimizer, "_unlock_hidden_power_attributes", lambda *_: None)
+    monkeypatch.setattr(cpu_module.win_power, "write_ac_dc", lambda *a, **k: True)
+    monkeypatch.setattr(cpu_module.win_power, "set_active_scheme", lambda scheme: activated.append(scheme))
     monkeypatch.setattr(cpu_module.cpu_optimizer, "quarantine_background_processes", lambda: None)
     monkeypatch.setattr(
         cpu_module.cpu_optimizer,
@@ -35,8 +33,8 @@ def test_apply_supreme_eco_mode_sets_the_deepest_safe_clamp(monkeypatch):
     assert settings[cpu_module.GUIDS_CPMINCORES[0]] == "17"
     assert settings[cpu_module.GUIDS_CPMAXCORES[0]] == "17"
     assert settings[cpu_module.GUIDS_PERFEPP[0]] == "100"
-    # The scheme is activated twice around the wireless-adapter setting.
-    assert any("/setactive" in command for command in commands)
+    # The scheme is activated after the wireless-adapter setting.
+    assert activated
 
 
 def test_supreme_eco_sheds_peripherals_and_skips_gpu_limits(monkeypatch):

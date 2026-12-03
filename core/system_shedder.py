@@ -5,11 +5,11 @@ suspends telemetry and game overlay processes, and restores them cleanly on exit
 """
 
 import os
-import sys
 import logging
-import subprocess
 from typing import List, Set, Optional
 import psutil
+
+from core import win_services
 
 logger = logging.getLogger("Kixou.SystemShedder")
 
@@ -61,31 +61,7 @@ class SystemShedder:
         # 1. Stop background services in RAM
         for svc in SHEDDABLE_SERVICES:
             try:
-                # Check status first
-                res = subprocess.run(
-                    [
-                        "powershell",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-Command",
-                        f"(Get-Service -Name '{svc}' -ErrorAction SilentlyContinue).Status",
-                    ],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if "Running" in res.stdout:
-                    subprocess.run(
-                        [
-                            "powershell",
-                            "-ExecutionPolicy",
-                            "Bypass",
-                            "-Command",
-                            f"Stop-Service -Name '{svc}' -Force -ErrorAction SilentlyContinue",
-                        ],
-                        capture_output=True,
-                        check=False,
-                    )
+                if win_services.stop_service(svc):
                     self.stopped_services.add(svc)
                     stopped.append(svc)
             except Exception:
@@ -130,18 +106,8 @@ class SystemShedder:
         # 2. Restart services
         for svc in list(self.stopped_services):
             try:
-                subprocess.run(
-                    [
-                        "powershell",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-Command",
-                        f"Start-Service -Name '{svc}' -ErrorAction SilentlyContinue",
-                    ],
-                    capture_output=True,
-                    check=False,
-                )
-                restarted.append(svc)
+                if win_services.ensure_running(svc):
+                    restarted.append(svc)
             except Exception:
                 pass
         self.stopped_services.clear()

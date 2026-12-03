@@ -1,6 +1,6 @@
 """
 Kixou Control Center - Fine-grained Hardware Limits
-Manual GPU board power limit (NVML) and CPU maximum processor state (powercfg),
+Manual GPU board power limit (NVML) and CPU maximum processor state (PowrProf),
 independent from the master ULTRA_ECO / LIGHT_ECO / STOCK profiles.
 
 Values are persisted in limits_config.json and re-applied after every profile
@@ -10,12 +10,12 @@ change (profile switches reset TDP/CPU caps, so we restore the user's intent).
 from __future__ import annotations
 
 import logging
-import re
 import subprocess
 import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from core import win_power
 from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.HardwareLimits")
@@ -41,12 +41,6 @@ def _hotspot_guard_active() -> bool:
         return bool(network_fortress.is_hotspot_running())
     except Exception:
         return False
-
-
-_AC_INDEX_RE = re.compile(
-    r"(?:AC|alternatif|Wechselstrom|corriente alterna|alternata|wisselstroom)[^\n]*?0x([0-9a-fA-F]+)", re.IGNORECASE
-)
-_GUID_RE = re.compile(r"([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})")
 
 
 class HardwareLimits:
@@ -168,20 +162,7 @@ class HardwareLimits:
 
     # ----------------------------------------------------------------- CPU cap
     def _active_scheme(self) -> Optional[str]:
-        try:
-            result = subprocess.run(
-                ["powercfg", "/getactivescheme"],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                check=False,
-            )
-            match = _GUID_RE.search(result.stdout)
-            if match:
-                return match.group(1)
-        except Exception as exc:
-            logger.debug(f"powercfg active scheme: {exc}")
-        return None
+        return win_power.get_active_scheme()
 
     def _read_setting_ac(self, setting_guid: str) -> Optional[int]:
         """Reads ACSettingIndex from the registry (locale independent)."""
@@ -203,20 +184,7 @@ class HardwareLimits:
         return None
 
     def _read_setting_fallback(self, setting_guid: str) -> Optional[int]:
-        try:
-            result = subprocess.run(
-                ["powercfg", "/q", "SCHEME_CURRENT", SUB_PROCESSOR, setting_guid],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                check=False,
-            )
-            match = _AC_INDEX_RE.search(result.stdout)
-            if match:
-                return int(match.group(1), 16)
-        except Exception as exc:
-            logger.debug(f"powercfg read: {exc}")
-        return None
+        return win_power.read_value("SCHEME_CURRENT", SUB_PROCESSOR, setting_guid)
 
     def _read_cpu_percent(self) -> Optional[int]:
         value = self._read_setting_ac(PROCTHROTTLEMAX)
@@ -233,20 +201,12 @@ class HardwareLimits:
                 f"[+] Hotspot guard: CPU max state kept at {percent}% "
                 f"(requested {requested}%) so connection sharing stays alive."
             )
-        applied = True
-        for target in ("/setacvalueindex", "/setdcvalueindex"):
-            try:
-                result = subprocess.run(
-                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR, PROCTHROTTLEMAX, str(percent)],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                applied = applied and result.returncode == 0
-            except Exception as exc:
-                logger.warning(f"powercfg {target}: {exc}")
-                applied = False
-        subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
+        try:
+            applied = win_power.write_ac_dc("SCHEME_CURRENT", SUB_PROCESSOR, PROCTHROTTLEMAX, int(percent))
+        except Exception as exc:
+            logger.warning(f"CPU max state write: {exc}")
+            applied = False
+        win_power.set_active_scheme("SCHEME_CURRENT")
         with self._lock:
             if applied:
                 self.config["cpu_max_percent"] = percent
@@ -270,20 +230,11 @@ class HardwareLimits:
         return int(value) != 0
 
     def set_cpu_boost(self, enabled: bool) -> Dict[str, Any]:
-        value = "1" if enabled else "0"
-        applied = True
-        for target in ("/setacvalueindex", "/setdcvalueindex"):
-            try:
-                result = subprocess.run(
-                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR, PERFBOOSTMODE, value],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                applied = applied and result.returncode == 0
-            except Exception:
-                applied = False
-        subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
+        try:
+            applied = win_power.write_ac_dc("SCHEME_CURRENT", SUB_PROCESSOR, PERFBOOSTMODE, 1 if enabled else 0)
+        except Exception:
+            applied = False
+        win_power.set_active_scheme("SCHEME_CURRENT")
         with self._lock:
             if applied:
                 self.config["cpu_boost"] = bool(enabled)

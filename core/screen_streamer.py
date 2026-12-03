@@ -8,11 +8,26 @@ import io
 import time
 import ctypes
 import logging
-from typing import Dict, Any, Optional, Tuple
+import threading
+from typing import Optional, Tuple
 import mss
 from PIL import Image, ImageDraw
 
+try:  # libjpeg-turbo encoder (optional; Pillow remains the fallback)
+    import numpy as np
+    import simplejpeg
+
+    _SIMPLEJPEG = True
+except Exception:  # pragma: no cover - exercised on installs without numpy
+    np = None
+    simplejpeg = None
+    _SIMPLEJPEG = False
+
 logger = logging.getLogger("Kixou.ScreenStreamer")
+
+# ``mss`` instances are not thread-safe and creating one per frame costs a GDI
+# handle + monitor enumeration. Each capture thread keeps its own instance.
+_thread_local = threading.local()
 
 # Win32 Mouse & Keyboard Constants
 MOUSEEVENTF_LEFTDOWN = 0x0002
@@ -98,6 +113,74 @@ def _clamp_monitor(monitor_idx: int, monitor_count: int) -> int:
     if monitor_idx > last:
         return 1 if last >= 1 else 0
     return monitor_idx
+
+
+def _get_mss():
+    """Returns the calling thread's cached ``mss`` instance."""
+    instance = getattr(_thread_local, "instance", None)
+    if instance is None:
+        instance = mss.MSS()
+        _thread_local.instance = instance
+    return instance
+
+
+def _drop_mss() -> None:
+    """Closes and forgets the thread-local capture context."""
+    instance = getattr(_thread_local, "instance", None)
+    if instance is not None:
+        try:
+            instance.close()
+        except Exception:
+            pass
+    _thread_local.instance = None
+
+
+def _downscale_image(img: Image.Image, target_width: int) -> Tuple[Image.Image, float]:
+    """Downscales a frame, using ``Image.reduce`` for integer ratios.
+
+    ``reduce`` is a box filter implemented in C and is noticeably faster than
+    ``resize`` when the ratio is an integer (3840 -> 1280, 2560 -> 1280...).
+    The returned scale maps original pixels to the final frame (cursor math).
+    """
+    if target_width <= 0 or img.width <= target_width:
+        return img, 1.0
+
+    scale = target_width / float(img.width)
+    factor = img.width // target_width
+    if factor >= 2 and img.width == target_width * factor:
+        # Exact integer ratio: one C-level box filter, no second resize pass.
+        return img.reduce(factor), scale
+
+    target_height = max(1, int(img.height * (target_width / float(img.width))))
+    return img.resize((target_width, target_height), Image.Resampling.BILINEAR), scale
+
+
+def _encode_jpeg(img: Image.Image, quality: int) -> bytes:
+    """Encodes an RGB frame with libjpeg-turbo when available."""
+    if _SIMPLEJPEG:
+        try:
+            array = np.asarray(img, dtype=np.uint8)
+            return simplejpeg.encode_jpeg(
+                array,
+                quality=int(quality),
+                colorspace="RGB",
+                colorsubsampling="444" if quality >= 90 else "420",
+                fastdct=True,
+                fastupsample=True,
+            )
+        except Exception as exc:
+            logger.debug("simplejpeg encode failed (%s); falling back to Pillow.", exc)
+
+    buf = io.BytesIO()
+    # ``optimize=True`` adds a second compression pass for no visible gain.
+    img.save(
+        buf,
+        format="JPEG",
+        quality=int(quality),
+        optimize=False,
+        subsampling=0 if quality >= 90 else 2,
+    )
+    return buf.getvalue()
 
 
 def _cursor_position() -> Optional[Tuple[int, int]]:
@@ -191,8 +274,7 @@ class ScreenStreamer:
 
     def get_monitors_info(self) -> list:
         """Returns the list of detected monitors from mss."""
-        with mss.MSS() as sct:
-            return sct.monitors  # [0] = all combined, [1] = primary, [2] = secondary...
+        return _get_mss().monitors  # [0] = all combined, [1] = primary, [2] = secondary...
 
     def capture_frame(
         self, monitor_idx: int = 1, quality_preset: str = "medium", wake_and_peek: bool = False
@@ -208,15 +290,16 @@ class ScreenStreamer:
         origin: Tuple[int, int] = (0, 0)
         cursor_origin_valid = False
         try:
-            with mss.MSS() as sct:
-                monitors = sct.monitors
-                idx = _clamp_monitor(monitor_idx, len(monitors))
-                bbox = monitors[idx]
-                origin = (int(bbox["left"]), int(bbox["top"]))
-                sct_img = sct.grab(bbox)
-                img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
-                cursor_origin_valid = True
+            sct = _get_mss()
+            monitors = sct.monitors
+            idx = _clamp_monitor(monitor_idx, len(monitors))
+            bbox = monitors[idx]
+            origin = (int(bbox["left"]), int(bbox["top"]))
+            sct_img = sct.grab(bbox)
+            img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
+            cursor_origin_valid = True
         except Exception as e:
+            _drop_mss()
             logger.debug(f"Direct mss capture failed ({e}), attempting Pillow fallback...")
             try:
                 from PIL import ImageGrab
@@ -242,19 +325,13 @@ class ScreenStreamer:
             target_width = 1920
             jpeg_quality = 85
 
-        scale = 1.0
-        if img.width > target_width:
-            scale = target_width / float(img.width)
-            target_height = int(img.height * scale)
-            img = img.resize((target_width, target_height), Image.Resampling.BILINEAR)
+        img, scale = _downscale_image(img, target_width)
 
         # mss does not expose the Windows cursor, so paint it ourselves.
         if cursor_origin_valid:
             _draw_remote_cursor(img, origin, scale)
 
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
-        self._cached_frame_bytes = buf.getvalue()
+        self._cached_frame_bytes = _encode_jpeg(img, jpeg_quality)
         self._last_capture_time = time.time()
 
         if wake_and_peek:
@@ -308,34 +385,34 @@ class ScreenStreamer:
         and executes physical Win32 mouse click.
         """
         try:
-            with mss.MSS() as sct:
-                monitors = sct.monitors
-                idx = _clamp_monitor(monitor_idx, len(monitors))
-                m = monitors[idx]
+            sct = _get_mss()
+            monitors = sct.monitors
+            idx = _clamp_monitor(monitor_idx, len(monitors))
+            m = monitors[idx]
 
-                pixel_x = int(m["left"] + (x_pct / 100.0) * m["width"])
-                pixel_y = int(m["top"] + (y_pct / 100.0) * m["height"])
+            pixel_x = int(m["left"] + (x_pct / 100.0) * m["width"])
+            pixel_y = int(m["top"] + (y_pct / 100.0) * m["height"])
 
-                user32 = ctypes.windll.user32
-                user32.SetCursorPos(pixel_x, pixel_y)
+            user32 = ctypes.windll.user32
+            user32.SetCursorPos(pixel_x, pixel_y)
 
-                if button == "left":
-                    down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
-                elif button == "right":
-                    down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
-                else:
-                    down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+            if button == "left":
+                down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+            elif button == "right":
+                down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
+            else:
+                down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
 
+            user32.mouse_event(down, 0, 0, 0, 0)
+            user32.mouse_event(up, 0, 0, 0, 0)
+
+            if double:
+                time.sleep(0.08)
                 user32.mouse_event(down, 0, 0, 0, 0)
                 user32.mouse_event(up, 0, 0, 0, 0)
 
-                if double:
-                    time.sleep(0.08)
-                    user32.mouse_event(down, 0, 0, 0, 0)
-                    user32.mouse_event(up, 0, 0, 0, 0)
-
-                logger.info(f"[+] Remote {button} click at ({pixel_x}, {pixel_y}) [{x_pct:.1f}%, {y_pct:.1f}%]")
-                return True
+            logger.info(f"[+] Remote {button} click at ({pixel_x}, {pixel_y}) [{x_pct:.1f}%, {y_pct:.1f}%]")
+            return True
         except Exception as e:
             logger.error(f"Click translation error: {e}")
             return False

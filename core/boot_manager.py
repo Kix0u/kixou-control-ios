@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
-from core.shell_safety import ps_single_quote
+from core import win_device, win_net, win_power
 from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.BootManager")
@@ -38,6 +38,11 @@ MODE_STOCK_HOTSPOT = "STOCK_HOTSPOT"  # Boot into Stock Performance + Hotspot
 # Windows Standard Power Scheme GUIDs
 DEFAULT_BALANCED_GUID = "381b4222-f694-41f0-9685-ff5bb260df2e"
 DEFAULT_HIGH_PERF_GUID = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+
+# Power button subgroup / settings
+SUB_BUTTONS_GUID = "4f971e89-eebd-4455-a8de-9e59040e7347"
+SETTING_PBUTTONACTION_GUID = "7648efa3-dd9c-4e3e-b566-50f929386280"
+SETTING_SBUTTONACTION_GUID = "96996bc0-ad50-47ec-923b-6f41874dd9eb"
 
 
 class BootManager:
@@ -187,20 +192,7 @@ class BootManager:
     @staticmethod
     def get_active_power_scheme() -> Optional[str]:
         """Queries the currently active Windows Power Scheme GUID."""
-        try:
-            res = subprocess.run(
-                ["powercfg", "/getactivescheme"], capture_output=True, text=True, errors="replace", check=False
-            )
-            for line in res.stdout.splitlines():
-                if "GUID:" in line or "GUID du mode" in line:
-                    parts = line.split(":")
-                    if len(parts) >= 2:
-                        raw_guid = parts[1].split("(")[0].strip()
-                        if len(raw_guid) == 36:
-                            return raw_guid
-        except Exception as e:
-            logger.error(f"Could not query active power scheme: {e}")
-        return None
+        return win_power.get_active_scheme()
 
     # -------------------------------------------------------------------------
     # Scheduled Task & RunOnce Registration
@@ -428,27 +420,25 @@ class BootManager:
         # 1. Re-enable all recorded PnP devices
         disabled_instances = state.get("disabled_pnp_instances", [])
         for inst in disabled_instances:
+            if win_device.set_device_enabled(inst, True):
+                logger.info(f"Re-enabled PnP device: {inst}")
+                continue
+            # Safety fallback for a device CfgMgr32 refused to touch.
             try:
                 subprocess.run(["pnputil", "/enable-device", inst], capture_output=True, text=True, check=False)
-                logger.info(f"Re-enabled PnP device: {inst}")
+                logger.info(f"Re-enabled PnP device via pnputil: {inst}")
             except Exception as e:
                 logger.error(f"Failed re-enabling {inst}: {e}")
 
         # Sweep for any disabled HID or standard peripherals
         try:
-            subprocess.run(
-                [
-                    "powershell",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-Command",
-                    "Get-PnpDevice -Status Error,Disabled | Where-Object { $_.Class -in @('Keyboard','Mouse','HIDClass','Camera','Image','Bluetooth','MEDIA','AudioEndpoint') } | Enable-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue",
-                ],
-                capture_output=True,
-                check=False,
+            restored = win_device.enable_devices_with_problem(
+                ("Keyboard", "Mouse", "HIDClass", "Camera", "Image", "Bluetooth", "MEDIA", "AudioEndpoint")
             )
-        except Exception:
-            pass
+            if restored:
+                logger.info("Re-enabled %s disabled peripheral(s) via CfgMgr32.", len(restored))
+        except Exception as exc:
+            logger.debug("Peripheral restore sweep failed: %s", exc)
 
         # 2. Re-enable secondary network adapters
         disabled_nics = state.get(
@@ -459,61 +449,39 @@ class BootManager:
                 "USB2.0 Ethernet Adapter",
             ],
         )
-        for nic in disabled_nics:
-            safe_nic = ps_single_quote(nic)
-            try:
-                subprocess.run(
-                    [
-                        "powershell",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-Command",
-                        f"Enable-NetAdapter -InterfaceDescription '*{safe_nic}*' -Confirm:$false -ErrorAction SilentlyContinue",
-                    ],
-                    capture_output=True,
-                    check=False,
-                )
-            except Exception:
-                pass
+        try:
+            win_net.enable_adapters_by_description(disabled_nics)
+        except Exception as exc:
+            logger.debug("Secondary NIC restore failed: %s", exc)
 
         # 2b. Always bring the Wi-Fi radio back: it carries the Mobile Hotspot / ICS.
         try:
-            subprocess.run(
-                [
-                    "powershell",
-                    "-NoProfile",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-Command",
-                    "$ErrorActionPreference='SilentlyContinue'; "
-                    "Get-NetAdapter -ErrorAction SilentlyContinue | "
-                    "Where-Object { $_.Status -eq 'Disabled' -and ($_.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN') } | "
-                    "Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue",
-                ],
-                capture_output=True,
-                check=False,
-            )
-        except Exception:
-            pass
+            win_net.enable_adapters_matching(r"Wi-Fi|Wireless|802\.11|WLAN")
+        except Exception as exc:
+            logger.debug("Wi-Fi radio restore failed: %s", exc)
 
         # 3. Re-arm Wake on devices
         wake_devices = state.get("wake_disabled_devices", [])
         for dev_name in wake_devices:
-            try:
-                subprocess.run(["powercfg", "/deviceenablewake", dev_name], capture_output=True, check=False)
-            except Exception:
-                pass
+            if "\\" in str(dev_name):
+                win_device.set_wake_enabled(str(dev_name), True)
+            else:
+                # Legacy state written by the old powercfg-based implementation.
+                try:
+                    subprocess.run(["powercfg", "/deviceenablewake", dev_name], capture_output=True, check=False)
+                except Exception:
+                    pass
 
         # 4. Restore Windows Power Scheme
         orig_scheme = state.get("original_power_scheme_guid") or DEFAULT_HIGH_PERF_GUID
         try:
-            subprocess.run(["powercfg", "/setactive", orig_scheme], capture_output=True, check=False)
+            win_power.set_active_scheme(orig_scheme)
             logger.info(f"Restored Power Scheme: {orig_scheme}")
 
             # Delete temporary eco scheme if saved
             eco_guid = state.get("eco_power_scheme_guid")
             if eco_guid and eco_guid != orig_scheme:
-                subprocess.run(["powercfg", "/delete", eco_guid], capture_output=True, check=False)
+                win_power.delete_scheme(eco_guid)
         except Exception as e:
             logger.error(f"Error restoring power scheme: {e}")
 
@@ -536,57 +504,11 @@ class BootManager:
 
         # 7. Restore Power & Sleep button action to normal
         try:
-            pbtn_val = str(state.get("original_pbutton_action", 3))
-            sbtn_val = str(state.get("original_sbutton_action", 1))
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setacvalueindex",
-                    "SCHEME_CURRENT",
-                    "4f971e89-eebd-4455-a8de-9e59040e7347",
-                    "7648efa3-dd9c-4e3e-b566-50f929386280",
-                    pbtn_val,
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setdcvalueindex",
-                    "SCHEME_CURRENT",
-                    "4f971e89-eebd-4455-a8de-9e59040e7347",
-                    "7648efa3-dd9c-4e3e-b566-50f929386280",
-                    pbtn_val,
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setacvalueindex",
-                    "SCHEME_CURRENT",
-                    "4f971e89-eebd-4455-a8de-9e59040e7347",
-                    "96996bc0-ad50-47ec-923b-6f41874dd9eb",
-                    sbtn_val,
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setdcvalueindex",
-                    "SCHEME_CURRENT",
-                    "4f971e89-eebd-4455-a8de-9e59040e7347",
-                    "96996bc0-ad50-47ec-923b-6f41874dd9eb",
-                    sbtn_val,
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
+            pbtn_val = int(state.get("original_pbutton_action", 3))
+            sbtn_val = int(state.get("original_sbutton_action", 1))
+            win_power.write_ac_dc("SCHEME_CURRENT", SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, pbtn_val)
+            win_power.write_ac_dc("SCHEME_CURRENT", SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, sbtn_val)
+            win_power.set_active_scheme("SCHEME_CURRENT")
         except Exception as e:
             logger.debug(f"Power button restore error: {e}")
 

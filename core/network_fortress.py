@@ -19,6 +19,7 @@ from pathlib import Path
 import psutil
 from zeroconf import Zeroconf, ServiceInfo, InterfaceChoice
 
+from core import win_device, win_firewall, win_net, win_power, win_services
 from core.boot_manager import BootManager
 from core.shell_safety import ps_single_quote
 
@@ -128,53 +129,36 @@ class NetworkFortress:
 
         # 1. Force Wireless Adapter Settings to Maximum Performance in active scheme
         try:
-            subprocess.run(
-                ["powercfg", "/setacvalueindex", "SCHEME_CURRENT", SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT", SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
+            win_power.write_ac_dc("SCHEME_CURRENT", SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, 0)
+            win_power.set_active_scheme("SCHEME_CURRENT")
             logger.info("[+] Wireless Power Saving mode set to 0 (Maximum Performance).")
         except Exception as e:
-            logger.warning(f"Failed setting wireless powercfg: {e}")
+            logger.warning(f"Failed setting wireless power: {e}")
             success = False
 
         # 2. Disable NIC Power Management & Realtek EEE / Wi-Fi 6 Max TX Power
-        #    Language-independent registry keywords + -NoRestart so the Wi-Fi Direct
-        #    hosted network (the "partage de connexion") is never reset.
         #    Only PHYSICAL adapters are touched: the virtual AP adapters stay alive.
-        ps_nic_config = (
-            "$ErrorActionPreference = 'SilentlyContinue'; "
-            "$phys = Get-NetAdapter -Physical -ErrorAction SilentlyContinue; "
-            "foreach ($a in $phys) { Disable-NetAdapterPowerManagement -Name $a.Name -Confirm:$false -ErrorAction SilentlyContinue }; "
-            "foreach ($a in $phys) { "
-            "  if ($a.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN') { "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'TxPowerLevel' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue; "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'RoamIndicateTh' -RegistryValue 1 -NoRestart -ErrorAction SilentlyContinue; "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'LowPowerEnable' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue; "
-            "  } else { "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'GigaLite' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue; "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'PowerSavingMode' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue; "
-            "    Set-NetAdapterAdvancedProperty -Name $a.Name -RegistryKeyword 'EnableGreenEthernet' -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue; "
-            "  } "
-            "} "
-        )
+        #    Registry keywords are updated in place, so the Wi-Fi Direct hosted
+        #    network (the "partage de connexion") is never reset.
         try:
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_nic_config],
-                capture_output=True,
-                check=False,
-            )
+            physical = win_net.find_adapters(physical_only=True)
+            pnp_ids = [str(getattr(adapter, "PNPDeviceID", "") or "") for adapter in physical]
+            win_device.set_nic_power_management([pnp for pnp in pnp_ids if pnp], False)
+            for adapter in physical:
+                description = win_net.adapter_description(adapter).lower()
+                if any(hint in description for hint in ("wi-fi", "wireless", "802.11", "wlan")):
+                    win_net.set_adapter_registry_keywords(
+                        adapter, {"TxPowerLevel": 0, "RoamIndicateTh": 1, "LowPowerEnable": 0}
+                    )
+                else:
+                    win_net.set_adapter_registry_keywords(
+                        adapter, {"GigaLite": 0, "PowerSavingMode": 0, "EnableGreenEthernet": 0}
+                    )
             logger.info(
                 "[+] Physical NIC power management disabled; Realtek EEE/Green off; Wi-Fi 6 TX Power set to Maximum (no AP reset)."
             )
         except Exception as e:
-            logger.warning(f"Failed applying PowerShell NIC settings: {e}")
+            logger.warning(f"Failed applying native NIC settings: {e}")
             success = False
 
         # 3. Registry Keepalive (PeerlessTimeoutEnabled = 0)
@@ -206,27 +190,14 @@ class NetworkFortress:
         target_services = {"sharedaccess", "wlansvc", "dhcp", "dnscache"}
         elevated_pids = set()
 
-        try:
-            ps_query = "Get-WmiObject -Class Win32_Service | Select-Object Name, ProcessId | ConvertTo-Json"
-            res = subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            import json
-
-            services = json.loads(res.stdout) if res.stdout else []
-            if isinstance(services, dict):
-                services = [services]
-
-            for s in services:
-                name = s.get("Name", "").lower()
-                pid = s.get("ProcessId", 0)
-                if name in target_services and pid > 0:
+        for service_name in target_services:
+            try:
+                service = psutil.win_service_get(service_name)
+                pid = int(service.pid() or 0)
+                if pid > 0:
                     elevated_pids.add(pid)
-        except Exception:
-            pass
+            except Exception:
+                continue
 
         for pid in elevated_pids:
             try:
@@ -306,19 +277,12 @@ class NetworkFortress:
 
     def _ensure_wifi_enabled(self) -> None:
         """Re-enables the physical Wi-Fi radio if a previous LAN_ONLY mode disabled it."""
-        ps_cmd = (
-            "$ErrorActionPreference = 'SilentlyContinue'; "
-            "Get-Service WlanSvc | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; "
-            "Get-NetAdapter -ErrorAction SilentlyContinue | "
-            "  Where-Object { $_.Status -eq 'Disabled' -and ($_.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN') } | "
-            "  Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue; "
-        )
         try:
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                check=False,
-            )
+            win_services.ensure_running("WlanSvc")
+        except Exception:
+            pass
+        try:
+            win_net.enable_adapters_matching(r"Wi-Fi|Wireless|802\.11|WLAN")
         except Exception:
             pass
 
@@ -579,57 +543,19 @@ class NetworkFortress:
         recorded = state.get("disabled_secondary_adapters", [])
 
         if disabled:
-            ps_cmd = (
-                "$ErrorActionPreference = 'SilentlyContinue'; "
-                "$defaultIdx = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Select-Object -ExpandProperty InterfaceIndex); "
-                "$icsIdx = @(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.137.*' } | Select-Object -ExpandProperty InterfaceIndex); "
-                "$candidates = Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { "
-                "  $_.Status -ne 'Not Present' -and ("
-                "    $_.InterfaceDescription -like '*VMware*' -or "
-                "    $_.InterfaceDescription -like '*USB*2.0*Ethernet*' -or "
-                "    $_.InterfaceDescription -like '*USB*Ethernet*'"
-                "  ) }; "
-                "foreach ($a in $candidates) { "
-                "  $isVmware = $a.InterfaceDescription -like '*VMware*'; "
-                "  $hasIp = @(Get-NetIPAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | "
-                "             Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -ne '0.0.0.0' }).Count -gt 0; "
-                "  $carriesRoute = ($defaultIdx -contains $a.ifIndex) -or ($icsIdx -contains $a.ifIndex); "
-                # Never shed an adapter that owns an address or a route: one of them may
-                # be the upstream used by the partage de connexion.
-                "  if (-not $hasIp -and -not $carriesRoute) { "
-                "    Disable-NetAdapter -Name $a.Name -Confirm:$false -ErrorAction SilentlyContinue; "
-                "    Write-Output $a.InterfaceDescription; "
-                "  } "
-                "} "
-            )
             try:
-                res = subprocess.run(
-                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                for line in res.stdout.splitlines():
-                    nic = line.strip()
+                disabled_adapters = win_net.disable_idle_secondary_adapters()
+                for nic in disabled_adapters:
                     if nic and nic not in recorded:
                         recorded.append(nic)
             except Exception as e:
                 logger.debug(f"Secondary NIC disable error: {e}")
         else:
             targets = list(recorded) or list(SECONDARY_ADAPTERS)
-            for nic in targets:
-                ps_cmd = (
-                    f"Enable-NetAdapter -InterfaceDescription '*{ps_single_quote(nic)}*' -Confirm:$false "
-                    "-ErrorAction SilentlyContinue"
-                )
-                try:
-                    subprocess.run(
-                        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                        capture_output=True,
-                        check=False,
-                    )
-                except Exception:
-                    pass
+            try:
+                win_net.enable_adapters_by_description(targets)
+            except Exception as e:
+                logger.debug(f"Secondary NIC enable error: {e}")
             recorded = []
 
         state["disabled_secondary_adapters"] = recorded
@@ -648,23 +574,18 @@ class NetworkFortress:
         """
         clients = []
         try:
-            res = subprocess.run(["arp", "-a"], capture_output=True, text=True, check=False)
-            lines = res.stdout.splitlines()
-            for line in lines:
-                match = re.search(r"(\d+\.\d+\.\d+\.\d+)\s+([0-9a-fA-F-]+)\s+(\w+)", line)
-                if match:
-                    ip, mac, entry_type = match.groups()
-                    if ip.startswith(HOTSPOT_SUBNET_PREFIX) and ip != HOTSPOT_GATEWAY_IP and not ip.endswith(".255"):
-                        mac_clean = mac.replace("-", ":").upper()
-                        hostname = self._resolve_client_hostname(ip)
-                        clients.append(
-                            {
-                                "ip": ip,
-                                "mac": mac_clean,
-                                "hostname": hostname or "iPhone (Safari Client)",
-                                "type": entry_type,
-                            }
-                        )
+            for entry in win_net.get_arp_table():
+                ip = str(entry.get("ip", ""))
+                if ip.startswith(HOTSPOT_SUBNET_PREFIX) and ip != HOTSPOT_GATEWAY_IP and not ip.endswith(".255"):
+                    hostname = self._resolve_client_hostname(ip)
+                    clients.append(
+                        {
+                            "ip": ip,
+                            "mac": str(entry.get("mac", "")).upper(),
+                            "hostname": hostname or "iPhone (Safari Client)",
+                            "type": str(entry.get("type", "dynamic")),
+                        }
+                    )
         except Exception as e:
             logger.debug(f"Client discovery error: {e}")
 
@@ -879,26 +800,10 @@ class NetworkFortress:
         except Exception as e:
             logger.debug(f"Fast LAN IP discovery error: {e}")
 
-        # Fallback: Direct Realtek Gaming 2.5GbE Family Controller hardware query via PowerShell
-        try:
-            ps_cmd = (
-                "Get-NetAdapter -ErrorAction SilentlyContinue | "
-                "Where-Object { $_.InterfaceDescription -like '*Realtek*2.5GbE*' -or $_.Name -eq 'Ethernet' } | "
-                "ForEach-Object { Get-NetIPAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue } | "
-                "Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '192.168.137.*' } | "
-                "Select-Object -ExpandProperty IPAddress -First 1"
-            )
-            res = subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            out_ip = res.stdout.strip()
-            if out_ip and re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", out_ip):
-                return out_ip
-        except Exception:
-            pass
+        # Fallback: adapter configuration table (in-process WMI)
+        fallback_ip = win_net.get_lan_ip_from_wmi()
+        if fallback_ip:
+            return fallback_ip
 
         return "192.168.1.60"
 
@@ -972,41 +877,20 @@ class NetworkFortress:
 
     def get_network_category(self) -> str:
         """Returns the current Windows NetworkCategory for Ethernet ('Private' or 'Public')."""
-        try:
-            ps_cmd = (
-                "(Get-NetConnectionProfile -InterfaceAlias 'Ethernet*' -ErrorAction SilentlyContinue).NetworkCategory"
-            )
-            res = subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            out = res.stdout.strip()
-            if "Private" in out:
-                return "Private"
-            elif "Public" in out:
-                return "Public"
-        except Exception:
-            pass
-        return "Public"
+        return win_net.get_network_category("Ethernet")
 
     def set_network_category(self, category: str) -> bool:
         """Switches the Windows NetworkCategory of Ethernet between Private and Public."""
         cat = "Private" if "priv" in category.lower() else "Public"
         try:
-            ps_cmd = f"Set-NetConnectionProfile -InterfaceAlias 'Ethernet*' -NetworkCategory {cat} -ErrorAction SilentlyContinue"
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                check=False,
-            )
-            logger.info(f"[+] Ethernet NetworkCategory switched to {cat}.")
+            changed = win_net.set_network_category(cat, "Ethernet")
+            if changed:
+                logger.info(f"[+] Ethernet NetworkCategory switched to {cat}.")
             try:
                 universal_mdns.refresh()
             except Exception:
                 pass
-            return True
+            return changed
         except Exception as e:
             logger.warning(f"Could not switch NetworkCategory: {e}")
             return False
@@ -1045,17 +929,12 @@ class NetworkFortress:
         NIC in a low-power state that many boards refuse to wake from.
         """
         try:
-            ps_cmd = (
-                "$ErrorActionPreference = 'SilentlyContinue'; "
-                "Enable-NetAdapterPowerManagement -Name 'Ethernet*' -WakeOnMagicPacket -Confirm:$false; "
-                "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Wake on Magic Packet*' -DisplayValue 'Enabled'; "
-                "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Shutdown Wake-On-Lan*' -DisplayValue 'Enabled'; "
-            )
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                check=False,
-            )
+            adapter = win_net.get_realtek_adapter()
+            if adapter is not None:
+                pnp_id = str(getattr(adapter, "PNPDeviceID", "") or "")
+                if pnp_id:
+                    win_device.set_power_management_enabled(pnp_id, True)
+                    win_device.set_wake_enabled(pnp_id, True)
 
             class_key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
             targets = self._realtek_registry_keys()
@@ -1086,7 +965,6 @@ class NetworkFortress:
             except Exception as exc:
                 logger.debug("Fast Startup registry update: %s", exc)
 
-            subprocess.run(["powercfg", "/deviceenablewake", REALTEK_NAME], capture_output=True, check=False)
             logger.info("[+] Wake-on-LAN (Magic Packet / S5) enabled on Realtek 2.5GbE.")
             try:
                 universal_mdns.refresh()
@@ -1106,83 +984,16 @@ class NetworkFortress:
         4. Verifies Dnscache service is active for native Windows 11 mDNS.
         """
         try:
-            # 1. Run dedicated unlock script
-            unlock_script = SCRIPTS_DIR / "unlock_network_firewall.ps1"
-            if unlock_script.exists():
-                subprocess.run(
-                    [
-                        "powershell",
-                        "-NoProfile",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-File",
-                        str(unlock_script),
-                        "-PythonPath",
-                        sys.executable,
-                    ],
-                    capture_output=True,
-                    check=False,
-                )
-
-            # 2. Inline elevated PowerShell routine matching exact system specifications
-            ps_routine = (
-                "$ErrorActionPreference = 'SilentlyContinue'; "
-                # a) Switch active Public network profiles to Private for native mDNS & LAN discovery
-                "Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' } | Set-NetConnectionProfile -NetworkCategory Private; "
-                # b) Remove any existing Windows Firewall Block rules targeting python.exe or py.exe
-                "Get-NetFirewallRule | Where-Object { ($_.DisplayName -match 'python|py\\.exe' -or $_.Name -match 'python|py\\.exe') -and $_.Action -eq 'Block' } | Remove-NetFirewallRule -ErrorAction SilentlyContinue; "
-                # c) Add high-priority Inbound Allow rules across Profile Any
-                "Remove-NetFirewallRule -DisplayName 'Kixou_Allow_LAN_8080' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_Allow_LAN_8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming LAN connections to Kixou Control Center on port 8080' | Out-Null; "
-                "Remove-NetFirewallRule -DisplayName 'Kixou_LAN_And_Hotspot_8080' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_LAN_And_Hotspot_8080' -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming HTTP/WebSocket connections to Kixou Control Center' | Out-Null; "
-                "Remove-NetFirewallRule -DisplayName 'Kixou_HTTPS_8443' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_HTTPS_8443' -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming HTTPS (PWA / Web Push) connections to Kixou Control Center' | Out-Null; "
-                "Remove-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_mDNS_5353' -Direction Inbound -Protocol UDP -LocalPort 5353 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows incoming mDNS discovery for kixou.local' | Out-Null; "
-                "Remove-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -ErrorAction SilentlyContinue | Out-Null; "
-                "New-NetFirewallRule -DisplayName 'Kixou_Discovery_5354' -Direction Inbound -Protocol UDP -LocalPort 5354 -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows the iPhone to detect the PC over the Box LAN / hotspot (UDP beacon)' | Out-Null; "
-                f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Binary' -Direction Inbound -Program '{ps_single_quote(sys.executable)}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python interpreter binary' | Out-Null; "
-                f"Remove-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -ErrorAction SilentlyContinue | Out-Null; "
-                f"New-NetFirewallRule -DisplayName 'Kixou_Python_Inbound' -Direction Inbound -Program '{ps_single_quote(sys.executable)}' -Action Allow -Profile Any -RemoteAddress LocalSubnet -Description 'Allows inbound traffic to Python executable' | Out-Null; "
-                # d) Ensure Windows Dnscache service is running
-                "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; "
-            )
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_routine],
-                capture_output=True,
-                check=False,
-            )
-
-            # 3. Fallback netsh rule enforcement across any profile
-            cmds = [
-                'netsh advfirewall firewall delete rule name="Kixou_Allow_LAN_8080" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_Allow_LAN_8080" dir=in action=allow protocol=TCP localport=8080 remoteip=localsubnet profile=any',
-                'netsh advfirewall firewall delete rule name="Kixou_Python_Binary" 2>nul',
-                f'netsh advfirewall firewall add rule name="Kixou_Python_Binary" dir=in action=allow program="{sys.executable}" enable=yes profile=any remoteip=localsubnet',
-                'netsh advfirewall firewall delete rule name="Kixou_LAN_And_Hotspot_8080" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_LAN_And_Hotspot_8080" dir=in action=allow protocol=TCP localport=8080 profile=any remoteip=localsubnet',
-                'netsh advfirewall firewall delete rule name="Kixou_HTTPS_8443" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_HTTPS_8443" dir=in action=allow protocol=TCP localport=8443 profile=any remoteip=localsubnet',
-                'netsh advfirewall firewall delete rule name="Kixou_mDNS_5353" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_mDNS_5353" dir=in action=allow protocol=UDP localport=5353 profile=any remoteip=localsubnet,224.0.0.251,192.168.0.0/16',
-                'netsh advfirewall firewall delete rule name="Kixou_Discovery_5354" 2>nul',
-                'netsh advfirewall firewall add rule name="Kixou_Discovery_5354" dir=in action=allow protocol=UDP localport=5354 profile=any remoteip=localsubnet',
-                f'netsh advfirewall firewall delete rule name="Kixou_Python_Inbound" 2>nul',
-                f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any remoteip=localsubnet',
-            ]
-            for cmd in cmds:
-                subprocess.run(cmd, shell=True, capture_output=True, check=False)
-
+            ok = win_firewall.ensure_rules(sys.executable)
             logger.info(
-                "[+] Firewall unblocked & verified: Private profile engaged, Python block rules purged, 8080/8443/5353 allowed (LocalSubnet)."
+                "[+] Firewall unblocked & verified in-process: Private profile engaged, "
+                "Python block rules purged, 8080/8443/5353/5354 allowed (LocalSubnet)."
             )
             try:
                 universal_mdns.refresh()
             except Exception:
                 pass
-            return True
+            return ok
         except Exception as e:
             logger.debug(f"Firewall rule verification error: {e}")
             return False
@@ -1200,20 +1011,7 @@ class NetworkFortress:
             self._auto_start_enabled = False
             self.stop_hotspot()
             try:
-                subprocess.run(
-                    [
-                        "powershell",
-                        "-NoProfile",
-                        "-ExecutionPolicy",
-                        "Bypass",
-                        "-Command",
-                        "$ErrorActionPreference='SilentlyContinue'; Get-NetAdapter -ErrorAction SilentlyContinue | "
-                        "Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN' } | "
-                        "Disable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue",
-                    ],
-                    capture_output=True,
-                    check=False,
-                )
+                win_net.disable_adapters_matching(r"Wi-Fi|Wireless|802\.11|WLAN")
             except Exception:
                 pass
             self.boot_mgr.update_state_field("network_mode", "LAN_ONLY")
@@ -1269,12 +1067,7 @@ class UniversalMdnsAdvertiser:
     def _ensure_dnscache(self) -> None:
         """Verifies Windows 11 native Dnscache service is active for native mDNS resolution."""
         try:
-            ps_cmd = "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue"
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                check=False,
-            )
+            win_services.ensure_running("Dnscache")
         except Exception:
             pass
 

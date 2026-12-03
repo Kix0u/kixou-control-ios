@@ -4,12 +4,11 @@ Enforces hardware minimum power limits via NVML and clamps Core/Memory clocks
 to 210 MHz / 405 MHz (Permanent P8 Idle state) with PCIe ASPM maximum power savings.
 """
 
-import os
-import sys
 import logging
 import subprocess
-from typing import Dict, Any, Optional
+from typing import Optional
 
+from core import win_power
 from core.boot_manager import BootManager
 
 logger = logging.getLogger("Kixou.GpuOptimizer")
@@ -102,6 +101,7 @@ class GpuOptimizer:
                 logger.debug(f"NVML supported clocks query: {e}")
 
         # 1. Enforce minimum board power limit
+        nvml_power_ok = False
         if self._min_power_limit_watts:
             try:
                 if self._nvml_initialized and self._nvml_handle:
@@ -111,15 +111,11 @@ class GpuOptimizer:
                         pynvml.nvmlDeviceSetPowerManagementLimit(
                             self._nvml_handle, int(self._min_power_limit_watts * 1000)
                         )
+                        nvml_power_ok = True
                         logger.info(f"[+] NVML set power limit to minimum floor: {self._min_power_limit_watts}W.")
                     except pynvml.NVMLError as nve:
                         logger.debug(f"Direct NVML power limit set: {nve}. Using nvidia-smi fallback.")
-                        subprocess.run(
-                            ["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))],
-                            capture_output=True,
-                            check=False,
-                        )
-                else:
+                if not nvml_power_ok:
                     subprocess.run(
                         ["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))], capture_output=True, check=False
                     )
@@ -127,62 +123,56 @@ class GpuOptimizer:
                 logger.warning(f"Could not set GPU power limit: {e}")
 
         # 2. Attempt NVML direct lock first
+        nvml_core_ok = False
+        nvml_mem_ok = False
         if self._nvml_initialized and self._nvml_handle:
             try:
                 import pynvml
 
                 pynvml.nvmlDeviceSetGpuLockedClocks(self._nvml_handle, target_core_mhz, target_core_mhz)
+                nvml_core_ok = True
                 pynvml.nvmlDeviceSetMemoryLockedClocks(self._nvml_handle, target_mem_mhz, target_mem_mhz)
+                nvml_mem_ok = True
                 logger.info(f"[+] NVML directly locked Core={target_core_mhz} MHz and VRAM={target_mem_mhz} MHz.")
             except Exception as e:
                 logger.debug(f"NVML direct clock lock: {e}. Executing nvidia-smi.")
 
-        # 3. Lock GPU Core Clock via nvidia-smi
-        try:
-            res_core = subprocess.run(
-                ["nvidia-smi", "-lgc", f"{target_core_mhz},{target_core_mhz}"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if res_core.returncode == 0:
-                logger.info(f"[+] Locked GPU Core Clock to {target_core_mhz} MHz.")
-            else:
-                logger.debug(f"nvidia-smi -lgc: {res_core.stderr.strip()}")
-        except Exception as e:
-            logger.error(f"Failed locking core clock: {e}")
+        # 3. Lock GPU Core Clock via nvidia-smi only when NVML failed
+        if not nvml_core_ok:
+            try:
+                res_core = subprocess.run(
+                    ["nvidia-smi", "-lgc", f"{target_core_mhz},{target_core_mhz}"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if res_core.returncode == 0:
+                    logger.info(f"[+] Locked GPU Core Clock to {target_core_mhz} MHz.")
+                else:
+                    logger.debug(f"nvidia-smi -lgc: {res_core.stderr.strip()}")
+            except Exception as e:
+                logger.error(f"Failed locking core clock: {e}")
 
-        # 4. Lock VRAM Clock via nvidia-smi
-        try:
-            res_mem = subprocess.run(
-                ["nvidia-smi", "-lmc", f"{target_mem_mhz},{target_mem_mhz}"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if res_mem.returncode == 0:
-                logger.info(f"[+] Locked GPU VRAM Clock to {target_mem_mhz} MHz.")
-            else:
-                logger.debug(f"nvidia-smi -lmc: {res_mem.stderr.strip()}")
-        except Exception as e:
-            logger.error(f"Failed locking memory clock: {e}")
+        # 4. Lock VRAM Clock via nvidia-smi only when NVML failed
+        if not nvml_mem_ok:
+            try:
+                res_mem = subprocess.run(
+                    ["nvidia-smi", "-lmc", f"{target_mem_mhz},{target_mem_mhz}"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if res_mem.returncode == 0:
+                    logger.info(f"[+] Locked GPU VRAM Clock to {target_mem_mhz} MHz.")
+                else:
+                    logger.debug(f"nvidia-smi -lmc: {res_mem.stderr.strip()}")
+            except Exception as e:
+                logger.error(f"Failed locking memory clock: {e}")
 
         # 5. Set PCIe ASPM to Maximum Power Savings
         for aspm_guid in SETTING_PCI_ASPM_GUIDS:
-            try:
-                subprocess.run(
-                    ["powercfg", "/setacvalueindex", "SCHEME_CURRENT", SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
-                    capture_output=True,
-                    check=False,
-                )
-                subprocess.run(
-                    ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT", SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
-                    capture_output=True,
-                    check=False,
-                )
-            except Exception:
-                pass
-        subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
+            win_power.write_ac_dc("SCHEME_CURRENT", SUB_PCIEXPRESS_GUID, aspm_guid, 2)
+        win_power.set_active_scheme("SCHEME_CURRENT")
         logger.info("[+] PCIe ASPM Link State Power Management set to Maximum Power Savings (2).")
 
         self.is_locked = True
@@ -197,30 +187,38 @@ class GpuOptimizer:
         """
         logger.info("[*] Resetting RTX 4060 Ti clocks and power limit to stock...")
 
+        nvml_core_reset = False
+        nvml_mem_reset = False
         if self._nvml_initialized and self._nvml_handle:
             try:
                 import pynvml
 
                 pynvml.nvmlDeviceResetGpuLockedClocks(self._nvml_handle)
+                nvml_core_reset = True
                 pynvml.nvmlDeviceResetMemoryLockedClocks(self._nvml_handle)
+                nvml_mem_reset = True
             except Exception as e:
                 logger.debug(f"NVML reset clocks: {e}")
 
-        # Reset Clocks via nvidia-smi
-        subprocess.run(["nvidia-smi", "-rgc"], capture_output=True, check=False)
-        subprocess.run(["nvidia-smi", "-rmc"], capture_output=True, check=False)
+        # Reset Clocks via nvidia-smi only when NVML did not handle them.
+        if not nvml_core_reset:
+            subprocess.run(["nvidia-smi", "-rgc"], capture_output=True, check=False)
+        if not nvml_mem_reset:
+            subprocess.run(["nvidia-smi", "-rmc"], capture_output=True, check=False)
 
         # Restore Default Power Limit
         def_pl = self._default_power_limit_watts or 160.0
         try:
+            nvml_power_reset = False
             if self._nvml_initialized and self._nvml_handle:
                 import pynvml
 
                 try:
                     pynvml.nvmlDeviceSetPowerManagementLimit(self._nvml_handle, int(def_pl * 1000))
+                    nvml_power_reset = True
                 except pynvml.NVMLError:
-                    subprocess.run(["nvidia-smi", "-pl", str(int(def_pl))], capture_output=True, check=False)
-            else:
+                    pass
+            if not nvml_power_reset:
                 subprocess.run(["nvidia-smi", "-pl", str(int(def_pl))], capture_output=True, check=False)
             logger.info(f"[+] Restored default GPU TDP: {def_pl}W.")
         except Exception as e:

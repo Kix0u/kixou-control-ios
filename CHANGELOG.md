@@ -15,6 +15,39 @@ encore de version numérotée, les sections sont datées.
 - **Backend 2.2.3** : `core/__init__.py` (durcissement des entrées, shell et
   requêtes mutantes).
 - **Backend 2.3.0** : `core/__init__.py` (profil SUPRÊME et curseur distant).
+- **Backend 2.4.0** : `core/__init__.py` (remplacement des appels Windows
+  coûteux par les API natives et encodage écran accéléré).
+
+### Optimisations natives
+
+- **Alimentation** : `core/win_power.py` écrit les valeurs AC/DC, duplique,
+  renomme et supprime les profils via `PowrProf.dll` au lieu de lancer
+  `powercfg` 25 à 30 fois par changement de profil. `powercfg` ne reste
+  qu'en secours si l'appel natif échoue. Les attributs cachés ne sont plus
+  déverrouillés : `-ATTRIB_HIDE` ne changeait que la visibilité dans le
+  Panneau de configuration, pas la valeur écrite.
+- **Périphériques** : `core/win_device.py` active/désactive les nœuds PnP via
+  `CfgMgr32`, coupe/réarme le réveil et la gestion d'énergie des NIC via WMI
+  (`MSPower_DeviceWakeEnable`, `MSPower_DeviceEnable`) et règle la luminosité
+  par `WmiMonitorBrightnessMethods`, sans `pnputil` ni `powercfg
+  /devicequery`.
+- **Réseau** : `core/win_net.py` lit la table ARP avec `GetIpNetTable`, liste
+  les routes et adresses par WMI, active/désactive les cartes par
+  `Win32_NetworkAdapter.Enable/Disable`, met à jour les mots-clés Realtek
+  existants dans le registre et bascule la catégorie réseau par
+  `INetwork::SetCategory`. `core/win_firewall.py` crée les règles 8080 /
+  8443 / 5353 / 5354 et les blocages d'intrus par `INetFwPolicy2` ;
+  `core/win_services.py` démarre/arrête les services via `psutil` et
+  `win32serviceutil`. Plus de `netsh`, `arp -a` ni script PowerShell pour ces
+  chemins.
+- **GPU** : NVML reste prioritaire ; `nvidia-smi` n'est exécuté qu'en secours
+  d'un échec NVML (limite de puissance, verrouillage et reset des horloges).
+- **Écran distant** : `core/screen_streamer.py` garde une instance `mss` par
+  thread, réduit les frames par `Image.reduce()` quand le ratio est entier et
+  encode en JPEG avec `simplejpeg` (libjpeg-turbo) quand il est installé.
+  `optimize=True` est désactivé côté Pillow : il ajoutait une seconde passe
+  sans gain visible. Mesures locales : 3840×2160 → 1280 passe de ~41 ms à
+  ~11 ms, 2560×1440 → 1280 de ~24 ms à ~8 ms.
 
 ### Profil éco suprême
 

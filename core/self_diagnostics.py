@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 import psutil
 
+from core import win_device, win_firewall, win_power
 from core.system_profile import get_system_profile
 
 logger = logging.getLogger("Kixou.SelfDiagnostics")
@@ -88,22 +89,21 @@ class SelfDiagnostics:
         # 1. Verify Kixou-UltraEco power plan exists
         eco_guid = None
         try:
-            res = subprocess.run(["powercfg", "/list"], capture_output=True, text=True, errors="replace", check=False)
-            for line in res.stdout.splitlines():
-                if "kixou-ultraeco" in line.lower():
-                    parts = line.split(":")
-                    if len(parts) >= 2:
-                        raw = parts[1].split("(")[0].strip()
-                        guid_cand = raw.split(" ")[0].strip()
-                        if len(guid_cand) == 36:
-                            eco_guid = guid_cand
-                            break
+            for guid in win_power.enumerate_schemes():
+                name = (win_power.get_scheme_name(guid) or "").lower()
+                if "kixou" in name and "eco" in name:
+                    eco_guid = guid
+                    break
 
             if eco_guid:
                 result["details"].append({"name": "Kixou-UltraEco Scheme", "status": "OK", "value": eco_guid})
             else:
                 result["details"].append(
-                    {"name": "Kixou-UltraEco Scheme", "status": "WARNING", "value": "Not found in powercfg /list"}
+                    {
+                        "name": "Kixou-UltraEco Scheme",
+                        "status": "WARNING",
+                        "value": "Not found in the registered power schemes",
+                    }
                 )
                 result["status"] = "WARNING"
         except Exception as e:
@@ -113,22 +113,13 @@ class SelfDiagnostics:
         # 2. Check CPMINCORES, CPMAXCORES, PERFBOOSTMODE on eco scheme or active scheme
         target_scheme = eco_guid or "SCHEME_CURRENT"
         try:
-            res = subprocess.run(
-                ["powercfg", "/q", target_scheme, SUB_PROCESSOR_GUID],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                check=False,
-            )
-            output = res.stdout.lower()
+            boost = win_power.read_value(target_scheme, SUB_PROCESSOR_GUID, GUID_PERFBOOSTMODE)
+            cpmin = win_power.read_value(target_scheme, SUB_PROCESSOR_GUID, GUID_CPMINCORES)
+            cpmax = win_power.read_value(target_scheme, SUB_PROCESSOR_GUID, GUID_CPMAXCORES)
 
-            has_boost_0 = (
-                ("0x00000000" in output and GUID_PERFBOOSTMODE in output)
-                or "désactivé" in output
-                or "disabled" in output
-            )
-            has_cpmin_8 = GUID_CPMINCORES in output and "0x00000008" in output
-            has_cpmax_8 = GUID_CPMAXCORES in output and "0x00000008" in output
+            has_boost_0 = boost == 0
+            has_cpmin_8 = cpmin == 8
+            has_cpmax_8 = cpmax == 8
 
             result["details"].append(
                 {
@@ -325,24 +316,14 @@ class SelfDiagnostics:
         ]
 
         try:
-            ps_cmd = "Get-PnpDevice | Select-Object Class, FriendlyName, InstanceId | ConvertTo-Json -Compress"
-            res = subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                check=False,
-            )
-            devices = json.loads(res.stdout) if res.stdout else []
-            if isinstance(devices, dict):
-                devices = [devices]
+            devices = win_device.find_pnp_devices()
 
             for group_name, search_keys in target_classes:
                 matched = []
                 for d in devices:
-                    c = (d.get("Class") or "").lower()
-                    fn = (d.get("FriendlyName") or "").lower()
-                    inst = d.get("InstanceId") or ""
+                    c = str(getattr(d, "PNPClass", "") or "").lower()
+                    fn = str(getattr(d, "Name", "") or "").lower()
+                    inst = str(getattr(d, "PNPDeviceID", "") or "")
                     if any(k.lower() in c or k.lower() in fn for k in search_keys):
                         matched.append(inst)
 
@@ -356,15 +337,12 @@ class SelfDiagnostics:
         except Exception as e:
             result["details"].append({"name": "PnP Device Enumeration", "status": "WARNING", "value": str(e)})
 
-        # 5. ACPI Power & Sleep Button Subkeys (powercfg)
+        # 5. ACPI Power & Sleep Button Subkeys (PowrProf)
         try:
-            res_acpi = subprocess.run(
-                ["powercfg", "/q", "SCHEME_CURRENT", "4f971e89-eebd-4455-a8de-9e59040e7347"],
-                capture_output=True,
-                text=True,
-                check=False,
+            pbutton = win_power.read_value(
+                "SCHEME_CURRENT", "4f971e89-eebd-4455-a8de-9e59040e7347", "7648efa3-dd9c-4e3e-b566-50f929386280"
             )
-            acpi_ok = res_acpi.returncode == 0
+            acpi_ok = pbutton is not None
             result["details"].append(
                 {
                     "name": "ACPI Power/Sleep Button Subkeys",
@@ -557,20 +535,10 @@ class SelfDiagnostics:
         if lan_ip:
             result["details"].append({"name": "LAN IP Interface", "status": "OK", "value": f"Active on: {lan_ip}"})
 
-        # 2. Check Windows Firewall rules
+        # 2. Check Windows Firewall rules (INetFwPolicy2)
         for rule_name in ["Kixou_LAN_And_Hotspot_8080", "Kixou_Discovery_5354", "Kixou_mDNS_5353", "Kixou_Safari_8080"]:
             try:
-                res = subprocess.run(
-                    ["netsh", "advfirewall", "firewall", "show", "rule", f"name={rule_name}"],
-                    capture_output=True,
-                    text=True,
-                    errors="replace",
-                    check=False,
-                )
-                rule_ok = res.returncode == 0 and (
-                    "ok" in res.stdout.lower() or "nom" in res.stdout.lower() or "rule name" in res.stdout.lower()
-                )
-                if rule_ok:
+                if win_firewall.rule_exists(rule_name):
                     result["details"].append(
                         {
                             "name": f"Firewall Rule: {rule_name}",

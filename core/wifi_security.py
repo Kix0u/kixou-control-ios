@@ -4,16 +4,14 @@ Monitors Hotspot clients on 192.168.137.0/24, parses ARP & WinRT leases,
 identifies vendors (Apple vs Unknown), triggers alerts, and executes 1-tap firewall block/kick.
 """
 
-import os
 import re
-import sys
 import time
 import ipaddress
 import logging
-import subprocess
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 
+from core import win_firewall, win_net
 from core.state_store import atomic_read_json, atomic_write_json, get_state_store
 
 logger = logging.getLogger("Kixou.WifiSecurity")
@@ -54,8 +52,8 @@ def normalize_mac(mac: Optional[str]) -> Optional[str]:
 def is_valid_remote_ip(ip: Optional[str]) -> bool:
     """Accept a concrete unicast address, never ``any``/``localsubnet``.
 
-    ``block_device`` feeds this value into ``netsh ... remoteip=``; an empty or
-    wildcard value would install a rule blocking far more than one intruder.
+    ``block_device`` feeds this value into an ``INetFwPolicy2`` rule; an empty
+    or wildcard value would install a rule blocking far more than one intruder.
     """
     value = str(ip or "").strip()
     if not value:
@@ -108,60 +106,40 @@ class WifiSecurityManager:
     # Hotspot Client & ARP Scanning
     # -------------------------------------------------------------------------
     def scan_hotspot_clients(self) -> List[Dict[str, Any]]:
-        """Parses active ARP entries on the 192.168.137.1 interface."""
+        """Reads active hotspot neighbours from ``GetIpNetTable``."""
         clients = []
         try:
-            res = subprocess.run(["arp", "-a"], capture_output=True, text=True, errors="replace", check=False)
-            lines = res.stdout.splitlines()
-
-            in_hotspot_section = False
-            for line in lines:
-                line_str = line.strip()
-                if "192.168.137.1" in line_str:
-                    in_hotspot_section = True
-                    continue
-                elif "Interface:" in line_str or "Interface :" in line_str:
-                    in_hotspot_section = False
+            for entry in win_net.get_arp_table():
+                ip = str(entry.get("ip", ""))
+                mac = str(entry.get("mac", "")).lower()
+                if (
+                    not ip.startswith("192.168.137.")
+                    or ip in ("192.168.137.1", "192.168.137.255")
+                    or mac == "ff:ff:ff:ff:ff:ff"
+                    or not normalize_mac(mac)
+                ):
                     continue
 
-                if in_hotspot_section and line_str:
-                    parts = re.split(r"\s+", line_str)
-                    if len(parts) >= 3:
-                        ip = parts[0]
-                        mac = parts[1].replace("-", ":").lower()
-                        entry_type = parts[2].lower()
+                oui_key = ":".join(mac.split(":")[:3])
+                vendor = OUI_DATABASE.get(
+                    oui_key,
+                    "Apple, Inc." if oui_key.startswith("1a:") or oui_key.startswith("28:") else "Unknown Vendor",
+                )
 
-                        if (
-                            ip.startswith("192.168.137.")
-                            and ip not in ("192.168.137.1", "192.168.137.255")
-                            and mac != "ff:ff:ff:ff:ff:ff"
-                        ):
-                            oui_key = ":".join(mac.split(":")[:3])
-                            vendor = OUI_DATABASE.get(
-                                oui_key,
-                                "Apple, Inc."
-                                if oui_key.startswith("1a:") or oui_key.startswith("28:")
-                                else "Unknown Vendor",
-                            )
-
-                            # Lookup in database
-                            db_entry = self.known_devices.get(mac, {})
-                            status = db_entry.get("status", "UNKNOWN")
-                            friendly_name = db_entry.get("name", f"Appareil {ip.split('.')[-1]}")
-
-                            clients.append(
-                                {
-                                    "ip": ip,
-                                    "mac": mac,
-                                    "vendor": vendor,
-                                    "name": friendly_name,
-                                    "status": status,
-                                    "first_seen": db_entry.get("first_seen", time.strftime("%Y-%m-%d %H:%M")),
-                                    "is_active": True,
-                                }
-                            )
+                db_entry = self.known_devices.get(mac, {})
+                clients.append(
+                    {
+                        "ip": ip,
+                        "mac": mac,
+                        "vendor": vendor,
+                        "name": db_entry.get("name", f"Appareil {ip.split('.')[-1]}"),
+                        "status": db_entry.get("status", "UNKNOWN"),
+                        "first_seen": db_entry.get("first_seen", time.strftime("%Y-%m-%d %H:%M")),
+                        "is_active": True,
+                    }
+                )
         except Exception as e:
-            logger.error(f"Error scanning hotspot ARP table: {e}")
+            logger.error(f"Error scanning hotspot neighbour table: {e}")
 
         # Auto-block unknown devices if strict whitelist is enabled
         if self.strict_whitelist_mode:
@@ -237,46 +215,15 @@ class WifiSecurityManager:
         self.known_devices[mac] = entry
         self.save_known_devices()
 
-        # Create Windows Firewall Block Rule
+        # Create Windows Firewall Block Rules through INetFwPolicy2.
         clean_mac_tag = mac.replace(":", "")
-        rule_in = f"Kixou_Block_In_{clean_mac_tag}"
-        rule_out = f"Kixou_Block_Out_{clean_mac_tag}"
-
         try:
-            subprocess.run(
-                [
-                    "netsh",
-                    "advfirewall",
-                    "firewall",
-                    "add",
-                    "rule",
-                    f"name={rule_in}",
-                    "dir=in",
-                    "action=block",
-                    f"remoteip={ip}",
-                    "profile=any",
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                [
-                    "netsh",
-                    "advfirewall",
-                    "firewall",
-                    "add",
-                    "rule",
-                    f"name={rule_out}",
-                    "dir=out",
-                    "action=block",
-                    f"remoteip={ip}",
-                    "profile=any",
-                ],
-                capture_output=True,
-                check=False,
-            )
-            logger.info(f"[BLOCK] Blocked intruder {mac} ({ip}) in Windows Firewall.")
-            return True
+            applied = win_firewall.block_remote_ip(ip, clean_mac_tag)
+            if applied:
+                logger.info(f"[BLOCK] Blocked intruder {mac} ({ip}) in Windows Firewall.")
+            else:
+                logger.warning(f"[!] Firewall block partially applied for {mac} ({ip}).")
+            return applied
         except Exception as e:
             logger.error(f"Failed to add firewall block rule: {e}")
             return False
@@ -296,14 +243,8 @@ class WifiSecurityManager:
 
     def _remove_firewall_block_rule(self, mac: str) -> None:
         clean_mac_tag = mac.replace(":", "")
-        rule_in = f"Kixou_Block_In_{clean_mac_tag}"
-        rule_out = f"Kixou_Block_Out_{clean_mac_tag}"
-        subprocess.run(
-            ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_in}"], capture_output=True, check=False
-        )
-        subprocess.run(
-            ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_out}"], capture_output=True, check=False
-        )
+        win_firewall.remove_rule(f"Kixou_Block_In_{clean_mac_tag}")
+        win_firewall.remove_rule(f"Kixou_Block_Out_{clean_mac_tag}")
 
     def enforce_strict_whitelist(self) -> None:
         clients = self.scan_hotspot_clients()

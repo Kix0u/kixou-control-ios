@@ -4,17 +4,16 @@ Provides granular controls callable from iOS Safari to disable/enable physical d
 freeze inputs, blackout RGB, dim backlights, and put monitors into persistent D3 sleep.
 """
 
-import os
-import sys
 import time
 import ctypes
-from ctypes import wintypes
 import logging
 import threading
 import subprocess
 from typing import Dict, Any, List, Optional
 
+from core import win_device, win_power
 from core.boot_manager import BootManager
+from core.win_wmi import get_wmi
 
 logger = logging.getLogger("Kixou.PeripheralManager")
 
@@ -173,17 +172,12 @@ class PeripheralManager:
         except Exception:
             pass
 
-        # Fallback to WMI
-        try:
-            ps_cmd = f"(Get-WmiObject -Namespace root/wmi -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1, {level_pct})"
-            subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd], capture_output=True, check=False
-            )
+        # Fallback to WMI (in-process)
+        if win_device.set_monitor_brightness(level_pct):
             logger.info(f"[+] WMI set monitor brightness to {level_pct}%.")
             return True
-        except Exception as e:
-            logger.debug(f"Brightness fallback failed: {e}")
-            return False
+        logger.debug("Brightness fallback failed: no WMI brightness method.")
+        return False
 
     def set_refresh_rate_60hz(self, enabled: bool) -> bool:
         """
@@ -259,32 +253,24 @@ class PeripheralManager:
     def set_mouse_usb_cutoff_mode2(self, cutoff: bool) -> bool:
         """
         Mode B: Hardware USB PnP Power Cutoff for Mouse.
-        Disables external USB Mouse composite devices via pnputil (cuts 5V LED/sensor draw to 0W).
+        Disables external USB Mouse composite devices via CfgMgr32 (cuts 5V LED/sensor draw to 0W).
         """
         return self._toggle_pnp_class_device("Mouse", cutoff, is_mouse=True)
 
     def set_keyboard_usb_cutoff_mode2(self, cutoff: bool) -> bool:
         """
         Mode B: Hardware USB PnP Power Cutoff for Keyboard.
-        Disables external USB Keyboard composite devices via pnputil (cuts 5V RGB/keyswitch draw to 0W).
+        Disables external USB Keyboard composite devices via CfgMgr32 (cuts 5V RGB/keyswitch draw to 0W).
         """
         return self._toggle_pnp_class_device("Keyboard", cutoff, is_mouse=False)
 
     def _toggle_pnp_class_device(self, pnp_class: str, disable: bool, is_mouse: bool) -> bool:
-        """Locates and disables/enables USB PnP devices by class."""
+        """Locates and disables/enables USB PnP devices by class (CfgMgr32)."""
         action = "disable-device" if disable else "enable-device"
         try:
-            ps_query = f"Get-PnpDevice -Class '{pnp_class}' -Status OK,Error,Disabled | Where-Object {{ $_.InstanceId -like 'USB*' -or $_.InstanceId -like 'HID*' }} | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            instances = [line.strip() for line in res.stdout.splitlines() if line.strip()]
-
-            for inst in instances:
-                subprocess.run(["pnputil", f"/{action}", inst], capture_output=True, check=False)
+            devices = win_device.find_pnp_devices(pnp_class=pnp_class, instance_prefixes=("USB", "HID"))
+            changed = win_device.toggle_devices(devices, not disable)
+            for inst in changed:
                 if disable:
                     self.boot_mgr.record_disabled_device(inst)
                 else:
@@ -295,28 +281,24 @@ class PeripheralManager:
             else:
                 self._keyboard_mode2_cut = disable
 
-            logger.info(f"[+] PnP {pnp_class} devices {action} completed for {len(instances)} instances.")
+            logger.info(f"[+] PnP {pnp_class} devices {action} completed for {len(changed)} instances.")
             return True
         except Exception as e:
             logger.error(f"Failed toggling PnP {pnp_class}: {e}")
             return False
 
     def _disable_all_wake_devices(self) -> None:
-        """Disarms wake armed devices via powercfg."""
+        """Disarms wake-armed devices through WMI (no powercfg process)."""
         try:
-            res = subprocess.run(
-                ["powercfg", "/devicequery", "wake_armed"], capture_output=True, text=True, check=False
-            )
+            disabled = win_device.disable_all_wake_devices()
             state = self.boot_mgr.load_state()
             saved_wake = state.get("wake_disabled_devices", [])
-            for line in res.stdout.splitlines():
-                dev_name = line.strip()
-                if dev_name and "NONE" not in dev_name.upper():
-                    subprocess.run(["powercfg", "/devicedisablewake", dev_name], capture_output=True, check=False)
-                    if dev_name not in saved_wake:
-                        saved_wake.append(dev_name)
+            for dev_name in disabled:
+                if dev_name not in saved_wake:
+                    saved_wake.append(dev_name)
             state["wake_disabled_devices"] = saved_wake
             self.boot_mgr.save_state(state)
+            logger.info("[+] Disarmed %s wake device(s).", len(disabled))
         except Exception as e:
             logger.debug(f"Wake disable error: {e}")
 
@@ -326,7 +308,11 @@ class PeripheralManager:
             state = self.boot_mgr.load_state()
             saved_wake = state.get("wake_disabled_devices", [])
             for dev_name in saved_wake:
-                subprocess.run(["powercfg", "/deviceenablewake", dev_name], capture_output=True, check=False)
+                if "\\" in str(dev_name):
+                    win_device.set_wake_enabled(str(dev_name), True)
+                else:
+                    # Legacy state written by the old powercfg implementation.
+                    subprocess.run(["powercfg", "/deviceenablewake", dev_name], capture_output=True, check=False)
             state["wake_disabled_devices"] = []
             self.boot_mgr.save_state(state)
         except Exception as e:
@@ -339,23 +325,15 @@ class PeripheralManager:
         """Disables/Enables Generic Bluetooth Adapter (Class Bluetooth) to cut radio draw."""
         action = "disable-device" if disabled else "enable-device"
         try:
-            ps_cmd = "Get-PnpDevice -Class 'Bluetooth' | Where-Object { $_.FriendlyName -like '*Bluetooth*' } | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            for inst in res.stdout.splitlines():
-                inst = inst.strip()
-                if inst:
-                    subprocess.run(["pnputil", f"/{action}", inst], capture_output=True, check=False)
-                    if disabled:
-                        self.boot_mgr.record_disabled_device(inst)
-                    else:
-                        self.boot_mgr.remove_disabled_device(inst)
+            devices = win_device.find_pnp_devices(pnp_class="Bluetooth", friendly_contains="bluetooth")
+            changed = win_device.toggle_devices(devices, not disabled)
+            for inst in changed:
+                if disabled:
+                    self.boot_mgr.record_disabled_device(inst)
+                else:
+                    self.boot_mgr.remove_disabled_device(inst)
             self._bluetooth_disabled = disabled
-            logger.info(f"[+] Bluetooth adapter {action} completed.")
+            logger.info(f"[+] Bluetooth adapter {action} completed for {len(changed)} instance(s).")
             return True
         except Exception as e:
             logger.error(f"Failed toggling Bluetooth: {e}")
@@ -365,23 +343,22 @@ class PeripheralManager:
         """Disables/Enables Webcam (Class Camera / Image) for power & privacy."""
         action = "disable-device" if disabled else "enable-device"
         try:
-            ps_cmd = "Get-PnpDevice | Where-Object { $_.Class -in @('Camera','Image') } | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(
-                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            for inst in res.stdout.splitlines():
-                inst = inst.strip()
-                if inst:
-                    subprocess.run(["pnputil", f"/{action}", inst], capture_output=True, check=False)
-                    if disabled:
-                        self.boot_mgr.record_disabled_device(inst)
-                    else:
-                        self.boot_mgr.remove_disabled_device(inst)
+            devices = []
+            seen = set()
+            for pnp_class in ("Camera", "Image"):
+                for device in win_device.find_pnp_devices(pnp_class=pnp_class):
+                    instance = str(getattr(device, "PNPDeviceID", "") or "")
+                    if instance and instance not in seen:
+                        seen.add(instance)
+                        devices.append(device)
+            changed = win_device.toggle_devices(devices, not disabled)
+            for inst in changed:
+                if disabled:
+                    self.boot_mgr.record_disabled_device(inst)
+                else:
+                    self.boot_mgr.remove_disabled_device(inst)
             self._webcam_disabled = disabled
-            logger.info(f"[+] Webcam {action} completed.")
+            logger.info(f"[+] Webcam {action} completed for {len(changed)} instance(s).")
             return True
         except Exception as e:
             logger.error(f"Failed toggling Webcam: {e}")
@@ -450,41 +427,13 @@ class PeripheralManager:
         self._rgb_blackout_active = blackout
 
         # 1. Enable USB Selective Suspend in active scheme
-        suspend_val = "1" if blackout else "0"
-        try:
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setacvalueindex",
-                    "SCHEME_CURRENT",
-                    SUB_USB_GUID,
-                    SETTING_USB_SELECTIVE_SUSPEND_GUID,
-                    suspend_val,
-                ],
-                capture_output=True,
-                check=False,
-            )
-        except Exception:
-            pass
+        suspend_val = 1 if blackout else 0
+        win_power.write_value("SCHEME_CURRENT", SUB_USB_GUID, SETTING_USB_SELECTIVE_SUSPEND_GUID, suspend_val)
 
         # 2. Aggressive NVMe APST Idle Timeout (100ms in Eco, 0=Stock)
-        nvme_timeout = "100" if blackout else "0"
-        try:
-            subprocess.run(
-                [
-                    "powercfg",
-                    "/setacvalueindex",
-                    "SCHEME_CURRENT",
-                    SUB_DISK_GUID,
-                    SETTING_NVME_IDLE_TIMEOUT_GUID,
-                    nvme_timeout,
-                ],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
-        except Exception:
-            pass
+        nvme_timeout = 100 if blackout else 0
+        win_power.write_value("SCHEME_CURRENT", SUB_DISK_GUID, SETTING_NVME_IDLE_TIMEOUT_GUID, nvme_timeout)
+        win_power.set_active_scheme("SCHEME_CURRENT")
 
         # 3. Invoke OpenRGB CLI if available
         color_hex = "000000" if blackout else "00FF66"
@@ -502,34 +451,19 @@ class PeripheralManager:
     # -------------------------------------------------------------------------
     def set_power_button_lock(self, locked: bool) -> bool:
         """
-        Unhides and programmatically controls ACPI Power & Sleep button subkeys via powercfg.
+        Programmatically controls the ACPI Power & Sleep button subkeys via PowrProf.
         When locked=True: PBUTTONACTION and SBUTTONACTION are set to 0 (Do Nothing)
         on both SCHEME_CURRENT and Kixou-UltraEco so pressing physical tower buttons does nothing.
         When locked=False: Restores saved baseline (or 3=Shut down / 1=Sleep).
         """
-        try:
-            # 1. Unhide attributes using -ATTRIB_HIDE
-            subprocess.run(
-                ["powercfg", "-attributes", SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, "-ATTRIB_HIDE"],
-                capture_output=True,
-                check=False,
-            )
-            subprocess.run(
-                ["powercfg", "-attributes", SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, "-ATTRIB_HIDE"],
-                capture_output=True,
-                check=False,
-            )
-        except Exception:
-            pass
-
         state = self.boot_mgr.load_state()
         if "original_pbutton_action" not in state or state.get("original_pbutton_action") is None:
             state["original_pbutton_action"] = 3
             state["original_sbutton_action"] = 1
             self.boot_mgr.save_state(state)
 
-        target_pbtn = "0" if locked else str(state.get("original_pbutton_action", 3))
-        target_sbtn = "0" if locked else str(state.get("original_sbutton_action", 1))
+        target_pbtn = 0 if locked else int(state.get("original_pbutton_action", 3))
+        target_sbtn = 0 if locked else int(state.get("original_sbutton_action", 1))
 
         schemes = ["SCHEME_CURRENT"]
         eco_guid = state.get("eco_power_scheme_guid")
@@ -538,33 +472,12 @@ class PeripheralManager:
 
         for scheme in set(schemes):
             try:
-                subprocess.run(
-                    ["powercfg", "/setacvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, target_pbtn],
-                    capture_output=True,
-                    check=False,
-                )
-                subprocess.run(
-                    ["powercfg", "/setdcvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, target_pbtn],
-                    capture_output=True,
-                    check=False,
-                )
-                subprocess.run(
-                    ["powercfg", "/setacvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, target_sbtn],
-                    capture_output=True,
-                    check=False,
-                )
-                subprocess.run(
-                    ["powercfg", "/setdcvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, target_sbtn],
-                    capture_output=True,
-                    check=False,
-                )
+                win_power.write_ac_dc(scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, target_pbtn)
+                win_power.write_ac_dc(scheme, SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, target_sbtn)
             except Exception as e:
                 logger.debug(f"Power button setting failed for scheme {scheme}: {e}")
 
-        try:
-            subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
-        except Exception:
-            pass
+        win_power.set_active_scheme("SCHEME_CURRENT")
 
         self._power_button_locked = locked
         self.boot_mgr.update_state_field("power_button_locked", locked)
@@ -592,26 +505,20 @@ class PeripheralManager:
         except Exception:
             pass
 
-        # Layer B: ASUS WMI / ATKACPI & Super I/O
+        # Layer B: ASUS WMI / ATKACPI & Super I/O (in-process WMI methods)
+        value = 0 if off else 1
         try:
-            val = "0" if off else "1"
-            ps_led = f"""
-            try {{
-                $atk = Get-CimInstance -Namespace root/wmi -ClassName AsusAtkWmi_WMNB -ErrorAction SilentlyContinue
-                if ($atk) {{
-                    Invoke-CimMethod -InputObject $atk -MethodName "SFUN" -Arguments @{{ Device_ID = 0x00060072; Control = {val} }} -ErrorAction SilentlyContinue | Out-Null
-                }}
-                $mgmt = Get-CimInstance -Namespace root/wmi -ClassName ASUSManagement -ErrorAction SilentlyContinue
-                if ($mgmt) {{
-                    Invoke-CimMethod -InputObject $mgmt -MethodName "SetDeviceControl" -Arguments @{{ DeviceName = "PowerLED"; Value = {val} }} -ErrorAction SilentlyContinue | Out-Null
-                }}
-            }} catch {{}}
-            """
-            subprocess.run(
-                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_led],
-                capture_output=True,
-                check=False,
-            )
+            connection = get_wmi(namespace="root/wmi")
+            try:
+                for controller in connection.AsusAtkWmi_WMNB():
+                    controller.SFUN(Device_ID=0x00060072, Control=value)
+            except Exception as exc:
+                logger.debug(f"ASUS ATK WMI LED control: {exc}")
+            try:
+                for management in connection.ASUSManagement():
+                    management.SetDeviceControl(DeviceName="PowerLED", Value=value)
+            except Exception as exc:
+                logger.debug(f"ASUS Management LED control: {exc}")
         except Exception as e:
             logger.debug(f"ASUS WMI LED control notice: {e}")
 
