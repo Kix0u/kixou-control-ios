@@ -27,7 +27,8 @@ STORE_FILE = BASE_DIR / "boot_profile.json"
 STOCK = "STOCK_GAMING"
 LIGHT_ECO = "LIGHT_ECO"
 ULTRA_ECO = "ULTRA_ECO"
-VALID_PROFILES = (STOCK, LIGHT_ECO, ULTRA_ECO)
+SUPREME_ECO = "SUPREME_ECO"
+VALID_PROFILES = (STOCK, LIGHT_ECO, ULTRA_ECO, SUPREME_ECO)
 DEFAULT: Dict[str, Any] = {"profile": STOCK, "applied_boot": 0.0}
 
 
@@ -110,6 +111,7 @@ __all__ = [
     "STOCK",
     "LIGHT_ECO",
     "ULTRA_ECO",
+    "SUPREME_ECO",
     "VALID_PROFILES",
     "load",
     "save",

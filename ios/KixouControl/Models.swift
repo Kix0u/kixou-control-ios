@@ -451,6 +451,7 @@ struct SceneActions: Codable, Hashable {
         var parts: [String] = []
         if let profile {
             switch profile {
+            case "SUPREME_ECO": parts.append("SUPRÊME")
             case "ULTRA_ECO": parts.append("ULTRA-ECO")
             case "LIGHT_ECO": parts.append("LIGHT-ECO")
             default: parts.append("STOCK")

@@ -15,6 +15,7 @@ struct ScreenView: View {
     @State private var newAppName = ""
     @State private var newAppPath = ""
     @State private var didLoad = false
+    @State private var showFullscreen = false
 
     private let keyChips: [(String, String)] = [
         ("Entrée", "enter"), ("Échap", "esc"), ("Tab", "tab"),
@@ -59,10 +60,16 @@ struct ScreenView: View {
                 startStream()
             }
         }
-        .onDisappear { api.stopScreenStream() }
+        .onDisappear {
+            // A fullScreenCover keeps the stream alive; leaving the screen stops it.
+            if !showFullscreen { api.stopScreenStream() }
+        }
         .sheet(isPresented: $showAddApp) {
             addAppSheet
                 .presentationDetents([.medium])
+        }
+        .fullScreenCover(isPresented: $showFullscreen) {
+            ScreenFullscreenView(api: api, monitor: streamMonitor)
         }
     }
 
@@ -186,6 +193,23 @@ struct ScreenView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(KixouTheme.stroke, lineWidth: 1)
             )
+            .overlay(alignment: .topTrailing) {
+                if api.screenImage != nil {
+                    Button {
+                        KixouHaptics.tap()
+                        showFullscreen = true
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.kixou(size: 11, weight: .semibold))
+                            .foregroundStyle(.black.opacity(0.85))
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(KixouTheme.cyan.opacity(0.92)))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(8)
+                    .accessibilityLabel("Plein écran")
+                }
+            }
 
             Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
                 .font(.kixou(size: 9, weight: .regular, design: .rounded))
@@ -535,5 +559,78 @@ struct ScreenView: View {
         guard !cmd.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         command = ""
         Task { await api.runTerminal(cmd) }
+    }
+}
+
+/// Immersive remote screen: the live frame fills the device, taps are sent as
+/// absolute clicks and the exit control floats above the picture.
+struct ScreenFullscreenView: View {
+    @ObservedObject var api: KixouAPI
+    @Environment(\.dismiss) private var dismiss
+
+    let monitor: Int
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            if let image = api.screenImage {
+                GeometryReader { geo in
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            SpatialTapGesture()
+                                .onEnded { value in
+                                    let imageSize = image.size
+                                    guard imageSize.width > 0, imageSize.height > 0 else { return }
+                                    let scale = min(geo.size.width / imageSize.width,
+                                                    geo.size.height / imageSize.height)
+                                    let shownWidth = imageSize.width * scale
+                                    let shownHeight = imageSize.height * scale
+                                    let originX = (geo.size.width - shownWidth) / 2
+                                    let originY = (geo.size.height - shownHeight) / 2
+                                    let x = (value.location.x - originX) / max(1, shownWidth)
+                                    let y = (value.location.y - originY) / max(1, shownHeight)
+                                    guard (0...1).contains(x), (0...1).contains(y) else { return }
+                                    Task {
+                                        await api.clickScreen(xPct: x * 100, yPct: y * 100,
+                                                              monitor: monitor)
+                                    }
+                                }
+                        )
+                }
+                .ignoresSafeArea()
+            } else {
+                ProgressView()
+                    .tint(KixouTheme.cyan)
+                    .scaleEffect(1.3)
+            }
+
+            VStack {
+                HStack {
+                    Spacer()
+                    Button {
+                        KixouHaptics.tap()
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.kixou(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(Color.black.opacity(0.55)))
+                            .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Quitter le plein écran")
+                    .padding(16)
+                }
+                Spacer()
+            }
+        }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
     }
 }

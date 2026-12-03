@@ -217,12 +217,12 @@ def _validate_store(
 
     if key == "boot_profile":
         profile = str(value.get("profile", "")).upper()
-        if profile not in ("STOCK_GAMING", "LIGHT_ECO", "ULTRA_ECO"):
+        if profile not in ("STOCK_GAMING", "LIGHT_ECO", "ULTRA_ECO", "SUPREME_ECO"):
             return None, "Profil de démarrage invalide.", warnings
 
     if key == "wake_profile":
         profile = str(value.get("profile", "")).upper()
-        if profile not in ("KEEP", "STOCK_GAMING", "LIGHT_ECO", "ULTRA_ECO"):
+        if profile not in ("KEEP", "STOCK_GAMING", "LIGHT_ECO", "ULTRA_ECO", "SUPREME_ECO"):
             return None, "Profil de réveil invalide.", warnings
 
     if key == "known_devices" and len(value) > 1000:

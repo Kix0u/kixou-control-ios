@@ -72,6 +72,14 @@ def test_invalid_payloads_are_rejected():
         raise AssertionError(f"payload accepted: {payload!r}")
 
 
+def test_normalize_actions_accepts_supreme_eco():
+    assert normalize_actions({"profile": "supreme_eco"}) == {"profile": "SUPREME_ECO"}
+
+
+def test_normalize_actions_accepts_supreme_eco():
+    assert normalize_actions({"profile": "supreme_eco"}) == {"profile": "SUPREME_ECO"}
+
+
 def test_normalize_actions_drops_bad_values():
     assert normalize_actions({"profile": "TURBO", "qos_cap": "gigabit"}) == {}
     assert normalize_actions(None) == {}

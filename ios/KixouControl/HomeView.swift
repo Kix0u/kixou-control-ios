@@ -16,6 +16,7 @@ struct HomeView: View {
     private var network: NetworkMetrics? { snapshot.network }
 
     private let profiles: [(id: String, title: String, subtitle: String, icon: String)] = [
+        ("SUPREME_ECO", "SUPRÊME", "1,2 GHz · 25 %", "leaf"),
         ("ULTRA_ECO", "ULTRA-ECO", "22 threads parked", "leaf"),
         ("LIGHT_ECO", "LIGHT-ECO", "6 threads actifs", "leaf"),
         ("STOCK_GAMING", "STOCK", "Gaming complet", "flame")
@@ -238,6 +239,7 @@ struct HomeView: View {
 
     private var profileTitle: String {
         switch api.profile {
+        case "SUPREME_ECO": return "Profil SUPRÊME"
         case "ULTRA_ECO": return "Profil ULTRA-ECO"
         case "LIGHT_ECO": return "Profil LIGHT-ECO"
         default: return "Profil STOCK"

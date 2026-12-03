@@ -1015,13 +1015,19 @@
       if (!button) return;
       button.addEventListener("click", () => applyProfile(profile, button));
     };
+    bind("btn-profile-supreme", "SUPREME_ECO");
     bind("btn-profile-ultra", "ULTRA_ECO");
     bind("btn-profile-light", "LIGHT_ECO");
     bind("btn-profile-stock", "STOCK_GAMING");
   }
 
   function updateProfileButtons(profile) {
-    const classes = { ULTRA_ECO: "btn-profile-ultra", LIGHT_ECO: "btn-profile-light", STOCK_GAMING: "btn-profile-stock" };
+    const classes = {
+      SUPREME_ECO: "btn-profile-supreme",
+      ULTRA_ECO: "btn-profile-ultra",
+      LIGHT_ECO: "btn-profile-light",
+      STOCK_GAMING: "btn-profile-stock",
+    };
     for (const [name, id] of Object.entries(classes)) {
       setClass($(id), "active", name === profile);
     }
@@ -1036,7 +1042,9 @@
     try {
       await api("/api/power/profile", { method: "POST", body: { profile } });
       showToast(`Profil ${profile.replace("_", "-")} appliqué`, "success");
-      if (profile === "ULTRA_ECO" || profile === "LIGHT_ECO") applyNightUi(state.snapshot ? Boolean(state.snapshot.night_mode) : false);
+      if (profile === "SUPREME_ECO" || profile === "ULTRA_ECO" || profile === "LIGHT_ECO") {
+        applyNightUi(state.snapshot ? Boolean(state.snapshot.night_mode) : false);
+      }
     } catch (error) {
       state.profile = previous;
       updateProfileButtons(previous);
@@ -1436,6 +1444,8 @@
     const quality = $("select-screen-quality");
     const refresh = $("btn-screen-refresh");
     const peek = $("btn-screen-peek");
+    const fullscreen = $("btn-screen-fullscreen");
+    const exitFullscreen = $("btn-screen-exit-fullscreen");
     const overlay = $("screen-touch-overlay");
     const image = $("screen-img");
     const sendText = $("btn-screen-send-text");
@@ -1444,6 +1454,16 @@
     if (fps) fps.addEventListener("change", () => { updateScreenLoop(); refreshScreenFrame(); });
     if (quality) quality.addEventListener("change", () => refreshScreenFrame());
     if (refresh) refresh.addEventListener("click", () => refreshScreenFrame(true));
+    if (fullscreen) fullscreen.addEventListener("click", () => toggleScreenFullscreen());
+    if (exitFullscreen) exitFullscreen.addEventListener("click", () => exitScreenFullscreen());
+    document.addEventListener("fullscreenchange", syncScreenFullscreenUi);
+    document.addEventListener("webkitfullscreenchange", syncScreenFullscreenUi);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        const wrapper = $("screen-wrapper");
+        if (wrapper && wrapper.classList.contains("screen-pseudo-fullscreen")) exitScreenFullscreen();
+      }
+    });
     if (peek) {
       peek.addEventListener("click", async () => {
         showToast("Réveil de l'écran (3 s)", "warning");
@@ -1497,6 +1517,57 @@
         if (event.key === "Enter") send();
       });
     }
+  }
+
+  function screenFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function setPseudoFullscreen(enabled) {
+    const wrapper = $("screen-wrapper");
+    if (!wrapper) return;
+    wrapper.classList.toggle("screen-pseudo-fullscreen", enabled);
+    document.body.classList.toggle("screen-fullscreen-active", enabled);
+  }
+
+  function syncScreenFullscreenUi() {
+    const wrapper = $("screen-wrapper");
+    const button = $("btn-screen-fullscreen");
+    const active = Boolean(screenFullscreenElement())
+      || Boolean(wrapper && wrapper.classList.contains("screen-pseudo-fullscreen"));
+    if (button) button.textContent = active ? "Quitter" : "Plein écran";
+    document.body.classList.toggle("screen-fullscreen-active", active);
+  }
+
+  async function exitScreenFullscreen() {
+    if (document.exitFullscreen) {
+      try { await document.exitFullscreen(); } catch (_) {}
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+    setPseudoFullscreen(false);
+    syncScreenFullscreenUi();
+  }
+
+  async function toggleScreenFullscreen() {
+    const wrapper = $("screen-wrapper");
+    if (!wrapper) return;
+    if (screenFullscreenElement() || wrapper.classList.contains("screen-pseudo-fullscreen")) {
+      await exitScreenFullscreen();
+      return;
+    }
+    const request = wrapper.requestFullscreen || wrapper.webkitRequestFullscreen;
+    if (request) {
+      try {
+        await request.call(wrapper);
+        syncScreenFullscreenUi();
+        return;
+      } catch (_) {
+        // iPhone Safari refuses element fullscreen: fall back to a CSS overlay.
+      }
+    }
+    setPseudoFullscreen(true);
+    syncScreenFullscreenUi();
   }
 
   function imageContentRect(image) {

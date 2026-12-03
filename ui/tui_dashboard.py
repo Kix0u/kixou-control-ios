@@ -470,6 +470,7 @@ class KixouTuiApp(App):
     """
 
     BINDINGS = [
+        ("s", "apply_supreme_eco", "S: Supreme-Eco"),
         ("1", "apply_ultra_eco", "1: Ultra-Eco"),
         ("2", "apply_light_eco", "2: Light-Eco"),
         ("3", "screen_off", "3: Screen Off"),
@@ -525,6 +526,36 @@ class KixouTuiApp(App):
     # -------------------------------------------------------------------------
     # Interactive Actions & Cyberpunk Dispatchers
     # -------------------------------------------------------------------------
+
+    def action_apply_supreme_eco(self) -> None:
+        """Engages Supreme-Eco Mode (1.2 GHz clamp, deepest safe C6, peripherals shed)."""
+        if post_to_background("/api/profile", {"profile": "SUPREME_ECO"}):
+            self.notify(
+                "Supreme-Eco Mode Applied: 1.2 GHz clamp, 25% throttle, Bluetooth/webcam/RGB shed.",
+                title="KIXOU DISPATCH",
+                severity="information",
+                timeout=3.5,
+            )
+            self.refresh_dashboard_data()
+            return
+        hotspot_was_running = network_fortress.is_hotspot_running()
+        cpu_optimizer.apply_supreme_eco_mode()
+        gpu_optimizer.apply_p8_lockdown()
+        network_fortress.boost_and_protect_network()
+        network_fortress.set_secondary_nics_disabled(True)
+        network_fortress.ensure_hotspot_alive(hotspot_was_running or network_fortress.hotspot_should_run())
+        peripheral_manager.set_power_button_lock(True)
+        peripheral_manager.set_chassis_power_led(True)
+        peripheral_manager.set_bluetooth_disabled(True)
+        peripheral_manager.set_webcam_disabled(True)
+        peripheral_manager.set_rgb_blackout(True)
+        self.notify(
+            "Supreme-Eco Mode Applied: 1.2 GHz clamp, 25% throttle, Bluetooth/webcam/RGB shed.",
+            title="KIXOU DISPATCH",
+            severity="information",
+            timeout=3.5,
+        )
+        self.refresh_dashboard_data()
 
     def action_apply_ultra_eco(self) -> None:
         """Engages Ultra-Eco Mode (22 Cores C6, GPU P8 Lockdown, Peripherals Locked)."""

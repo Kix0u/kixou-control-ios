@@ -82,6 +82,10 @@
 
     <!-- ================= PROFILES ================= -->
     <div class="profiles-bar" role="group" aria-label="Profil de puissance">
+      <button type="button" class="profile-btn supreme" id="btn-profile-supreme">
+        <span class="btn-primary-txt">SUPRÊME</span>
+        <span class="btn-sub-txt">1,2 GHz · 25 %</span>
+      </button>
       <button type="button" class="profile-btn eco" id="btn-profile-ultra">
         <span class="btn-primary-txt">ULTRA-ECO</span>
         <span class="btn-sub-txt">22 threads parked</span>
@@ -714,6 +718,7 @@
               <option value="STOCK_GAMING" selected>Stock / Gaming</option>
               <option value="LIGHT_ECO">Light éco</option>
               <option value="ULTRA_ECO">Ultra éco</option>
+              <option value="SUPREME_ECO">Éco suprême</option>
             </select>
             <div class="switch-desc">Appliqué à chaque démarrage du PC, après la restauration de sécurité. Le profil au réveil reste prioritaire.</div>
           </div>
@@ -725,6 +730,7 @@
               <option value="STOCK_GAMING">Stock / Gaming</option>
               <option value="LIGHT_ECO">Light éco</option>
               <option value="ULTRA_ECO">Ultra éco</option>
+              <option value="SUPREME_ECO">Éco suprême</option>
             </select>
             <div class="switch-desc">Appliqué par le service au prochain démarrage après un réveil à distance.</div>
           </div>
@@ -847,12 +853,16 @@
         <div class="card-section">
           <div class="card-title-row">
             <span class="card-title">Écran distant &amp; tactile</span>
-            <button type="button" class="action-btn secondary btn-compact" id="btn-screen-peek">Peek 3 s</button>
+            <div class="card-title-actions">
+              <button type="button" class="action-btn secondary btn-compact" id="btn-screen-peek">Peek 3 s</button>
+              <button type="button" class="action-btn secondary btn-compact" id="btn-screen-fullscreen">Plein écran</button>
+            </div>
           </div>
 
           <div class="screen-canvas-wrapper" id="screen-wrapper">
             <img id="screen-img" class="screen-render" alt="Écran distant" decoding="async">
             <div class="touch-layer" id="screen-touch-overlay"></div>
+            <button type="button" class="screen-exit-fullscreen" id="btn-screen-exit-fullscreen" aria-label="Quitter le plein écran">&times;</button>
           </div>
 
           <div class="screen-tool-row">

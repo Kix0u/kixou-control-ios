@@ -39,7 +39,13 @@ from pydantic import BaseModel
 from core import auth as kixou_auth
 from core.telemetry_engine import telemetry_engine, BASELINE_STOCK_IDLE_WATTS
 from core.network_fortress import network_fortress
-from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
+from core.cpu_optimizer import (
+    cpu_optimizer,
+    PROFILE_LIGHT_ECO,
+    PROFILE_STOCK,
+    PROFILE_SUPREME_ECO,
+    PROFILE_ULTRA_ECO,
+)
 from core.gpu_optimizer import gpu_optimizer
 from core.peripheral_manager import peripheral_manager
 from core.system_shedder import system_shedder
@@ -754,7 +760,7 @@ async def auth_logout():
 # Request models
 # -----------------------------------------------------------------------------
 class ProfileRequest(BaseModel):
-    profile: str  # ULTRA_ECO, LIGHT_ECO, STOCK_GAMING
+    profile: str  # SUPREME_ECO, ULTRA_ECO, LIGHT_ECO, STOCK_GAMING
 
 
 class BrightnessRequest(BaseModel):
@@ -1397,7 +1403,7 @@ async def get_energy_savings(kwh_price: float = 0.25):
 @app.post("/api/power/profile")
 async def set_power_profile(req: ProfileRequest):
     profile = req.profile.upper()
-    if profile not in (PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
+    if profile not in (PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
         return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
 
     cpu_optimizer.current_profile = profile

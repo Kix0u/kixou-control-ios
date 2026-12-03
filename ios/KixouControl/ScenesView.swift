@@ -142,6 +142,7 @@ struct SceneEditorView: View {
                 Section("Profil") {
                     Picker("Profil de puissance", selection: $actions.profile) {
                         Text("Ne pas toucher").tag(String?.none)
+                        Text("SUPRÊME").tag(String?.some("SUPREME_ECO"))
                         Text("ULTRA-ECO").tag(String?.some("ULTRA_ECO"))
                         Text("LIGHT-ECO").tag(String?.some("LIGHT_ECO"))
                         Text("STOCK").tag(String?.some("STOCK_GAMING"))

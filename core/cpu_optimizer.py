@@ -29,6 +29,7 @@ GUIDS_PERFEPP = ["36687f9e-e3a5-4dbf-b1dc-15eb381c6863", "36687f9e-e376-451e-b5f
 GUIDS_IDLEDISABLE = ["5d76a2ca-e8c0-402f-a133-2158492d58ad", "5d3e9a59-e9da-4742-bccb-7612797015b2"]  # 0=Idle enabled
 
 # Profile Constants
+PROFILE_SUPREME_ECO = "SUPREME_ECO"
 PROFILE_ULTRA_ECO = "ULTRA_ECO"
 PROFILE_LIGHT_ECO = "LIGHT_ECO"
 PROFILE_STOCK = "STOCK_GAMING"
@@ -199,6 +200,59 @@ class CpuOptimizer:
         # Quarantine non-essential background processes to Core 0
         self.quarantine_background_processes()
         logger.info("[+] ULTRA-ECO Mode activated: 20 threads parked into C6, Vcore at ~0.85V floor, hotspot-safe.")
+        return True
+
+    def apply_supreme_eco_mode(self) -> bool:
+        """
+        SUPREME-ECO Profile — the deepest *safe* idle clamp.
+
+        1. PERFBOOSTMODE = 0 (PBO / CPB disabled).
+        2. PROCFREQMAX = 1200 MHz (1.2 GHz ceiling instead of 1.8 GHz).
+        3. PROCTHROTTLEMAX = 25%, PROCTHROTTLEMIN = 5%.
+        4. CPMINCORES / CPMAXCORES = 17% (4 threads / 2 physical cores).
+           Parking further (8%) starves the ICS/DHCP stack and cuts the
+           Mobile Hotspot, which would also cut the iPhone link.
+        5. PERFEPP = 100 (Max Energy Efficiency), IDLEDISABLE = 0 (Deep C6).
+        6. Quarantines non-network processes to Core 0 at IDLE priority.
+        """
+        logger.info("[*] Applying SUPREME-ECO Profile (1.2 GHz clamp, 25% throttle)...")
+        scheme = self._eco_scheme_guid or "SCHEME_CURRENT"
+        self._unlock_hidden_power_attributes(scheme)
+
+        settings = [
+            (GUIDS_PERFBOOSTMODE, "0"),  # Boost disabled
+            (GUIDS_PROCFREQMAX, "1200"),  # 1.2 GHz Max
+            (GUIDS_PROCTHROTTLEMAX, "25"),  # 25% Max State
+            (GUIDS_PROCTHROTTLEMIN, "5"),  # 5% Min State
+            # Keep a full physical core pair alive: the ICS/DHCP stack needs it.
+            (GUIDS_CPMINCORES, "17"),
+            (GUIDS_CPMAXCORES, "17"),
+            (GUIDS_PERFEPP, "100"),  # 100 = Maximum Energy Efficiency
+            (GUIDS_IDLEDISABLE, "0"),  # Enable hardware C-states (C6 sleep)
+        ]
+        self._apply_subgroup_values(scheme, settings)
+
+        # Activate scheme
+        subprocess.run(["powercfg", "/setactive", scheme], capture_output=True, check=False)
+        # Keep the wireless adapter awake enough for the Hotspot to survive.
+        for acdc in ("/setacvalueindex", "/setdcvalueindex"):
+            subprocess.run(
+                [
+                    "powercfg",
+                    acdc,
+                    scheme,
+                    "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1",
+                    "12bbebe6-58d6-4636-95bb-3217ef867c1a",
+                    "0",
+                ],
+                capture_output=True,
+                check=False,
+            )
+        subprocess.run(["powercfg", "/setactive", scheme], capture_output=True, check=False)
+        self.current_profile = PROFILE_SUPREME_ECO
+
+        self.quarantine_background_processes()
+        logger.info("[+] SUPREME-ECO Mode activated: 1.2 GHz ceiling, deepest safe C6 parking, hotspot-safe.")
         return True
 
     def apply_light_eco_mode(self) -> bool:

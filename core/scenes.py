@@ -25,7 +25,7 @@ logger = logging.getLogger("Kixou.Scenes")
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCENES_FILE = BASE_DIR / "scenes.json"
 
-PROFILES = ("ULTRA_ECO", "LIGHT_ECO", "STOCK_GAMING")
+PROFILES = ("SUPREME_ECO", "ULTRA_ECO", "LIGHT_ECO", "STOCK_GAMING")
 QOS_CAPS = ("uncapped", "10mbps", "5mbps", "1mbps", "100kbps")
 COLORS = ("cyan", "green", "orange", "purple", "red", "yellow", "blue")
 MAX_SCENES = 24

@@ -10,7 +10,7 @@ import ctypes
 import logging
 from typing import Dict, Any, Optional, Tuple
 import mss
-from PIL import Image
+from PIL import Image, ImageDraw
 
 logger = logging.getLogger("Kixou.ScreenStreamer")
 
@@ -100,6 +100,57 @@ def _clamp_monitor(monitor_idx: int, monitor_count: int) -> int:
     return monitor_idx
 
 
+def _cursor_position() -> Optional[Tuple[int, int]]:
+    """Returns the hardware cursor position in physical pixels."""
+    try:
+
+        class POINT(ctypes.Structure):
+            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+        point = POINT()
+        user32 = ctypes.windll.user32
+        getter = getattr(user32, "GetPhysicalCursorPos", None) or user32.GetCursorPos
+        if not getter(ctypes.byref(point)):
+            return None
+        return int(point.x), int(point.y)
+    except Exception:
+        return None
+
+
+def _draw_remote_cursor(img: Image.Image, origin: Tuple[int, int], scale: float) -> None:
+    """Paints a synthetic pointer on the captured frame.
+
+    ``mss`` on Windows does not include the cursor in ``grab()`` (the
+    ``with_cursor`` option is Linux-only in mss 10.x), so the streamer draws a
+    small arrow at the real cursor position. It is drawn *after* resizing so it
+    stays readable in the low-quality presets.
+    """
+    position = _cursor_position()
+    if position is None:
+        return
+    x = (position[0] - origin[0]) * scale
+    y = (position[1] - origin[1]) * scale
+    if not (0 <= x < img.width and 0 <= y < img.height):
+        return
+
+    unit = 20.0 / 21.0
+    shape = [
+        (0.0, 0.0),
+        (0.0, 20.0),
+        (4.8, 15.2),
+        (8.0, 21.0),
+        (10.8, 19.6),
+        (7.8, 14.0),
+        (13.0, 14.0),
+    ]
+    points = [(int(round(x + px * unit)), int(round(y + py * unit))) for px, py in shape]
+    halo = [(int(round(x + px * unit + 1)), int(round(y + py * unit + 1))) for px, py in shape]
+    draw = ImageDraw.Draw(img)
+    # A one-pixel black halo keeps the white arrow visible on any wallpaper.
+    draw.polygon(halo, fill=(0, 0, 0))
+    draw.polygon(points, fill=(255, 255, 255), outline=(0, 0, 0), width=1)
+
+
 def _send_unicode_text(text: str) -> bool:
     """Types arbitrary Unicode text with SendInput (no SendKeys escaping).
 
@@ -154,19 +205,25 @@ class ScreenStreamer:
             self._brief_display_wake()
 
         img = None
+        origin: Tuple[int, int] = (0, 0)
+        cursor_origin_valid = False
         try:
             with mss.MSS() as sct:
                 monitors = sct.monitors
                 idx = _clamp_monitor(monitor_idx, len(monitors))
                 bbox = monitors[idx]
+                origin = (int(bbox["left"]), int(bbox["top"]))
                 sct_img = sct.grab(bbox)
                 img = Image.frombytes("RGB", sct_img.size, sct_img.bgra, "raw", "BGRX")
+                cursor_origin_valid = True
         except Exception as e:
             logger.debug(f"Direct mss capture failed ({e}), attempting Pillow fallback...")
             try:
                 from PIL import ImageGrab
 
                 img = ImageGrab.grab()
+                origin = (0, 0)
+                cursor_origin_valid = True
             except Exception as e2:
                 logger.debug(f"Pillow ImageGrab failed ({e2}). Generating D3 standby placeholder.")
                 img = self._generate_sleep_placeholder()
@@ -185,10 +242,15 @@ class ScreenStreamer:
             target_width = 1920
             jpeg_quality = 85
 
+        scale = 1.0
         if img.width > target_width:
             scale = target_width / float(img.width)
             target_height = int(img.height * scale)
             img = img.resize((target_width, target_height), Image.Resampling.BILINEAR)
+
+        # mss does not expose the Windows cursor, so paint it ourselves.
+        if cursor_origin_valid:
+            _draw_remote_cursor(img, origin, scale)
 
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
@@ -203,8 +265,6 @@ class ScreenStreamer:
     def _generate_sleep_placeholder(self) -> Image.Image:
         """Generates an OLED dark placeholder when screens are asleep in D3 mode."""
         img = Image.new("RGB", (1280, 720), color=(5, 7, 10))
-        from PIL import ImageDraw
-
         draw = ImageDraw.Draw(img)
         # Draw elegant standby banner
         draw.rectangle([340, 260, 940, 460], outline=(0, 240, 255), width=2)

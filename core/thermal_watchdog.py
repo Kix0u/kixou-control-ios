@@ -16,7 +16,7 @@ from typing import Dict, Any, List, Optional
 import psutil
 
 from core.telemetry_engine import telemetry_engine
-from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO
+from core.cpu_optimizer import cpu_optimizer, PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO
 from core.gpu_optimizer import gpu_optimizer
 
 logger = logging.getLogger("Kixou.ThermalWatchdog")
@@ -190,7 +190,7 @@ class ThermalWatchdog:
         crit_cpu = self.config["crit_cpu_c"]
         crit_gpu = self.config["crit_gpu_c"]
         if (cpu_temp >= crit_cpu or gpu_temp >= crit_gpu) and cpu_temp > 0:
-            if cpu_optimizer.current_profile != PROFILE_ULTRA_ECO:
+            if cpu_optimizer.current_profile not in (PROFILE_ULTRA_ECO, PROFILE_SUPREME_ECO):
                 cpu_optimizer.apply_ultra_eco_mode()
                 gpu_optimizer.apply_p8_lockdown()
                 self._log_event(
@@ -218,7 +218,7 @@ class ThermalWatchdog:
     def _check_runaway_processes(self) -> None:
         """Demotes or terminates CPU runaway background processes in Eco / Night modes."""
         cur_prof = cpu_optimizer.current_profile
-        if cur_prof not in (PROFILE_ULTRA_ECO, "LIGHT_ECO"):
+        if cur_prof not in (PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO, "LIGHT_ECO"):
             self._runaway_tracking.clear()
             return
 

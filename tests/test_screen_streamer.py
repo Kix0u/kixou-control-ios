@@ -14,6 +14,10 @@ import pytest
 pytest.importorskip("mss")
 pytest.importorskip("PIL")
 
+from core import screen_streamer  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from core import screen_streamer  # noqa: E402
 from core.screen_streamer import VK_RETURN, _clamp_monitor, _utf16_units  # noqa: E402
 
 
@@ -54,3 +58,22 @@ def test_astral_characters_become_surrogate_pairs():
 )
 def test_clamp_monitor(requested, count, expected):
     assert _clamp_monitor(requested, count) == expected
+
+
+def test_remote_cursor_is_painted_inside_the_frame(monkeypatch):
+    from PIL import Image
+
+    monkeypatch.setattr(screen_streamer, "_cursor_position", lambda: (10, 10))
+    img = Image.new("RGB", (64, 64), (0, 0, 0))
+    screen_streamer._draw_remote_cursor(img, (0, 0), 1.0)
+    colors = {color for _, color in img.getcolors(maxcolors=64 * 64)}
+    assert (255, 255, 255) in colors
+
+
+def test_remote_cursor_ignores_positions_outside_the_monitor(monkeypatch):
+    from PIL import Image
+
+    monkeypatch.setattr(screen_streamer, "_cursor_position", lambda: (400, 400))
+    img = Image.new("RGB", (64, 64), (0, 0, 0))
+    screen_streamer._draw_remote_cursor(img, (0, 0), 1.0)
+    assert img.getbbox() is None

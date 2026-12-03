@@ -8,11 +8,36 @@ encore de version numérotée, les sections sont datées.
 
 ### Versions
 
-- **App iOS 1.2** (build 3) : embarque la sauvegarde complète et les compteurs
-  d'énergie persistants.
+- **App iOS 1.3** (build 4) : profil SUPRÊME, plein écran de l'écran distant,
+  curseur visible dans le flux, sauvegarde complète et compteurs d'énergie
+  persistants.
 - **Backend 2.2.2** : `core/__init__.py` (correctifs énergie, CI et perf).
 - **Backend 2.2.3** : `core/__init__.py` (durcissement des entrées, shell et
   requêtes mutantes).
+- **Backend 2.3.0** : `core/__init__.py` (profil SUPRÊME et curseur distant).
+
+### Profil éco suprême
+
+- **SUPREME_ECO** : nouveau profil disponible dans le dashboard, la TUI (`S`),
+  l'app iOS, les scènes, le profil de démarrage et le profil de réveil.
+- **CPU** : plafond à 1,2 GHz, throttle max 25 %, boost/PBO coupé, EPP 100 et
+  C6 profond. Le parking reste à 17 % (4 threads) pour ne pas couper la
+  liaison ICS/DHCP du hotspot iPhone.
+- **Périphériques** : verrouillage du bouton power, LED châssis éteinte,
+  Bluetooth, webcam et RGB coupés. Les profils LIGHT/STOCK restaurent ces
+  périphériques, y compris après un passage par ULTRA ou SUPRÊME.
+- **GPU/réseau** : P8 lockdown, NIC secondaires désactivées et hotspot
+  protégé, comme ULTRA-ECO.
+
+### Écran distant
+
+- **Curseur visible** : `mss` 10.x n'inclut pas le curseur sous Windows, donc
+  le streamer dessine une flèche blanche à halo noir à la position réelle
+  (`GetPhysicalCursorPos`), après redimensionnement de la frame.
+- **Plein écran web** : bouton « Plein écran » sur la carte écran, Fullscreen
+  API native avec repli CSS pour Safari iOS, bouton de sortie et touche Échap.
+- **Plein écran iOS** : bouton d'agrandissement sur l'aperçu, `fullScreenCover`
+  avec l'image live, tap-to-click et bouton de fermeture.
 
 ### Sauvegarde et restauration complètes
 
@@ -91,6 +116,30 @@ encore de version numérotée, les sections sont datées.
   `mss.mss`.
 - **Dépôt** : `lib/` retiré du suivi (copie générée de `bin/*.dll`) et
   `bin/lhm.zip` inutilisé supprimé (~12 Mo).
+
+### Profil Éco suprême
+
+- **`SUPREME_ECO`** : nouveau cran sous ULTRA-ECO (`core/cpu_optimizer.py`).
+  Plafond 1,2 GHz, throttle max 25 %, boost/PBO coupé, EPP 100 et C6 profond.
+- **Hotspot préservé** : le parking reste à 17 % (4 threads / 2 cœurs
+  physiques) pour ne pas affamer la pile ICS/DHCP et couper la liaison iPhone.
+- **Périphériques** : bouton power verrouillé, LED châssis éteinte, Bluetooth,
+  webcam et RGB coupés. Un retour en LIGHT-ECO ou STOCK les restaure
+  (`core/power_profiles.py`).
+- **Disponible partout** : dashboard web, TUI (`S`), app iOS, profils de
+  démarrage et de réveil, scènes et automatisations. Le bundle de configuration
+  et les profils persistés acceptent la nouvelle valeur.
+
+### Écran distant
+
+- **Curseur visible** : `mss` n'inclut pas le curseur sous Windows, donc le
+  streamer dessine une flèche blanche cerclée de noir à la position réelle
+  (`GetPhysicalCursorPos` / `GetCursorPos`), après redimensionnement pour rester
+  lisible en qualité basse (`core/screen_streamer.py`).
+- **Plein écran web** : bouton « Plein écran » sur la carte écran, Fullscreen
+  API native avec repli CSS pour Safari iOS, bouton de sortie et touche Échap.
+- **Plein écran iOS** : `fullScreenCover` immersif, tap-to-click conservé et
+  bouton de fermeture flottant (`ios/KixouControl/ScreenView.swift`).
 
 ## 2026-11-30
 

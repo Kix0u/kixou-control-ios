@@ -18,7 +18,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
+from core.cpu_optimizer import (
+    cpu_optimizer,
+    PROFILE_LIGHT_ECO,
+    PROFILE_STOCK,
+    PROFILE_SUPREME_ECO,
+    PROFILE_ULTRA_ECO,
+)
 from core.gpu_optimizer import gpu_optimizer
 from core.hardware_limits import hardware_limits
 from core.network_fortress import network_fortress
@@ -127,13 +133,17 @@ class AutomationEngine:
     # ----------------------------------------------------------------- helpers
     def _apply_profile(self, profile: str) -> None:
         profile = profile.upper()
-        if profile not in (PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
+        if profile not in (PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
             return
         cpu_optimizer.current_profile = profile
         # Automatic profile changes must never cut the connection sharing.
         hotspot_was_running = network_fortress.is_hotspot_running()
         try:
-            if profile == PROFILE_ULTRA_ECO:
+            if profile == PROFILE_SUPREME_ECO:
+                cpu_optimizer.apply_supreme_eco_mode()
+                gpu_optimizer.apply_p8_lockdown()
+                network_fortress.set_secondary_nics_disabled(True)
+            elif profile == PROFILE_ULTRA_ECO:
                 cpu_optimizer.apply_ultra_eco_mode()
                 gpu_optimizer.apply_p8_lockdown()
                 network_fortress.set_secondary_nics_disabled(True)
@@ -146,7 +156,7 @@ class AutomationEngine:
                 gpu_optimizer.reset_to_stock()
                 network_fortress.set_secondary_nics_disabled(False)
             # Custom limits survive profile switches, except the P8 eco floor.
-            hardware_limits.apply_saved(include_gpu=(profile != PROFILE_ULTRA_ECO))
+            hardware_limits.apply_saved(include_gpu=(profile not in (PROFILE_ULTRA_ECO, PROFILE_SUPREME_ECO)))
         finally:
             network_fortress.ensure_hotspot_alive(hotspot_was_running)
 

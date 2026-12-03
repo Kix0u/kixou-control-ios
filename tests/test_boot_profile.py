@@ -29,6 +29,16 @@ def test_save_and_load_roundtrip(store):
     assert store.load()["profile"] == store.ULTRA_ECO
 
 
+def test_supreme_eco_is_a_valid_choice(store):
+    assert store.save("supreme_eco")["profile"] == store.SUPREME_ECO
+    assert store.load()["profile"] == store.SUPREME_ECO
+
+
+def test_supreme_eco_is_a_valid_choice(store):
+    assert store.save("supreme_eco")["profile"] == store.SUPREME_ECO
+    assert store.load()["profile"] == store.SUPREME_ECO
+
+
 def test_invalid_profile_is_rejected(store):
     assert store.save("TURBO") is None
     assert store.load()["profile"] == store.STOCK

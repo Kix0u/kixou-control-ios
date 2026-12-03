@@ -21,12 +21,13 @@ enum APIError: LocalizedError {
 }
 
 /// Power profile applied automatically once a remote wake-up succeeds.
-/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`).
+/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`, `SUPREME_ECO`).
 enum WakeProfile: String, CaseIterable, Identifiable {
     case keep = "KEEP"
     case stock = "STOCK_GAMING"
     case lightEco = "LIGHT_ECO"
     case ultraEco = "ULTRA_ECO"
+    case supremeEco = "SUPREME_ECO"
 
     var id: String { rawValue }
 
@@ -36,6 +37,7 @@ enum WakeProfile: String, CaseIterable, Identifiable {
         case .stock: return "Stock"
         case .lightEco: return "Light éco"
         case .ultraEco: return "Ultra éco"
+        case .supremeEco: return "Suprême éco"
         }
     }
 
@@ -45,16 +47,18 @@ enum WakeProfile: String, CaseIterable, Identifiable {
         case .stock: return "Tous les cœurs et le GPU à pleine puissance."
         case .lightEco: return "Quelques threads parqués, GPU en stock."
         case .ultraEco: return "Threads parqués, GPU P8 et réseau bridé."
+        case .supremeEco: return "1,2 GHz, 25 % de throttle, Bluetooth/webcam/RGB coupés."
         }
     }
 }
 
 /// Power profile applied automatically at every Windows boot.
-/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`).
+/// Raw values match the backend (`STOCK_GAMING`, `LIGHT_ECO`, `ULTRA_ECO`, `SUPREME_ECO`).
 enum BootProfile: String, CaseIterable, Identifiable {
     case stock = "STOCK_GAMING"
     case lightEco = "LIGHT_ECO"
     case ultraEco = "ULTRA_ECO"
+    case supremeEco = "SUPREME_ECO"
 
     var id: String { rawValue }
 
@@ -63,6 +67,7 @@ enum BootProfile: String, CaseIterable, Identifiable {
         case .stock: return "Stock"
         case .lightEco: return "Light éco"
         case .ultraEco: return "Ultra éco"
+        case .supremeEco: return "Suprême éco"
         }
     }
 
@@ -71,6 +76,7 @@ enum BootProfile: String, CaseIterable, Identifiable {
         case .stock: return "Chaque démarrage repart en stock, tous les cœurs disponibles."
         case .lightEco: return "Quelques threads parqués au démarrage, GPU en stock."
         case .ultraEco: return "Démarrage bridé : threads parqués, GPU P8 et réseau réduit."
+        case .supremeEco: return "Démarrage minimal : 1,2 GHz, throttle 25 %, périphériques coupés."
         }
     }
 }

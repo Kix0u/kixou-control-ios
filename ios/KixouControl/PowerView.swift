@@ -96,6 +96,8 @@ struct PowerView: View {
     private var profilesCard: some View {
         KixouCard(title: "Profil de puissance") {
             VStack(spacing: 0) {
+                profileRow(title: "SUPRÊME", subtitle: "1,2 GHz · 25 % · périphériques off", profile: "SUPREME_ECO")
+                Divider().overlay(KixouTheme.stroke)
                 profileRow(title: "ULTRA-ECO", subtitle: "22 threads parked", profile: "ULTRA_ECO")
                 Divider().overlay(KixouTheme.stroke)
                 profileRow(title: "LIGHT-ECO", subtitle: "6 threads actifs", profile: "LIGHT_ECO")

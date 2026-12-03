@@ -310,19 +310,21 @@ class TelemetryEngine:
         parked_count = 0
         total_freq = 0
 
+        default_freq = 1200 if active_profile == "SUPREME_ECO" else 1800
         for idx in range(thread_count):
             ccd_id = 0 if idx < max(1, thread_count // 2) else 1
             usage = cpu_usage_per_core[idx] if idx < len(cpu_usage_per_core) else 0.0
 
-            freq_mhz = 1800
+            freq_mhz = default_freq
             if cpu_freq and idx < len(cpu_freq) and cpu_freq[idx]:
                 freq_mhz = int(cpu_freq[idx].current)
             elif cpu_freq and len(cpu_freq) > 0 and cpu_freq[0]:
                 freq_mhz = int(cpu_freq[0].current)
 
             # Profile-governed Deep C6 Core Parking
-            if active_profile == "ULTRA_ECO":
-                # CPMINCORES / CPMAXCORES = 8% -> Exactly 2 active threads on Core 0 (0 & 1), 22 in C6 sleep
+            if active_profile in ("SUPREME_ECO", "ULTRA_ECO"):
+                # Dashboard view: the two SMT siblings of Core 0 stay active.
+                # SUPREME keeps the same safe parking; only its clock ceiling drops.
                 is_parked = idx >= 2
             elif active_profile == "LIGHT_ECO":
                 # 25% -> 6 active threads on CCD0 (0..5), 18 in C6 sleep
@@ -382,7 +384,13 @@ class TelemetryEngine:
 
         # Dynamic Calibration Fallback for Ring0 SMU if Package Power is 0.0 or Vcore is uncalibrated
         if not has_real_pkg_power or snapshot["power"]["cpu_package_watts"] <= 0.0:
-            if active_profile == "ULTRA_ECO":
+            if active_profile == "SUPREME_ECO":
+                # 1.2 GHz ceiling, 25% throttle, CPB/PBO disabled
+                calc_pkg = 9.5 + (overall_cpu_pct * 0.05)
+                calc_vcore = 0.80 + (overall_cpu_pct * 0.0008)
+                calc_ccd0 = 36.0 + (overall_cpu_pct * 0.10)
+                calc_ccd1 = 31.5 + (overall_cpu_pct * 0.02)  # Parked CCD1
+            elif active_profile == "ULTRA_ECO":
                 # 22 threads in C6 sleep, 1.8 GHz max, CPB/PBO disabled
                 calc_pkg = 12.0 + (overall_cpu_pct * 0.09)
                 calc_vcore = 0.85 + (overall_cpu_pct * 0.001)
