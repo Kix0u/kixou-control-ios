@@ -7,6 +7,7 @@ freeze inputs, blackout RGB, dim backlights, and put monitors into persistent D3
 import time
 import ctypes
 import logging
+import re
 import threading
 import subprocess
 from typing import Dict, Any, List, Optional
@@ -446,9 +447,69 @@ class PeripheralManager:
 
         return True
 
+    def set_rgb_color(self, color: str) -> bool:
+        """Applies a custom ``#RRGGBB`` colour through OpenRGB.
+
+        ``000000`` is routed to the full blackout path so the USB/NVMe eco
+        tuning stays consistent with the rest of the app.
+        """
+        value = str(color or "").strip().lstrip("#")
+        if not re.fullmatch(r"[0-9A-Fa-f]{6}", value):
+            return False
+        value = value.upper()
+        if value == "000000":
+            return self.set_rgb_blackout(True)
+
+        self._rgb_blackout_active = False
+        win_power.write_value("SCHEME_CURRENT", SUB_USB_GUID, SETTING_USB_SELECTIVE_SUSPEND_GUID, 0)
+        win_power.write_value("SCHEME_CURRENT", SUB_DISK_GUID, SETTING_NVME_IDLE_TIMEOUT_GUID, 0)
+        win_power.set_active_scheme("SCHEME_CURRENT")
+        try:
+            subprocess.run(
+                ["openrgb", "--mode", "direct", "-c", value],
+                capture_output=True,
+                check=False,
+            )
+            logger.info("[+] OpenRGB colour set to #%s.", value)
+        except Exception:
+            pass
+        return True
+
     # -------------------------------------------------------------------------
     # 4. Physical Power Button Lockout & Chassis LED Blackout
     # -------------------------------------------------------------------------
+    def set_power_button_action(self, action: str) -> bool:
+        """Changes what the physical power button does.
+
+        Values mirror the Windows ACPI table: ``nothing`` (0), ``sleep`` (1),
+        ``hibernate`` (2) and ``shutdown`` (3). The choice is saved as the new
+        baseline so unlocking the button restores it.
+        """
+        actions = {"nothing": 0, "sleep": 1, "hibernate": 2, "shutdown": 3}
+        value = actions.get(str(action or "").strip().lower())
+        if value is None:
+            return False
+
+        state = self.boot_mgr.load_state()
+        state["original_pbutton_action"] = value
+        self.boot_mgr.save_state(state)
+
+        schemes = ["SCHEME_CURRENT"]
+        eco_guid = state.get("eco_power_scheme_guid")
+        if eco_guid:
+            schemes.append(eco_guid)
+        for scheme in set(schemes):
+            try:
+                win_power.write_ac_dc(scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, value)
+            except Exception as e:
+                logger.debug(f"Power button action failed for scheme {scheme}: {e}")
+        win_power.set_active_scheme("SCHEME_CURRENT")
+
+        self._power_button_locked = value == 0
+        self.boot_mgr.update_state_field("power_button_locked", self._power_button_locked)
+        logger.info("[+] Physical power button action set to %s (%s).", action, value)
+        return True
+
     def set_power_button_lock(self, locked: bool) -> bool:
         """
         Programmatically controls the ACPI Power & Sleep button subkeys via PowrProf.

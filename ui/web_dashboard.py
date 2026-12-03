@@ -19,6 +19,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import re
 import subprocess
 import threading
@@ -756,6 +757,28 @@ async def auth_logout():
     return response
 
 
+@app.post("/api/auth/rotate")
+async def auth_rotate(request: Request):
+    """Issues a fresh shared secret and revokes the previous one.
+
+    The caller is already authenticated (the middleware checked the old token).
+    The new token is returned once and never logged, so the client must store
+    it immediately; the cookie is refreshed for the web dashboard.
+    """
+    token = await asyncio.to_thread(kixou_auth.rotate_token)
+    response = JSONResponse({"status": "ok", "token": token})
+    response.set_cookie(
+        kixou_auth.COOKIE_NAME,
+        token,
+        max_age=365 * 24 * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=(request.url.scheme == "https"),
+        path="/",
+    )
+    return response
+
+
 # -----------------------------------------------------------------------------
 # Request models
 # -----------------------------------------------------------------------------
@@ -786,6 +809,14 @@ class ToggleRequest(BaseModel):
         if self.enable is not None:
             return self.enable
         return True
+
+
+class RgbColorRequest(BaseModel):
+    color: str  # #RRGGBB
+
+
+class PowerButtonActionRequest(BaseModel):
+    action: str  # nothing, sleep, hibernate, shutdown
 
 
 class HotspotConfigRequest(BaseModel):
@@ -888,6 +919,11 @@ class OpenFileRequest(BaseModel):
 class ShareFileRequest(BaseModel):
     filename: str
     ttl_seconds: int = 600
+
+
+class RenameFileRequest(BaseModel):
+    filename: str
+    new_name: str
 
 
 class GpuLimitRequest(BaseModel):
@@ -1354,6 +1390,28 @@ async def network_ping(target: str = "1.1.1.1"):
         return {"target": target, "ok": False, "latency_ms": None, "error": str(exc)}
 
 
+@app.get("/api/network/speedtest")
+async def network_speedtest_download(bytes: int = 4_000_000):
+    """Returns an incompressible payload so the iOS app can measure the LAN link."""
+    size = max(64_000, min(int(bytes), 32_000_000))
+    payload = await asyncio.to_thread(os.urandom, size)
+    return Response(
+        content=payload,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/network/speedtest")
+async def network_speedtest_upload(request: Request):
+    """Consumes a client upload so the app can measure the uplink throughput."""
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > 32_000_000:
+        return JSONResponse(status_code=413, content={"error": "Payload trop volumineux"})
+    data = await request.body()
+    return {"status": "ok", "bytes": len(data)}
+
+
 @app.get("/api/network/hotspot/whitelist")
 async def get_hotspot_whitelist():
     state = boot_manager.load_state()
@@ -1460,6 +1518,10 @@ class SceneRequest(BaseModel):
     icon: Optional[str] = None
     color: Optional[str] = None
     actions: Optional[Dict[str, Any]] = None
+
+
+class SceneReorderRequest(BaseModel):
+    ids: List[str] = []
 
 
 class SceneCaptureRequest(BaseModel):
@@ -1593,6 +1655,12 @@ async def delete_scene(scene_id: str):
     if not removed:
         return JSONResponse(status_code=404, content={"error": "Scène inconnue."})
     return {"status": "ok", "scenes": await asyncio.to_thread(scene_store.list)}
+
+
+@app.post("/api/scenes/reorder")
+async def reorder_scenes(req: SceneReorderRequest):
+    scenes = await asyncio.to_thread(scene_store.reorder, req.ids)
+    return {"status": "ok", "scenes": scenes}
 
 
 @app.post("/api/scenes/{scene_id}/apply")
@@ -1734,9 +1802,17 @@ async def toggle_secondary_nics(req: ToggleRequest):
 @app.post("/api/peripherals/rgb")
 async def toggle_rgb_blackout(req: ToggleRequest):
     enabled = req.is_enabled
-    peripheral_manager._rgb_blackout = enabled
+    peripheral_manager._rgb_blackout_active = enabled
     queue_hardware_action(peripheral_manager.set_rgb_blackout, enabled)
     return {"status": "ok", "blackout": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/rgb-color")
+async def set_rgb_color(req: RgbColorRequest):
+    applied = await asyncio.to_thread(peripheral_manager.set_rgb_color, req.color)
+    if not applied:
+        return JSONResponse(status_code=400, content={"error": "Couleur RGB invalide (#RRGGBB)"})
+    return {"status": "ok", "color": req.color.lstrip("#").upper(), "queued": True}
 
 
 @app.post("/api/peripherals/power-button-lock")
@@ -1746,6 +1822,14 @@ async def toggle_power_button_lock(req: ToggleRequest):
     peripheral_manager._power_button_locked = enabled
     queue_hardware_action(peripheral_manager.set_power_button_lock, enabled)
     return {"status": "ok", "power_button_locked": enabled, "queued": True}
+
+
+@app.post("/api/peripherals/power-button-action")
+async def set_power_button_action(req: PowerButtonActionRequest):
+    applied = await asyncio.to_thread(peripheral_manager.set_power_button_action, req.action)
+    if not applied:
+        return JSONResponse(status_code=400, content={"error": "Action de bouton invalide"})
+    return {"status": "ok", "power_button_action": req.action.lower()}
 
 
 @app.post("/api/peripherals/chassis-led")
@@ -2099,6 +2183,14 @@ async def download_shared_file(token: str):
 async def delete_dropzone_file(filename: str):
     success = await asyncio.to_thread(file_dropzone.delete_file, filename)
     return {"status": "ok" if success else "error"}
+
+
+@app.post("/api/dropzone/rename")
+async def rename_dropzone_file(req: RenameFileRequest):
+    new_name = await asyncio.to_thread(file_dropzone.rename_file, req.filename, req.new_name)
+    if not new_name:
+        return JSONResponse(status_code=400, content={"error": "Renommage impossible"})
+    return {"status": "ok", "filename": new_name}
 
 
 @app.post("/api/dropzone/open-folder")

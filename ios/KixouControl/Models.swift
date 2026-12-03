@@ -718,6 +718,26 @@ struct DryRunResult: Decodable {
     var checks: [DryRunCheck] = []
 }
 
+// MARK: - Multi-server profiles / speed test
+
+struct ServerProfile: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var host: String
+    var port: String
+    var useHTTPS: Bool
+    /// Stored in the Keychain under ``api_token_<id>``, never in UserDefaults.
+    var hasToken: Bool = false
+}
+
+struct SpeedTestResult: Equatable {
+    var downloadMbps: Double
+    var uploadMbps: Double
+    var latencyMs: Double
+    var payloadBytes: Int
+    var date = Date()
+}
+
 // MARK: - UI models
 
 struct ChartPoint: Identifiable {

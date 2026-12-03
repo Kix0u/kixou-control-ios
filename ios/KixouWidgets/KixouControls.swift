@@ -132,6 +132,61 @@ struct KixouNightValueProvider: ControlValueProvider {
     }
 }
 
+// MARK: - Audio / RGB
+
+struct KixouAudioControlIntent: SetValueIntent {
+    static var title: LocalizedStringResource = "Son du PC"
+    static var description = IntentDescription("Active ou coupe le son du PC.")
+
+    @Parameter(title: "Son activé")
+    var value: Bool
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        // The backend flag is `muted`, so the control value is inverted.
+        try await KixouControlClient.post("/api/peripherals/audio", body: ["enabled": !value])
+        return .result()
+    }
+}
+
+struct KixouAudioValueProvider: ControlValueProvider {
+    var previewValue: Bool { true }
+
+    func currentValue() async throws -> Bool {
+        let data = try await KixouControlClient.get("/api/telemetry")
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let peripherals = object?["peripherals"] as? [String: Any]
+        return !(peripherals?["audio_muted"] as? Bool ?? false)
+    }
+}
+
+struct KixouRgbControlIntent: SetValueIntent {
+    static var title: LocalizedStringResource = "RGB du PC"
+    static var description = IntentDescription("Active ou coupe le RGB du PC.")
+
+    @Parameter(title: "RGB activé")
+    var value: Bool
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        try await KixouControlClient.post("/api/peripherals/rgb-blackout", body: ["enabled": !value])
+        return .result()
+    }
+}
+
+struct KixouRgbValueProvider: ControlValueProvider {
+    var previewValue: Bool { true }
+
+    func currentValue() async throws -> Bool {
+        let data = try await KixouControlClient.get("/api/telemetry")
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let peripherals = object?["peripherals"] as? [String: Any]
+        return !(peripherals?["rgb_blackout"] as? Bool ?? false)
+    }
+}
+
 // MARK: - Controls
 
 struct KixouLockControl: ControlWidget {
@@ -158,6 +213,36 @@ struct KixouNightModeControl: ControlWidget {
         }
         .displayName("Mode nuit")
         .description("Active ou coupe le mode nuit du PC.")
+    }
+}
+
+struct KixouAudioControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(
+            kind: "KixouAudioControl",
+            provider: KixouAudioValueProvider()
+        ) { isOn in
+            ControlWidgetToggle(isOn: isOn, action: KixouAudioControlIntent()) {
+                Label("Son du PC", systemImage: "speaker.wave.2.fill")
+            }
+        }
+        .displayName("Son du PC")
+        .description("Active ou coupe le son du PC.")
+    }
+}
+
+struct KixouRgbControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(
+            kind: "KixouRgbControl",
+            provider: KixouRgbValueProvider()
+        ) { isOn in
+            ControlWidgetToggle(isOn: isOn, action: KixouRgbControlIntent()) {
+                Label("RGB du PC", systemImage: "lightspectrum.horizontal")
+            }
+        }
+        .displayName("RGB du PC")
+        .description("Active ou coupe le RGB du PC.")
     }
 }
 

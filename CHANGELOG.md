@@ -8,6 +8,10 @@ encore de version numérotée, les sections sont datées.
 
 ### Versions
 
+- **App iOS 1.4** (build 5) : toutes les options de l'app iOS (écran, énergie,
+  fichiers, réseau, scènes, réglages), iPad et paysage.
+- **Backend 2.5.0** : `core/__init__.py` (rotation du jeton, test de débit,
+  couleur RGB, action du bouton power, renommage de fichiers, tri des scènes).
 - **App iOS 1.3** (build 4) : profil SUPRÊME, plein écran de l'écran distant,
   curseur visible dans le flux, sauvegarde complète et compteurs d'énergie
   persistants.
@@ -17,6 +21,37 @@ encore de version numérotée, les sections sont datées.
 - **Backend 2.3.0** : `core/__init__.py` (profil SUPRÊME et curseur distant).
 - **Backend 2.4.0** : `core/__init__.py` (remplacement des appels Windows
   coûteux par les API natives et encodage écran accéléré).
+
+### App iOS 1.4
+
+- **Écran distant** : trackpad natif (1 doigt = curseur, 2 doigts = défilement,
+  appui long = clic droit), zoom 1×–4× en plein écran, clavier Bluetooth /
+  matériel, bouton « Coller » pour le presse-papiers, qualité adaptative
+  (bascule automatique `low`/`medium` selon le FPS réel).
+- **Énergie** : score éco sur 100 et projections jour / mois / an au tarif
+  courant.
+- **Notifications** : catégories `thermal` / `intruder` / `hotspot` / `boot` et
+  deep links (alerte thermique → écran distant, intrusion → système).
+- **Widgets** : deux nouveaux contrôles Centre de contrôle pour le son et le RGB,
+  avec lecture de l'état réel.
+- **Fichiers** : import multiple, aperçu QuickLook, renommage et exécution d'un
+  fichier du dropzone après confirmation.
+- **Réseau** : test de débit iPhone ↔ PC (latence, descendant, montant).
+- **Scènes** : duplication et réordonnancement ; **processus** : recherche et
+  tri CPU / RAM / nom ; **configuration** : import d'un fichier JSON.
+- **Terminal** : suppression des séquences ANSI, historique persistant et
+  commandes favorites.
+- **Connexion** : rotation du jeton depuis l'app, profils multi-serveurs
+  (hotspot, Box, PC distant) et file d'attente hors ligne rejouée à la
+  reconnexion (les actions destructrices restent exclues).
+- **Nouveaux venus** : onboarding de trois pages au premier lancement.
+- **Compatibilité** : iPad (`TARGETED_DEVICE_FAMILY = 1,2`) et paysage sur
+  iPhone comme sur iPad.
+- **Backend** : `POST /api/auth/rotate`, `GET|POST /api/network/speedtest`,
+  `POST /api/scenes/reorder`, `POST /api/dropzone/rename`,
+  `POST /api/peripherals/rgb-color`, `POST /api/peripherals/power-button-action`.
+- **Tests** : `tests/test_ios_extras.py` couvre la rotation de jeton, le
+  réordonnancement, le renommage sécurisé et les contrats de routes.
 
 ### Optimisations natives
 

@@ -33,6 +33,7 @@ struct NetworkView: View {
                     securityCard
                     whitelistCard
                     qosCard
+                    speedCard
                     toolsCard
                 }
                 .padding(.horizontal, 16)
@@ -715,6 +716,65 @@ struct NetworkView: View {
     }
 
     // MARK: - Tools
+
+    private var speedCard: some View {
+        KixouCard(title: "Test de débit iPhone ↔ PC", icon: "speedometer",
+                  badge: api.speedTest == nil ? "LAN" : "OK",
+                  badgeTone: api.speedTest == nil ? .neutral : .green) {
+            Text("Mesure le débit réel du lien local (2 Mo). Le PC renvoie des octets aléatoires puis consomme l'envoi.")
+                .font(.system(size: 12))
+                .foregroundStyle(KixouTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ActionButton(title: api.isRefreshing ? "Mesure en cours…" : "Lancer le test",
+                         icon: "bolt.horizontal.circle.fill", tone: .cyan) {
+                Task { await api.runSpeedTest() }
+            }
+
+            if let result = api.speedTest {
+                HStack(alignment: .top, spacing: 12) {
+                    speedFigure(label: "Descendant", value: result.downloadMbps, icon: "arrow.down")
+                    Divider().overlay(KixouTheme.stroke)
+                    speedFigure(label: "Montant", value: result.uploadMbps, icon: "arrow.up")
+                    Divider().overlay(KixouTheme.stroke)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Latence")
+                            .font(.system(size: 11))
+                            .foregroundStyle(KixouTheme.muted)
+                        Text("\(Int(result.latencyMs)) ms")
+                            .font(.system(size: 16, weight: .medium, design: .monospaced))
+                            .foregroundStyle(KixouTheme.text)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Text("Dernier test : \(result.date.formatted(date: .omitted, time: .standard)) · \(result.payloadBytes / 1_000_000) Mo")
+                    .font(.system(size: 10))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+        }
+    }
+
+    private func speedFigure(label: String, value: Double, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 9, weight: .bold))
+                Text(label)
+                    .font(.system(size: 11))
+            }
+            .foregroundStyle(KixouTheme.muted)
+            Text(String(format: "%.1f", value))
+                .font(.system(size: 18, weight: .medium, design: .monospaced))
+                .foregroundStyle(KixouTheme.cyan)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("Mbps")
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(KixouTheme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     private var toolsCard: some View {
         KixouCard(title: "Diagnostic réseau") {

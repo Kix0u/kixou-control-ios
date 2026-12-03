@@ -9,6 +9,8 @@ struct KixouWidgetsBundle: WidgetBundle {
         KixouShutdownActivity()
         KixouLockControl()
         KixouNightModeControl()
+        KixouAudioControl()
+        KixouRgbControl()
         KixouEcoControl()
         KixouSceneControl()
     }

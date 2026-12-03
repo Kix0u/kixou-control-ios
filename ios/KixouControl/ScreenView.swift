@@ -10,12 +10,12 @@ struct ScreenView: View {
     @State private var quality = "medium"
     @State private var textToSend = ""
     @State private var command = ""
-    @State private var lastDrag: CGSize = .zero
     @State private var showAddApp = false
     @State private var newAppName = ""
     @State private var newAppPath = ""
     @State private var didLoad = false
     @State private var showFullscreen = false
+    @State private var hardwareKeyboard = false
 
     private let keyChips: [(String, String)] = [
         ("Entrée", "enter"), ("Échap", "esc"), ("Tab", "tab"),
@@ -133,6 +133,19 @@ struct ScreenView: View {
                 .frame(width: 190)
             }
 
+            Toggle(isOn: $api.adaptiveQuality) {
+                HStack(spacing: 6) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.kixou(size: 10, weight: .semibold))
+                        .foregroundStyle(KixouTheme.cyan)
+                    Text("Qualité adaptative selon le débit")
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+            }
+            .toggleStyle(.switch)
+            .tint(KixouTheme.cyan)
+
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(KixouTheme.cardRaised)
@@ -165,6 +178,13 @@ struct ScreenView: View {
                                             await api.clickScreen(xPct: x * 100, yPct: y * 100,
                                                                   monitor: monitorIndex)
                                         }
+                                    }
+                            )
+                            .simultaneousGesture(
+                                LongPressGesture(minimumDuration: 0.5)
+                                    .onEnded { _ in
+                                        KixouHaptics.tap()
+                                        Task { await api.mouseButton("right", action: "click") }
                                     }
                             )
                     }
@@ -241,6 +261,22 @@ struct ScreenView: View {
                     Task { await api.setScreen(on: true) }
                 }
             }
+
+            HStack(spacing: 8) {
+                ActionButton(title: "Coller", icon: "doc.on.clipboard", tone: .purple, filled: false) {
+                    if let text = UIPasteboard.general.string, !text.isEmpty {
+                        Task { await api.sendScreenText(text) }
+                    } else {
+                        api.showToast("Presse-papiers vide", tone: .warning)
+                    }
+                }
+                ActionButton(title: "Clic droit", icon: "cursorarrow.rays", tone: .orange, filled: false) {
+                    Task { await api.mouseButton("right", action: "click") }
+                }
+                ActionButton(title: "Plein écran", icon: "arrow.up.left.and.arrow.down.right", tone: .cyan, filled: false) {
+                    showFullscreen = true
+                }
+            }
         }
     }
 
@@ -248,35 +284,37 @@ struct ScreenView: View {
 
     private var trackpadCard: some View {
         KixouCard(title: "Trackpad", icon: "hand.draw.fill", badge: "RELATIF", badgeTone: .purple) {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(KixouTheme.cardRaised)
-                .overlay(
-                    VStack(spacing: 5) {
-                        Image(systemName: "hand.draw.fill")
-                            .font(.kixou(size: 20, weight: .semibold))
-                            .foregroundStyle(KixouTheme.purple)
-                        Text("Glissez pour déplacer le curseur")
-                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                            .foregroundStyle(KixouTheme.muted)
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(KixouTheme.cardRaised)
+                VStack(spacing: 5) {
+                    Image(systemName: "hand.draw.fill")
+                        .font(.kixou(size: 20, weight: .semibold))
+                        .foregroundStyle(KixouTheme.purple)
+                    Text("1 doigt : curseur · 2 doigts : défilement · appui long : clic droit")
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                }
+                .allowsHitTesting(false)
+                TrackpadSurface(
+                    onMove: { dx, dy in
+                        Task { await api.moveMouse(dx: dx, dy: dy) }
+                    },
+                    onClick: { Task { await api.mouseButton("left", action: "click") } },
+                    onRightClick: { Task { await api.mouseButton("right", action: "click") } },
+                    onScroll: { amount in
+                        Task { await api.scrollMouse(amount: amount) }
                     }
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                )
-                .frame(height: 150)
-                .gesture(
-                    DragGesture(minimumDistance: 1)
-                        .onChanged { value in
-                            let dx = value.translation.width - lastDrag.width
-                            let dy = value.translation.height - lastDrag.height
-                            lastDrag = value.translation
-                            if abs(dx) > 0.4 || abs(dy) > 0.4 {
-                                Task { await api.moveMouse(dx: Double(dx) * 1.6, dy: Double(dy) * 1.6) }
-                            }
-                        }
-                        .onEnded { _ in lastDrag = .zero }
-                )
+            }
+            .frame(height: 150)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+            )
 
             HStack(spacing: 8) {
                 ActionButton(title: "Clic G", icon: "cursorarrow.click", tone: .cyan, compact: true) {
@@ -305,6 +343,29 @@ struct ScreenView: View {
 
     private var keyboardCard: some View {
         KixouCard(title: "Clavier distant", icon: "keyboard", badge: "SOFT", badgeTone: .cyan) {
+            Toggle(isOn: $hardwareKeyboard) {
+                HStack(spacing: 6) {
+                    Image(systemName: "keyboard.badge.ellipsis")
+                        .font(.kixou(size: 11, weight: .semibold))
+                        .foregroundStyle(KixouTheme.cyan)
+                    Text(hardwareKeyboard ? "Clavier matériel actif — les touches vont au PC"
+                         : "Utiliser un clavier Bluetooth / physique")
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+            }
+            .toggleStyle(.switch)
+            .tint(KixouTheme.cyan)
+            .background(
+                HardwareKeyboardCatcher(
+                    isActive: hardwareKeyboard,
+                    onKey: { key in Task { await api.sendScreenKey(key) } },
+                    onText: { text in Task { await api.sendScreenText(text) } }
+                )
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+            )
+
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(keyChips.indices, id: \.self) { index in
                     Button {
@@ -524,6 +585,76 @@ struct ScreenView: View {
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(KixouTheme.stroke, lineWidth: 1))
 
             HStack(spacing: 8) {
+                Menu {
+                    if api.terminalHistory.isEmpty {
+                        Text("Aucune commande")
+                    } else {
+                        ForEach(api.terminalHistory.prefix(20), id: \.self) { item in
+                            Button(item) { command = item }
+                        }
+                        Divider()
+                        Button("Effacer l'historique", role: .destructive) {
+                            api.clearTerminalHistory()
+                        }
+                    }
+                } label: {
+                    Label("Historique", systemImage: "clock.arrow.circlepath")
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+
+                Menu {
+                    if api.terminalFavorites.isEmpty {
+                        Text("Aucun favori")
+                    } else {
+                        ForEach(api.terminalFavorites, id: \.self) { item in
+                            Button(item) { command = item }
+                        }
+                    }
+                } label: {
+                    Label("Favoris", systemImage: "star")
+                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+
+                Spacer()
+
+                Button {
+                    let target = command.trimmingCharacters(in: .whitespacesAndNewlines)
+                    api.toggleTerminalFavorite(target.isEmpty ? (api.terminalHistory.first ?? "") : target)
+                } label: {
+                    Image(systemName: command.isEmpty
+                          ? (api.terminalFavorites.contains(api.terminalHistory.first ?? "") ? "star.fill" : "star")
+                          : (api.terminalFavorites.contains(command) ? "star.fill" : "star"))
+                        .font(.kixou(size: 12, weight: .semibold))
+                        .foregroundStyle(KixouTheme.yellow)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if !api.terminalFavorites.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(api.terminalFavorites, id: \.self) { item in
+                            Button {
+                                command = item
+                            } label: {
+                                Text(item)
+                                    .font(.kixou(size: 9, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(KixouTheme.yellow)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(RoundedRectangle(cornerRadius: 7).fill(KixouTheme.yellow.opacity(0.1)))
+                                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(KixouTheme.yellow.opacity(0.25), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
                 TextField(api.terminalCwd, text: $command)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -569,6 +700,8 @@ struct ScreenFullscreenView: View {
     @Environment(\.dismiss) private var dismiss
 
     let monitor: Int
+    @State private var zoom: CGFloat = 1
+    @State private var lastZoom: CGFloat = 1
 
     var body: some View {
         ZStack {
@@ -579,6 +712,7 @@ struct ScreenFullscreenView: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
+                        .scaleEffect(zoom)
                         .frame(width: geo.size.width, height: geo.size.height)
                         .contentShape(Rectangle())
                         .gesture(
@@ -588,8 +722,8 @@ struct ScreenFullscreenView: View {
                                     guard imageSize.width > 0, imageSize.height > 0 else { return }
                                     let scale = min(geo.size.width / imageSize.width,
                                                     geo.size.height / imageSize.height)
-                                    let shownWidth = imageSize.width * scale
-                                    let shownHeight = imageSize.height * scale
+                                    let shownWidth = imageSize.width * scale * zoom
+                                    let shownHeight = imageSize.height * scale * zoom
                                     let originX = (geo.size.width - shownWidth) / 2
                                     let originY = (geo.size.height - shownHeight) / 2
                                     let x = (value.location.x - originX) / max(1, shownWidth)
@@ -599,6 +733,20 @@ struct ScreenFullscreenView: View {
                                         await api.clickScreen(xPct: x * 100, yPct: y * 100,
                                                               monitor: monitor)
                                     }
+                                }
+                        )
+                        .simultaneousGesture(
+                            MagnificationGesture()
+                                .onChanged { value in
+                                    zoom = min(max(lastZoom * value, 1), 4)
+                                }
+                                .onEnded { _ in lastZoom = zoom }
+                        )
+                        .simultaneousGesture(
+                            LongPressGesture(minimumDuration: 0.5)
+                                .onEnded { _ in
+                                    KixouHaptics.tap()
+                                    Task { await api.mouseButton("right", action: "click") }
                                 }
                         )
                 }
@@ -611,6 +759,24 @@ struct ScreenFullscreenView: View {
 
             VStack {
                 HStack {
+                    if zoom > 1.01 {
+                        Button {
+                            withAnimation(.snappy) {
+                                zoom = 1
+                                lastZoom = 1
+                            }
+                        } label: {
+                            Text(String(format: "%.1f×", zoom))
+                                .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
+                                .background(Capsule().fill(Color.black.opacity(0.55)))
+                                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(16)
+                    }
                     Spacer()
                     Button {
                         KixouHaptics.tap()
@@ -632,5 +798,182 @@ struct ScreenFullscreenView: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+}
+
+/// Captures a hardware keyboard while the remote-keyboard toggle is on.
+/// `UIKey` gives us both printable characters and special key codes.
+struct HardwareKeyboardCatcher: UIViewRepresentable {
+    var isActive: Bool
+    var onKey: (String) -> Void
+    var onText: (String) -> Void
+
+    func makeUIView(context: Context) -> KeyCaptureView {
+        let view = KeyCaptureView()
+        view.onKey = onKey
+        view.onText = onText
+        return view
+    }
+
+    func updateUIView(_ uiView: KeyCaptureView, context: Context) {
+        uiView.onKey = onKey
+        uiView.onText = onText
+        uiView.isActive = isActive
+        if isActive {
+            DispatchQueue.main.async {
+                uiView.becomeFirstResponder()
+            }
+        } else if uiView.isFirstResponder {
+            uiView.resignFirstResponder()
+        }
+    }
+}
+
+final class KeyCaptureView: UIView {
+    var isActive = false
+    var onKey: ((String) -> Void)?
+    var onText: ((String) -> Void)?
+
+    override var canBecomeFirstResponder: Bool { isActive }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard isActive else {
+            super.pressesBegan(presses, with: event)
+            return
+        }
+        for press in presses {
+            guard let key = press.key else { continue }
+            switch key.keyCode {
+            case .keyboardReturnOrEnter: onKey?("enter")
+            case .keyboardEscape: onKey?("esc")
+            case .keyboardTab: onKey?("tab")
+            case .keyboardDeleteOrBackspace: onKey?("backspace")
+            case .keyboardUpArrow: onKey?("up")
+            case .keyboardDownArrow: onKey?("down")
+            case .keyboardLeftArrow: onKey?("left")
+            case .keyboardRightArrow: onKey?("right")
+            case .keyboardDeleteForward: onKey?("delete")
+            case .keyboardHome: onKey?("home")
+            case .keyboardEnd: onKey?("end")
+            default:
+                let characters = key.characters
+                if !characters.isEmpty {
+                    onText?(characters)
+                }
+            }
+        }
+    }
+}
+
+/// A real trackpad surface: one-finger drag moves the cursor, two-finger drag
+/// scrolls, tap clicks and a long press opens the context menu.
+struct TrackpadSurface: UIViewRepresentable {
+    var onMove: (Double, Double) -> Void
+    var onClick: () -> Void
+    var onRightClick: () -> Void
+    var onScroll: (Double) -> Void
+
+    func makeUIView(context: Context) -> TrackpadUIView {
+        let view = TrackpadUIView()
+        configure(view)
+        return view
+    }
+
+    func updateUIView(_ uiView: TrackpadUIView, context: Context) {
+        configure(uiView)
+    }
+
+    private func configure(_ view: TrackpadUIView) {
+        view.onMove = onMove
+        view.onClick = onClick
+        view.onRightClick = onRightClick
+        view.onScroll = onScroll
+    }
+}
+
+final class TrackpadUIView: UIView {
+    var onMove: ((Double, Double) -> Void)?
+    var onClick: (() -> Void)?
+    var onRightClick: (() -> Void)?
+    var onScroll: ((Double) -> Void)?
+
+    private var lastPoint: CGPoint?
+    private var lastScrollY: CGFloat = 0
+    private var scrollRemainder: CGFloat = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isMultipleTouchEnabled = true
+
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
+        pan.minimumNumberOfTouches = 1
+        pan.maximumNumberOfTouches = 1
+        addGestureRecognizer(pan)
+
+        let scroll = UIPanGestureRecognizer(target: self, action: #selector(handleScroll(_:)))
+        scroll.minimumNumberOfTouches = 2
+        scroll.maximumNumberOfTouches = 2
+        addGestureRecognizer(scroll)
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tap.require(toFail: scroll)
+        addGestureRecognizer(tap)
+
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
+        longPress.minimumPressDuration = 0.55
+        longPress.allowableMovement = 10
+        addGestureRecognizer(longPress)
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+    }
+
+    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            lastPoint = .zero
+        case .changed:
+            let translation = gesture.translation(in: self)
+            let previous = lastPoint ?? .zero
+            let dx = translation.x - previous.x
+            let dy = translation.y - previous.y
+            lastPoint = translation
+            if abs(dx) > 0.4 || abs(dy) > 0.4 {
+                onMove?(Double(dx) * 1.6, Double(dy) * 1.6)
+            }
+        default:
+            lastPoint = nil
+        }
+    }
+
+    @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            lastScrollY = 0
+            scrollRemainder = 0
+        case .changed:
+            let y = gesture.translation(in: self).y
+            scrollRemainder += y - lastScrollY
+            lastScrollY = y
+            while abs(scrollRemainder) >= 8 {
+                let step: Double = scrollRemainder > 0 ? 2 : -2
+                onScroll?(step)
+                scrollRemainder -= scrollRemainder > 0 ? 8 : -8
+            }
+        default:
+            lastScrollY = 0
+            scrollRemainder = 0
+        }
+    }
+
+    @objc private func handleTap() {
+        onClick?()
+    }
+
+    @objc private func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        onRightClick?()
     }
 }

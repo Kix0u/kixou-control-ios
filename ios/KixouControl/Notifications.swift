@@ -7,6 +7,20 @@ extension Notification.Name {
     static let kixouPushToken = Notification.Name("kixou.push.token")
     /// Carries the error string when APNs registration fails.
     static let kixouPushTokenFailed = Notification.Name("kixou.push.token.failed")
+    /// Carries a ``KixouNotificationRoute`` raw value when the user taps a
+    /// notification (local or APNs). ContentView turns it into a deep link.
+    static let kixouNotificationRoute = Notification.Name("kixou.notification.route")
+}
+
+/// Destinations reachable from a notification or a widget deep link.
+enum KixouNotificationRoute: String, Identifiable {
+    case screen
+    case files
+    case energy
+    case system
+    case night
+
+    var id: String { rawValue }
 }
 
 /// Bridges the system notification callbacks to the SwiftUI app.
@@ -15,7 +29,14 @@ extension Notification.Name {
 final class KixouAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: "thermal", actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "intruder", actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "hotspot", actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "boot", actions: [], intentIdentifiers: [])
+        ])
         return true
     }
 
@@ -33,6 +54,14 @@ final class KixouAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificatio
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        if let route = info["route"] as? String {
+            NotificationCenter.default.post(name: .kixouNotificationRoute, object: route)
+        }
     }
 }
 
@@ -52,7 +81,9 @@ final class KixouNotifications {
         }
     }
 
-    func alert(title: String, body: String, identifier: String) {
+    func alert(title: String, body: String, identifier: String,
+               category: String = "thermal",
+               route: KixouNotificationRoute = .screen) {
         guard authorized, identifier != lastIdentifier else { return }
         lastIdentifier = identifier
 
@@ -60,6 +91,8 @@ final class KixouNotifications {
         content.title = title
         content.body = body
         content.sound = .default
+        content.categoryIdentifier = category
+        content.userInfo = ["route": route.rawValue]
 
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: identifier, content: content, trigger: nil)

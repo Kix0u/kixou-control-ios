@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Foundation
 import UniformTypeIdentifiers
+import QuickLook
 
 struct FilesView: View {
     @EnvironmentObject var api: KixouAPI
@@ -11,6 +12,12 @@ struct FilesView: View {
     @State private var showDeleteConfirm = false
     @State private var shareLink: FileShareLink?
     @State private var didLoad = false
+    @State private var previewURL: URL?
+    @State private var renameTarget: String?
+    @State private var renameText = ""
+    @State private var showRename = false
+    @State private var executeTarget: String?
+    @State private var showExecuteConfirm = false
 
     var body: some View {
         ScrollView {
@@ -35,9 +42,11 @@ struct FilesView: View {
                 await api.fetchDropzone()
             }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
-            if case .success(let url) = result {
-                Task { await api.uploadDropzoneFile(url) }
+        .fileImporter(isPresented: $showImporter,
+                      allowedContentTypes: [.item],
+                      allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result {
+                Task { await api.uploadDropzoneFiles(urls) }
             }
         }
         .confirmationDialog("Supprimer ce fichier ?",
@@ -52,9 +61,34 @@ struct FilesView: View {
         } message: {
             Text(fileToDelete ?? "")
         }
+        .confirmationDialog("Exécuter ce fichier sur le PC ?",
+                            isPresented: $showExecuteConfirm,
+                            titleVisibility: .visible) {
+            Button("Exécuter", role: .destructive) {
+                if let name = executeTarget {
+                    Task { await api.executeDropzoneFile(name) }
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("\(executeTarget ?? "")\nLe fichier sera lancé avec les droits du serveur Kixou.")
+        }
+        .alert("Renommer le fichier", isPresented: $showRename) {
+            TextField("Nouveau nom", text: $renameText)
+            Button("Renommer") {
+                if let target = renameTarget {
+                    let newName = renameText
+                    Task { _ = await api.renameDropzoneFile(target, to: newName) }
+                }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(renameTarget ?? "")
+        }
         .sheet(item: $shareLink) { link in
             FileShareSheet(link: link)
         }
+        .quickLookPreview($previewURL)
     }
 
     // MARK: - Disk guard
@@ -200,29 +234,47 @@ struct FilesView: View {
                     .foregroundStyle(KixouTheme.green)
             }
             .buttonStyle(.plain)
-            Button {
-                Task { await api.openDropzoneFile(name) }
+            Menu {
+                Button {
+                    Task { previewURL = await api.previewDropzoneFile(name) }
+                } label: {
+                    Label("Aperçu QuickLook", systemImage: "eye")
+                }
+                Button {
+                    Task { await api.openDropzoneFile(name) }
+                } label: {
+                    Label("Ouvrir sur le PC", systemImage: "play.rectangle")
+                }
+                Button {
+                    Task { shareLink = await api.createDropzoneShare(name) }
+                } label: {
+                    Label("Partager", systemImage: "square.and.arrow.up")
+                }
+                Divider()
+                Button {
+                    renameTarget = name
+                    renameText = name
+                    showRename = true
+                } label: {
+                    Label("Renommer", systemImage: "pencil")
+                }
+                Button {
+                    executeTarget = name
+                    showExecuteConfirm = true
+                } label: {
+                    Label("Exécuter sur le PC", systemImage: "bolt.fill")
+                }
+                Divider()
+                Button(role: .destructive) {
+                    fileToDelete = name
+                    showDeleteConfirm = true
+                } label: {
+                    Label("Supprimer", systemImage: "trash")
+                }
             } label: {
-                Image(systemName: "play.rectangle")
+                Image(systemName: "ellipsis.circle")
                     .font(.kixou(size: 15, weight: .semibold))
-                    .foregroundStyle(KixouTheme.cyan)
-            }
-            .buttonStyle(.plain)
-            Button {
-                Task { shareLink = await api.createDropzoneShare(name) }
-            } label: {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.kixou(size: 14, weight: .semibold))
-                    .foregroundStyle(KixouTheme.orange)
-            }
-            .buttonStyle(.plain)
-            Button {
-                fileToDelete = name
-                showDeleteConfirm = true
-            } label: {
-                Image(systemName: "trash")
-                    .font(.kixou(size: 14, weight: .semibold))
-                    .foregroundStyle(KixouTheme.red)
+                    .foregroundStyle(KixouTheme.muted)
             }
             .buttonStyle(.plain)
         }

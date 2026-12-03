@@ -263,6 +263,32 @@ class FileDropzone:
                 logger.error(f"Error deleting file {filename}: {e}")
         return False
 
+    def rename_file(self, filename: str, new_name: str) -> Optional[str]:
+        """Renames a dropzone file, refusing traversal and existing targets."""
+        path = self.get_file_path(filename)
+        # A rename must stay inside the dropzone: reject any directory part
+        # before ``sanitize_filename`` silently flattens it.
+        if "/" in str(new_name) or "\\" in str(new_name):
+            return None
+        safe_name = sanitize_filename(new_name)
+        if not path or not safe_name:
+            return None
+        target = self.target_dir / safe_name
+        try:
+            if target.resolve().parent != self.target_dir.resolve():
+                return None
+        except OSError:
+            return None
+        if target.exists():
+            return None
+        try:
+            path.rename(target)
+            logger.info("[+] Renamed dropzone file %r -> %r", filename, safe_name)
+            return safe_name
+        except OSError as exc:
+            logger.error("Error renaming file %s: %s", filename, exc)
+            return None
+
     def open_folder_on_pc(self) -> bool:
         """Opens Kixou_Dropzone in Windows Explorer."""
         self.ensure_storage()

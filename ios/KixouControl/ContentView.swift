@@ -7,6 +7,9 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: KixouTab = .home
     @State private var showAuthSheet = false
+    @State private var deepLink: KixouNotificationRoute?
+    @State private var showOnboarding = false
+    @AppStorage("kixou_onboarded") private var onboarded = false
     /// Automatic LAN search: runs when the saved server does not answer, so
     /// moving from the PC hotspot to the Box network reconnects by itself.
     @StateObject private var autoDiscovery = KixouDiscovery()
@@ -47,6 +50,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .task {
             api.start()
+            if !onboarded { showOnboarding = true }
             // Give the saved address a moment, then sweep the current network.
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             autoDiscover()
@@ -54,6 +58,22 @@ struct ContentView: View {
         .sheet(isPresented: $showAuthSheet) {
             ConnectionSettingsView()
                 .environmentObject(api)
+        }
+        .sheet(item: $deepLink) { route in
+            deepLinkView(route)
+                .environmentObject(api)
+        }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView {
+                onboarded = true
+                showOnboarding = false
+            }
+            .environmentObject(api)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .kixouNotificationRoute)) { note in
+            guard let raw = note.object as? String,
+                  let route = KixouNotificationRoute(rawValue: raw) else { return }
+            open(route)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -81,6 +101,31 @@ struct ContentView: View {
     private func autoDiscover() {
         guard !api.isConnected, !showAuthSheet, !autoDiscovery.isSearching else { return }
         autoDiscovery.start()
+    }
+
+    private func open(_ route: KixouNotificationRoute) {
+        switch route {
+        case .energy:
+            selectedTab = .energy
+        case .screen, .files, .system, .night:
+            deepLink = route
+        }
+    }
+
+    @ViewBuilder
+    private func deepLinkView(_ route: KixouNotificationRoute) -> some View {
+        switch route {
+        case .screen:
+            NavigationStack { ScreenView() }
+        case .files:
+            NavigationStack { FilesView() }
+        case .system:
+            NavigationStack { SystemView() }
+        case .night:
+            NavigationStack { NightView() }
+        case .energy:
+            NavigationStack { EnergyView() }
+        }
     }
 }
 
@@ -186,6 +231,24 @@ struct OfflineBanner: View {
                 .disabled(retrying)
             }
 
+            if api.pendingActionCount > 0 {
+                HStack(spacing: 8) {
+                    Image(systemName: "tray.and.arrow.up.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.yellow)
+                    Text("\(api.pendingActionCount) action(s) en attente — elles seront rejouées dès que le PC répond.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Button("Rejouer") {
+                        Task { await api.replayQueuedActions() }
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(KixouTheme.yellow)
+                }
+            }
+
             if api.canWakePC {
                 HStack(spacing: 8) {
                     Text("Au réveil")
@@ -264,6 +327,9 @@ struct ConnectionSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var testing = false
     @State private var scanning = false
+    @State private var profileName = ""
+    @State private var showRotateConfirm = false
+    @State private var rotating = false
     @StateObject private var discovery = KixouDiscovery()
 
     private let presets: [(String, String, String)] = [
@@ -314,6 +380,66 @@ struct ConnectionSettingsView: View {
                     Text("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                    Button(role: .destructive) {
+                        showRotateConfirm = true
+                    } label: {
+                        HStack {
+                            if rotating { ProgressView().controlSize(.small) }
+                            Label(rotating ? "Rotation…" : "Révoquer et régénérer le jeton",
+                                  systemImage: "key.radiowaves.forward")
+                        }
+                    }
+                    .disabled(rotating)
+                    Text("Tous les autres clients appairés devront saisir le nouveau jeton. Les liens de partage signés sont invalidés.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Serveurs enregistrés") {
+                    if api.serverProfiles.isEmpty {
+                        Text("Aucun profil. Enregistre l'adresse actuelle pour basculer entre le hotspot, la Box et un PC distant.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(api.serverProfiles) { profile in
+                            HStack(spacing: 10) {
+                                Button {
+                                    api.activateServerProfile(profile)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(profile.name)
+                                            .font(.subheadline)
+                                            .foregroundStyle(KixouTheme.text)
+                                        Text("\(profile.host):\(profile.port)\(profile.useHTTPS ? " · HTTPS" : "")")
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                Spacer()
+                                if api.activeProfileID == profile.id {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(KixouTheme.green)
+                                }
+                                Button(role: .destructive) {
+                                    api.deleteServerProfile(profile)
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .foregroundStyle(KixouTheme.red)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        TextField("Nom du profil (ex. Hotspot)", text: $profileName)
+                            .textInputAutocapitalization(.words)
+                        Button("Enregistrer") {
+                            api.saveCurrentServerProfile(named: profileName)
+                            profileName = ""
+                        }
+                        .disabled(profileName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    }
                 }
 
                 Section {
@@ -480,6 +606,20 @@ struct ConnectionSettingsView: View {
             .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
             .sheet(isPresented: $scanning) {
                 QRScannerSheet().environmentObject(api)
+            }
+            .confirmationDialog("Régénérer le jeton d'accès ?",
+                                isPresented: $showRotateConfirm,
+                                titleVisibility: .visible) {
+                Button("Révoquer tous les clients", role: .destructive) {
+                    rotating = true
+                    Task {
+                        _ = await api.rotateAccessToken()
+                        rotating = false
+                    }
+                }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Le jeton actuel sera immédiatement invalide. L'app le remplacera par le nouveau.")
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

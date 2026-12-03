@@ -11,6 +11,8 @@ struct NightView: View {
 
     @State private var brightness: Double = 50
     @State private var volume: Double = 50
+    @State private var rgbHex = "00FF66"
+    @State private var powerAction = "shutdown"
 
     @State private var automationEnabled = false
     @State private var idleEnabled = false
@@ -280,6 +282,39 @@ struct NightView: View {
                       isOn: Binding(get: { api.peripherals.rgbBlackout ?? false },
                                     set: { value in Task { await api.setRgbBlackout(value) } }),
                       danger: true)
+            HStack(spacing: 8) {
+                Text("Couleur RGB")
+                    .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(KixouTheme.muted)
+                Spacer(minLength: 4)
+                ForEach(["00FF66", "00B4FF", "B000FF", "FF6B00", "FFFFFF"], id: \.self) { hex in
+                    Button {
+                        rgbHex = hex
+                        Task { await api.setRgbColor(hex) }
+                    } label: {
+                        Circle()
+                            .fill(Color(hex: UInt32(hex, radix: 16) ?? 0xFFFFFF))
+                            .frame(width: 18, height: 18)
+                            .overlay(
+                                Circle().strokeBorder(rgbHex.uppercased() == hex
+                                                      ? KixouTheme.text
+                                                      : KixouTheme.stroke,
+                                                      lineWidth: rgbHex.uppercased() == hex ? 2 : 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+                TextField("#RRGGBB", text: $rgbHex)
+                    .font(.kixou(size: 10, weight: .medium, design: .monospaced))
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.center)
+                    .frame(width: 78)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(KixouTheme.cardRaised))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                    .onSubmit { Task { await api.setRgbColor(rgbHex) } }
+            }
             ToggleRow(title: "Bouton d'allumage",
                       subtitle: "Verrouille le bouton du boîtier",
                       badge: (api.peripherals.powerButtonLocked ?? false) ? "LOCKED" : "ACTIVE",
@@ -287,6 +322,23 @@ struct NightView: View {
                       isOn: Binding(get: { api.peripherals.powerButtonLocked ?? false },
                                     set: { value in Task { await api.setPowerButtonLock(value) } }),
                       danger: true)
+            HStack(spacing: 8) {
+                Text("Action du bouton power")
+                    .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(KixouTheme.muted)
+                Spacer(minLength: 4)
+                Picker("Action", selection: $powerAction) {
+                    Text("Rien").tag("nothing")
+                    Text("Veille").tag("sleep")
+                    Text("Hiberner").tag("hibernate")
+                    Text("Arrêter").tag("shutdown")
+                }
+                .pickerStyle(.menu)
+                .tint(KixouTheme.orange)
+                .onChange(of: powerAction) { _, value in
+                    Task { await api.setPowerButtonAction(value) }
+                }
+            }
             ToggleRow(title: "LED bouton & boîtier",
                       subtitle: "Coupe l'éclairage du bouton et de la carte mère",
                       badge: (api.peripherals.chassisLedOff ?? false) ? "0 W OFF" : "ON",

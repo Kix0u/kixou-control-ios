@@ -23,6 +23,7 @@ struct EnergyView: View {
                     chartCard
                     windowCard
                     totalsCard
+                    ecoScoreCard
                     tariffCard
                     savingsCard
                 }
@@ -224,6 +225,84 @@ struct EnergyView: View {
     }
 
     // MARK: - Savings
+
+    private var ecoScore: Int {
+        guard let savings = api.savings,
+              let saved = savings.savedW,
+              let baseline = savings.baselineW,
+              baseline > 0 else { return 0 }
+        return max(0, min(100, Int((saved / baseline) * 100)))
+    }
+
+    private var ecoScoreCard: some View {
+        let score = ecoScore
+        let tone: KixouTone = score >= 60 ? .green : score >= 30 ? .yellow : .orange
+        let day = api.savings?.savedEurDay ?? 0
+        return KixouCard(title: "Score éco et projections") {
+            HStack(spacing: 18) {
+                ZStack {
+                    Circle()
+                        .stroke(KixouTheme.cardRaised, lineWidth: 10)
+                    Circle()
+                        .trim(from: 0, to: CGFloat(score) / 100)
+                        .stroke(tone.color,
+                                style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text("\(score)")
+                            .font(.system(size: 27, weight: .medium, design: .monospaced))
+                            .foregroundStyle(KixouTheme.text)
+                            .monospacedDigit()
+                        Text("/100")
+                            .font(.system(size: 9, design: .monospaced))
+                            .foregroundStyle(KixouTheme.muted)
+                    }
+                }
+                .frame(width: 96, height: 96)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(score >= 60 ? "Très économe" : score >= 30 ? "Économie modérée" : "Proche du stock")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(tone.color)
+                    Text("\(Fmt.number(api.savings?.savedW, digits: 0)) W économisés sur une base de \(Fmt.number(api.savings?.baselineW, digits: 0)) W.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(KixouTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Le score compare la consommation instantanée au PC stock.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted.opacity(0.8))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Divider().overlay(KixouTheme.stroke)
+
+            HStack(spacing: 12) {
+                projection(label: "Jour", value: day)
+                projection(label: "Mois", value: day * 30)
+                projection(label: "An", value: day * 365)
+            }
+
+            Text("Projection linéaire au tarif actuel. Le cumul réel dépend des profils et du temps d'utilisation.")
+                .font(.system(size: 10))
+                .foregroundStyle(KixouTheme.muted)
+        }
+    }
+
+    private func projection(label: String, value: Double) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(KixouTheme.muted)
+            Text(Fmt.eur(value, digits: 2))
+                .font(.system(size: 16, weight: .medium, design: .monospaced))
+                .foregroundStyle(KixouTheme.green)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     private var savingsCard: some View {
         let savings = api.savings

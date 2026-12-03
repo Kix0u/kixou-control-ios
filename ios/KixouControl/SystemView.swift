@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct SystemView: View {
     @EnvironmentObject var api: KixouAPI
@@ -24,6 +25,9 @@ struct SystemView: View {
     @State private var showImport = false
     @State private var importText = ""
     @State private var didLoad = false
+    @State private var processQuery = ""
+    @State private var processSort = "cpu"
+    @State private var showConfigImporter = false
 
     private let shutdownChoices = [0, 1, 5, 10, 15, 30, 60]
 
@@ -81,6 +85,33 @@ struct SystemView: View {
         .sheet(isPresented: $showImport) {
             importSheet
                 .presentationDetents([.medium, .large])
+        }
+        .fileImporter(isPresented: $showConfigImporter,
+                      allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                api.showToast("Lecture du fichier impossible", tone: .error)
+                return
+            }
+            Task { await api.importConfig(jsonString: text) }
+        }
+    }
+
+    /// Search and sort are local: the backend already returns the top processes.
+    private var filteredProcesses: [ProcessItem] {
+        let query = processQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let filtered = query.isEmpty
+            ? api.processes
+            : api.processes.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        switch processSort {
+        case "memory":
+            return filtered.sorted { ($0.memoryMb ?? 0) > ($1.memoryMb ?? 0) }
+        case "name":
+            return filtered.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        default:
+            return filtered.sorted { ($0.cpuPercent ?? 0) > ($1.cpuPercent ?? 0) }
         }
     }
 
@@ -252,8 +283,9 @@ struct SystemView: View {
     // MARK: - Processes
 
     private var processesCard: some View {
-        KixouCard(title: "Gestionnaire de processus", icon: "list.bullet.rectangle.portrait",
-                  badge: "TOP \(min(api.processes.count, 15))", badgeTone: .cyan) {
+        let processes = filteredProcesses
+        return KixouCard(title: "Gestionnaire de processus", icon: "list.bullet.rectangle.portrait",
+                  badge: "TOP \(min(processes.count, 15))", badgeTone: .cyan) {
             HStack(spacing: 8) {
                 ActionButton(title: "Réduire bloat", icon: "scissors", tone: .orange, filled: false, compact: true) {
                     Task { await api.shedBloat() }
@@ -266,11 +298,36 @@ struct SystemView: View {
                 }
             }
 
-            if api.processes.isEmpty {
-                EmptyStateRow(text: "Aucun processus chargé.")
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.kixou(size: 10, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                    TextField("Rechercher un processus…", text: $processQuery)
+                        .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+
+                Picker("Tri", selection: $processSort) {
+                    Text("CPU").tag("cpu")
+                    Text("RAM").tag("memory")
+                    Text("Nom").tag("name")
+                }
+                .pickerStyle(.menu)
+                .tint(KixouTheme.cyan)
+            }
+
+            if processes.isEmpty {
+                EmptyStateRow(text: processQuery.isEmpty ? "Aucun processus chargé."
+                              : "Aucun processus pour « \(processQuery) ».")
             } else {
                 VStack(spacing: 5) {
-                    ForEach(api.processes.prefix(15)) { proc in
+                    ForEach(processes.prefix(15)) { proc in
                         HStack(spacing: 7) {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(proc.name)
@@ -614,6 +671,9 @@ struct SystemView: View {
                 ActionButton(title: "Importer", icon: "square.and.arrow.down", tone: .purple, filled: false) {
                     importText = ""
                     showImport = true
+                }
+                ActionButton(title: "Fichier JSON", icon: "doc.badge.plus", tone: .neutral, filled: false) {
+                    showConfigImporter = true
                 }
             }
             Text("L'export contient tous les réglages persistants : scènes, profils de démarrage/réveil, limites, automatisations, alertes et appareils connus. Les jetons d'alerte sont inclus : garde le fichier privé.")

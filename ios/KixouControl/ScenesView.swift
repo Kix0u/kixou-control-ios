@@ -50,6 +50,25 @@ struct SceneChip: View {
             } label: {
                 Label("Modifier", systemImage: "slider.horizontal.3")
             }
+            Button {
+                Task { await api.duplicateScene(scene) }
+            } label: {
+                Label("Dupliquer", systemImage: "plus.square.on.square")
+            }
+            if let index = api.scenes.firstIndex(of: scene) {
+                Button {
+                    move(from: index, by: -1)
+                } label: {
+                    Label("Déplacer à gauche", systemImage: "arrow.left")
+                }
+                .disabled(index == 0)
+                Button {
+                    move(from: index, by: 1)
+                } label: {
+                    Label("Déplacer à droite", systemImage: "arrow.right")
+                }
+                .disabled(index >= api.scenes.count - 1)
+            }
             if scene.builtin != true {
                 Button(role: .destructive) {
                     onDelete(scene)
@@ -58,6 +77,14 @@ struct SceneChip: View {
                 }
             }
         }
+    }
+
+    private func move(from index: Int, by offset: Int) {
+        let target = index + offset
+        guard api.scenes.indices.contains(index), api.scenes.indices.contains(target) else { return }
+        var ordered = api.scenes
+        ordered.swapAt(index, target)
+        Task { await api.reorderScenes(ordered) }
     }
 }
 

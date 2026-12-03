@@ -217,6 +217,24 @@ def ensure_token() -> str:
     return token
 
 
+def rotate_token() -> str:
+    """Generate, persist and return a fresh access token.
+
+    Used by the iOS app so the user can revoke every paired client without
+    deleting ``auth_token.txt`` by hand. Outstanding share links are revoked
+    too, because their HMAC key is derived from the token.
+    """
+    token = secrets.token_urlsafe(24)
+    try:
+        TOKEN_FILE.write_text(token + "\n", encoding="utf-8")
+        _restrict_permissions(TOKEN_FILE)
+    except OSError as exc:
+        logger.warning("Could not persist the rotated access token: %s", exc)
+    _remember_token(token)
+    logger.info("[+] Access token rotated")
+    return token
+
+
 def current_token() -> str:
     return _read_token() or ensure_token()
 

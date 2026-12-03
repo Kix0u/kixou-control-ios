@@ -292,6 +292,22 @@ class SceneStore:
         self._write(scenes)
         return scene
 
+    def reorder(self, ids: List[str]) -> List[Dict[str, Any]]:
+        """Persist a new display order, ignoring unknown ids and appending the rest."""
+        wanted = [_slug(scene_id) for scene_id in ids]
+        scenes = self._read()
+        by_id = {scene["id"]: scene for scene in scenes}
+        ordered: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for scene_id in wanted:
+            scene = by_id.get(scene_id)
+            if scene is not None and scene_id not in seen:
+                ordered.append(scene)
+                seen.add(scene_id)
+        ordered.extend(scene for scene in scenes if scene["id"] not in seen)
+        self._write(ordered)
+        return ordered
+
     def delete(self, scene_id: str) -> bool:
         wanted = _slug(scene_id)
         scenes = self._read()

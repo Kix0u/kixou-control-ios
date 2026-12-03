@@ -206,6 +206,18 @@ final class KixouAPI: ObservableObject {
     @Published var dryRun: DryRunResult?
     @Published var exportedConfigText: String?
 
+    // MARK: - iOS extras
+    @Published var serverProfiles: [ServerProfile] = []
+    @Published var activeProfileID: String?
+    @Published var adaptiveQuality: Bool {
+        didSet { UserDefaults.standard.set(adaptiveQuality, forKey: "kixou_adaptive_quality") }
+    }
+    @Published var pendingActionCount = 0
+    @Published var speedTest: SpeedTestResult?
+    @Published var terminalHistory: [String] = []
+    @Published var terminalFavorites: [String] = []
+
+
     // MARK: - Chart history
     @Published var wallHistory: [ChartPoint] = []
     @Published var cpuPowerHistory: [ChartPoint] = []
@@ -240,6 +252,16 @@ final class KixouAPI: ObservableObject {
         return decoder
     }()
     private var widgetReloadTask: Task<Void, Never>?
+    private var lastQualityAdaptation = Date.distantPast
+    private var stableHighFPS = 0
+    private var queuedActions: [QueuedAction] = []
+
+    private struct QueuedAction: Codable {
+        var path: String
+        var body: Data
+        var label: String
+    }
+
 
     init() {
         self.serverHost = UserDefaults.standard.string(forKey: "kixou_host") ?? "192.168.137.1"
@@ -251,9 +273,47 @@ final class KixouAPI: ObservableObject {
         self.wakeProfile = UserDefaults.standard.string(forKey: "kixou_wake_profile") ?? WakeProfile.keep.rawValue
         self.bootProfile = UserDefaults.standard.string(forKey: "kixou_boot_profile") ?? BootProfile.stock.rawValue
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
+        self.adaptiveQuality = UserDefaults.standard.object(forKey: "kixou_adaptive_quality") as? Bool ?? true
+        self.activeProfileID = UserDefaults.standard.string(forKey: "kixou_active_profile")
+        self.terminalHistory = UserDefaults.standard.stringArray(forKey: "kixou_terminal_history") ?? []
+        self.terminalFavorites = UserDefaults.standard.stringArray(forKey: "kixou_terminal_favorites") ?? []
+        self.serverProfiles = KixouAPI.loadServerProfiles()
+        self.queuedActions = KixouAPI.loadQueue()
+        self.pendingActionCount = queuedActions.count
         KixouShared.save(host: serverHost, port: serverPort, token: apiToken, useHTTPS: useHTTPS)
         observePushToken()
     }
+
+    // MARK: - Server profiles / offline queue persistence
+
+    private static let profilesKey = "kixou_server_profiles"
+    private static let queueKey = "kixou_offline_queue"
+
+    private static func loadServerProfiles() -> [ServerProfile] {
+        guard let data = UserDefaults.standard.data(forKey: profilesKey),
+              let values = try? JSONDecoder().decode([ServerProfile].self, from: data) else { return [] }
+        return values
+    }
+
+    private func persistServerProfiles() {
+        if let data = try? JSONEncoder().encode(serverProfiles) {
+            UserDefaults.standard.set(data, forKey: KixouAPI.profilesKey)
+        }
+    }
+
+    private static func loadQueue() -> [QueuedAction] {
+        guard let data = UserDefaults.standard.data(forKey: queueKey),
+              let values = try? JSONDecoder().decode([QueuedAction].self, from: data) else { return [] }
+        return values
+    }
+
+    private func persistQueue() {
+        if let data = try? JSONEncoder().encode(queuedActions) {
+            UserDefaults.standard.set(data, forKey: KixouAPI.queueKey)
+        }
+        pendingActionCount = queuedActions.count
+    }
+
 
     /// Relays the APNs device token emitted by the app delegate to the backend.
     private func observePushToken() {
@@ -393,6 +453,65 @@ final class KixouAPI: ObservableObject {
         connectSocket()
     }
 
+    // MARK: - Multi-server profiles
+
+    /// Saves (or updates) the current connection as a named profile.
+    func saveCurrentServerProfile(named name: String) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        let id = activeProfileID ?? UUID().uuidString
+        let profile = ServerProfile(id: id, name: clean, host: serverHost,
+                                    port: serverPort, useHTTPS: useHTTPS,
+                                    hasToken: !apiToken.isEmpty)
+        if let index = serverProfiles.firstIndex(where: { $0.id == id }) {
+            serverProfiles[index] = profile
+        } else {
+            serverProfiles.append(profile)
+        }
+        KixouKeychain.set(apiToken, for: "api_token_\(id)")
+        activeProfileID = id
+        UserDefaults.standard.set(id, forKey: "kixou_active_profile")
+        persistServerProfiles()
+        showToast("Serveur « \(clean) » enregistré", tone: .success)
+    }
+
+    func activateServerProfile(_ profile: ServerProfile) {
+        serverHost = profile.host
+        serverPort = profile.port
+        useHTTPS = profile.useHTTPS
+        apiToken = KixouKeychain.string(for: "api_token_\(profile.id)") ?? ""
+        activeProfileID = profile.id
+        UserDefaults.standard.set(profile.id, forKey: "kixou_active_profile")
+        applyServerSettings()
+        Task { _ = await testConnection() }
+    }
+
+    func deleteServerProfile(_ profile: ServerProfile) {
+        serverProfiles.removeAll { $0.id == profile.id }
+        KixouKeychain.set("", for: "api_token_\(profile.id)")
+        if activeProfileID == profile.id {
+            activeProfileID = nil
+            UserDefaults.standard.removeObject(forKey: "kixou_active_profile")
+        }
+        persistServerProfiles()
+    }
+
+    /// Rotates the shared secret on the PC. Every other client is revoked.
+    @discardableResult
+    func rotateAccessToken() async -> Bool {
+        struct Response: Decodable { var token: String }
+        do {
+            let response: Response = try await post("/api/auth/rotate", [:])
+            apiToken = response.token
+            showToast("Nouveau jeton généré — ré-appaire les autres clients", tone: .success)
+            return true
+        } catch {
+            fail(error)
+            return false
+        }
+    }
+
+
     /// Forces a single telemetry round-trip while keeping the busy flag in sync.
     func refreshLive() async {
         isRefreshing = true
@@ -480,6 +599,7 @@ final class KixouAPI: ObservableObject {
         await fetchNight()
         await fetchQos()
         await fetchSavings()
+        await flushQueuedActions()
     }
 
     // MARK: - Generic networking
@@ -562,16 +682,75 @@ final class KixouAPI: ObservableObject {
     }
 
     @discardableResult
-    private func postAction(_ path: String, _ body: [String: Any] = [:], success: String? = nil) async -> Bool {
+    private func postAction(_ path: String, _ body: [String: Any] = [:], success: String? = nil,
+                            queueable: Bool = true) async -> Bool {
         do {
             _ = try await request(path, method: "POST", body: body)
             if let success { showToast(success, tone: .success) }
             return true
         } catch {
+            // Keep safe, idempotent actions for the next connection instead of
+            // losing them when the iPhone briefly leaves the PC hotspot.
+            if queueable, error is URLError, isQueueable(path) {
+                enqueue(path: path, body: body, label: success ?? path)
+                return false
+            }
             fail(error)
             return false
         }
     }
+
+    // MARK: - Offline queue
+
+    /// Destructive or positional actions must never be replayed later.
+    private func isQueueable(_ path: String) -> Bool {
+        let blocked = [
+            "/api/system/shutdown", "/api/system/reboot", "/api/system/sleep",
+            "/api/system/hibernate", "/api/system/emergency", "/api/system/lock",
+            "/api/terminal", "/api/screen/", "/api/apps/launch", "/api/apps/kill",
+            "/api/dropzone/execute", "/api/config/import", "/api/auth/rotate",
+            "/api/processes/kill", "/api/system/shed", "/api/system/restore",
+            "/api/power/"
+        ]
+        return !blocked.contains { path.hasPrefix($0) }
+    }
+
+    private func enqueue(path: String, body: [String: Any], label: String) {
+        let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        queuedActions.append(QueuedAction(path: path, body: data, label: label))
+        persistQueue()
+        showToast("Hors ligne : action mise en attente", tone: .warning)
+    }
+
+    /// Replays queued actions once the PC answers again. Server-side rejections
+    /// (4xx) are dropped so one stale action cannot block the queue forever.
+    private func flushQueuedActions() async {
+        guard !queuedActions.isEmpty, isConnected else { return }
+        let actions = queuedActions
+        var remaining: [QueuedAction] = []
+        for action in actions {
+            do {
+                let object = (try? JSONSerialization.jsonObject(with: action.body)) as? [String: Any] ?? [:]
+                _ = try await request(action.path, method: "POST", body: object)
+            } catch {
+                if error is URLError {
+                    remaining.append(action)
+                }
+            }
+        }
+        let replayed = actions.count - remaining.count
+        queuedActions = remaining
+        persistQueue()
+        if replayed > 0 {
+            showToast("\(replayed) action(s) en attente appliquée(s)", tone: .success)
+        }
+    }
+
+    /// Manual retry exposed by the offline banner.
+    func replayQueuedActions() async {
+        await flushQueuedActions()
+    }
+
 
     // MARK: - Health / bootstrap
     @discardableResult
@@ -673,7 +852,9 @@ final class KixouAPI: ObservableObject {
         KixouNotifications.shared.alert(
             title: level == "critical" ? "Alerte thermique critique" : "Alerte thermique",
             body: message,
-            identifier: "watchdog-\(level)-\(message)"
+            identifier: "watchdog-\(level)-\(message)",
+            category: "thermal",
+            route: .screen
         )
     }
 
@@ -735,8 +916,26 @@ final class KixouAPI: ObservableObject {
     func setAudioMute(_ muted: Bool) async { await postAction("/api/peripherals/audio-mute", ["enabled": muted]); await fetchBootstrap() }
     func setSecondaryNics(_ disabled: Bool) async { await postAction("/api/peripherals/secondary-nics", ["enabled": disabled]); await fetchBootstrap() }
     func setRgbBlackout(_ off: Bool) async { await postAction("/api/peripherals/rgb-blackout", ["enabled": off]); await fetchBootstrap() }
+    func setRgbColor(_ hex: String) async {
+        let clean = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+            .uppercased()
+        guard clean.count == 6 else {
+            showToast("Couleur RGB invalide (#RRGGBB)", tone: .warning)
+            return
+        }
+        guard await postAction("/api/peripherals/rgb-color", ["color": clean],
+                               success: "RGB réglé sur #\(clean)") else { return }
+        await fetchBootstrap()
+    }
     func setPowerButtonLock(_ locked: Bool) async { await postAction("/api/peripherals/power-button-lock", ["enabled": locked]); await fetchBootstrap() }
+    func setPowerButtonAction(_ action: String) async {
+        await postAction("/api/peripherals/power-button-action", ["action": action],
+                         success: "Bouton power : \(action)")
+        await fetchBootstrap()
+    }
     func setChassisLed(_ off: Bool) async { await postAction("/api/peripherals/chassis-led", ["enabled": off]); await fetchBootstrap() }
+    func setPowerLed(_ off: Bool) async { await postAction("/api/peripherals/power-led", ["enabled": off]); await fetchBootstrap() }
 
     // MARK: - Media
     func setVolume(_ level: Int) async {
@@ -1065,6 +1264,49 @@ final class KixouAPI: ObservableObject {
         }
     }
 
+    /// Measures the real iPhone ↔ PC link: latency, download and upload.
+    func runSpeedTest(payloadBytes: Int = 2_000_000) async {
+        guard let healthURL = URL(string: "\(baseURL)/api/health"),
+              let downloadURL = URL(string: "\(baseURL)/api/network/speedtest?bytes=\(payloadBytes)"),
+              let uploadURL = URL(string: "\(baseURL)/api/network/speedtest") else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        do {
+            let latencyStart = Date()
+            _ = try await URLSession.shared.data(for: authorizedRequest(healthURL))
+            let latency = Date().timeIntervalSince(latencyStart) * 1000
+
+            let downloadStart = Date()
+            let (downloadData, downloadResponse) = try await URLSession.shared.data(for: authorizedRequest(downloadURL))
+            guard let http = downloadResponse as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                throw APIError.server("Téléchargement de test refusé")
+            }
+            let downloadSeconds = max(Date().timeIntervalSince(downloadStart), 0.001)
+            let downloadMbps = Double(downloadData.count) * 8 / downloadSeconds / 1_000_000
+
+            var uploadRequest = authorizedRequest(uploadURL)
+            uploadRequest.httpMethod = "POST"
+            uploadRequest.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            let payload = Data(repeating: 0x5A, count: max(64_000, payloadBytes))
+            let uploadStart = Date()
+            let (_, uploadResponse) = try await URLSession.shared.upload(for: uploadRequest, from: payload)
+            guard let upHTTP = uploadResponse as? HTTPURLResponse, (200..<300).contains(upHTTP.statusCode) else {
+                throw APIError.server("Envoi de test refusé")
+            }
+            let uploadSeconds = max(Date().timeIntervalSince(uploadStart), 0.001)
+            let uploadMbps = Double(payload.count) * 8 / uploadSeconds / 1_000_000
+
+            speedTest = SpeedTestResult(downloadMbps: downloadMbps,
+                                        uploadMbps: uploadMbps,
+                                        latencyMs: latency,
+                                        payloadBytes: payloadBytes)
+            showToast(String(format: "Débit : %.1f ↓ · %.1f ↑ Mbps", downloadMbps, uploadMbps),
+                      tone: .success)
+        } catch {
+            fail(error)
+        }
+    }
+
     // MARK: - QoS
     func fetchQos() async {
         if let value: QoSStatus = try? await get("/api/qos/status") { qos = value }
@@ -1094,7 +1336,9 @@ final class KixouAPI: ObservableObject {
                 KixouNotifications.shared.alert(
                     title: "Intrusion Wi-Fi détectée",
                     body: body,
-                    identifier: "intruder-\(body)"
+                    identifier: "intruder-\(body)",
+                    category: "intruder",
+                    route: .system
                 )
             }
         }
@@ -1197,6 +1441,24 @@ final class KixouAPI: ObservableObject {
         } catch {
             fail(error)
         }
+    }
+
+    /// Creates a copy of an existing scene (built-in scenes stay untouched).
+    func duplicateScene(_ scene: KixouScene) async {
+        _ = await saveScene(id: nil,
+                            name: "\(scene.name) copie",
+                            icon: scene.symbol,
+                            color: scene.color ?? "cyan",
+                            actions: scene.actions)
+    }
+
+    /// Persists the chip order chosen in the home screen.
+    func reorderScenes(_ ordered: [KixouScene]) async {
+        scenes = ordered
+        guard await postAction("/api/scenes/reorder",
+                               ["ids": ordered.map(\.id)],
+                               success: "Ordre des scènes enregistré") else { return }
+        await fetchScenes()
     }
 
     private func sceneActionsPayload(_ actions: SceneActions) -> [String: Any] {
@@ -1488,6 +1750,33 @@ final class KixouAPI: ObservableObject {
         let span = now.timeIntervalSince(first)
         if span > 0.2 {
             screenStreamFPS = Double(screenFrameTimes.count - 1) / span
+            adaptScreenQuality()
+        }
+    }
+
+    /// Drops to low quality when the link cannot sustain the stream, and
+    /// upgrades back to medium after two stable measurements.
+    private func adaptScreenQuality() {
+        guard adaptiveQuality, isStreamingScreen, !screenFallbackActive,
+              screenStreamFPS > 0.5 else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastQualityAdaptation) > 6 else { return }
+        let current = screenStreamConfig.quality
+        if screenStreamFPS < 3, current != "low" {
+            lastQualityAdaptation = now
+            stableHighFPS = 0
+            configureScreenStream(monitor: screenStreamConfig.monitor, quality: "low", fps: 8)
+            showToast("Qualité vidéo réduite pour suivre le réseau", tone: .warning)
+        } else if screenStreamFPS > 9, current == "low" {
+            stableHighFPS += 1
+            if stableHighFPS >= 2 {
+                lastQualityAdaptation = now
+                stableHighFPS = 0
+                configureScreenStream(monitor: screenStreamConfig.monitor, quality: "medium", fps: 8)
+                showToast("Qualité vidéo restaurée", tone: .success)
+            }
+        } else {
+            stableHighFPS = 0
         }
     }
 
@@ -1551,14 +1840,58 @@ final class KixouAPI: ObservableObject {
     func runTerminal(_ command: String) async {
         let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        rememberTerminalCommand(trimmed)
         terminalOutput += "\n> \(trimmed)\n"
         do {
             let result: TerminalResult = try await post("/api/terminal/exec", ["command": trimmed])
-            terminalOutput += (result.output ?? "(aucune sortie)") + "\n"
+            terminalOutput += cleanTerminalOutput(result.output ?? "(aucune sortie)") + "\n"
             if let cwd = result.cwd { terminalCwd = "\(cwd)>" }
         } catch {
             terminalOutput += "[erreur] \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)\n"
         }
+    }
+
+    /// Removes ANSI colour/cursor sequences and normalises carriage returns
+    /// produced by progress bars, so the SwiftUI text view stays readable.
+    private func cleanTerminalOutput(_ text: String) -> String {
+        var value = text.replacingOccurrences(of: "\r\n", with: "\n")
+        value = value.replacingOccurrences(of: "\r", with: "\n")
+        value = value.replacingOccurrences(
+            of: "\u{001B}\\[[0-9;?]*[ -/]*[@-~]",
+            with: "",
+            options: .regularExpression
+        )
+        value = value.replacingOccurrences(
+            of: "\u{001B}\\][^\u{0007}]*\u{0007}",
+            with: "",
+            options: .regularExpression
+        )
+        return value
+    }
+
+    private func rememberTerminalCommand(_ command: String) {
+        terminalHistory.removeAll { $0 == command }
+        terminalHistory.insert(command, at: 0)
+        if terminalHistory.count > 60 { terminalHistory.removeLast(terminalHistory.count - 60) }
+        UserDefaults.standard.set(terminalHistory, forKey: "kixou_terminal_history")
+    }
+
+    func toggleTerminalFavorite(_ command: String) {
+        let clean = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        if let index = terminalFavorites.firstIndex(of: clean) {
+            terminalFavorites.remove(at: index)
+            showToast("Favori retiré", tone: .info)
+        } else {
+            terminalFavorites.insert(clean, at: 0)
+            showToast("Commande ajoutée aux favoris", tone: .success)
+        }
+        UserDefaults.standard.set(terminalFavorites, forKey: "kixou_terminal_favorites")
+    }
+
+    func clearTerminalHistory() {
+        terminalHistory = []
+        UserDefaults.standard.removeObject(forKey: "kixou_terminal_history")
     }
 
     func killTerminal() async {
@@ -1590,6 +1923,49 @@ final class KixouAPI: ObservableObject {
 
     func openDropzoneFolder() async {
         await postAction("/api/dropzone/open-folder", [:], success: "Dossier ouvert sur le PC")
+    }
+
+    func renameDropzoneFile(_ name: String, to newName: String) async -> Bool {
+        let clean = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, !clean.contains("/"), !clean.contains("\\") else {
+            showToast("Nom de fichier invalide", tone: .warning)
+            return false
+        }
+        guard await postAction("/api/dropzone/rename",
+                               ["filename": name, "new_name": clean],
+                               success: "Fichier renommé") else { return false }
+        await fetchDropzone()
+        return true
+    }
+
+    func executeDropzoneFile(_ name: String) async {
+        guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
+        guard await postAction("/api/dropzone/execute/\(encoded)", [:],
+                               success: "Exécution lancée sur le PC") else { return }
+        await fetchDropzone()
+    }
+
+    /// Downloads a file to the app's temp folder for QuickLook preview.
+    func previewDropzoneFile(_ name: String) async -> URL? {
+        guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "\(baseURL)/api/dropzone/download/\(encoded)") else { return nil }
+        do {
+            let data = try await authorizedData(url)
+            let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try data.write(to: target, options: .atomic)
+            return target
+        } catch {
+            fail(error)
+            return nil
+        }
+    }
+
+    /// Uploads several files sequentially, keeping the existing progress UI.
+    func uploadDropzoneFiles(_ urls: [URL]) async {
+        guard !urls.isEmpty else { return }
+        for url in urls {
+            await uploadDropzoneFile(url)
+        }
     }
 
     /// Hotspot SSID + passphrase for the Wi-Fi QR code (fetched on demand only).

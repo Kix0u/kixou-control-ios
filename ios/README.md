@@ -1,7 +1,7 @@
 # Control Center — application iOS native
 
-Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone,
-avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
+Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone
+et l'iPad, avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
 écran distant, fichiers, énergie et système.
 
 Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
@@ -23,8 +23,9 @@ sont poussés dans la pile de navigation, avec le bouton retour iOS standard.
 
 ## Compatibilité
 
-- **iOS 27 minimum**, iPhone 15 et plus récents (arm64).
-- iPhone uniquement (`TARGETED_DEVICE_FAMILY = 1`), portrait.
+- **iOS 27 minimum**, iPhone et iPad (arm64).
+- iPhone et iPad (`TARGETED_DEVICE_FAMILY = 1,2`), portrait et paysage ; iPad
+  accepte aussi le portrait inversé. L'interface s'adapte aux écrans larges.
 - Dynamic Island et encoches gérés par les safe areas SwiftUI.
 - Accès réseau local et résolution de `kixou.local` déclarés dans `Info.plist`
   (`NSLocalNetworkUsageDescription`, Bonjour `_http._tcp` / `_https._tcp`).
@@ -90,6 +91,12 @@ Le backend exige un **jeton partagé** pour tous les endpoints et le WebSocket :
 Les liens de partage de fichiers (`/d/<token>`) sont publics par conception :
 signature HMAC et expiration côté serveur, sans jeton d'accès. Ils sont révoqués
 en même temps que le jeton (rotation).
+
+Le bouton **Révoquer et régénérer le jeton** (*Réglages → Jeton d'accès*)
+appelle `POST /api/auth/rotate` : le PC écrit un nouveau secret dans
+`auth_token.txt`, l'app le remplace immédiatement dans le trousseau et tous les
+autres clients appairés doivent saisir le nouveau jeton. Aucun redémarrage du
+serveur n'est nécessaire.
 
 Supprimer `auth_token.txt` côté PC force un ré-appairage de tous les clients.
 
@@ -190,17 +197,19 @@ L'app pousse ses réglages dans l'App Group et demande un rechargement du widget
 
 ## Contrôles du Centre de contrôle
 
-Trois `ControlWidget` sont exposés par la même extension (`KixouControls.swift`) :
+Six `ControlWidget` sont exposés par la même extension (`KixouControls.swift`) :
 
 | Contrôle | Type | Endpoint |
 | --- | --- | --- |
 | **Verrouiller le PC** | bouton | `POST /api/system/lock` |
 | **Mode nuit** | interrupteur (état lu sur le PC) | `POST /api/night/toggle`, `GET /api/night/status` |
+| **Son du PC** | interrupteur (état lu sur la télémétrie) | `POST /api/peripherals/audio`, `GET /api/telemetry` |
+| **RGB du PC** | interrupteur (état lu sur la télémétrie) | `POST /api/peripherals/rgb-blackout`, `GET /api/telemetry` |
 | **Profil éco** | bouton | `POST /api/profile` (`ULTRA_ECO`) |
 | **Scène Focus** | bouton | `POST /api/scenes/focus/apply` |
 
 Ils lisent l'adresse et le jeton depuis l'App Group (`KixouShared`) : ils
-fonctionnent donc **sans ouvrir l'app**. L'app recharge le contrôle du mode nuit
+fonctionnent donc **sans ouvrir l'app**. L'app recharge le contrôle concerné
 après un changement (`ControlCenter.shared.reloadControls(ofKind:)`).
 
 ## Scènes (macros)
@@ -216,6 +225,7 @@ Une scène regroupe les réglages que l'on répète (« Gaming », « Focus »,
 - `POST /api/scenes/capture` : enregistre l'état courant comme nouvelle scène ;
 - `DELETE /api/scenes/{id}` : suppression (les scènes intégrées restent
   modifiables mais sont protégées dans l'UI) ;
+- `POST /api/scenes/reorder` : nouvel ordre d'affichage (`{"ids": [...]}`) ;
 - `POST /api/scenes/{id}/apply` : application immédiate.
 
 Les actions sont **partielles** : une clé absente laisse le réglage intact.
@@ -223,8 +233,9 @@ L'ordre d'application est nuit → profil → écran/luminosité/volume →
 périphériques (RGB, LED, bouton power, Bluetooth, webcam) → QoS.
 
 Dans l'app, la rangée de scènes vit sur l'accueil (`ScenesView.swift`) :
-appui simple = appliquer, appui long = modifier ou supprimer, et « État actuel »
-ouvre l'éditeur pré-rempli avec la configuration du PC.
+appui simple = appliquer, appui long = modifier, dupliquer, déplacer ou
+supprimer, et « État actuel » ouvre l'éditeur pré-rempli avec la configuration
+du PC. La duplication crée une copie modifiable, même depuis une scène intégrée.
 
 ## Flux d'écran
 
@@ -237,6 +248,16 @@ puis des images JPEG binaires ; l'app peut envoyer des hints JSON
   (bureau virtuel combiné) ;
 - la capture tourne dans un thread dédié côté serveur ;
 - le client mesure le FPS réel et affiche un badge `LIVE` / `n FPS` ;
+- **qualité adaptative** (activée par défaut) : sous 3 fps l'app repasse en
+  `low`, puis revient en `medium` après deux mesures stables au-dessus de 9 fps ;
+- **trackpad réel** : un doigt déplace le curseur, deux doigts défilent,
+  appui simple = clic gauche, appui long = clic droit ;
+- **plein écran** : pincer pour zoomer (1×–4×), appui long = clic droit, bouton
+  `1,0×` pour réinitialiser ;
+- **clavier matériel** : un interrupteur capture les touches d'un clavier
+  Bluetooth / physique (entrée, échap, tab, flèches, suppression…) et les envoie
+  au PC ; le clavier logiciel reste disponible ;
+- **presse-papiers** : bouton « Coller » pour envoyer le texte iOS au PC ;
 - reconnexion automatique et bouton Pause/Reprendre ;
 - **repli HTTP** : si aucune trame n'arrive en 3 s (socket bloqué par le
   routeur, un VPN ou le pare-feu), l'app interroge `GET /api/screen/frame`
@@ -271,6 +292,50 @@ Côté app, « Activer les notifications » demande l'autorisation puis
 `POST /api/push/apns/register`. Un bouton « Tester » déclenche
 `POST /api/push/apns/test`. L'entitlement `aps-environment` est présent dans
 `KixouControl.entitlements` (à passer en `production` pour un build distribué).
+
+Les notifications locales sont catégorisées (`thermal`, `intruder`, `hotspot`,
+`boot`) et embarquent une destination (`route`) : toucher une alerte thermique
+ouvre l'écran distant, une intrusion ouvre l'onglet Système. Le delegate relaie
+la route à `ContentView`, qui bascule d'onglet ou présente l'écran concerné.
+
+## Hors ligne, profils de serveurs et onboarding
+
+- **File d'attente hors ligne** : quand une action idempotente échoue pour une
+  erreur réseau, elle est stockée dans `UserDefaults` et rejouée automatiquement
+  à la reconnexion (`/api/health` de nouveau joignable). Les actions
+  destructrices ou positionnelles (arrêt, redémarrage, terminal, kill, exécution
+  de fichier, rotation de jeton…) ne sont jamais rejouées. La bannière affiche
+  le nombre d'actions en attente avec un bouton « Rejouer ».
+- **Profils de serveurs** : *Réglages → Serveurs enregistrés* mémorise plusieurs
+  adresses (hotspot, Box, PC distant) avec leur port, leur schéma et leur jeton
+  dans le trousseau. Un appui bascule immédiatement la connexion ; le profil
+  actif est coché et peut être supprimé.
+- **Onboarding** : au premier lancement, trois pages expliquent la connexion au
+  hotspot, l'appairage par jeton / QR et les fonctions principales (écran,
+  scènes, file hors ligne). « Passer » ou la dernière page marque l'app comme
+  configurée (`kixou_onboarded`).
+
+## Fichiers : aperçu, renommage, exécution
+
+- import multiple (`allowsMultipleSelection`) avec envoi séquentiel et la même
+  barre de progression ;
+- **QuickLook** sur n'importe quel fichier du dropzone (téléchargement dans le
+  dossier temporaire puis aperçu natif) ;
+- menu contextuel : ouvrir sur le PC, partager (lien HMAC), renommer
+  (`POST /api/dropzone/rename`), exécuter (`POST /api/dropzone/execute/{name}`)
+  après confirmation, supprimer ;
+- le renommage refuse les séparateurs de chemin et les collisions côté serveur.
+
+## Test de débit et score éco
+
+- **Débit iPhone ↔ PC** (*Réseau → Test de débit*) : latence sur `/api/health`,
+  téléchargement de 2 Mo incompressibles (`GET /api/network/speedtest`) et envoi
+  du même volume (`POST /api/network/speedtest`), affichés en Mbps.
+- **Score éco** (*Énergie*) : pourcentage de watts économisés par rapport à la
+  baseline stock, avec projections jour / mois / an au tarif courant.
+- **Processus** : recherche locale par nom et tri par CPU, RAM ou nom.
+- **Configuration** : import d'un fichier JSON via le sélecteur iOS en plus du
+  collage de texte.
 
 ## Live Activity
 
@@ -319,11 +384,12 @@ et signalent un jeton manquant par un dialogue explicite.
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
 | `ContentView.swift` | `TabView` native à cinq onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
-| `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, scènes, enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, toasts. |
+| `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
 | `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
-| `Notifications.swift` | Notifications locales natives (watchdog thermique, intrusion Wi-Fi), affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
+| `Notifications.swift` | Notifications locales natives catégorisées (watchdog thermique, intrusion Wi-Fi), deep links vers les écrans, affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
+| `OnboardingView.swift` | Parcours de premier lancement : connexion, appairage, fonctions principales. |
 | `Keychain.swift` | Lecture/écriture du jeton dans le trousseau (`kSecClassGenericPassword`). |
 | `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
 | `Discovery.swift` | Découverte du PC : Bonjour `_http._tcp` + balayage `/api/health` du hotspot et du sous-réseau Box. |
@@ -338,12 +404,12 @@ et signalent un jeton manquant par un dialogue explicite.
 | `MoreView.swift` | Onglet Plus : accès au mode nuit, à l'écran distant, aux fichiers, au système et aux réglages de connexion. |
 | `PowerView.swift` | Profils, KPI, limites GPU/CPU, graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
-| `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, journal. |
-| `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad, clavier, topologie d'affichage, lanceur d'apps, terminal PowerShell. |
+| `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |
+| `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad 1/2 doigts, clavier logiciel et matériel, zoom plein écran, qualité adaptative, lanceur d'apps, terminal PowerShell avec historique et favoris. |
 | `ScenesView.swift` | Rangée de scènes de l'accueil (appui = appliquer) et éditeur complet avec capture de l'état courant. |
-| `FilesView.swift` | Dropzone (garde disque, upload, téléchargement, ouverture PC, suppression) et presse-papiers partagé. |
-| `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline. |
-| `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus, diagnostics, restauration, alertes, HTTPS, config. |
+| `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
+| `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline, score éco et projections. |
+| `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
 | `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |
 | `../KixouWidgets/KixouControls.swift` | Contrôles du Centre de contrôle (verrouillage, mode nuit, profil éco, scène Focus). |
@@ -378,16 +444,21 @@ Relancer `python ios/tools/make_branding.py` après une modification de la palet
 ## Couverture fonctionnelle
 
 Tous les endpoints utilisés par le dashboard web sont exposés dans `KixouAPI` :
-profils et limites, affichage et périphériques, média, mode nuit et planificateur,
+profils et limites, affichage et périphériques (audio on/off, RGB libre
+`#RRGGBB`, action du bouton power), média, mode nuit et planificateur,
 watchdog, automatisation, hotspot (config, Bbox, whitelist, events,
-auto-start), réseau (mode, catégorie, WOL, ping, endpoints), QoS, sécurité Wi-Fi,
+auto-start), réseau (mode, catégorie, WOL, ping, endpoints, test de débit), QoS,
+sécurité Wi-Fi,
 écran (frame, clic, clavier, texte, souris, boutons, molette, topologie, peek),
-apps (liste, lancement, fermeture, apps personnalisées), terminal, dropzone
-(liste, upload, download, suppression, ouverture), presse-papiers, énergie
-(summary, config, CSV, savings), alertes (config, test), HTTPS (status, génération,
-CA), diagnostics, dry-run de restauration, export/import de configuration,
-processus (top, kill, shed/restore bloat) et alimentation système (reboot, shutdown,
-cancel, sleep, hibernate, lock, emergency shutdown).
+apps (liste, lancement, fermeture, apps personnalisées), terminal (ANSI,
+historique, favoris), dropzone (liste, upload multiple, download, QuickLook,
+renommage, exécution, suppression, ouverture), presse-papiers, énergie
+(summary, config, CSV, savings, score éco), alertes (config, test), HTTPS
+(status, génération, CA), diagnostics, dry-run de restauration, export/import de
+configuration (texte ou fichier), rotation du jeton, réordonnancement et
+duplication de scènes, processus (top, recherche/tri, kill, shed/restore bloat)
+et alimentation système (reboot, shutdown, cancel, sleep, hibernate, lock,
+emergency shutdown).
 
 Les alertes thermiques du watchdog et les intrusions Wi-Fi sont aussi relayées en
 notifications locales iOS lorsque l'app est active. Le backend n'expose pas
