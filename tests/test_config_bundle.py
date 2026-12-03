@@ -86,13 +86,6 @@ def test_validate_accepts_supreme_eco(bundle_dir, filename):
     assert clean[filename]["profile"] == "SUPREME_ECO"
 
 
-@pytest.mark.parametrize("filename", ["boot_profile", "wake_profile"])
-def test_validate_accepts_supreme_eco(bundle_dir, filename):
-    clean, error, _ = config_bundle.validate_bundle({"version": 2, "files": {filename: {"profile": "SUPREME_ECO"}}})
-    assert error is None
-    assert clean[filename]["profile"] == "SUPREME_ECO"
-
-
 def test_unknown_files_are_ignored_with_a_warning(bundle_dir):
     clean, error, warnings = config_bundle.validate_bundle(
         {"version": 2, "files": {"scenes": {"scenes": []}, "passwords": {"x": 1}}}

@@ -598,6 +598,10 @@ class KixouTuiApp(App):
         cpu_optimizer.apply_light_eco_mode()
         gpu_optimizer.reset_to_stock()
         network_fortress.ensure_hotspot_alive(hotspot_was_running or network_fortress.hotspot_should_run())
+        # Undo the peripheral shedding done by ULTRA/SUPREME.
+        peripheral_manager.set_bluetooth_disabled(False)
+        peripheral_manager.set_webcam_disabled(False)
+        peripheral_manager.set_rgb_blackout(False)
         self.notify(
             "Light-Eco Mode Applied: Balanced Power Profile Engaged.",
             title="KIXOU DISPATCH",
@@ -728,6 +732,9 @@ class KixouTuiApp(App):
             gpu_optimizer.reset_to_stock()
             peripheral_manager.set_power_button_lock(False)
             peripheral_manager.set_chassis_power_led(False)
+            peripheral_manager.set_bluetooth_disabled(False)
+            peripheral_manager.set_webcam_disabled(False)
+            peripheral_manager.set_rgb_blackout(False)
             boot_manager.restore_all_to_stock()
         self.exit()
 
