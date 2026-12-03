@@ -185,9 +185,18 @@ def normalize_actions(raw: Any) -> Dict[str, Any]:
     if isinstance(profile, str) and profile.strip().upper() in PROFILES:
         actions["profile"] = profile.strip().upper()
 
-    for key in ("night_mode", "screen_on", "rgb_blackout", "chassis_led_off",
-                "power_button_lock", "audio_mute", "bluetooth_off", "webcam_off",
-                "qos_vip", "pause_updates"):
+    for key in (
+        "night_mode",
+        "screen_on",
+        "rgb_blackout",
+        "chassis_led_off",
+        "power_button_lock",
+        "audio_mute",
+        "bluetooth_off",
+        "webcam_off",
+        "qos_vip",
+        "pause_updates",
+    ):
         value = _as_bool(raw.get(key))
         if value is not None:
             actions[key] = value

@@ -269,13 +269,15 @@ def preview_bundle(
             continue
         path = _file_path(key)
         current = atomic_read_json(path, None)
-        entries.append({
-            "key": key,
-            "filename": path.name,
-            "present": current is not None,
-            "changes": current != clean[key],
-            "bytes": max(0, _json_size(clean[key])),
-        })
+        entries.append(
+            {
+                "key": key,
+                "filename": path.name,
+                "present": current is not None,
+                "changes": current != clean[key],
+                "bytes": max(0, _json_size(clean[key])),
+            }
+        )
 
     return {
         "ok": True,

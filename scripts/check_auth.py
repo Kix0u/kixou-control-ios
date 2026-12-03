@@ -121,12 +121,20 @@ async def main():
     r = await call("GET", "/api/telemetry", headers=[("X-Kixou-Token", TOKEN)])
     check("header token accepted", r["status"] == 200, r["status"])
 
-    r = await call("POST", "/api/auth/login", body=json.dumps({"token": "wrong"}).encode(),
-                   headers=[("Content-Type", "application/json")])
+    r = await call(
+        "POST",
+        "/api/auth/login",
+        body=json.dumps({"token": "wrong"}).encode(),
+        headers=[("Content-Type", "application/json")],
+    )
     check("login rejects bad token", r["status"] == 401, r["status"])
 
-    r = await call("POST", "/api/auth/login", body=json.dumps({"token": TOKEN}).encode(),
-                   headers=[("Content-Type", "application/json")])
+    r = await call(
+        "POST",
+        "/api/auth/login",
+        body=json.dumps({"token": TOKEN}).encode(),
+        headers=[("Content-Type", "application/json")],
+    )
     check("login accepts good token", r["status"] == 200, r["status"])
     cookie = r["cookie"].split(";")[0]
     check("login sets kixou_token cookie", cookie.startswith("kixou_token="), r["cookie"])

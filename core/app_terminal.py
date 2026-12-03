@@ -27,43 +27,43 @@ DEFAULT_APPS = [
         "name": "Spotify",
         "process_name": "Spotify.exe",
         "launch_cmd": r"%APPDATA%\Spotify\Spotify.exe",
-        "icon": "music"
+        "icon": "music",
     },
     {
         "id": "discord",
         "name": "Discord",
         "process_name": "Discord.exe",
         "launch_cmd": r"%LOCALAPPDATA%\Discord\Update.exe --processStart Discord.exe",
-        "icon": "message-square"
+        "icon": "message-square",
     },
     {
         "id": "steam",
         "name": "Steam",
         "process_name": "steam.exe",
         "launch_cmd": r"C:\Program Files (x86)\Steam\steam.exe",
-        "icon": "gamepad-2"
+        "icon": "gamepad-2",
     },
     {
         "id": "taskmgr",
         "name": "Task Manager",
         "process_name": "Taskmgr.exe",
         "launch_cmd": "taskmgr.exe",
-        "icon": "activity"
+        "icon": "activity",
     },
     {
         "id": "explorer",
         "name": "Windows Explorer",
         "process_name": "explorer.exe",
         "launch_cmd": "explorer.exe",
-        "icon": "folder"
+        "icon": "folder",
     },
     {
         "id": "browser",
         "name": "Edge / Chrome",
         "process_name": "msedge.exe",
         "launch_cmd": "start msedge",
-        "icon": "globe"
-    }
+        "icon": "globe",
+    },
 ]
 
 
@@ -99,7 +99,7 @@ class AppTerminalManager:
             "process_name": proc_name,
             "launch_cmd": launch_path,
             "icon": icon,
-            "is_custom": True
+            "is_custom": True,
         }
         self.custom_apps.append(app_entry)
         self.save_custom_apps()
@@ -115,13 +115,13 @@ class AppTerminalManager:
         all_apps = DEFAULT_APPS + self.custom_apps
         running_procs = {}
 
-        for p in psutil.process_iter(['pid', 'name', 'memory_info']):
+        for p in psutil.process_iter(["pid", "name", "memory_info"]):
             try:
-                name_low = (p.info['name'] or '').lower()
-                mem_mb = (p.info['memory_info'].rss / (1024 * 1024)) if p.info.get('memory_info') else 0
+                name_low = (p.info["name"] or "").lower()
+                mem_mb = (p.info["memory_info"].rss / (1024 * 1024)) if p.info.get("memory_info") else 0
                 if name_low not in running_procs:
                     running_procs[name_low] = {"pids": [], "ram_mb": 0.0}
-                running_procs[name_low]["pids"].append(p.info['pid'])
+                running_procs[name_low]["pids"].append(p.info["pid"])
                 running_procs[name_low]["ram_mb"] += mem_mb
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
@@ -133,16 +133,18 @@ class AppTerminalManager:
             is_running = bool(match and match["pids"])
             ram_mb = round(match["ram_mb"], 1) if is_running else 0.0
 
-            results.append({
-                "id": app["id"],
-                "name": app["name"],
-                "icon": app.get("icon", "package"),
-                "process_name": app["process_name"],
-                "is_running": is_running,
-                "ram_mb": ram_mb,
-                "pids": match["pids"] if is_running else [],
-                "is_custom": app.get("is_custom", False)
-            })
+            results.append(
+                {
+                    "id": app["id"],
+                    "name": app["name"],
+                    "icon": app.get("icon", "package"),
+                    "process_name": app["process_name"],
+                    "is_running": is_running,
+                    "ram_mb": ram_mb,
+                    "pids": match["pids"] if is_running else [],
+                    "is_custom": app.get("is_custom", False),
+                }
+            )
 
         return results
 
@@ -169,9 +171,9 @@ class AppTerminalManager:
 
         p_name = target["process_name"].lower()
         killed = 0
-        for p in psutil.process_iter(['pid', 'name']):
+        for p in psutil.process_iter(["pid", "name"]):
             try:
-                if (p.info['name'] or '').lower() == p_name:
+                if (p.info["name"] or "").lower() == p_name:
                     p.terminate()
                     killed += 1
             except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -182,8 +184,9 @@ class AppTerminalManager:
     # -------------------------------------------------------------------------
     # Interactive Web Terminal Execution
     # -------------------------------------------------------------------------
-    def execute_terminal_command(self, command: str, shell_type: str = "powershell",
-                                 timeout_sec: int = 45) -> Dict[str, Any]:
+    def execute_terminal_command(
+        self, command: str, shell_type: str = "powershell", timeout_sec: int = 45
+    ) -> Dict[str, Any]:
         """
         Executes a shell command asynchronously in the persistent working directory.
         Handles 'cd' directory changes, timeouts, and capture.
@@ -199,7 +202,11 @@ class AppTerminalManager:
             new_dir = (Path(self.current_working_dir) / target_path).resolve()
             if new_dir.exists() and new_dir.is_dir():
                 self.current_working_dir = str(new_dir)
-                return {"output": f"Directory changed to: {self.current_working_dir}", "cwd": self.current_working_dir, "returncode": 0}
+                return {
+                    "output": f"Directory changed to: {self.current_working_dir}",
+                    "cwd": self.current_working_dir,
+                    "returncode": 0,
+                }
             else:
                 return {"output": f"Path not found: {target_path}", "cwd": self.current_working_dir, "returncode": 1}
 
@@ -217,7 +224,7 @@ class AppTerminalManager:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                errors="replace"
+                errors="replace",
             )
 
             try:
@@ -238,14 +245,14 @@ class AppTerminalManager:
                 "output": combined_output or "(Command executed with no output)",
                 "cwd": self.current_working_dir,
                 "returncode": ret_code,
-                "duration_sec": duration
+                "duration_sec": duration,
             }
         except Exception as e:
             return {
                 "output": f"Execution error: {e}",
                 "cwd": self.current_working_dir,
                 "returncode": 1,
-                "duration_sec": 0.0
+                "duration_sec": 0.0,
             }
 
     def kill_running_command(self) -> bool:

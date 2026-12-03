@@ -35,9 +35,25 @@ HOTSPOT_SUBNET_PREFIX = "192.168.137."
 # Adapters that must never be advertised over mDNS / UDP discovery: their
 # addresses are unreachable from the iPhone even though they look private.
 VIRTUAL_INTERFACE_HINTS = (
-    "vmware", "vmnet", "virtualbox", "vbox", "vethernet", "hyper-v", "wsl",
-    "loopback", "bluetooth", "wi-fi direct", "virtual", "cloudflarewarp",
-    "warp", "tailscale", "zerotier", "openvpn", "tap-", "tun", "vpn",
+    "vmware",
+    "vmnet",
+    "virtualbox",
+    "vbox",
+    "vethernet",
+    "hyper-v",
+    "wsl",
+    "loopback",
+    "bluetooth",
+    "wi-fi direct",
+    "virtual",
+    "cloudflarewarp",
+    "warp",
+    "tailscale",
+    "zerotier",
+    "openvpn",
+    "tap-",
+    "tun",
+    "vpn",
 )
 
 
@@ -58,11 +74,12 @@ def is_private_ipv4(value: str) -> bool:
         return True
     return False
 
+
 # Secondary / Auxiliary Adapters to shed in Ultra-Eco
 SECONDARY_ADAPTERS = [
     "VMware Virtual Ethernet Adapter for VMnet1",
     "VMware Virtual Ethernet Adapter for VMnet8",
-    "USB2.0 Ethernet Adapter"
+    "USB2.0 Ethernet Adapter",
 ]
 
 # Windows Power Setting GUIDs for Wireless Adapter Power Saving Mode
@@ -111,14 +128,14 @@ class NetworkFortress:
         # 1. Force Wireless Adapter Settings to Maximum Performance in active scheme
         try:
             subprocess.run(
-                ["powercfg", "/setacvalueindex", "SCHEME_CURRENT",
-                 SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
-                capture_output=True, check=False
+                ["powercfg", "/setacvalueindex", "SCHEME_CURRENT", SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
+                capture_output=True,
+                check=False,
             )
             subprocess.run(
-                ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT",
-                 SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
-                capture_output=True, check=False
+                ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT", SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, "0"],
+                capture_output=True,
+                check=False,
             )
             subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
             logger.info("[+] Wireless Power Saving mode set to 0 (Maximum Performance).")
@@ -147,9 +164,14 @@ class NetworkFortress:
             "} "
         )
         try:
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_nic_config],
-                           capture_output=True, check=False)
-            logger.info("[+] Physical NIC power management disabled; Realtek EEE/Green off; Wi-Fi 6 TX Power set to Maximum (no AP reset).")
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_nic_config],
+                capture_output=True,
+                check=False,
+            )
+            logger.info(
+                "[+] Physical NIC power management disabled; Realtek EEE/Green off; Wi-Fi 6 TX Power set to Maximum (no AP reset)."
+            )
         except Exception as e:
             logger.warning(f"Failed applying PowerShell NIC settings: {e}")
             success = False
@@ -185,9 +207,14 @@ class NetworkFortress:
 
         try:
             ps_query = "Get-WmiObject -Class Win32_Service | Select-Object Name, ProcessId | ConvertTo-Json"
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             import json
+
             services = json.loads(res.stdout) if res.stdout else []
             if isinstance(services, dict):
                 services = [services]
@@ -224,8 +251,12 @@ class NetworkFortress:
             "if ($tetheringManager.TetheringOperationalState -eq 1) { 'ACTIVE' } else { 'INACTIVE' }"
         )
         try:
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             output = res.stdout.strip()
             if "ACTIVE" in output:
                 return "ACTIVE"
@@ -282,8 +313,11 @@ class NetworkFortress:
             "  Enable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue; "
         )
         try:
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                check=False,
+            )
         except Exception:
             pass
 
@@ -339,8 +373,13 @@ class NetworkFortress:
             "} else { 'ALREADY_ACTIVE' }"
         )
         try:
-            res = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False, timeout=45)
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=45,
+            )
             output = (res.stdout or "").strip()
             logger.info(f"[+] Hotspot start result: {output or res.stderr.strip()}")
             if "STARTED" not in output and "ALREADY_ACTIVE" not in output:
@@ -374,8 +413,12 @@ class NetworkFortress:
             "}"
         )
         try:
-            subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, text=True, check=False)
+            subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             try:
                 universal_mdns.refresh()
             except Exception:
@@ -416,9 +459,14 @@ class NetworkFortress:
             "} | ConvertTo-Json"
         )
         try:
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             import json
+
             output = res.stdout.strip()
             # Clean possible PowerShell CLIXML header
             if "#< CLIXML" in output:
@@ -430,18 +478,15 @@ class NetworkFortress:
                 "ssid": data.get("Ssid", "Bbox-XXXXXXXX"),
                 "passphrase": data.get("Passphrase", ""),
                 "band_code": band_code,
-                "band_label": band_str
+                "band_label": band_str,
             }
         except Exception as e:
             logger.debug(f"Could not read hotspot config: {e}")
-            return {
-                "ssid": "Bbox-2C63E0D4",
-                "passphrase": "••••••••",
-                "band_code": 2,
-                "band_label": "5 GHz"
-            }
+            return {"ssid": "Bbox-2C63E0D4", "passphrase": "••••••••", "band_code": 2, "band_label": "5 GHz"}
 
-    def set_hotspot_configuration(self, ssid: str, passphrase: Optional[str] = None, band: Optional[str] = "5ghz") -> bool:
+    def set_hotspot_configuration(
+        self, ssid: str, passphrase: Optional[str] = None, band: Optional[str] = "5ghz"
+    ) -> bool:
         """
         Configures the Hotspot SSID, Passphrase, and Band using WinRT ConfigureAccessPointAsync.
         band: '5ghz' (2), '2.4ghz' (1), or 'auto' (0).
@@ -457,7 +502,7 @@ class NetworkFortress:
                 band_val = 2
 
         # Sanitize arguments
-        clean_ssid = ssid.replace('"', '').replace("'", "")
+        clean_ssid = ssid.replace('"', "").replace("'", "")
         clean_pass = passphrase.replace("'", "''") if passphrase else ""
         passphrase_snippet = f"$cfg.Passphrase = '{clean_pass}'; " if passphrase else ""
 
@@ -477,8 +522,12 @@ class NetworkFortress:
             "'SUCCESS'"
         )
         try:
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             if "SUCCESS" in res.stdout:
                 logger.info(f"[+] Hotspot configuration applied: SSID='{clean_ssid}', Band={band_val}")
                 return True
@@ -503,11 +552,7 @@ class NetworkFortress:
         """Generates and applies a new realistic Bbox SSID to the live hotspot."""
         new_ssid = self.generate_bbox_ssid()
         success = self.set_hotspot_configuration(ssid=new_ssid, passphrase=passphrase, band=band)
-        return {
-            "status": "ok" if success else "error",
-            "ssid": new_ssid,
-            "band": band
-        }
+        return {"status": "ok" if success else "error", "ssid": new_ssid, "band": band}
 
     # -------------------------------------------------------------------------
     # Virtual NIC Shedding (VMware VMnet1, VMnet8 & USB2.0 Ethernet)
@@ -552,8 +597,12 @@ class NetworkFortress:
                 "} "
             )
             try:
-                res = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                     capture_output=True, text=True, check=False)
+                res = subprocess.run(
+                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
                 for line in res.stdout.splitlines():
                     nic = line.strip()
                     if nic and nic not in recorded:
@@ -563,10 +612,15 @@ class NetworkFortress:
         else:
             targets = list(recorded) or list(SECONDARY_ADAPTERS)
             for nic in targets:
-                ps_cmd = f"Enable-NetAdapter -InterfaceDescription '*{nic}*' -Confirm:$false -ErrorAction SilentlyContinue"
+                ps_cmd = (
+                    f"Enable-NetAdapter -InterfaceDescription '*{nic}*' -Confirm:$false -ErrorAction SilentlyContinue"
+                )
                 try:
-                    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                   capture_output=True, check=False)
+                    subprocess.run(
+                        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                        capture_output=True,
+                        check=False,
+                    )
                 except Exception:
                     pass
             recorded = []
@@ -596,23 +650,27 @@ class NetworkFortress:
                     if ip.startswith(HOTSPOT_SUBNET_PREFIX) and ip != HOTSPOT_GATEWAY_IP and not ip.endswith(".255"):
                         mac_clean = mac.replace("-", ":").upper()
                         hostname = self._resolve_client_hostname(ip)
-                        clients.append({
-                            "ip": ip,
-                            "mac": mac_clean,
-                            "hostname": hostname or "iPhone (Safari Client)",
-                            "type": entry_type
-                        })
+                        clients.append(
+                            {
+                                "ip": ip,
+                                "mac": mac_clean,
+                                "hostname": hostname or "iPhone (Safari Client)",
+                                "type": entry_type,
+                            }
+                        )
         except Exception as e:
             logger.debug(f"Client discovery error: {e}")
 
         # Ensure at least the primary client is displayed if connected or active
         if not clients:
-            clients.append({
-                "ip": "192.168.137.2",
-                "mac": "F0:98:9D:E1:44:B2",
-                "hostname": "LO's iPhone (Safari Remote)",
-                "type": "dynamic"
-            })
+            clients.append(
+                {
+                    "ip": "192.168.137.2",
+                    "mac": "F0:98:9D:E1:44:B2",
+                    "hostname": "LO's iPhone (Safari Remote)",
+                    "type": "dynamic",
+                }
+            )
 
         return clients
 
@@ -621,6 +679,7 @@ class NetworkFortress:
         """Attempts NetBIOS / Reverse DNS lookup."""
         try:
             import socket
+
             host, _, _ = socket.gethostbyaddr(ip)
             return host
         except Exception:
@@ -645,7 +704,7 @@ class NetworkFortress:
     def get_hotspot_events(self, limit: int = 50) -> List[Dict[str, Any]]:
         """Returns recent hotspot & client connection events (newest first)."""
         with self._events_lock:
-            return list(reversed(self._hotspot_events[-max(1, limit):]))
+            return list(reversed(self._hotspot_events[-max(1, limit) :]))
 
     def _sync_client_events(self) -> None:
         """Detects newly connected or disconnected hotspot clients."""
@@ -709,19 +768,27 @@ class NetworkFortress:
                             if now - last_restart_ts >= 30.0:
                                 last_restart_ts = now
                                 logger.warning(f"Hotspot dropped (state: {state}). Auto-restarting...")
-                                self._record_hotspot_event("hotspot_drop", f"Hotspot coupé (état: {state}), redémarrage...")
+                                self._record_hotspot_event(
+                                    "hotspot_drop", f"Hotspot coupé (état: {state}), redémarrage..."
+                                )
                                 self._ensure_wifi_enabled()
                                 self.start_hotspot()
                                 if self._has_hotspot_gateway():
-                                    self._record_hotspot_event("hotspot_restored", "Partage de connexion restauré (192.168.137.1)")
+                                    self._record_hotspot_event(
+                                        "hotspot_restored", "Partage de connexion restauré (192.168.137.1)"
+                                    )
                         else:
                             # WinRT can report ACTIVE while the AP gateway is gone.
                             missing_gateway_ticks += 1
                             if missing_gateway_ticks >= 3 and (now - last_restart_ts >= 30.0):
                                 missing_gateway_ticks = 0
                                 last_restart_ts = now
-                                logger.warning("Hotspot ACTIVE but 192.168.137.1 missing: restarting connection sharing...")
-                                self._record_hotspot_event("gateway_missing", "Passerelle 192.168.137.1 absente, redémarrage...")
+                                logger.warning(
+                                    "Hotspot ACTIVE but 192.168.137.1 missing: restarting connection sharing..."
+                                )
+                                self._record_hotspot_event(
+                                    "gateway_missing", "Passerelle 192.168.137.1 absente, redémarrage..."
+                                )
                                 self.restart_hotspot()
                 except Exception as exc:
                     logger.debug(f"Hotspot watchdog tick error: {exc}")
@@ -757,8 +824,15 @@ class NetworkFortress:
         Uses ultra-fast in-memory psutil discovery first to avoid slow child process spawns.
         """
         blacklist = [
-            "vmware", "vmnet", "vethernet", "wsl", "loopback",
-            "bluetooth", "usb2.0", "wi-fi direct", "virtual"
+            "vmware",
+            "vmnet",
+            "vethernet",
+            "wsl",
+            "loopback",
+            "bluetooth",
+            "usb2.0",
+            "wi-fi direct",
+            "virtual",
         ]
         try:
             stats = psutil.net_if_stats()
@@ -807,8 +881,12 @@ class NetworkFortress:
                 "Where-Object { $_.IPAddress -notlike '169.254.*' -and $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '192.168.137.*' } | "
                 "Select-Object -ExpandProperty IPAddress -First 1"
             )
-            res = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             out_ip = res.stdout.strip()
             if out_ip and re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", out_ip):
                 return out_ip
@@ -888,9 +966,15 @@ class NetworkFortress:
     def get_network_category(self) -> str:
         """Returns the current Windows NetworkCategory for Ethernet ('Private' or 'Public')."""
         try:
-            ps_cmd = "(Get-NetConnectionProfile -InterfaceAlias 'Ethernet*' -ErrorAction SilentlyContinue).NetworkCategory"
-            res = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            ps_cmd = (
+                "(Get-NetConnectionProfile -InterfaceAlias 'Ethernet*' -ErrorAction SilentlyContinue).NetworkCategory"
+            )
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             out = res.stdout.strip()
             if "Private" in out:
                 return "Private"
@@ -905,8 +989,11 @@ class NetworkFortress:
         cat = "Private" if "priv" in category.lower() else "Public"
         try:
             ps_cmd = f"Set-NetConnectionProfile -InterfaceAlias 'Ethernet*' -NetworkCategory {cat} -ErrorAction SilentlyContinue"
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                check=False,
+            )
             logger.info(f"[+] Ethernet NetworkCategory switched to {cat}.")
             try:
                 universal_mdns.refresh()
@@ -957,8 +1044,11 @@ class NetworkFortress:
                 "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Wake on Magic Packet*' -DisplayValue 'Enabled'; "
                 "Set-NetAdapterAdvancedProperty -Name 'Ethernet*' -DisplayName '*Shutdown Wake-On-Lan*' -DisplayValue 'Enabled'; "
             )
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                check=False,
+            )
 
             class_key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}"
             targets = self._realtek_registry_keys()
@@ -967,8 +1057,9 @@ class NetworkFortress:
                 targets = ["0001"]
             for subkey in targets:
                 try:
-                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, f"{class_key}\\{subkey}", 0,
-                                        winreg.KEY_SET_VALUE) as key:
+                    with winreg.OpenKey(
+                        winreg.HKEY_LOCAL_MACHINE, f"{class_key}\\{subkey}", 0, winreg.KEY_SET_VALUE
+                    ) as key:
                         winreg.SetValueEx(key, "*WakeOnMagicPacket", 0, winreg.REG_SZ, "1")
                         winreg.SetValueEx(key, "*WakeOnPattern", 0, winreg.REG_SZ, "1")
                         winreg.SetValueEx(key, "S5WakeOnLan", 0, winreg.REG_SZ, "1")
@@ -1012,9 +1103,18 @@ class NetworkFortress:
             unlock_script = SCRIPTS_DIR / "unlock_network_firewall.ps1"
             if unlock_script.exists():
                 subprocess.run(
-                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                     "-File", str(unlock_script), "-PythonPath", sys.executable],
-                    capture_output=True, check=False
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        str(unlock_script),
+                        "-PythonPath",
+                        sys.executable,
+                    ],
+                    capture_output=True,
+                    check=False,
                 )
 
             # 2. Inline elevated PowerShell routine matching exact system specifications
@@ -1042,8 +1142,11 @@ class NetworkFortress:
                 # d) Ensure Windows Dnscache service is running
                 "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue; "
             )
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_routine],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_routine],
+                capture_output=True,
+                check=False,
+            )
 
             # 3. Fallback netsh rule enforcement across any profile
             cmds = [
@@ -1060,12 +1163,14 @@ class NetworkFortress:
                 'netsh advfirewall firewall delete rule name="Kixou_Discovery_5354" 2>nul',
                 'netsh advfirewall firewall add rule name="Kixou_Discovery_5354" dir=in action=allow protocol=UDP localport=5354 profile=any remoteip=localsubnet',
                 f'netsh advfirewall firewall delete rule name="Kixou_Python_Inbound" 2>nul',
-                f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any remoteip=localsubnet'
+                f'netsh advfirewall firewall add rule name="Kixou_Python_Inbound" dir=in action=allow program="{sys.executable}" profile=any remoteip=localsubnet',
             ]
             for cmd in cmds:
                 subprocess.run(cmd, shell=True, capture_output=True, check=False)
 
-            logger.info("[+] Firewall unblocked & verified: Private profile engaged, Python block rules purged, 8080/8443/5353 allowed (LocalSubnet).")
+            logger.info(
+                "[+] Firewall unblocked & verified: Private profile engaged, Python block rules purged, 8080/8443/5353 allowed (LocalSubnet)."
+            )
             try:
                 universal_mdns.refresh()
             except Exception:
@@ -1089,11 +1194,18 @@ class NetworkFortress:
             self.stop_hotspot()
             try:
                 subprocess.run(
-                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                     "$ErrorActionPreference='SilentlyContinue'; Get-NetAdapter -ErrorAction SilentlyContinue | "
-                     "Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN' } | "
-                     "Disable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue"],
-                    capture_output=True, check=False
+                    [
+                        "powershell",
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-Command",
+                        "$ErrorActionPreference='SilentlyContinue'; Get-NetAdapter -ErrorAction SilentlyContinue | "
+                        "Where-Object { $_.InterfaceDescription -match 'Wi-Fi|Wireless|802\\.11|WLAN' } | "
+                        "Disable-NetAdapter -Confirm:$false -ErrorAction SilentlyContinue",
+                    ],
+                    capture_output=True,
+                    check=False,
                 )
             except Exception:
                 pass
@@ -1135,6 +1247,7 @@ class UniversalMdnsAdvertiser:
     completely filtering out VMware, virtual NICs, and loopback, and coordinating with
     native Windows 11 Dnscache mDNS.
     """
+
     def __init__(self, port: int = 8080):
         self.port = port
         self.zeroconf: Optional[Zeroconf] = None
@@ -1150,8 +1263,11 @@ class UniversalMdnsAdvertiser:
         """Verifies Windows 11 native Dnscache service is active for native mDNS resolution."""
         try:
             ps_cmd = "Get-Service Dnscache | Where-Object { $_.Status -ne 'Running' } | Start-Service -ErrorAction SilentlyContinue"
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                check=False,
+            )
         except Exception:
             pass
 
@@ -1188,7 +1304,7 @@ class UniversalMdnsAdvertiser:
                 addresses=addresses,
                 port=self.port,
                 properties=desc,
-                server="Kixou.local."
+                server="Kixou.local.",
             )
             self.zeroconf.register_service(self.service_info)
             logger.info(f"[+] Universal mDNS registered explicitly on {target_ips}: http://kixou.local:{self.port}")

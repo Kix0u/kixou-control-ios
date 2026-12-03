@@ -27,8 +27,7 @@ def _interactive_user_home() -> Optional[Path]:
     env_user = os.environ.get("USERNAME", "")
     home = Path.home()
     service_account = (
-        env_user.upper() in {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"}
-        or "systemprofile" in str(home).lower()
+        env_user.upper() in {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"} or "systemprofile" in str(home).lower()
     )
     if not service_account:
         return home
@@ -36,7 +35,8 @@ def _interactive_user_home() -> Optional[Path]:
         import psutil
 
         sessions = [
-            entry for entry in psutil.users()
+            entry
+            for entry in psutil.users()
             if entry.name and entry.name.upper() not in {"SYSTEM", "LOCAL SERVICE", "NETWORK SERVICE"}
         ]
         if sessions:
@@ -65,12 +65,27 @@ def _default_dropzone() -> Path:
 DROPZONE_DIR = _default_dropzone()
 MIN_FREE_SPACE_BYTES = 5 * 1024 * 1024 * 1024  # 5.0 GB safe threshold
 # Upper bound for a single upload; override with KIXOU_MAX_UPLOAD_GB.
-MAX_UPLOAD_BYTES = int(float(os.environ.get("KIXOU_MAX_UPLOAD_GB", "8")) * (1024 ** 3))
+MAX_UPLOAD_BYTES = int(float(os.environ.get("KIXOU_MAX_UPLOAD_GB", "8")) * (1024**3))
 
 # Never auto-launch these from the web UI unless KIXOU_ALLOW_EXECUTE=1.
 BLOCKED_EXECUTE_EXTENSIONS = {
-    ".exe", ".bat", ".cmd", ".com", ".scr", ".msi", ".ps1", ".psm1",
-    ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".lnk", ".reg", ".hta",
+    ".exe",
+    ".bat",
+    ".cmd",
+    ".com",
+    ".scr",
+    ".msi",
+    ".ps1",
+    ".psm1",
+    ".vbs",
+    ".vbe",
+    ".js",
+    ".jse",
+    ".wsf",
+    ".wsh",
+    ".lnk",
+    ".reg",
+    ".hta",
 }
 
 
@@ -92,8 +107,8 @@ class FileDropzone:
         """Returns disk space metrics and upload safety status."""
         try:
             usage = psutil.disk_usage(str(self.target_dir.anchor or "C:\\"))
-            free_gb = round(usage.free / (1024 ** 3), 2)
-            total_gb = round(usage.total / (1024 ** 3), 2)
+            free_gb = round(usage.free / (1024**3), 2)
+            total_gb = round(usage.total / (1024**3), 2)
             used_pct = usage.percent
             can_upload = usage.free >= MIN_FREE_SPACE_BYTES
             return {
@@ -101,17 +116,11 @@ class FileDropzone:
                 "total_gb": total_gb,
                 "used_pct": used_pct,
                 "can_upload": can_upload,
-                "threshold_gb": round(MIN_FREE_SPACE_BYTES / (1024 ** 3), 1)
+                "threshold_gb": round(MIN_FREE_SPACE_BYTES / (1024**3), 1),
             }
         except Exception as e:
             logger.warning(f"Disk usage query error: {e}")
-            return {
-                "free_gb": 10.0,
-                "total_gb": 932.0,
-                "used_pct": 50.0,
-                "can_upload": True,
-                "threshold_gb": 5.0
-            }
+            return {"free_gb": 10.0, "total_gb": 932.0, "used_pct": 50.0, "can_upload": True, "threshold_gb": 5.0}
 
     def list_files(self) -> List[Dict[str, Any]]:
         """Returns metadata for all files in the dropzone."""
@@ -122,14 +131,16 @@ class FileDropzone:
                 if entry.is_file():
                     stat = entry.stat()
                     mime, _ = mimetypes.guess_type(str(entry))
-                    files.append({
-                        "name": entry.name,
-                        "size_bytes": stat.st_size,
-                        "size_mb": round(stat.st_size / (1024 * 1024), 2),
-                        "mtime": stat.st_mtime,
-                        "formatted_time": time.strftime("%Y-%m-%d %H:%M", time.localtime(stat.st_mtime)),
-                        "mime_type": mime or "application/octet-stream"
-                    })
+                    files.append(
+                        {
+                            "name": entry.name,
+                            "size_bytes": stat.st_size,
+                            "size_mb": round(stat.st_size / (1024 * 1024), 2),
+                            "mtime": stat.st_mtime,
+                            "formatted_time": time.strftime("%Y-%m-%d %H:%M", time.localtime(stat.st_mtime)),
+                            "mime_type": mime or "application/octet-stream",
+                        }
+                    )
             files.sort(key=lambda x: x["mtime"], reverse=True)
         except Exception as e:
             logger.error(f"Error listing dropzone files: {e}")
@@ -194,6 +205,7 @@ class FileDropzone:
         try:
             import win32clipboard
             import win32con
+
             win32clipboard.OpenClipboard()
             try:
                 if win32clipboard.IsClipboardFormatAvailable(win32con.CF_UNICODETEXT):
@@ -209,8 +221,13 @@ class FileDropzone:
 
         # Fallback to PowerShell
         try:
-            res = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard"],
-                                 capture_output=True, text=True, errors="replace", check=False)
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", "Get-Clipboard"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
+            )
             return res.stdout.strip()
         except Exception as e:
             logger.debug(f"Clipboard read fallback error: {e}")
@@ -221,6 +238,7 @@ class FileDropzone:
         try:
             import win32clipboard
             import win32con
+
             win32clipboard.OpenClipboard()
             try:
                 win32clipboard.EmptyClipboard()

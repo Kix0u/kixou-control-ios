@@ -40,15 +40,15 @@ VK_VOLUME_UP = 0xAF
 
 # Power Subgroup USB & Disk GUIDs
 SUB_USB_GUID = "2a737441-1930-4402-8d77-b2bebba4d5a0"
-SETTING_USB_SELECTIVE_SUSPEND_GUID = "48e6b7a6-50ba-42d8-9a36-ebda2f014713" # 1 = Enabled
+SETTING_USB_SELECTIVE_SUSPEND_GUID = "48e6b7a6-50ba-42d8-9a36-ebda2f014713"  # 1 = Enabled
 
 SUB_DISK_GUID = "0012ee47-9041-4b5d-9b77-535fba8b1442"
-SETTING_NVME_IDLE_TIMEOUT_GUID = "d639518a-e56d-4345-8af2-b9f32fb26109" # Primary NVMe Idle Timeout (ms)
+SETTING_NVME_IDLE_TIMEOUT_GUID = "d639518a-e56d-4345-8af2-b9f32fb26109"  # Primary NVMe Idle Timeout (ms)
 
 # Power Subgroup Buttons & Power/Sleep Action GUIDs
 SUB_BUTTONS_GUID = "4f971e89-eebd-4455-a8de-9e59040e7347"
-SETTING_PBUTTONACTION_GUID = "7648efa3-dd9c-4e3e-b566-50f929386280" # Power button action (0=Do Nothing, 3=Shut down)
-SETTING_SBUTTONACTION_GUID = "96996bc0-ad50-47ec-923b-6f41874dd9eb" # Sleep button action (0=Do Nothing, 1=Sleep)
+SETTING_PBUTTONACTION_GUID = "7648efa3-dd9c-4e3e-b566-50f929386280"  # Power button action (0=Do Nothing, 3=Shut down)
+SETTING_SBUTTONACTION_GUID = "96996bc0-ad50-47ec-923b-6f41874dd9eb"  # Sleep button action (0=Do Nothing, 1=Sleep)
 
 
 class PeripheralManager:
@@ -163,6 +163,7 @@ class PeripheralManager:
         level_pct = max(0, min(100, level_pct))
         try:
             import monitorcontrol
+
             monitors = monitorcontrol.get_monitors()
             for mon in monitors:
                 with mon:
@@ -175,8 +176,9 @@ class PeripheralManager:
         # Fallback to WMI
         try:
             ps_cmd = f"(Get-WmiObject -Namespace root/wmi -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1, {level_pct})"
-            subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd], capture_output=True, check=False
+            )
             logger.info(f"[+] WMI set monitor brightness to {level_pct}%.")
             return True
         except Exception as e:
@@ -205,9 +207,11 @@ class PeripheralManager:
             while True:
                 try:
                     mode = win32api.EnumDisplaySettings(device.DeviceName, i)
-                    if (mode.PelsWidth == cur.PelsWidth and
-                        mode.PelsHeight == cur.PelsHeight and
-                        mode.DisplayFrequency == target_hz):
+                    if (
+                        mode.PelsWidth == cur.PelsWidth
+                        and mode.PelsHeight == cur.PelsHeight
+                        and mode.DisplayFrequency == target_hz
+                    ):
                         target_mode = mode
                         break
                     i += 1
@@ -271,8 +275,12 @@ class PeripheralManager:
         action = "disable-device" if disable else "enable-device"
         try:
             ps_query = f"Get-PnpDevice -Class '{pnp_class}' -Status OK,Error,Disabled | Where-Object {{ $_.InstanceId -like 'USB*' -or $_.InstanceId -like 'HID*' }} | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_query],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             instances = [line.strip() for line in res.stdout.splitlines() if line.strip()]
 
             for inst in instances:
@@ -296,8 +304,9 @@ class PeripheralManager:
     def _disable_all_wake_devices(self) -> None:
         """Disarms wake armed devices via powercfg."""
         try:
-            res = subprocess.run(["powercfg", "/devicequery", "wake_armed"],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powercfg", "/devicequery", "wake_armed"], capture_output=True, text=True, check=False
+            )
             state = self.boot_mgr.load_state()
             saved_wake = state.get("wake_disabled_devices", [])
             for line in res.stdout.splitlines():
@@ -331,8 +340,12 @@ class PeripheralManager:
         action = "disable-device" if disabled else "enable-device"
         try:
             ps_cmd = "Get-PnpDevice -Class 'Bluetooth' | Where-Object { $_.FriendlyName -like '*Bluetooth*' } | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             for inst in res.stdout.splitlines():
                 inst = inst.strip()
                 if inst:
@@ -353,8 +366,12 @@ class PeripheralManager:
         action = "disable-device" if disabled else "enable-device"
         try:
             ps_cmd = "Get-PnpDevice | Where-Object { $_.Class -in @('Camera','Image') } | Select-Object -ExpandProperty InstanceId"
-            res = subprocess.run(["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
-                                 capture_output=True, text=True, check=False)
+            res = subprocess.run(
+                ["powershell", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
             for inst in res.stdout.splitlines():
                 inst = inst.strip()
                 if inst:
@@ -375,6 +392,7 @@ class PeripheralManager:
         try:
             from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
             from comtypes import CLSCTX_ALL
+
             devices = AudioUtilities.GetSpeakers()
             interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
             volume = interface.QueryInterface(IAudioEndpointVolume)
@@ -396,6 +414,7 @@ class PeripheralManager:
         try:
             from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
             from comtypes import CLSCTX_ALL
+
             devices = AudioUtilities.GetSpeakers()
             interface = devices.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
             volume = interface.QueryInterface(IAudioEndpointVolume)
@@ -414,7 +433,7 @@ class PeripheralManager:
             "prev": VK_MEDIA_PREV_TRACK,
             "mute": VK_VOLUME_MUTE,
             "volup": VK_VOLUME_UP,
-            "voldown": VK_VOLUME_DOWN
+            "voldown": VK_VOLUME_DOWN,
         }
         vk = key_map.get(action.lower())
         if not vk:
@@ -434,9 +453,16 @@ class PeripheralManager:
         suspend_val = "1" if blackout else "0"
         try:
             subprocess.run(
-                ["powercfg", "/setacvalueindex", "SCHEME_CURRENT",
-                 SUB_USB_GUID, SETTING_USB_SELECTIVE_SUSPEND_GUID, suspend_val],
-                capture_output=True, check=False
+                [
+                    "powercfg",
+                    "/setacvalueindex",
+                    "SCHEME_CURRENT",
+                    SUB_USB_GUID,
+                    SETTING_USB_SELECTIVE_SUSPEND_GUID,
+                    suspend_val,
+                ],
+                capture_output=True,
+                check=False,
             )
         except Exception:
             pass
@@ -445,9 +471,16 @@ class PeripheralManager:
         nvme_timeout = "100" if blackout else "0"
         try:
             subprocess.run(
-                ["powercfg", "/setacvalueindex", "SCHEME_CURRENT",
-                 SUB_DISK_GUID, SETTING_NVME_IDLE_TIMEOUT_GUID, nvme_timeout],
-                capture_output=True, check=False
+                [
+                    "powercfg",
+                    "/setacvalueindex",
+                    "SCHEME_CURRENT",
+                    SUB_DISK_GUID,
+                    SETTING_NVME_IDLE_TIMEOUT_GUID,
+                    nvme_timeout,
+                ],
+                capture_output=True,
+                check=False,
             )
             subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True, check=False)
         except Exception:
@@ -457,8 +490,7 @@ class PeripheralManager:
         color_hex = "000000" if blackout else "00FF66"
         mode = "off" if blackout else "direct"
         try:
-            subprocess.run(["openrgb", "--mode", mode, "-c", color_hex],
-                           capture_output=True, check=False)
+            subprocess.run(["openrgb", "--mode", mode, "-c", color_hex], capture_output=True, check=False)
             logger.info(f"[+] OpenRGB configured: mode={mode}, color={color_hex}.")
         except Exception:
             pass
@@ -479,11 +511,13 @@ class PeripheralManager:
             # 1. Unhide attributes using -ATTRIB_HIDE
             subprocess.run(
                 ["powercfg", "-attributes", SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, "-ATTRIB_HIDE"],
-                capture_output=True, check=False
+                capture_output=True,
+                check=False,
             )
             subprocess.run(
                 ["powercfg", "-attributes", SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, "-ATTRIB_HIDE"],
-                capture_output=True, check=False
+                capture_output=True,
+                check=False,
             )
         except Exception:
             pass
@@ -506,19 +540,23 @@ class PeripheralManager:
             try:
                 subprocess.run(
                     ["powercfg", "/setacvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, target_pbtn],
-                    capture_output=True, check=False
+                    capture_output=True,
+                    check=False,
                 )
                 subprocess.run(
                     ["powercfg", "/setdcvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_PBUTTONACTION_GUID, target_pbtn],
-                    capture_output=True, check=False
+                    capture_output=True,
+                    check=False,
                 )
                 subprocess.run(
                     ["powercfg", "/setacvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, target_sbtn],
-                    capture_output=True, check=False
+                    capture_output=True,
+                    check=False,
                 )
                 subprocess.run(
                     ["powercfg", "/setdcvalueindex", scheme, SUB_BUTTONS_GUID, SETTING_SBUTTONACTION_GUID, target_sbtn],
-                    capture_output=True, check=False
+                    capture_output=True,
+                    check=False,
                 )
             except Exception as e:
                 logger.debug(f"Power button setting failed for scheme {scheme}: {e}")
@@ -548,7 +586,9 @@ class PeripheralManager:
         mode = "off" if off else "direct"
         try:
             subprocess.run(["openrgb", "--mode", mode, "-c", color_hex], capture_output=True, check=False)
-            subprocess.run(["openrgb", "--device", "0", "--mode", mode, "-c", color_hex], capture_output=True, check=False)
+            subprocess.run(
+                ["openrgb", "--device", "0", "--mode", mode, "-c", color_hex], capture_output=True, check=False
+            )
         except Exception:
             pass
 
@@ -567,8 +607,11 @@ class PeripheralManager:
                 }}
             }} catch {{}}
             """
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_led],
-                           capture_output=True, check=False)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_led],
+                capture_output=True,
+                check=False,
+            )
         except Exception as e:
             logger.debug(f"ASUS WMI LED control notice: {e}")
 
@@ -600,7 +643,7 @@ class PeripheralManager:
             "rgb_blackout": self._rgb_blackout_active,
             "refresh_rate_60hz": self._refresh_rate_60hz,
             "power_button_locked": self._power_button_locked,
-            "chassis_led_off": self._chassis_led_off
+            "chassis_led_off": self._chassis_led_off,
         }
 
 

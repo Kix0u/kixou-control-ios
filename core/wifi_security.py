@@ -36,7 +36,7 @@ OUI_DATABASE = {
     "00:50:56": "VMware, Inc.",
     "b8:27:eb": "Raspberry Pi",
     "dc:a6:32": "Raspberry Pi",
-    "e4:5d:51": "Bouygues Telecom / Arcadyan"
+    "e4:5d:51": "Bouygues Telecom / Arcadyan",
 }
 
 
@@ -64,9 +64,7 @@ class WifiSecurityManager:
 
     def save_config(self) -> None:
         try:
-            get_state_store(CONFIG_FILE).save(
-                {"strict_whitelist_mode": self.strict_whitelist_mode}
-            )
+            get_state_store(CONFIG_FILE).save({"strict_whitelist_mode": self.strict_whitelist_mode})
         except Exception:
             pass
 
@@ -100,30 +98,41 @@ class WifiSecurityManager:
                     continue
 
                 if in_hotspot_section and line_str:
-                    parts = re.split(r'\s+', line_str)
+                    parts = re.split(r"\s+", line_str)
                     if len(parts) >= 3:
                         ip = parts[0]
                         mac = parts[1].replace("-", ":").lower()
                         entry_type = parts[2].lower()
 
-                        if ip.startswith("192.168.137.") and ip not in ("192.168.137.1", "192.168.137.255") and mac != "ff:ff:ff:ff:ff:ff":
+                        if (
+                            ip.startswith("192.168.137.")
+                            and ip not in ("192.168.137.1", "192.168.137.255")
+                            and mac != "ff:ff:ff:ff:ff:ff"
+                        ):
                             oui_key = ":".join(mac.split(":")[:3])
-                            vendor = OUI_DATABASE.get(oui_key, "Apple, Inc." if oui_key.startswith("1a:") or oui_key.startswith("28:") else "Unknown Vendor")
+                            vendor = OUI_DATABASE.get(
+                                oui_key,
+                                "Apple, Inc."
+                                if oui_key.startswith("1a:") or oui_key.startswith("28:")
+                                else "Unknown Vendor",
+                            )
 
                             # Lookup in database
                             db_entry = self.known_devices.get(mac, {})
                             status = db_entry.get("status", "UNKNOWN")
                             friendly_name = db_entry.get("name", f"Appareil {ip.split('.')[-1]}")
 
-                            clients.append({
-                                "ip": ip,
-                                "mac": mac,
-                                "vendor": vendor,
-                                "name": friendly_name,
-                                "status": status,
-                                "first_seen": db_entry.get("first_seen", time.strftime("%Y-%m-%d %H:%M")),
-                                "is_active": True
-                            })
+                            clients.append(
+                                {
+                                    "ip": ip,
+                                    "mac": mac,
+                                    "vendor": vendor,
+                                    "name": friendly_name,
+                                    "status": status,
+                                    "first_seen": db_entry.get("first_seen", time.strftime("%Y-%m-%d %H:%M")),
+                                    "is_active": True,
+                                }
+                            )
         except Exception as e:
             logger.error(f"Error scanning hotspot ARP table: {e}")
 
@@ -153,7 +162,7 @@ class WifiSecurityManager:
             "blocked_count": blocked_count,
             "has_intruder_alert": has_intruder,
             "alert_message": alert_msg,
-            "all_known_devices": list(self.known_devices.values())
+            "all_known_devices": list(self.known_devices.values()),
         }
 
     # -------------------------------------------------------------------------
@@ -198,16 +207,38 @@ class WifiSecurityManager:
         rule_out = f"Kixou_Block_Out_{clean_mac_tag}"
 
         try:
-            subprocess.run([
-                "netsh", "advfirewall", "firewall", "add", "rule",
-                f"name={rule_in}", "dir=in", "action=block",
-                f"remoteip={ip}", "profile=any"
-            ], capture_output=True, check=False)
-            subprocess.run([
-                "netsh", "advfirewall", "firewall", "add", "rule",
-                f"name={rule_out}", "dir=out", "action=block",
-                f"remoteip={ip}", "profile=any"
-            ], capture_output=True, check=False)
+            subprocess.run(
+                [
+                    "netsh",
+                    "advfirewall",
+                    "firewall",
+                    "add",
+                    "rule",
+                    f"name={rule_in}",
+                    "dir=in",
+                    "action=block",
+                    f"remoteip={ip}",
+                    "profile=any",
+                ],
+                capture_output=True,
+                check=False,
+            )
+            subprocess.run(
+                [
+                    "netsh",
+                    "advfirewall",
+                    "firewall",
+                    "add",
+                    "rule",
+                    f"name={rule_out}",
+                    "dir=out",
+                    "action=block",
+                    f"remoteip={ip}",
+                    "profile=any",
+                ],
+                capture_output=True,
+                check=False,
+            )
             logger.info(f"[BLOCK] Blocked intruder {mac} ({ip}) in Windows Firewall.")
             return True
         except Exception as e:
@@ -227,10 +258,12 @@ class WifiSecurityManager:
         clean_mac_tag = mac.replace(":", "")
         rule_in = f"Kixou_Block_In_{clean_mac_tag}"
         rule_out = f"Kixou_Block_Out_{clean_mac_tag}"
-        subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_in}"],
-                       capture_output=True, check=False)
-        subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_out}"],
-                       capture_output=True, check=False)
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_in}"], capture_output=True, check=False
+        )
+        subprocess.run(
+            ["netsh", "advfirewall", "firewall", "delete", "rule", f"name={rule_out}"], capture_output=True, check=False
+        )
 
     def enforce_strict_whitelist(self) -> None:
         clients = self.scan_hotspot_clients()

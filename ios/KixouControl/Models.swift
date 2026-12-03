@@ -33,6 +33,7 @@ struct PowerMetrics: Decodable {
     var gpuBoardWatts: Double?
     var miscPlatformWatts: Double?
     var cumulativeWhSaved: Double?
+    var lifetimeWhSaved: Double?
     var baselineWatts: Double?
 }
 
@@ -635,6 +636,8 @@ struct EnergySavings: Decodable {
     var savedKwhDay: Double?
     var savedEurDay: Double?
     var savedEurMonth: Double?
+    var cumulativeWhSaved: Double?
+    var lifetimeWhSaved: Double?
     var kwhPrice: Double?
 }
 

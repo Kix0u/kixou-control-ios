@@ -42,7 +42,7 @@ def test_garbage_is_rejected():
 def test_clamp_ttl_bounds():
     assert clamp_ttl(None) == SHARE_DEFAULT_TTL
     assert clamp_ttl(1) == 60
-    assert clamp_ttl(10 ** 9) == 86400
+    assert clamp_ttl(10**9) == 86400
 
 
 def test_build_share_link_shape():

@@ -68,6 +68,7 @@ def is_admin() -> bool:
     """Checks if the current process has Windows Administrator privileges."""
     try:
         import ctypes
+
         return ctypes.windll.shell32.IsUserAnAdmin() != 0
     except Exception:
         return False
@@ -77,18 +78,12 @@ def elevate_if_needed() -> None:
     """Prompts for UAC elevation to ensure Ring-0, PBO, and WinRT Hotspot rights."""
     if sys.platform == "win32" and not is_admin():
         import ctypes
+
         logger.info("[*] Requesting Administrator Elevation (UAC)...")
         script = str(Path(__file__).resolve())
         params = " ".join([f'"{arg}"' for arg in sys.argv[1:]])
         args_str = f'"{script}" {params}'.strip()
-        ret = ctypes.windll.shell32.ShellExecuteW(
-            None,
-            "runas",
-            sys.executable,
-            args_str,
-            str(BASE_DIR),
-            1
-        )
+        ret = ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, args_str, str(BASE_DIR), 1)
         if ret > 32:
             sys.exit(0)
         else:
@@ -121,7 +116,7 @@ class ZeroconfAdvertiser:
                 addresses=[socket.inet_aton(self.ip_address)],
                 port=self.port,
                 properties=desc,
-                server="kixou.local."
+                server="kixou.local.",
             )
             self.zeroconf.register_service(self.service_info)
             logger.info(f"[+] mDNS responder registered: http://kixou.local:{self.port}")
@@ -213,8 +208,9 @@ def parse_arguments():
         help="Apply the one-shot boot policy (STOCK + Wake-on-LAN) and exit.",
     )
     parser.add_argument("--port", "-p", type=int, default=DEFAULT_PORT, help="Port to bind web server (default 8080)")
-    parser.add_argument("--mode", "-m", type=str, choices=["ultra-eco", "light-eco", "stock"],
-                        help="Initial optimization mode to apply")
+    parser.add_argument(
+        "--mode", "-m", type=str, choices=["ultra-eco", "light-eco", "stock"], help="Initial optimization mode to apply"
+    )
     return parser.parse_args()
 
 
@@ -239,12 +235,17 @@ def _report_endpoints(port: int) -> tuple[str, str]:
     print(f"[+] Direct Wi-Fi 6 Hotspot:                   http://{hotspot_ip}:{port}", flush=True)
     print(f"[+] Universal mDNS URL:                       http://kixou.local:{port}", flush=True)
     print(f"[+] Pairing token (auth_token.txt):           {access_token}", flush=True)
-    print(f"[+] One-tap pairing URL:                      http://{hotspot_ip}:{port}/?token={access_token}\n", flush=True)
+    print(
+        f"[+] One-tap pairing URL:                      http://{hotspot_ip}:{port}/?token={access_token}\n", flush=True
+    )
     return lan_ip, hotspot_ip
 
 
 def _start_web_stack(port: int) -> threading.Thread:
     """Starts telemetry, autonomous guardians, FastAPI and mDNS discovery."""
+    # This process owns the server, so it is the only one allowed to persist
+    # the lifetime savings counter (the TUI runs a read-only telemetry copy).
+    telemetry_engine.enable_savings_persistence()
     telemetry_engine.start()
     thermal_watchdog.start()
     night_scheduler.start()
@@ -313,12 +314,15 @@ def _late_boot_init(lan_ip: str, hotspot_ip: str, mode: str | None, register_tas
     # Local HTTPS (iOS Service Worker / PWA / Web Push). Generated once, reused.
     try:
         from core.https_manager import https_manager, HTTPS_PORT
+
         status = https_manager.ensure_certificate(lan_ip, hotspot_ip)
         if status.get("enabled"):
             logger.info(f"[+] HTTPS dashboard: https://{lan_ip}:{HTTPS_PORT}")
             threading.Thread(
-                target=run_https_server, args=(HTTPS_PORT,),
-                name="KixouHttpsServer", daemon=True,
+                target=run_https_server,
+                args=(HTTPS_PORT,),
+                name="KixouHttpsServer",
+                daemon=True,
             ).start()
     except Exception as exc:
         logger.warning(f"HTTPS bootstrap error: {exc}")
@@ -447,8 +451,10 @@ def main():
     _start_web_stack(args.port)
     lan_ip, hotspot_ip = _report_endpoints(args.port)
     threading.Thread(
-        target=_late_boot_init, args=(lan_ip, hotspot_ip, args.mode, True),
-        name="KixouLateBoot", daemon=True,
+        target=_late_boot_init,
+        args=(lan_ip, hotspot_ip, args.mode, True),
+        name="KixouLateBoot",
+        daemon=True,
     ).start()
     atexit.register(_cleanup_services)
 

@@ -324,9 +324,9 @@ struct HomeView: View {
                            detail: "\(network?.activeClientsCount ?? 0) client(s)")
                     Divider().overlay(KixouTheme.stroke)
                     figure(label: "Économisé",
-                           value: Fmt.number(power?.cumulativeWhSaved, digits: 1),
+                           value: Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1),
                            unit: "Wh",
-                           detail: "Depuis le démarrage",
+                           detail: "Cumul",
                            tone: .green)
                 }
             }

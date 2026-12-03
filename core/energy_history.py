@@ -1,4 +1,4 @@
-﻿"""
+"""
 Kixou Control Center - Energy History & Cost
 Persists one telemetry sample every 10 seconds in SQLite and exposes daily /
 weekly aggregates with an electricity tariff, plus CSV export.
@@ -143,7 +143,7 @@ class EnergyHistory:
         dt = min(60.0, max(0.0, now - self._last_sample_ts)) if self._last_sample_ts else 0.0
         self._last_sample_ts = now
         wh = wall * (dt / 3600.0)
-        saved = float(power.get("cumulative_wh_saved", 0.0) or 0.0)
+        saved = float(power.get("lifetime_wh_saved", power.get("cumulative_wh_saved", 0.0)) or 0.0)
         try:
             with self._db() as conn:
                 conn.execute(
@@ -259,21 +259,28 @@ class EnergyHistory:
         since = int(time.time() - max(1, min(90, int(days))) * 86400)
         buffer = io.StringIO()
         writer = csv.writer(buffer, delimiter=";")
-        writer.writerow(["timestamp", "datetime", "wall_watts", "cpu_watts", "gpu_watts",
-                         "cpu_temp_c", "gpu_temp_c", "energy_wh"])
+        writer.writerow(
+            ["timestamp", "datetime", "wall_watts", "cpu_watts", "gpu_watts", "cpu_temp_c", "gpu_temp_c", "energy_wh"]
+        )
         try:
             with self._db() as conn:
                 cursor = conn.execute(
-                    "SELECT ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh "
-                    "FROM samples WHERE ts >= ? ORDER BY ts",
+                    "SELECT ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh FROM samples WHERE ts >= ? ORDER BY ts",
                     (since,),
                 )
                 for row in cursor:
-                    writer.writerow([
-                        row[0],
-                        time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(row[0])),
-                        row[1], row[2], row[3], row[4], row[5], round(row[6], 6),
-                    ])
+                    writer.writerow(
+                        [
+                            row[0],
+                            time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(row[0])),
+                            row[1],
+                            row[2],
+                            row[3],
+                            row[4],
+                            row[5],
+                            round(row[6], 6),
+                        ]
+                    )
         except Exception as exc:
             logger.debug(f"energy export: {exc}")
         return buffer.getvalue()

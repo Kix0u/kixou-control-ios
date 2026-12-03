@@ -43,13 +43,13 @@ def test_astral_characters_become_surrogate_pairs():
 @pytest.mark.parametrize(
     ("requested", "count", "expected"),
     [
-        (0, 3, 0),   # "Tous" = combined virtual desktop
+        (0, 3, 0),  # "Tous" = combined virtual desktop
         (1, 3, 1),
         (2, 3, 2),
-        (3, 3, 1),   # stale picker: fall back to the primary screen
+        (3, 3, 1),  # stale picker: fall back to the primary screen
         (-4, 3, 0),
-        (5, 1, 0),   # single monitor: only index 0 exists
-        (1, 0, 0),   # capture unavailable: never index into an empty list
+        (5, 1, 0),  # single monitor: only index 0 exists
+        (1, 0, 0),  # capture unavailable: never index into an empty list
     ],
 )
 def test_clamp_monitor(requested, count, expected):

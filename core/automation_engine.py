@@ -61,8 +61,7 @@ class AutomationEngine:
         self.config: Dict[str, Any] = {
             "enabled": False,
             "idle": {"enabled": False, "minutes": 15, "profile": PROFILE_LIGHT_ECO},
-            "empty_hotspot": {"enabled": False, "minutes": 30, "screen_off": True,
-                              "profile": PROFILE_ULTRA_ECO},
+            "empty_hotspot": {"enabled": False, "minutes": 30, "screen_off": True, "profile": PROFILE_ULTRA_ECO},
             "return_wake": True,
         }
         self._idle_applied = False
@@ -221,8 +220,11 @@ class AutomationEngine:
             else:
                 if self._empty_since is None:
                     self._empty_since = now
-                elif (now - self._empty_since) >= float(empty_cfg.get("minutes", 30)) * 60.0 \
-                        and not self._empty_applied and not night_scheduler.is_night_mode_active:
+                elif (
+                    (now - self._empty_since) >= float(empty_cfg.get("minutes", 30)) * 60.0
+                    and not self._empty_applied
+                    and not night_scheduler.is_night_mode_active
+                ):
                     self._empty_previous = cpu_optimizer.current_profile
                     target = str(empty_cfg.get("profile", PROFILE_ULTRA_ECO)).upper()
                     self._apply_profile(target)
@@ -233,7 +235,9 @@ class AutomationEngine:
                         except Exception:
                             pass
                     self._empty_applied = True
-                    logger.info(f"[AUTO] No hotspot client for {empty_cfg.get('minutes', 30)} min: {target} + screens off.")
+                    logger.info(
+                        f"[AUTO] No hotspot client for {empty_cfg.get('minutes', 30)} min: {target} + screens off."
+                    )
         else:
             self._empty_since = None
 

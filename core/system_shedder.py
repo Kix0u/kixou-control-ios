@@ -15,18 +15,18 @@ logger = logging.getLogger("Kixou.SystemShedder")
 
 # Target services to stop volatilely in RAM
 SHEDDABLE_SERVICES = [
-    "WSearch",             # Windows Search Indexer
-    "SysMain",             # SuperFetch / Prefetch memory cache
-    "DiagTrack",           # Connected User Experiences and Telemetry
-    "wuauserv",            # Windows Update
-    "Spooler",             # Print Spooler
-    "VMAuthdService",      # VMware Authorization
-    "VMnetDHCP",           # VMware Virtual DHCP
+    "WSearch",  # Windows Search Indexer
+    "SysMain",  # SuperFetch / Prefetch memory cache
+    "DiagTrack",  # Connected User Experiences and Telemetry
+    "wuauserv",  # Windows Update
+    "Spooler",  # Print Spooler
+    "VMAuthdService",  # VMware Authorization
+    "VMnetDHCP",  # VMware Virtual DHCP
     "VMware NAT Service",  # VMware NAT
-    "Steam Client Service",# Steam background helper
+    "Steam Client Service",  # Steam background helper
     "EpicOnlineServices",  # Epic Games helper
     "Origin Web Helper Service",
-    "RiotClientServices"
+    "RiotClientServices",
 ]
 
 # Background processes to suspend
@@ -38,7 +38,7 @@ PROCESSES_TO_SUSPEND = [
     "gamebarftserver.exe",
     "photos.exe",
     "cortana.exe",
-    "feedbackhub.exe"
+    "feedbackhub.exe",
 ]
 
 
@@ -63,15 +63,28 @@ class SystemShedder:
             try:
                 # Check status first
                 res = subprocess.run(
-                    ["powershell", "-ExecutionPolicy", "Bypass", "-Command",
-                     f"(Get-Service -Name '{svc}' -ErrorAction SilentlyContinue).Status"],
-                    capture_output=True, text=True, check=False
+                    [
+                        "powershell",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-Command",
+                        f"(Get-Service -Name '{svc}' -ErrorAction SilentlyContinue).Status",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 if "Running" in res.stdout:
                     subprocess.run(
-                        ["powershell", "-ExecutionPolicy", "Bypass", "-Command",
-                         f"Stop-Service -Name '{svc}' -Force -ErrorAction SilentlyContinue"],
-                        capture_output=True, check=False
+                        [
+                            "powershell",
+                            "-ExecutionPolicy",
+                            "Bypass",
+                            "-Command",
+                            f"Stop-Service -Name '{svc}' -Force -ErrorAction SilentlyContinue",
+                        ],
+                        capture_output=True,
+                        check=False,
                     )
                     self.stopped_services.add(svc)
                     stopped.append(svc)
@@ -79,10 +92,10 @@ class SystemShedder:
                 pass
 
         # 2. Suspend non-critical background processes
-        for proc in psutil.process_iter(['pid', 'name']):
+        for proc in psutil.process_iter(["pid", "name"]):
             try:
-                name = proc.info.get('name')
-                pid = proc.info.get('pid')
+                name = proc.info.get("name")
+                pid = proc.info.get("pid")
                 if name and pid and pid not in (0, 4, os.getpid()):
                     if name.lower() in PROCESSES_TO_SUSPEND:
                         p = psutil.Process(pid)
@@ -95,11 +108,7 @@ class SystemShedder:
                 continue
 
         logger.info(f"[+] Shedder stopped {len(stopped)} services and suspended {len(suspended)} processes.")
-        return {
-            "status": "ok",
-            "stopped_services": stopped,
-            "suspended_processes": suspended
-        }
+        return {"status": "ok", "stopped_services": stopped, "suspended_processes": suspended}
 
     def restore_services_and_bloat(self) -> dict:
         """
@@ -122,9 +131,15 @@ class SystemShedder:
         for svc in list(self.stopped_services):
             try:
                 subprocess.run(
-                    ["powershell", "-ExecutionPolicy", "Bypass", "-Command",
-                     f"Start-Service -Name '{svc}' -ErrorAction SilentlyContinue"],
-                    capture_output=True, check=False
+                    [
+                        "powershell",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-Command",
+                        f"Start-Service -Name '{svc}' -ErrorAction SilentlyContinue",
+                    ],
+                    capture_output=True,
+                    check=False,
                 )
                 restarted.append(svc)
             except Exception:
@@ -132,11 +147,7 @@ class SystemShedder:
         self.stopped_services.clear()
 
         logger.info(f"[+] Restored {len(restarted)} services and resumed {len(resumed)} processes.")
-        return {
-            "status": "ok",
-            "restarted_services": restarted,
-            "resumed_pids": resumed
-        }
+        return {"status": "ok", "restarted_services": restarted, "resumed_pids": resumed}
 
 
 # Singleton instance

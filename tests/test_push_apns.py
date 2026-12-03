@@ -18,11 +18,13 @@ from core.push_apns import ApnsClient
 def _key_file(tmp_path, monkeypatch):
     key = ec.generate_private_key(ec.SECP256R1())
     path = tmp_path / "AuthKey_TEST.p8"
-    path.write_bytes(key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    ))
+    path.write_bytes(
+        key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+    )
     monkeypatch.setenv("KIXOU_APNS_KEY_PATH", str(path))
     monkeypatch.setenv("KIXOU_APNS_KEY_ID", "ABC123DEFG")
     monkeypatch.setenv("KIXOU_APNS_TEAM_ID", "TEAM123456")

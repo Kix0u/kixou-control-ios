@@ -79,7 +79,7 @@ def _utf16_units(text: str) -> list:
     """Return UTF-16 code units, mapping newlines to a real Enter key."""
     data = text.replace("\r\n", "\n").replace("\r", "\n")
     encoded = data.encode("utf-16-le")
-    units = [int.from_bytes(encoded[i:i + 2], "little") for i in range(0, len(encoded), 2)]
+    units = [int.from_bytes(encoded[i : i + 2], "little") for i in range(0, len(encoded), 2)]
     return [VK_RETURN if unit == 0x0A else unit for unit in units]
 
 
@@ -113,7 +113,7 @@ def _send_unicode_text(text: str) -> bool:
     user32 = ctypes.windll.user32
     chunk = 256
     for start in range(0, len(units), chunk):
-        part = units[start:start + chunk]
+        part = units[start : start + chunk]
         inputs = (_INPUT * (len(part) * 2))()
         index = 0
         for unit in part:
@@ -140,11 +140,12 @@ class ScreenStreamer:
 
     def get_monitors_info(self) -> list:
         """Returns the list of detected monitors from mss."""
-        with mss.mss() as sct:
+        with mss.MSS() as sct:
             return sct.monitors  # [0] = all combined, [1] = primary, [2] = secondary...
 
-    def capture_frame(self, monitor_idx: int = 1, quality_preset: str = "medium",
-                      wake_and_peek: bool = False) -> Tuple[bytes, str]:
+    def capture_frame(
+        self, monitor_idx: int = 1, quality_preset: str = "medium", wake_and_peek: bool = False
+    ) -> Tuple[bytes, str]:
         """
         Captures a frame on-demand and returns (image_bytes, mime_type).
         Handles D3 screen sleep with 'Wake & Peek' and graceful fallback placeholder.
@@ -154,7 +155,7 @@ class ScreenStreamer:
 
         img = None
         try:
-            with mss.mss() as sct:
+            with mss.MSS() as sct:
                 monitors = sct.monitors
                 idx = _clamp_monitor(monitor_idx, len(monitors))
                 bbox = monitors[idx]
@@ -164,6 +165,7 @@ class ScreenStreamer:
             logger.debug(f"Direct mss capture failed ({e}), attempting Pillow fallback...")
             try:
                 from PIL import ImageGrab
+
                 img = ImageGrab.grab()
             except Exception as e2:
                 logger.debug(f"Pillow ImageGrab failed ({e2}). Generating D3 standby placeholder.")
@@ -202,6 +204,7 @@ class ScreenStreamer:
         """Generates an OLED dark placeholder when screens are asleep in D3 mode."""
         img = Image.new("RGB", (1280, 720), color=(5, 7, 10))
         from PIL import ImageDraw
+
         draw = ImageDraw.Draw(img)
         # Draw elegant standby banner
         draw.rectangle([340, 260, 940, 460], outline=(0, 240, 255), width=2)
@@ -217,6 +220,7 @@ class ScreenStreamer:
         """Briefly wakes the GPU framebuffer to grab a live frame."""
         try:
             from core.peripheral_manager import HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_ON
+
             ctypes.windll.user32.SendMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_ON)
             ctypes.windll.user32.mouse_event(0x0001, 1, 0, 0, 0)
             ctypes.windll.user32.mouse_event(0x0001, -1, 0, 0, 0)
@@ -228,6 +232,7 @@ class ScreenStreamer:
         """Restores physical monitor sleep after peek."""
         try:
             from core.peripheral_manager import HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF
+
             ctypes.windll.user32.SendMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
         except Exception:
             pass
@@ -235,14 +240,15 @@ class ScreenStreamer:
     # -------------------------------------------------------------------------
     # Remote Touch & Mouse Clicker
     # -------------------------------------------------------------------------
-    def click_at(self, x_pct: float, y_pct: float, button: str = "left",
-                 double: bool = False, monitor_idx: int = 1) -> bool:
+    def click_at(
+        self, x_pct: float, y_pct: float, button: str = "left", double: bool = False, monitor_idx: int = 1
+    ) -> bool:
         """
         Translates percentage (0.0 to 100.0) coordinates from Safari into screen pixels
         and executes physical Win32 mouse click.
         """
         try:
-            with mss.mss() as sct:
+            with mss.MSS() as sct:
                 monitors = sct.monitors
                 idx = _clamp_monitor(monitor_idx, len(monitors))
                 m = monitors[idx]
@@ -322,6 +328,7 @@ class ScreenStreamer:
     def move_relative(self, dx: float, dy: float) -> bool:
         """Moves the hardware cursor relatively (trackpad mode)."""
         try:
+
             class POINT(ctypes.Structure):
                 _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
 
@@ -389,6 +396,7 @@ class ScreenStreamer:
             return False
         try:
             import subprocess
+
             subprocess.run(["DisplaySwitch.exe", flag], check=False, timeout=8)
             logger.info(f"[+] Display topology set to {mode}.")
             return True
@@ -407,6 +415,7 @@ class ScreenStreamer:
             logger.debug(f"Unicode SendInput failed ({exc}), trying fallbacks...")
         try:
             import pyautogui  # fallback if installed
+
             pyautogui.write(text, interval=0.01)
             return True
         except Exception:
@@ -422,6 +431,7 @@ class ScreenStreamer:
                     f'[System.Windows.Forms.SendKeys]::SendWait("{escaped}")'
                 )
                 import subprocess
+
                 subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False)
                 return True
             except Exception as e:

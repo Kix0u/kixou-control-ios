@@ -26,9 +26,20 @@ EVENTS_FILE = BASE_DIR / "watchdog_events.json"
 CONFIG_FILE = BASE_DIR / "watchdog_config.json"
 
 DEFAULT_WHITELIST = [
-    "system", "idle", "registry", "smss.exe", "csrss.exe", "wininit.exe",
-    "services.exe", "lsass.exe", "svchost.exe", "dwm.exe", "python.exe",
-    "kixou.exe", "explorer.exe", "taskmgr.exe"
+    "system",
+    "idle",
+    "registry",
+    "smss.exe",
+    "csrss.exe",
+    "wininit.exe",
+    "services.exe",
+    "lsass.exe",
+    "svchost.exe",
+    "dwm.exe",
+    "python.exe",
+    "kixou.exe",
+    "explorer.exe",
+    "taskmgr.exe",
 ]
 
 
@@ -52,7 +63,7 @@ class ThermalWatchdog:
             "auto_kill_runaway": False,
             "runaway_threshold_pct": 80.0,
             "runaway_duration_sec": 30.0,
-            "whitelist": DEFAULT_WHITELIST.copy()
+            "whitelist": DEFAULT_WHITELIST.copy(),
         }
         self._load_config()
 
@@ -95,7 +106,7 @@ class ThermalWatchdog:
             "formatted_time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "type": event_type,
             "severity": severity,
-            "message": message
+            "message": message,
         }
         with self._lock:
             self.events.insert(0, event)
@@ -122,7 +133,7 @@ class ThermalWatchdog:
                 "config": self.config.copy(),
                 "active_alert": self._active_alert,
                 "event_count": len(self.events),
-                "recent_events": self.events[:20]
+                "recent_events": self.events[:20],
             }
 
     # -------------------------------------------------------------------------
@@ -153,7 +164,7 @@ class ThermalWatchdog:
         cpu_temp = max(
             float(c.get("ccd0_temp_c") or 0.0),
             float(c.get("ccd1_temp_c") or 0.0),
-            float(c.get("package_temp_c") or 0.0)
+            float(c.get("package_temp_c") or 0.0),
         )
         gpu_temp = float(g.get("hotspot_temp_c") or g.get("core_temp_c") or 0.0)
         nvme_temp = float(s.get("nvme_temp_c") or 0.0)
@@ -166,8 +177,9 @@ class ThermalWatchdog:
                 self._crit_start_time = time.time()
             elif time.time() - self._crit_start_time >= 15.0:
                 self._log_event(
-                    "EMERGENCY_SHUTDOWN", "DANGER",
-                    f"Sustained critical thermals (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C)! Executing emergency shutdown!"
+                    "EMERGENCY_SHUTDOWN",
+                    "DANGER",
+                    f"Sustained critical thermals (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C)! Executing emergency shutdown!",
                 )
                 subprocess.run(["shutdown", "/s", "/f", "/t", "5"], check=False)
                 return
@@ -182,12 +194,13 @@ class ThermalWatchdog:
                 cpu_optimizer.apply_ultra_eco_mode()
                 gpu_optimizer.apply_p8_lockdown()
                 self._log_event(
-                    "THERMAL_THROTTLE", "WARNING",
-                    f"Thermals exceeded critical threshold (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C). Forced ULTRA-ECO & GPU P8 lockdown."
+                    "THERMAL_THROTTLE",
+                    "WARNING",
+                    f"Thermals exceeded critical threshold (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C). Forced ULTRA-ECO & GPU P8 lockdown.",
                 )
             self._active_alert = {
                 "level": "CRITICAL",
-                "message": f"High thermals: CPU {cpu_temp}°C, GPU {gpu_temp}°C. Hardware clamped to Ultra-Eco."
+                "message": f"High thermals: CPU {cpu_temp}°C, GPU {gpu_temp}°C. Hardware clamped to Ultra-Eco.",
             }
             return
 
@@ -197,7 +210,7 @@ class ThermalWatchdog:
         if (cpu_temp >= warn_cpu or gpu_temp >= warn_gpu) and cpu_temp > 0:
             self._active_alert = {
                 "level": "WARNING",
-                "message": f"Elevated temperature: CPU {cpu_temp}°C, GPU {gpu_temp}°C."
+                "message": f"Elevated temperature: CPU {cpu_temp}°C, GPU {gpu_temp}°C.",
             }
         else:
             self._active_alert = None
@@ -217,11 +230,11 @@ class ThermalWatchdog:
         now = time.time()
         active_pids = set()
 
-        for proc in psutil.process_iter(['pid', 'name', 'cpu_percent']):
+        for proc in psutil.process_iter(["pid", "name", "cpu_percent"]):
             try:
-                pid = proc.info['pid']
-                name = (proc.info['name'] or '').lower()
-                cpu_p = proc.info.get('cpu_percent') or 0.0
+                pid = proc.info["pid"]
+                name = (proc.info["name"] or "").lower()
+                cpu_p = proc.info.get("cpu_percent") or 0.0
 
                 if pid <= 4 or pid == os.getpid() or name in whitelist:
                     continue
@@ -237,15 +250,17 @@ class ThermalWatchdog:
                         if auto_kill:
                             p.terminate()
                             self._log_event(
-                                "PROCESS_KILLED", "WARNING",
-                                f"Terminated runaway process '{name}' (PID {pid}, CPU {cpu_p}%)"
+                                "PROCESS_KILLED",
+                                "WARNING",
+                                f"Terminated runaway process '{name}' (PID {pid}, CPU {cpu_p}%)",
                             )
                         else:
                             p.nice(psutil.IDLE_PRIORITY_CLASS)
                             p.cpu_affinity([0])  # Pin to single thread
                             self._log_event(
-                                "PROCESS_THROTTLED", "INFO",
-                                f"Throttled runaway process '{name}' (PID {pid}, CPU {cpu_p}%) to IDLE priority on Core 0"
+                                "PROCESS_THROTTLED",
+                                "INFO",
+                                f"Throttled runaway process '{name}' (PID {pid}, CPU {cpu_p}%) to IDLE priority on Core 0",
                             )
                         del self._runaway_tracking[pid]
             except (psutil.NoSuchProcess, psutil.AccessDenied):

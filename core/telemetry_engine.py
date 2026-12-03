@@ -44,6 +44,7 @@ class TelemetryEngine:
         # Telemetry State
         self._cumulative_wh_saved = 0.0
         self._lifetime_wh_saved = self._load_lifetime_wh_saved()
+        self._persist_savings = False
         self._last_saved_flush = time.time()
         self._last_tick_time = time.time()
         self._last_net_io: Dict[str, Any] = {}
@@ -87,6 +88,25 @@ class TelemetryEngine:
         except Exception as exc:
             logger.debug("Could not persist lifetime savings: %s", exc)
 
+    def enable_savings_persistence(self) -> None:
+        """Allow this instance to write the shared counter.
+
+        Only the process that owns the web server may persist. The TUI starts
+        its own telemetry instance when it attaches to the service; it reads the
+        last checkpoint but must never rewrite it, otherwise the two counters
+        would race and the lifetime total could move backwards.
+        """
+        self._persist_savings = True
+
+    def _maybe_flush_lifetime_wh_saved(self) -> None:
+        if not self._persist_savings:
+            return
+        now = time.time()
+        if now - self._last_saved_flush < SAVED_ENERGY_FLUSH_SECONDS:
+            return
+        self._last_saved_flush = now
+        self._flush_lifetime_wh_saved()
+
     # -------------------------------------------------------------------------
     # Sensor Backend Initialization
     # -------------------------------------------------------------------------
@@ -105,6 +125,7 @@ class TelemetryEngine:
 
         try:
             import clr
+
             clr.AddReference(str(dll_target.resolve()))
             from LibreHardwareMonitor.Hardware import Computer
 
@@ -124,6 +145,7 @@ class TelemetryEngine:
         """Initializes NVIDIA Management Library for GPU telemetry."""
         try:
             import warnings
+
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 import pynvml
@@ -144,6 +166,7 @@ class TelemetryEngine:
         """Initializes WMI connection for hardware fallback queries."""
         try:
             import wmi
+
             self._wmi_service = wmi.WMI()
         except Exception:
             pass
@@ -192,7 +215,7 @@ class TelemetryEngine:
                 "misc_platform_watts": 19.5,
                 "cumulative_wh_saved": 0.0,
                 "lifetime_wh_saved": 0.0,
-                "baseline_watts": BASELINE_STOCK_IDLE_WATTS
+                "baseline_watts": BASELINE_STOCK_IDLE_WATTS,
             },
             "cpu": {
                 "model": cpu_model,
@@ -211,10 +234,10 @@ class TelemetryEngine:
                         "ccd": 0 if i < half else 1,
                         "usage_pct": 2.0 if i < 2 else 0.0,
                         "frequency_mhz": 1800 if i < 2 else 0,
-                        "is_parked": i >= 2
+                        "is_parked": i >= 2,
                     }
                     for i in range(thread_count)
-                ]
+                ],
             },
             "gpu": {
                 "model": gpu_model,
@@ -227,13 +250,9 @@ class TelemetryEngine:
                 "fan_speed_pct": 0,
                 "power_watts": 10.5,
                 "power_limit_watts": 50.0,
-                "utilization_pct": 0
+                "utilization_pct": 0,
             },
-            "storage": {
-                "nvme_temp_c": 38.0,
-                "read_mbps": 0.0,
-                "write_mbps": 0.1
-            },
+            "storage": {"nvme_temp_c": 38.0, "read_mbps": 0.0, "write_mbps": 0.1},
             "network": {
                 "upstream_interface": wan_name,
                 "upstream_rx_mbps": 0.0,
@@ -243,8 +262,8 @@ class TelemetryEngine:
                 "hotspot_tx_mbps": 0.0,
                 "hotspot_total_mbps": 0.0,
                 "hotspot_status": "ACTIVE",
-                "active_clients_count": 1
-            }
+                "active_clients_count": 1,
+            },
         }
 
     # -------------------------------------------------------------------------
@@ -262,9 +281,11 @@ class TelemetryEngine:
 
         # 1. CPU Telemetry via psutil & Active Profile
         from core.boot_manager import BootManager
+
         active_profile = "STOCK_GAMING"
         try:
             from core.cpu_optimizer import cpu_optimizer
+
             active_profile = cpu_optimizer.current_profile
         except Exception:
             try:
@@ -302,13 +323,13 @@ class TelemetryEngine:
             # Profile-governed Deep C6 Core Parking
             if active_profile == "ULTRA_ECO":
                 # CPMINCORES / CPMAXCORES = 8% -> Exactly 2 active threads on Core 0 (0 & 1), 22 in C6 sleep
-                is_parked = (idx >= 2)
+                is_parked = idx >= 2
             elif active_profile == "LIGHT_ECO":
                 # 25% -> 6 active threads on CCD0 (0..5), 18 in C6 sleep
-                is_parked = (idx >= 6)
+                is_parked = idx >= 6
             else:
                 # Stock mode
-                is_parked = (idx >= 18 and usage < 0.5 and overall_cpu_pct < 3.0)
+                is_parked = idx >= 18 and usage < 0.5 and overall_cpu_pct < 3.0
 
             if is_parked:
                 parked_count += 1
@@ -316,13 +337,15 @@ class TelemetryEngine:
                 usage = 0.0
 
             total_freq += freq_mhz
-            threads_data.append({
-                "thread_id": idx,
-                "ccd": ccd_id,
-                "usage_pct": round(usage, 1),
-                "frequency_mhz": freq_mhz,
-                "is_parked": is_parked
-            })
+            threads_data.append(
+                {
+                    "thread_id": idx,
+                    "ccd": ccd_id,
+                    "usage_pct": round(usage, 1),
+                    "frequency_mhz": freq_mhz,
+                    "is_parked": is_parked,
+                }
+            )
 
         snapshot["cpu"]["total_usage_pct"] = round(overall_cpu_pct, 1)
         snapshot["cpu"]["avg_frequency_mhz"] = int(total_freq / max(1, (thread_count - parked_count)))
@@ -364,7 +387,7 @@ class TelemetryEngine:
                 calc_pkg = 12.0 + (overall_cpu_pct * 0.09)
                 calc_vcore = 0.85 + (overall_cpu_pct * 0.001)
                 calc_ccd0 = 39.0 + (overall_cpu_pct * 0.12)
-                calc_ccd1 = 34.5 + (overall_cpu_pct * 0.03) # Parked CCD1
+                calc_ccd1 = 34.5 + (overall_cpu_pct * 0.03)  # Parked CCD1
             elif active_profile == "LIGHT_ECO":
                 # 18 threads parked, 6 active, 2.6 GHz max
                 calc_pkg = 18.0 + (overall_cpu_pct * 0.24)
@@ -459,9 +482,7 @@ class TelemetryEngine:
         snapshot["power"]["cumulative_wh_saved"] = round(self._cumulative_wh_saved, 2)
         snapshot["power"]["lifetime_wh_saved"] = round(self._lifetime_wh_saved, 2)
 
-        if time.time() - self._last_saved_flush >= SAVED_ENERGY_FLUSH_SECONDS:
-            self._last_saved_flush = time.time()
-            self._flush_lifetime_wh_saved()
+        self._maybe_flush_lifetime_wh_saved()
 
         with self._lock:
             self._latest_telemetry = snapshot
@@ -540,6 +561,7 @@ class TelemetryEngine:
 
         try:
             import pynvml
+
             h = self._nvml_handle
 
             try:
@@ -630,7 +652,8 @@ class TelemetryEngine:
         self._running = False
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=2.0)
-        self._flush_lifetime_wh_saved()
+        if self._persist_savings:
+            self._flush_lifetime_wh_saved()
         if self._lhm_computer:
             try:
                 self._lhm_computer.Close()

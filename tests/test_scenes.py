@@ -18,19 +18,21 @@ def test_defaults_are_available_before_first_write(tmp_path):
 
 def test_upsert_persists_and_normalizes(tmp_path):
     store = _store(tmp_path)
-    scene = store.upsert({
-        "name": "  Stream  ",
-        "icon": "dot.radiowaves.left.and.right",
-        "color": "magenta",
-        "actions": {
-            "profile": "stock_gaming",
-            "brightness": 240,
-            "volume": -12,
-            "night_mode": "off",
-            "qos_cap": "10MBPS",
-            "unknown": "ignored",
-        },
-    })
+    scene = store.upsert(
+        {
+            "name": "  Stream  ",
+            "icon": "dot.radiowaves.left.and.right",
+            "color": "magenta",
+            "actions": {
+                "profile": "stock_gaming",
+                "brightness": 240,
+                "volume": -12,
+                "night_mode": "off",
+                "qos_cap": "10MBPS",
+                "unknown": "ignored",
+            },
+        }
+    )
 
     assert scene["id"] == "stream"
     assert scene["name"] == "Stream"

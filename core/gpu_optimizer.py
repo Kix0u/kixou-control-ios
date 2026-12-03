@@ -16,10 +16,7 @@ logger = logging.getLogger("Kixou.GpuOptimizer")
 
 # PCIe Link State Power Management GUIDs
 SUB_PCIEXPRESS_GUID = "501a4d13-42af-4429-94d4-47c3292dec73"
-SETTING_PCI_ASPM_GUIDS = [
-    "ee12f906-d277-404b-b6da-e5fa1a576df5",
-    "ee12f506-d17c-4ba6-9acb-6bb50e2ae2c1"
-]
+SETTING_PCI_ASPM_GUIDS = ["ee12f906-d277-404b-b6da-e5fa1a576df5", "ee12f506-d17c-4ba6-9acb-6bb50e2ae2c1"]
 # 0 = Off, 1 = Moderate Power Savings, 2 = Maximum Power Savings
 
 # Hardcoded P8 Clock Targets for Ada Lovelace AD106 (RTX 4060 Ti)
@@ -46,6 +43,7 @@ class GpuOptimizer:
         """Initializes NVML and discovers power constraints."""
         try:
             import pynvml
+
             pynvml.nvmlInit()
             if pynvml.nvmlDeviceGetCount() > 0:
                 self._nvml_handle = pynvml.nvmlDeviceGetHandleByIndex(0)
@@ -56,7 +54,9 @@ class GpuOptimizer:
                     self._min_power_limit_watts = round(min_mw / 1000.0, 1)
                     cur_mw = pynvml.nvmlDeviceGetPowerManagementLimit(self._nvml_handle)
                     self._default_power_limit_watts = round(cur_mw / 1000.0, 1)
-                    logger.info(f"RTX 4060 Ti Power Constraints: Min={self._min_power_limit_watts}W, Default={self._default_power_limit_watts}W")
+                    logger.info(
+                        f"RTX 4060 Ti Power Constraints: Min={self._min_power_limit_watts}W, Default={self._default_power_limit_watts}W"
+                    )
                 except Exception as e:
                     logger.debug(f"Could not read power constraints: {e}")
                     self._min_power_limit_watts = 50.0
@@ -83,18 +83,21 @@ class GpuOptimizer:
 
         # Discover lowest supported frequency steps via NVML
         target_mem_mhz = LOCKED_MEM_MHZ  # 405 MHz default
-        target_core_mhz = LOCKED_CORE_MHZ # 210 MHz default
+        target_core_mhz = LOCKED_CORE_MHZ  # 210 MHz default
 
         if self._nvml_initialized and self._nvml_handle:
             try:
                 import pynvml
+
                 mems = pynvml.nvmlDeviceGetSupportedMemoryClocks(self._nvml_handle)
                 if mems:
                     target_mem_mhz = min(mems)
                 grs = pynvml.nvmlDeviceGetSupportedGraphicsClocks(self._nvml_handle, target_mem_mhz)
                 if grs:
                     target_core_mhz = min(grs)
-                logger.info(f"[+] NVML queried supported P8 steps: Core={target_core_mhz} MHz, VRAM={target_mem_mhz} MHz.")
+                logger.info(
+                    f"[+] NVML queried supported P8 steps: Core={target_core_mhz} MHz, VRAM={target_mem_mhz} MHz."
+                )
             except Exception as e:
                 logger.debug(f"NVML supported clocks query: {e}")
 
@@ -103,16 +106,23 @@ class GpuOptimizer:
             try:
                 if self._nvml_initialized and self._nvml_handle:
                     import pynvml
+
                     try:
-                        pynvml.nvmlDeviceSetPowerManagementLimit(self._nvml_handle, int(self._min_power_limit_watts * 1000))
+                        pynvml.nvmlDeviceSetPowerManagementLimit(
+                            self._nvml_handle, int(self._min_power_limit_watts * 1000)
+                        )
                         logger.info(f"[+] NVML set power limit to minimum floor: {self._min_power_limit_watts}W.")
                     except pynvml.NVMLError as nve:
                         logger.debug(f"Direct NVML power limit set: {nve}. Using nvidia-smi fallback.")
-                        subprocess.run(["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))],
-                                       capture_output=True, check=False)
+                        subprocess.run(
+                            ["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))],
+                            capture_output=True,
+                            check=False,
+                        )
                 else:
-                    subprocess.run(["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))],
-                                   capture_output=True, check=False)
+                    subprocess.run(
+                        ["nvidia-smi", "-pl", str(int(self._min_power_limit_watts))], capture_output=True, check=False
+                    )
             except Exception as e:
                 logger.warning(f"Could not set GPU power limit: {e}")
 
@@ -120,6 +130,7 @@ class GpuOptimizer:
         if self._nvml_initialized and self._nvml_handle:
             try:
                 import pynvml
+
                 pynvml.nvmlDeviceSetGpuLockedClocks(self._nvml_handle, target_core_mhz, target_core_mhz)
                 pynvml.nvmlDeviceSetMemoryLockedClocks(self._nvml_handle, target_mem_mhz, target_mem_mhz)
                 logger.info(f"[+] NVML directly locked Core={target_core_mhz} MHz and VRAM={target_mem_mhz} MHz.")
@@ -130,7 +141,9 @@ class GpuOptimizer:
         try:
             res_core = subprocess.run(
                 ["nvidia-smi", "-lgc", f"{target_core_mhz},{target_core_mhz}"],
-                capture_output=True, text=True, check=False
+                capture_output=True,
+                text=True,
+                check=False,
             )
             if res_core.returncode == 0:
                 logger.info(f"[+] Locked GPU Core Clock to {target_core_mhz} MHz.")
@@ -143,7 +156,9 @@ class GpuOptimizer:
         try:
             res_mem = subprocess.run(
                 ["nvidia-smi", "-lmc", f"{target_mem_mhz},{target_mem_mhz}"],
-                capture_output=True, text=True, check=False
+                capture_output=True,
+                text=True,
+                check=False,
             )
             if res_mem.returncode == 0:
                 logger.info(f"[+] Locked GPU VRAM Clock to {target_mem_mhz} MHz.")
@@ -156,14 +171,14 @@ class GpuOptimizer:
         for aspm_guid in SETTING_PCI_ASPM_GUIDS:
             try:
                 subprocess.run(
-                    ["powercfg", "/setacvalueindex", "SCHEME_CURRENT",
-                     SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
-                    capture_output=True, check=False
+                    ["powercfg", "/setacvalueindex", "SCHEME_CURRENT", SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
+                    capture_output=True,
+                    check=False,
                 )
                 subprocess.run(
-                    ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT",
-                     SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
-                    capture_output=True, check=False
+                    ["powercfg", "/setdcvalueindex", "SCHEME_CURRENT", SUB_PCIEXPRESS_GUID, aspm_guid, "2"],
+                    capture_output=True,
+                    check=False,
                 )
             except Exception:
                 pass
@@ -185,6 +200,7 @@ class GpuOptimizer:
         if self._nvml_initialized and self._nvml_handle:
             try:
                 import pynvml
+
                 pynvml.nvmlDeviceResetGpuLockedClocks(self._nvml_handle)
                 pynvml.nvmlDeviceResetMemoryLockedClocks(self._nvml_handle)
             except Exception as e:
@@ -199,6 +215,7 @@ class GpuOptimizer:
         try:
             if self._nvml_initialized and self._nvml_handle:
                 import pynvml
+
                 try:
                     pynvml.nvmlDeviceSetPowerManagementLimit(self._nvml_handle, int(def_pl * 1000))
                 except pynvml.NVMLError:

@@ -100,6 +100,7 @@ class JsonStateStore:
 
     def patch(self, section: str, values: Dict[str, Any]) -> Dict[str, Any]:
         """Merge ``values`` into a top-level object section."""
+
         def _mutate(data: Dict[str, Any]) -> None:
             current = data.get(section)
             if not isinstance(current, dict):

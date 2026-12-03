@@ -8,6 +8,8 @@ regression broke.
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 pytest.importorskip("ui.web_dashboard", reason="Windows-only backend dependencies")
@@ -82,6 +84,28 @@ def test_config_bundle_routes_target_the_real_handlers():
     assert _route("/api/config/export", "GET").endpoint.__name__ == "export_config"
     assert _route("/api/config/import/preview", "POST").endpoint.__name__ == "preview_config_import"
     assert _route("/api/config/import", "POST").endpoint.__name__ == "import_config"
+
+
+def test_energy_savings_reads_the_live_snapshot(monkeypatch):
+    from ui import web_dashboard
+
+    monkeypatch.setattr(
+        web_dashboard.telemetry_engine,
+        "get_latest_telemetry",
+        lambda: {
+            "power": {
+                "total_wall_watts": 45.0,
+                "cumulative_wh_saved": 1.5,
+                "lifetime_wh_saved": 123.4,
+            }
+        },
+    )
+    data = asyncio.run(web_dashboard.get_energy_savings(kwh_price=0.25))
+    assert data["baseline_w"] == web_dashboard.BASELINE_STOCK_IDLE_WATTS
+    assert data["current_w"] == 45.0
+    assert data["saved_w"] == 70.0
+    assert data["saved_eur_day"] == 0.42
+    assert data["lifetime_wh_saved"] == 123.4
 
 
 def test_screen_stream_supports_the_combined_desktop():

@@ -94,8 +94,7 @@ class AlertHub:
                     self.config["events"].update({k: bool(v) for k, v in value.items()})
                 elif key in ("enabled",):
                     self.config[key] = bool(value)
-                elif key in ("telegram_token", "telegram_chat", "discord_webhook",
-                             "ntfy_topic", "ntfy_server"):
+                elif key in ("telegram_token", "telegram_chat", "discord_webhook", "ntfy_topic", "ntfy_server"):
                     self.config[key] = str(value or "").strip()
             self._save_config()
             return json.loads(json.dumps(self.config))
@@ -234,13 +233,18 @@ class AlertHub:
         if token and chat:
             results["telegram"] = self._post_json(
                 f"https://api.telegram.org/bot{token}/sendMessage",
-                {"chat_id": chat, "text": f"<b>{title}</b>\n{message}",
-                 "parse_mode": "HTML", "disable_web_page_preview": True},
+                {
+                    "chat_id": chat,
+                    "text": f"<b>{title}</b>\n{message}",
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                },
             )
         webhook = cfg.get("discord_webhook")
         if webhook:
             results["discord"] = self._post_json(
-                webhook, {"username": "Kixou", "content": f"**{title}**\n{message}"},
+                webhook,
+                {"username": "Kixou", "content": f"**{title}**\n{message}"},
             )
         topic = cfg.get("ntfy_topic")
         if topic:
@@ -274,8 +278,12 @@ class AlertHub:
         pushed = self._send_push(title, message, url)
         native = apns.send_alert(title, message, url, event=event)
         logger.info(f"[ALERT:{event}] {title} -> {channels or 'no webhook'} push={pushed} apns={native.get('sent', 0)}")
-        return {"status": "sent" if (any(channels.values()) or pushed or native.get("sent")) else "no_channel",
-                "channels": channels, "push": pushed, "apns": native}
+        return {
+            "status": "sent" if (any(channels.values()) or pushed or native.get("sent")) else "no_channel",
+            "channels": channels,
+            "push": pushed,
+            "apns": native,
+        }
 
     def test(self) -> Dict[str, Any]:
         title = "Kixou · Test d'alerte"
@@ -323,7 +331,8 @@ class AlertHub:
                     if not self._boot_sent and time.time() - self._started_at > 10:
                         self._boot_sent = True
                         self.send_event(
-                            "boot", "Kixou en ligne",
+                            "boot",
+                            "Kixou en ligne",
                             "Le Control Center est démarré et joignable sur le réseau.",
                         )
             except Exception as exc:
@@ -334,6 +343,7 @@ class AlertHub:
     def _check_thermal(self) -> None:
         try:
             from core.thermal_watchdog import thermal_watchdog
+
             alert = thermal_watchdog._active_alert or {}
             level = str(alert.get("level", "")).lower()
             message = str(alert.get("message", ""))
@@ -352,6 +362,7 @@ class AlertHub:
     def _check_hotspot(self) -> None:
         try:
             import psutil
+
             present = False
             for addrs in psutil.net_if_addrs().values():
                 for addr in addrs:
@@ -362,12 +373,14 @@ class AlertHub:
                     break
             if self._hotspot_present and not present:
                 self.send_event(
-                    "hotspot", "Kixou · Hotspot arrêté",
+                    "hotspot",
+                    "Kixou · Hotspot arrêté",
                     "Le partage de connexion 192.168.137.1 n'est plus actif.",
                 )
             elif not self._hotspot_present and present:
                 self.send_event(
-                    "hotspot", "Kixou · Hotspot rétabli",
+                    "hotspot",
+                    "Kixou · Hotspot rétabli",
                     "Le partage de connexion est de nouveau actif.",
                 )
             self._hotspot_present = present
@@ -377,13 +390,15 @@ class AlertHub:
     def _check_wifi(self) -> None:
         try:
             from core.wifi_security import wifi_security
+
             overview = wifi_security.get_security_overview()
             clients = overview.get("active_clients", []) or []
             macs = {str(client.get("mac", "")).upper() for client in clients if client.get("mac")}
             has_intruder = bool(overview.get("has_intruder_alert"))
             if has_intruder and not self._last_intruder:
                 self.send_event(
-                    "intruder", "Kixou · Intrus Wi-Fi",
+                    "intruder",
+                    "Kixou · Intrus Wi-Fi",
                     overview.get("alert_message") or "Un appareil inconnu est connecté au hotspot.",
                 )
             self._last_intruder = has_intruder
@@ -396,7 +411,8 @@ class AlertHub:
                     if str(client.get("mac", "")).upper() in new_clients
                 ]
                 self.send_event(
-                    "client_join", "Kixou · Nouvel appareil",
+                    "client_join",
+                    "Kixou · Nouvel appareil",
                     "Connexion de : " + ", ".join(str(name) for name in names[:5]),
                 )
             self._clients_seen = macs

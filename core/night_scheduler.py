@@ -42,7 +42,7 @@ class NightScheduler:
             "schedule_enabled": True,
             "start_time": "23:30",
             "end_time": "07:00",
-            "restore_mode": "STOCK_RESTORE"  # STOCK_RESTORE, LIGHT_ECO, SHUTDOWN, SLEEP
+            "restore_mode": "STOCK_RESTORE",  # STOCK_RESTORE, LIGHT_ECO, SHUTDOWN, SLEEP
         }
         self._load_state()
 
@@ -72,7 +72,7 @@ class NightScheduler:
             return {
                 "is_night_mode_active": self.is_night_mode_active,
                 "manual_override": self._manual_override,
-                "config": self.config.copy()
+                "config": self.config.copy(),
             }
 
     # -------------------------------------------------------------------------

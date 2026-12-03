@@ -37,11 +37,15 @@ def _hotspot_guard_active() -> bool:
     """True when connection sharing is currently active."""
     try:
         from core.network_fortress import network_fortress
+
         return bool(network_fortress.is_hotspot_running())
     except Exception:
         return False
 
-_AC_INDEX_RE = re.compile(r"(?:AC|alternatif|Wechselstrom|corriente alterna|alternata|wisselstroom)[^\n]*?0x([0-9a-fA-F]+)", re.IGNORECASE)
+
+_AC_INDEX_RE = re.compile(
+    r"(?:AC|alternatif|Wechselstrom|corriente alterna|alternata|wisselstroom)[^\n]*?0x([0-9a-fA-F]+)", re.IGNORECASE
+)
 _GUID_RE = re.compile(r"([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})")
 
 
@@ -75,6 +79,7 @@ class HardwareLimits:
         gpu = None
         try:
             from core.gpu_optimizer import gpu_optimizer
+
             gpu = gpu_optimizer
         except Exception:
             gpu = None
@@ -87,6 +92,7 @@ class HardwareLimits:
         if initialized and handle is not None:
             try:
                 import pynvml
+
                 min_mw, max_mw = pynvml.nvmlDeviceGetPowerManagementLimitConstraints(handle)
                 minimum = round(min_mw / 1000.0, 1)
                 maximum = round(max_mw / 1000.0, 1)
@@ -107,8 +113,10 @@ class HardwareLimits:
     def _gpu_current_watts(self) -> Optional[float]:
         try:
             from core.gpu_optimizer import gpu_optimizer
+
             if gpu_optimizer._nvml_initialized and gpu_optimizer._nvml_handle is not None:
                 import pynvml
+
                 return round(pynvml.nvmlDeviceGetPowerManagementLimit(gpu_optimizer._nvml_handle) / 1000.0, 1)
         except Exception:
             pass
@@ -122,14 +130,18 @@ class HardwareLimits:
         applied = False
         try:
             from core.gpu_optimizer import gpu_optimizer
+
             if gpu_optimizer._nvml_initialized and gpu_optimizer._nvml_handle is not None:
                 import pynvml
+
                 pynvml.nvmlDeviceSetPowerManagementLimit(gpu_optimizer._nvml_handle, int(target * 1000))
                 applied = True
             else:
                 result = subprocess.run(
                     ["nvidia-smi", "-pl", str(int(target))],
-                    capture_output=True, text=True, check=False,
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 applied = result.returncode == 0
         except Exception as exc:
@@ -139,7 +151,9 @@ class HardwareLimits:
             try:
                 result = subprocess.run(
                     ["nvidia-smi", "-pl", str(int(target))],
-                    capture_output=True, text=True, check=False,
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 applied = result.returncode == 0
             except Exception as exc:
@@ -157,7 +171,10 @@ class HardwareLimits:
         try:
             result = subprocess.run(
                 ["powercfg", "/getactivescheme"],
-                capture_output=True, text=True, errors="replace", check=False,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
             )
             match = _GUID_RE.search(result.stdout)
             if match:
@@ -173,6 +190,7 @@ class HardwareLimits:
             return None
         try:
             import winreg
+
             path = (
                 rf"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes"
                 rf"\{scheme}\{SUB_PROCESSOR}\{setting_guid}"
@@ -188,7 +206,10 @@ class HardwareLimits:
         try:
             result = subprocess.run(
                 ["powercfg", "/q", "SCHEME_CURRENT", SUB_PROCESSOR, setting_guid],
-                capture_output=True, text=True, errors="replace", check=False,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                check=False,
             )
             match = _AC_INDEX_RE.search(result.stdout)
             if match:
@@ -216,9 +237,10 @@ class HardwareLimits:
         for target in ("/setacvalueindex", "/setdcvalueindex"):
             try:
                 result = subprocess.run(
-                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR,
-                     PROCTHROTTLEMAX, str(percent)],
-                    capture_output=True, text=True, check=False,
+                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR, PROCTHROTTLEMAX, str(percent)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 applied = applied and result.returncode == 0
             except Exception as exc:
@@ -253,9 +275,10 @@ class HardwareLimits:
         for target in ("/setacvalueindex", "/setdcvalueindex"):
             try:
                 result = subprocess.run(
-                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR,
-                     PERFBOOSTMODE, value],
-                    capture_output=True, text=True, check=False,
+                    ["powercfg", target, "SCHEME_CURRENT", SUB_PROCESSOR, PERFBOOSTMODE, value],
+                    capture_output=True,
+                    text=True,
+                    check=False,
                 )
                 applied = applied and result.returncode == 0
             except Exception:

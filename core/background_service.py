@@ -39,9 +39,7 @@ def service_health(port: int = DEFAULT_PORT, timeout: float = 0.9) -> bool:
         with _health_opener().open(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8", "replace"))
         return bool(
-            isinstance(payload, dict)
-            and payload.get("status") == "ok"
-            and "Kixou" in str(payload.get("service", ""))
+            isinstance(payload, dict) and payload.get("status") == "ok" and "Kixou" in str(payload.get("service", ""))
         )
     except Exception:
         return False

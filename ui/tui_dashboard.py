@@ -80,6 +80,7 @@ def generate_ascii_qr(data: str) -> str:
 # LEFT PANEL WIDGETS: TELEMETRY & HARDWARE MATRIX
 # =============================================================================
 
+
 class TelemetryPowerWidget(Static):
     """Real-time estimated wall power consumption and energy savings gauge."""
 
@@ -172,7 +173,11 @@ class TelemetryGpuWidget(Static):
         fan_pct = gpu_data.get("fan_speed_pct", 0)
 
         pstate_color = "#00ff66" if "P8" in str(pstate) else "#ffb700"
-        pstate_label = f"[bold {pstate_color}]\\[{pstate} HARDWARE LOCKDOWN\\][/]" if "P8" in str(pstate) else f"[bold {pstate_color}]\\[{pstate} ACTIVE\\][/]"
+        pstate_label = (
+            f"[bold {pstate_color}]\\[{pstate} HARDWARE LOCKDOWN\\][/]"
+            if "P8" in str(pstate)
+            else f"[bold {pstate_color}]\\[{pstate} ACTIVE\\][/]"
+        )
         fan_str = f"{fan_pct}% RPM" if fan_pct > 0 else "[#00ff66]0 RPM (0W Silent)[/]"
 
         text = (
@@ -213,6 +218,7 @@ class TelemetryNetworkWidget(Static):
 # =============================================================================
 # RIGHT PANEL WIDGETS: SAFARI REMOTE ACCESS & QR HUB
 # =============================================================================
+
 
 class QrHubWidget(Static):
     """High-visibility ASCII QR Code and multi-network URL switcher for iOS Safari."""
@@ -308,7 +314,11 @@ class ModuleGuardiansWidget(Static):
 
         q_split = qos_limiter.get_bandwidth_split()
         q_on = q_split.get("qos_enabled", True)
-        q_str = f"[bold #00ff66]VIP HOTSPOT ({q_split.get('cap_preset', '25 Mbps')} Cap)[/]" if q_on else "[dim #64748b]DISABLED (OFF)[/]"
+        q_str = (
+            f"[bold #00ff66]VIP HOTSPOT ({q_split.get('cap_preset', '25 Mbps')} Cap)[/]"
+            if q_on
+            else "[dim #64748b]DISABLED (OFF)[/]"
+        )
 
         clients = wifi_security.scan_hotspot_clients()
         c_str = f"[bold #00f0ff]{len(clients)} iPhone/Client Connected[/]"
@@ -316,7 +326,9 @@ class ModuleGuardiansWidget(Static):
         p_status = peripheral_manager.get_status_dict()
         p_btn = p_status.get("power_button_locked", False)
         c_led = p_status.get("chassis_led_off", False)
-        p_str = f"[bold {'#ff3366' if p_btn else '#00ff66'}]{'ACPI LOCKED (DISABLED)' if p_btn else 'RE-ARMED ACTIVE'}[/]"
+        p_str = (
+            f"[bold {'#ff3366' if p_btn else '#00ff66'}]{'ACPI LOCKED (DISABLED)' if p_btn else 'RE-ARMED ACTIVE'}[/]"
+        )
         l_str = f"[bold {'#ffb700' if c_led else '#00ff66'}]{'0W BLACKOUT (OFF)' if c_led else 'NORMAL ON'}[/]"
 
         net_mode = getattr(network_fortress, "_network_mode", "LAN_HOTSPOT")
@@ -342,6 +354,7 @@ class ModuleGuardiansWidget(Static):
 # =============================================================================
 # MAIN TEXTUAL APPLICATION
 # =============================================================================
+
 
 class KixouTuiApp(App):
     """
@@ -520,7 +533,7 @@ class KixouTuiApp(App):
                 "Ultra-Eco Mode Applied: 22 Cores C6 Parked, GPU P8 Locked, Peripherals Silenced.",
                 title="KIXOU DISPATCH",
                 severity="information",
-                timeout=3.5
+                timeout=3.5,
             )
             self.refresh_dashboard_data()
             return
@@ -535,7 +548,7 @@ class KixouTuiApp(App):
             "Ultra-Eco Mode Applied: 22 Cores C6 Parked, GPU P8 Locked, Peripherals Silenced.",
             title="KIXOU DISPATCH",
             severity="information",
-            timeout=3.5
+            timeout=3.5,
         )
         self.refresh_dashboard_data()
 
@@ -546,7 +559,7 @@ class KixouTuiApp(App):
                 "Light-Eco Mode Applied: Balanced Power Profile Engaged.",
                 title="KIXOU DISPATCH",
                 severity="information",
-                timeout=3.5
+                timeout=3.5,
             )
             self.refresh_dashboard_data()
             return
@@ -558,7 +571,7 @@ class KixouTuiApp(App):
             "Light-Eco Mode Applied: Balanced Power Profile Engaged.",
             title="KIXOU DISPATCH",
             severity="information",
-            timeout=3.5
+            timeout=3.5,
         )
         self.refresh_dashboard_data()
 
@@ -569,7 +582,7 @@ class KixouTuiApp(App):
             "Display Cutoff: Monitors Dispatched into Hardware D3 Sleep.",
             title="KIXOU DISPATCH",
             severity="information",
-            timeout=3.0
+            timeout=3.0,
         )
 
     def action_bbox_restart(self) -> None:
@@ -581,7 +594,7 @@ class KixouTuiApp(App):
             f"Wi-Fi 6 Hotspot Restarted: New SSID '{ssid}' Broadcasted.",
             title="KIXOU NETWORK",
             severity="information",
-            timeout=3.5
+            timeout=3.5,
         )
         self.refresh_dashboard_data()
 
@@ -600,7 +613,7 @@ class KixouTuiApp(App):
             "Peripherals Restored: Monitors, Input, Power Button & LED Re-Armed.",
             title="KIXOU DISPATCH",
             severity="information",
-            timeout=3.5
+            timeout=3.5,
         )
         self.refresh_dashboard_data()
 
@@ -613,7 +626,7 @@ class KixouTuiApp(App):
             f"QR Hub Target Switched to [{mode_label}]: {new_url}",
             title="KIXOU QR HUB",
             severity="information",
-            timeout=3.0
+            timeout=3.0,
         )
 
     def action_toggle_power_button(self) -> None:
@@ -625,7 +638,7 @@ class KixouTuiApp(App):
             f"Tower Power Button: {state_txt}",
             title="KIXOU HARDWARE",
             severity="warning" if new_st else "information",
-            timeout=3.0
+            timeout=3.0,
         )
         self.refresh_dashboard_data()
 
@@ -638,7 +651,7 @@ class KixouTuiApp(App):
             f"Chassis Power LED: {state_txt}",
             title="KIXOU HARDWARE",
             severity="warning" if new_st else "information",
-            timeout=3.0
+            timeout=3.0,
         )
         self.refresh_dashboard_data()
 
@@ -646,10 +659,16 @@ class KixouTuiApp(App):
         """Toggles autonomous night scheduler blackout."""
         if night_scheduler.is_night_mode_active:
             night_scheduler.exit_night_mode(manual=True)
-            self.notify("Night Mode Disengaged: Hardware Standby Restored.", title="KIXOU NIGHT WATCH", severity="information")
+            self.notify(
+                "Night Mode Disengaged: Hardware Standby Restored.", title="KIXOU NIGHT WATCH", severity="information"
+            )
         else:
             night_scheduler.activate_night_mode(manual=True)
-            self.notify("Night Mode Engaged: Extreme Silicon & Peripheral Blackout.", title="KIXOU NIGHT WATCH", severity="warning")
+            self.notify(
+                "Night Mode Engaged: Extreme Silicon & Peripheral Blackout.",
+                title="KIXOU NIGHT WATCH",
+                severity="warning",
+            )
         self.refresh_dashboard_data()
 
     def action_run_diagnostics(self) -> None:
@@ -660,7 +679,7 @@ class KixouTuiApp(App):
             f"Hardware Diagnostics Completed: Verdict [{verdict}]",
             title="KIXOU SELF-TEST",
             severity="information" if verdict == "PASSED" else "warning",
-            timeout=4.0
+            timeout=4.0,
         )
         self.refresh_dashboard_data()
 
@@ -670,8 +689,9 @@ class KixouTuiApp(App):
         The always-on background service keeps running: only the visual window
         terminates.
         """
-        self.notify("Restoring 100% stock silicon and closing the visual dashboard...",
-                    title="KIXOU SYSTEM", severity="warning")
+        self.notify(
+            "Restoring 100% stock silicon and closing the visual dashboard...", title="KIXOU SYSTEM", severity="warning"
+        )
         if not post_to_background("/api/profile", {"profile": "STOCK_GAMING"}):
             cpu_optimizer.apply_stock_mode()
             gpu_optimizer.reset_to_stock()

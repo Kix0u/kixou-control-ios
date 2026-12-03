@@ -115,11 +115,13 @@ class HTTPSManager:
     def _build_ca(self):
         now = datetime.now(timezone.utc)
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        subject = x509.Name([
-            x509.NameAttribute(NameOID.COMMON_NAME, "Kixou Local CA"),
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Kixou Control Center"),
-            x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Local Dashboard"),
-        ])
+        subject = x509.Name(
+            [
+                x509.NameAttribute(NameOID.COMMON_NAME, "Kixou Local CA"),
+                x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Kixou Control Center"),
+                x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, "Local Dashboard"),
+            ]
+        )
         cert = (
             x509.CertificateBuilder()
             .subject_name(subject)
@@ -179,10 +181,12 @@ class HTTPSManager:
         ca_key, ca_cert = self._build_ca()
 
         server_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        server_name = x509.Name([
-            x509.NameAttribute(NameOID.COMMON_NAME, "kixou.local"),
-            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Kixou Control Center"),
-        ])
+        server_name = x509.Name(
+            [
+                x509.NameAttribute(NameOID.COMMON_NAME, "kixou.local"),
+                x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Kixou Control Center"),
+            ]
+        )
         server_cert = (
             x509.CertificateBuilder()
             .subject_name(server_name)
@@ -216,7 +220,9 @@ class HTTPSManager:
         CERT_FILE.write_bytes(server_cert.public_bytes(serialization.Encoding.PEM))
         self._write_key(KEY_FILE, server_key)
 
-        logger.info(f"[+] HTTPS PKI generated for {lan_ip or 'LAN'} / {hotspot_ip or 'hotspot'} (leaf {LEAF_VALIDITY_DAYS} d)")
+        logger.info(
+            f"[+] HTTPS PKI generated for {lan_ip or 'LAN'} / {hotspot_ip or 'hotspot'} (leaf {LEAF_VALIDITY_DAYS} d)"
+        )
         return self.status(lan_ip, hotspot_ip)
 
     def ensure_certificate(self, lan_ip: str = "", hotspot_ip: str = "") -> Dict[str, object]:

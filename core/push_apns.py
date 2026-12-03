@@ -102,8 +102,7 @@ class ApnsClient:
     def _save_devices(self, devices: List[Dict[str, Any]]) -> None:
         self._store.save({"devices": devices, "updated_at": time.time()})
 
-    def register(self, token: str, environment: Optional[str] = None,
-                 platform: str = "ios") -> Dict[str, Any]:
+    def register(self, token: str, environment: Optional[str] = None, platform: str = "ios") -> Dict[str, Any]:
         token = (token or "").strip().lower()
         if not token or not all(char in "0123456789abcdef" for char in token):
             raise ValueError("Jeton APNs invalide.")
@@ -114,12 +113,14 @@ class ApnsClient:
             env = self.environment
         with self._lock:
             devices = [device for device in self._load_devices() if device.get("token") != token]
-            devices.append({
-                "token": token,
-                "environment": env,
-                "platform": platform or "ios",
-                "updated_at": time.time(),
-            })
+            devices.append(
+                {
+                    "token": token,
+                    "environment": env,
+                    "platform": platform or "ios",
+                    "updated_at": time.time(),
+                }
+            )
             self._save_devices(devices[-MAX_DEVICES:])
         logger.info(f"[+] APNs device registered ({len(devices)} total, {env}).")
         return {"status": "ok", "device_count": min(len(devices), MAX_DEVICES)}
@@ -175,8 +176,7 @@ class ApnsClient:
             return f"bearer {self._jwt}"
 
     # --------------------------------------------------------------------- send
-    def send_alert(self, title: str, body: str, url: str = "/",
-                   event: Optional[str] = None) -> Dict[str, Any]:
+    def send_alert(self, title: str, body: str, url: str = "/", event: Optional[str] = None) -> Dict[str, Any]:
         if not self.configured:
             return {"status": "not_configured", "sent": 0, "failed": 0}
         devices = self._load_devices()

@@ -214,7 +214,7 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 | `scripts/` | `check_auth.py`, superviseur du service permanent, enregistrement/activation de la tâche de démarrage, pare-feu, optimisation Windows. |
 | `tests/` | Suite `pytest` (état partagé, liens signés, contrat des routes). |
 | `bin/` | Outils tiers (OpenRGB, LibreHardwareMonitor). |
-| `lib/` | Assemblies .NET de LibreHardwareMonitor chargées par `pythonnet`. |
+| `lib/` | Assemblies .NET de LibreHardwareMonitor chargées par `pythonnet` (copiées depuis `bin/` par `install_setup.ps1`, non suivies par Git). |
 | `install_setup.ps1`, `*.bat` | Installation, lancement administrateur, restauration d'urgence. |
 
 Les fichiers d'état (`*_config.json`, `energy_history.db`), les journaux

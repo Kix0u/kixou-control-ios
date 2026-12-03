@@ -10,7 +10,7 @@ encore de version numérotée, les sections sont datées.
 
 - **App iOS 1.2** (build 3) : embarque la sauvegarde complète et les compteurs
   d'énergie persistants.
-- **Backend 2.2.0** : `core/__init__.py`.
+- **Backend 2.2.1** : `core/__init__.py` (correctifs énergie et CI).
 
 ### Sauvegarde et restauration complètes
 
@@ -38,6 +38,24 @@ encore de version numérotée, les sections sont datées.
   `energy_saved.json` (flush toutes les 60 s et à l'arrêt) au lieu de repartir
   de zéro à chaque redémarrage du service. Le snapshot expose
   `power.lifetime_wh_saved` en plus de `cumulative_wh_saved`.
+
+### Correctifs et CI
+
+- **Économies d'énergie réparées** : `GET /api/energy/savings` lit le snapshot
+  réel (`power.total_wall_watts`) au lieu d'un attribut inexistant ; la carte
+  iOS n'affiche plus 0. La baseline est unifiée à 115 W
+  (`BASELINE_STOCK_IDLE_WATTS`) sur le web et l'iPhone.
+- **Compteur à vie visible** : le dashboard et les vues Home / Power / Énergie
+  iOS affichent `lifetime_wh_saved` (repli sur `cumulative_wh_saved`). Seul le
+  processus qui possède le serveur écrit le fichier ; la copie télémétrie de
+  la TUI reste en lecture seule pour éviter les courses.
+- **Script d'optimisation Windows** : les switches survivent à l'élévation UAC
+  et le chemin du projet n'est plus codé en dur.
+- **CI** : job `pytest-windows` (les tests de routes et de capture jusqu'ici
+  ignorés sous Linux), `ruff format --check`, et correction de la dépréciation
+  `mss.mss`.
+- **Dépôt** : `lib/` retiré du suivi (copie générée de `bin/*.dll`) et
+  `bin/lhm.zip` inutilisé supprimé (~12 Mo).
 
 ## 2026-11-30
 

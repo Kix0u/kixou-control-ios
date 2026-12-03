@@ -30,16 +30,10 @@ HEAVY_APPS = [
     "OneDrive.exe",
     "msedge.exe",
     "chrome.exe",
-    "svchost.exe"
+    "svchost.exe",
 ]
 
-CAP_PRESETS = {
-    "uncapped": 0,
-    "10mbps": 10_000_000,
-    "5mbps": 5_000_000,
-    "1mbps": 1_000_000,
-    "100kbps": 800_000
-}
+CAP_PRESETS = {"uncapped": 0, "10mbps": 10_000_000, "5mbps": 5_000_000, "1mbps": 1_000_000, "100kbps": 800_000}
 
 
 class QosLimiter:
@@ -88,8 +82,11 @@ class QosLimiter:
                 f"New-NetQosPolicy -Name '{VIP_POLICY_NAME}_Src' -IPSrcPrefixMatchCondition '{HOTSPOT_SUBNET}' -DSCPAction 46 -NetworkProfile All -ErrorAction SilentlyContinue"
             )
             try:
-                subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
-                               capture_output=True, check=False)
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+                    capture_output=True,
+                    check=False,
+                )
                 logger.info("[QOS] QoS Hotspot VIP Priority ENABLED (DSCP 46 Expedited Forwarding).")
                 return True
             except Exception as e:
@@ -132,9 +129,14 @@ class QosLimiter:
 
         try:
             full_script = "; ".join(ps_commands)
-            subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", full_script],
-                           capture_output=True, check=False)
-            logger.info(f"[+] Applied Background Bandwidth Cap: {preset} ({rate_bps} bps, DSCP 8) across {len(HEAVY_APPS)} apps.")
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", full_script],
+                capture_output=True,
+                check=False,
+            )
+            logger.info(
+                f"[+] Applied Background Bandwidth Cap: {preset} ({rate_bps} bps, DSCP 8) across {len(HEAVY_APPS)} apps."
+            )
             return True
         except Exception as e:
             logger.error(f"Failed applying background throttle: {e}")
@@ -142,14 +144,20 @@ class QosLimiter:
 
     def _remove_bg_throttle_policies(self) -> None:
         ps_clean = "Get-NetQosPolicy -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Kixou_QoS_Bg_*' } | Remove-NetQosPolicy -Confirm:$false -ErrorAction SilentlyContinue"
-        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_clean],
-                       capture_output=True, check=False)
+        subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_clean],
+            capture_output=True,
+            check=False,
+        )
 
     def remove_all_qos_policies(self) -> None:
         """Removes all Kixou QoS policies (Used on exit and rollback)."""
         ps_clean = "Get-NetQosPolicy -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'Kixou_QoS_*' } | Remove-NetQosPolicy -Confirm:$false -ErrorAction SilentlyContinue"
-        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_clean],
-                       capture_output=True, check=False)
+        subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_clean],
+            capture_output=True,
+            check=False,
+        )
 
     # -------------------------------------------------------------------------
     # Pause Windows Update & BITS in Memory
@@ -204,7 +212,7 @@ class QosLimiter:
             "wu_paused": self.windows_update_paused,
             "hotspot_mbps": hs_mbps,
             "local_pc_mbps": max(0.0, round(wan_mbps - hs_mbps, 2)),
-            "total_wan_mbps": wan_mbps
+            "total_wan_mbps": wan_mbps,
         }
 
 

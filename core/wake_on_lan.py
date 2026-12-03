@@ -29,7 +29,7 @@ def normalize_mac(mac: str) -> Optional[str]:
     if not _MAC_RE.match(value):
         return None
     digits = re.sub(r"[^0-9A-Fa-f]", "", value).upper()
-    return ":".join(digits[i:i + 2] for i in range(0, 12, 2))
+    return ":".join(digits[i : i + 2] for i in range(0, 12, 2))
 
 
 def magic_packet(mac: str) -> bytes:

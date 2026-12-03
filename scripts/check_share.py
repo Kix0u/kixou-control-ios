@@ -93,8 +93,7 @@ async def main():
     sample.write_text("kixou share payload", encoding="utf-8")
     try:
         body = json.dumps({"filename": sample.name, "ttl_seconds": 120}).encode()
-        r = await call("POST", "/api/dropzone/share", body=body,
-                       headers=[("content-type", "application/json")])
+        r = await call("POST", "/api/dropzone/share", body=body, headers=[("content-type", "application/json")])
         data = json.loads(r["body"] or b"{}")
         check("share create 200", r["status"] == 200, (r["status"], data))
         path = data.get("path", "")
@@ -103,8 +102,11 @@ async def main():
         r = await call("GET", path, auth=False)
         check("public download 200", r["status"] == 200, r["status"])
         check("public download body", r["body"] == b"kixou share payload", r["body"][:60])
-        check("no-store header", any(k.lower() == "cache-control" and "no-store" in v.lower()
-                                     for k, v in r["headers"]), r["headers"])
+        check(
+            "no-store header",
+            any(k.lower() == "cache-control" and "no-store" in v.lower() for k, v in r["headers"]),
+            r["headers"],
+        )
 
         tampered = path[:-3] + ("aaa" if not path.endswith("aaa") else "bbb")
         r = await call("GET", tampered, auth=False)
@@ -114,9 +116,12 @@ async def main():
         r = await call("GET", expired, auth=False)
         check("expired link 410", r["status"] == 410, r["status"])
 
-        r = await call("POST", "/api/dropzone/share",
-                       body=json.dumps({"filename": "..\\..\\auth_token.txt"}).encode(),
-                       headers=[("content-type", "application/json")])
+        r = await call(
+            "POST",
+            "/api/dropzone/share",
+            body=json.dumps({"filename": "..\\..\\auth_token.txt"}).encode(),
+            headers=[("content-type", "application/json")],
+        )
         check("traversal refused", r["status"] == 404, r["status"])
     finally:
         try:

@@ -11,9 +11,7 @@ from core import config_bundle
 
 def _sanitizer(data):
     clean = {
-        key: value
-        for key, value in data.items()
-        if key in ("boot_mode", "hard_lock_screen", "last_saved_timestamp")
+        key: value for key, value in data.items() if key in ("boot_mode", "hard_lock_screen", "last_saved_timestamp")
     }
     if not clean:
         return None, "Aucun champ de configuration reconnu"
@@ -44,7 +42,10 @@ def test_export_covers_every_store_and_can_redact_secrets(bundle_dir):
     assert full["version"] == config_bundle.BUNDLE_VERSION
     assert full["secrets_included"] is True
     assert set(full["files"]) == {
-        "state_backup", "scenes", "boot_profile", "alerts",
+        "state_backup",
+        "scenes",
+        "boot_profile",
+        "alerts",
     }
     assert full["files"]["alerts"]["telegram_token"] == "secret-token"
 
@@ -67,17 +68,13 @@ def test_validate_rejects_future_versions(bundle_dir):
 
 
 def test_validate_rejects_bad_scenes_shape(bundle_dir):
-    clean, error, _ = config_bundle.validate_bundle(
-        {"version": 2, "files": {"scenes": {"items": []}}}
-    )
+    clean, error, _ = config_bundle.validate_bundle({"version": 2, "files": {"scenes": {"items": []}}})
     assert clean is None
     assert "scenes.json" in error
 
 
 def test_validate_rejects_invalid_boot_profile(bundle_dir):
-    clean, error, _ = config_bundle.validate_bundle(
-        {"version": 2, "files": {"boot_profile": {"profile": "TURBO"}}}
-    )
+    clean, error, _ = config_bundle.validate_bundle({"version": 2, "files": {"boot_profile": {"profile": "TURBO"}}})
     assert clean is None
     assert "Profil de démarrage" in error
 

@@ -10,7 +10,12 @@ param(
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
     Write-Host "[!] Droits Administrateur requis. Relance avec elevation UAC..." -ForegroundColor Yellow
-    Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+    # Forward the switches, otherwise the elevated run silently ignores them.
+    $forward = @()
+    if ($DisableHeavyStartupApps) { $forward += "-DisableHeavyStartupApps" }
+    if ($EnableAutoPowerShellAdmin) { $forward += "-EnableAutoPowerShellAdmin" }
+    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"") + $forward
+    Start-Process powershell.exe -ArgumentList $argList -Verb RunAs
     exit
 }
 
@@ -51,7 +56,7 @@ if ($DisableHeavyStartupApps) {
 if ($EnableAutoPowerShellAdmin) {
     Write-Host "`n[*] Configuration du lancement automatique de PowerShell Admin au demarrage de session..." -ForegroundColor Yellow
     $taskName = "Kixou_AutoPowerShellAdmin"
-    $projectDir = "C:\Users\valki\Desktop\Ultra low conso + dashboard"
+    $projectDir = Split-Path -Parent $PSScriptRoot
     $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoExit -ExecutionPolicy Bypass -Command `"Set-Location '$projectDir'; Write-Host '=== PowerShell Administrateur Pret ===' -ForegroundColor Green`""
     $trigger = New-ScheduledTaskTrigger -AtLogOn
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -RunLevel Highest

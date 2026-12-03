@@ -425,7 +425,7 @@
 
     // KPI
     txt("val-total-power", num(p.total_wall_watts, 1));
-    txt("val-wh-saved", num(p.cumulative_wh_saved, 2), "0.00");
+    txt("val-wh-saved", num(p.lifetime_wh_saved ?? p.cumulative_wh_saved, 2), "0.00");
     txt("val-cpu-power", num(p.cpu_package_watts, 1));
     txt("val-vcore", num(c.vcore_volts, 2));
     txt("val-cpu-temp", c.package_temp_c !== undefined ? Math.round(c.package_temp_c) : "--");

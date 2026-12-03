@@ -34,17 +34,19 @@ COOKIE_NAME = "kixou_token"
 HEADER_NAME = "X-Kixou-Token"
 QUERY_NAME = "token"
 
-PUBLIC_PATHS = frozenset({
-    "/",
-    "/index.html",
-    "/favicon.ico",
-    "/ping",
-    "/api/health",
-    "/manifest.json",
-    "/sw.js",
-    "/api/auth/status",
-    "/api/auth/login",
-})
+PUBLIC_PATHS = frozenset(
+    {
+        "/",
+        "/index.html",
+        "/favicon.ico",
+        "/ping",
+        "/api/health",
+        "/manifest.json",
+        "/sw.js",
+        "/api/auth/status",
+        "/api/auth/login",
+    }
+)
 PUBLIC_PREFIXES = ("/static/", "/d/")
 
 MAX_FAILURES = 8

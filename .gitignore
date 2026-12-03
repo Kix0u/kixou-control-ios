@@ -20,6 +20,9 @@ auth_token.txt
 certs/
 vapid_private.pem
 
+# .NET assemblies copied from bin/ by install_setup.ps1 (regenerated on install).
+/lib/
+
 # Mutable state written by the engines at runtime.
 alerts_config.json
 automation_config.json
@@ -36,6 +39,8 @@ energy_saved.json
 energy_history.db
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 

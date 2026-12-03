@@ -33,9 +33,25 @@ SERVICE_NAME = "kixou"
 # Adapters whose broadcast domain is useless (VPN tunnels, virtual switches):
 # sending there either fails or leaks the beacon outside the home LAN.
 _VIRTUAL_HINTS = (
-    "vmware", "vmnet", "virtualbox", "vbox", "vethernet", "hyper-v", "wsl",
-    "loopback", "bluetooth", "wi-fi direct", "virtual", "cloudflarewarp",
-    "warp", "tailscale", "zerotier", "openvpn", "tap-", "tun", "vpn",
+    "vmware",
+    "vmnet",
+    "virtualbox",
+    "vbox",
+    "vethernet",
+    "hyper-v",
+    "wsl",
+    "loopback",
+    "bluetooth",
+    "wi-fi direct",
+    "virtual",
+    "cloudflarewarp",
+    "warp",
+    "tailscale",
+    "zerotier",
+    "openvpn",
+    "tap-",
+    "tun",
+    "vpn",
 )
 
 
@@ -61,7 +77,7 @@ def parse_beacon(data: bytes) -> Optional[Dict[str, object]]:
     if not text.startswith(BEACON_PREFIX):
         return None
     try:
-        body = json.loads(text[len(BEACON_PREFIX):])
+        body = json.loads(text[len(BEACON_PREFIX) :])
     except (ValueError, TypeError):
         return None
     if not isinstance(body, dict):

@@ -163,7 +163,7 @@ struct PowerView: View {
                 MetricRow(label: "Hotspot",
                           value: "\(Fmt.number(network?.hotspotTotalMbps, digits: 1)) Mbps · \(network?.activeClientsCount ?? 1) client(s)")
                 MetricRow(label: "Énergie économisée",
-                          value: "\(Fmt.number(power?.cumulativeWhSaved, digits: 1)) Wh",
+                          value: "\(Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1)) Wh",
                           tone: .green)
             }
         }

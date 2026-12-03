@@ -37,7 +37,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from core import auth as kixou_auth
-from core.telemetry_engine import telemetry_engine
+from core.telemetry_engine import telemetry_engine, BASELINE_STOCK_IDLE_WATTS
 from core.network_fortress import network_fortress
 from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
 from core.gpu_optimizer import gpu_optimizer
@@ -259,14 +259,16 @@ def _refresh_net_ctx() -> None:
             category = _net_ctx.get("network_category", "Private")
     else:
         category = _net_ctx.get("network_category", "Private")
-    _net_ctx.update({
-        "lan_ip": lan_ip or _net_ctx.get("lan_ip", ""),
-        "hotspot_ip": hotspot_ip,
-        "ethernet_mac": mac or _net_ctx.get("ethernet_mac", ""),
-        "wol_broadcast": subnet_broadcast(lan_ip) if lan_ip else _net_ctx.get("wol_broadcast", "255.255.255.255"),
-        "network_category": category or "Private",
-        "network_mode": getattr(network_fortress, "_network_mode", "LAN_HOTSPOT"),
-    })
+    _net_ctx.update(
+        {
+            "lan_ip": lan_ip or _net_ctx.get("lan_ip", ""),
+            "hotspot_ip": hotspot_ip,
+            "ethernet_mac": mac or _net_ctx.get("ethernet_mac", ""),
+            "wol_broadcast": subnet_broadcast(lan_ip) if lan_ip else _net_ctx.get("wol_broadcast", "255.255.255.255"),
+            "network_category": category or "Private",
+            "network_mode": getattr(network_fortress, "_network_mode", "LAN_HOTSPOT"),
+        }
+    )
 
 
 async def _net_ctx_loop() -> None:
@@ -405,11 +407,7 @@ class TelemetryHub:
             except Exception as exc:
                 logger.debug(f"Snapshot build failed: {exc}")
                 return
-            if (
-                not force
-                and dedupe == self._last_payload
-                and (time.monotonic() - self._last_send_at) < 5.0
-            ):
+            if not force and dedupe == self._last_payload and (time.monotonic() - self._last_send_at) < 5.0:
                 return
             self._last_payload = dedupe
             self._last_send_at = time.monotonic()
@@ -580,6 +578,7 @@ app = FastAPI(
 # GZip first (outermost) so HTML/CSS/JS/JSON shrink on slow Wi-Fi links.
 app.add_middleware(GZipMiddleware, minimum_size=600, compresslevel=6)
 
+
 # The control API is same-origin only. The single exception is the public
 # health probe, which the dashboard uses to detect a roaming PC on another
 # LAN/hotspot address; it exposes no state and needs no credentials.
@@ -596,6 +595,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 # The pairing secret lives in auth_token.txt (gitignored); core.auth owns it.
 boot_manager = BootManager()
+
 
 @app.middleware("http")
 async def cache_policy_middleware(request: Request, call_next):
@@ -681,7 +681,6 @@ async def auth_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-
 # -----------------------------------------------------------------------------
 # Authentication endpoints
 # -----------------------------------------------------------------------------
@@ -738,21 +737,24 @@ async def auth_logout():
     return response
 
 
-
 # -----------------------------------------------------------------------------
 # Request models
 # -----------------------------------------------------------------------------
 class ProfileRequest(BaseModel):
     profile: str  # ULTRA_ECO, LIGHT_ECO, STOCK_GAMING
 
+
 class BrightnessRequest(BaseModel):
-    level: int    # 0 to 100
+    level: int  # 0 to 100
+
 
 class VolumeRequest(BaseModel):
-    level: int    # 0 to 100
+    level: int  # 0 to 100
+
 
 class MediaKeyRequest(BaseModel):
-    action: str   # playpause, next, prev, volup, voldown, mute
+    action: str  # playpause, next, prev, volup, voldown, mute
+
 
 class ToggleRequest(BaseModel):
     enabled: Optional[bool] = None
@@ -766,22 +768,28 @@ class ToggleRequest(BaseModel):
             return self.enable
         return True
 
+
 class HotspotConfigRequest(BaseModel):
     ssid: str
     passphrase: Optional[str] = None
     band: Optional[str] = "5ghz"  # 5ghz, 2.4ghz, auto
 
+
 class RebootRequest(BaseModel):
-    mode: str     # STOCK_RESTORE, HEADLESS_ECO_HOTSPOT, STOCK_HOTSPOT
+    mode: str  # STOCK_RESTORE, HEADLESS_ECO_HOTSPOT, STOCK_HOTSPOT
+
 
 class ShutdownRequest(BaseModel):
     timer_seconds: int = 0
 
+
 class KillProcessRequest(BaseModel):
     pid: int
 
+
 class ClipboardRequest(BaseModel):
     text: str
+
 
 class WatchdogConfigRequest(BaseModel):
     enabled: Optional[bool] = None
@@ -793,12 +801,15 @@ class WatchdogConfigRequest(BaseModel):
     shutdown_gpu_c: Optional[float] = None
     auto_kill_runaway: Optional[bool] = None
 
+
 class NetworkModeRequest(BaseModel):
     mode: str = "LAN_HOTSPOT"
     force: bool = False
 
+
 class NetworkCategoryRequest(BaseModel):
     category: str = "Private"
+
 
 class NightConfigRequest(BaseModel):
     schedule_enabled: Optional[bool] = None
@@ -807,6 +818,7 @@ class NightConfigRequest(BaseModel):
     end_time: Optional[str] = None
     restore_mode: Optional[str] = None
 
+
 class ScreenClickRequest(BaseModel):
     x_pct: float
     y_pct: float
@@ -814,61 +826,77 @@ class ScreenClickRequest(BaseModel):
     double: bool = False
     monitor_idx: int = 1
 
+
 class ScreenKeyRequest(BaseModel):
     action: Optional[str] = None
     key: Optional[str] = None
 
+
 class ScreenTextRequest(BaseModel):
     text: str
+
 
 class CustomAppRequest(BaseModel):
     name: str
     launch_path: str
     icon: Optional[str] = "terminal"
 
+
 class TerminalExecRequest(BaseModel):
     command: str
     shell_type: Optional[str] = "powershell"
+
 
 class WifiTrustRequest(BaseModel):
     mac: str
     name: Optional[str] = None
 
+
 class WifiBlockRequest(BaseModel):
     mac: str
     ip: Optional[str] = ""
+
 
 class QosThrottleRequest(BaseModel):
     preset: Optional[str] = None
     profile: Optional[str] = None
 
+
 class OpenFileRequest(BaseModel):
     filename: str
+
 
 class ShareFileRequest(BaseModel):
     filename: str
     ttl_seconds: int = 600
 
+
 class GpuLimitRequest(BaseModel):
     watts: float
+
 
 class CpuLimitRequest(BaseModel):
     max_percent: Optional[float] = None
     boost: Optional[bool] = None
 
+
 class EnergyConfigRequest(BaseModel):
     tariff_eur_kwh: float
+
 
 class ScreenMoveRequest(BaseModel):
     dx: float
     dy: float
 
+
 class ScreenScrollRequest(BaseModel):
     amount: float
+
 
 class ScreenButtonRequest(BaseModel):
     button: str = "left"
     action: str = "click"  # click, down, up
+
 
 class DisplayModeRequest(BaseModel):
     mode: str  # extend, clone, internal, external
@@ -953,12 +981,14 @@ async def get_telemetry():
 def _night_status() -> Dict[str, Any]:
     status = night_scheduler.get_status()
     cfg = dict(status.get("config", {}))
-    cfg.update({
-        "is_night_mode": bool(status.get("is_night_mode_active")),
-        "is_night_mode_active": bool(status.get("is_night_mode_active")),
-        "manual_override": bool(status.get("manual_override")),
-        "schedule_enabled": bool(cfg.get("schedule_enabled", False)),
-    })
+    cfg.update(
+        {
+            "is_night_mode": bool(status.get("is_night_mode_active")),
+            "is_night_mode_active": bool(status.get("is_night_mode_active")),
+            "manual_override": bool(status.get("manual_override")),
+            "schedule_enabled": bool(cfg.get("schedule_enabled", False)),
+        }
+    )
     return cfg
 
 
@@ -1138,13 +1168,15 @@ async def restore_dryrun():
 
     ps_svc = (
         "Get-Service WlanSvc,icssvc,SharedAccess -ErrorAction SilentlyContinue | "
-        "ForEach-Object { \"$($_.Name)=$($_.Status)\" }"
+        'ForEach-Object { "$($_.Name)=$($_.Status)" }'
     )
     try:
         res = await asyncio.to_thread(
             subprocess.run,
             ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_svc],
-            capture_output=True, text=True, timeout=5
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
         for line in (res.stdout or "").splitlines():
             if "=" in line:
@@ -1229,9 +1261,7 @@ async def preview_config_import(req: Request):
         payload = await req.json()
     except Exception:
         return JSONResponse(status_code=400, content={"error": "JSON invalide"})
-    result = await asyncio.to_thread(
-        config_bundle.preview_bundle, payload, _sanitize_state_backup
-    )
+    result = await asyncio.to_thread(config_bundle.preview_bundle, payload, _sanitize_state_backup)
     if not result.get("ok"):
         return JSONResponse(status_code=400, content=result)
     return result
@@ -1247,9 +1277,7 @@ async def import_config(req: Request):
     except Exception:
         return JSONResponse(status_code=400, content={"error": "JSON invalide"})
     try:
-        result = await asyncio.to_thread(
-            config_bundle.apply_bundle, payload, _sanitize_state_backup
-        )
+        result = await asyncio.to_thread(config_bundle.apply_bundle, payload, _sanitize_state_backup)
     except config_bundle.BundleError as exc:
         return JSONResponse(status_code=400, content={"error": str(exc)})
     except Exception as exc:
@@ -1264,8 +1292,7 @@ async def network_ping(target: str = "1.1.1.1"):
         return JSONResponse(status_code=400, content={"error": "Cible invalide"})
     try:
         res = await asyncio.to_thread(
-            subprocess.run, ["ping", "-n", "1", "-w", "1000", target],
-            capture_output=True, text=True, timeout=3
+            subprocess.run, ["ping", "-n", "1", "-w", "1000", target], capture_output=True, text=True, timeout=3
         )
         m = re.search(r"[=<]\s*(\d+)\s*ms", res.stdout or "", re.IGNORECASE)
         if res.returncode == 0 and m:
@@ -1296,15 +1323,14 @@ async def set_hotspot_whitelist(req: Request):
 
 @app.get("/api/energy/savings")
 async def get_energy_savings(kwh_price: float = 0.25):
-    """Estimates kWh and EUR saved compared to a 180W stock baseline."""
+    """Estimates kWh and EUR saved compared to the stock idle baseline."""
+    snapshot = telemetry_engine.get_latest_telemetry() or {}
+    power = snapshot.get("power", {}) or {}
     try:
-        snap = telemetry_engine.get_latest() or {}
-        cpu_w = float(snap.get("cpu_power_w", 0) or 0)
-        gpu_w = float(snap.get("gpu_power_w", 0) or 0)
-        current_w = cpu_w + gpu_w
-    except Exception:
+        current_w = float(power.get("total_wall_watts", 0.0) or 0.0)
+    except (TypeError, ValueError):
         current_w = 0.0
-    baseline_w = 180.0
+    baseline_w = BASELINE_STOCK_IDLE_WATTS
     saved_w = max(0.0, baseline_w - current_w) if current_w > 0 else 0.0
     saved_kwh_per_day = (saved_w * 24.0) / 1000.0
     saved_eur_per_day = saved_kwh_per_day * max(0.0, kwh_price)
@@ -1315,6 +1341,8 @@ async def get_energy_savings(kwh_price: float = 0.25):
         "saved_kwh_day": round(saved_kwh_per_day, 2),
         "saved_eur_day": round(saved_eur_per_day, 2),
         "saved_eur_month": round(saved_eur_per_day * 30.0, 2),
+        "cumulative_wh_saved": round(float(power.get("cumulative_wh_saved", 0.0) or 0.0), 2),
+        "lifetime_wh_saved": round(float(power.get("lifetime_wh_saved", 0.0) or 0.0), 2),
         "kwh_price": kwh_price,
     }
 
@@ -1524,7 +1552,6 @@ async def apply_scene(scene_id: str):
     return {"status": "ok", "queued": True, "scene": scene}
 
 
-
 # -----------------------------------------------------------------------------
 # Display controls
 # -----------------------------------------------------------------------------
@@ -1715,6 +1742,7 @@ async def get_hotspot_info():
 
 def _wifi_qr_payload(ssid: str, passphrase: str) -> str:
     """Builds the standard ``WIFI:`` QR payload, escaping reserved characters."""
+
     def esc(value: str) -> str:
         return "".join("\\" + ch if ch in '\\;,:"' else ch for ch in value)
 
@@ -1937,7 +1965,7 @@ async def upload_dropzone_file(file: UploadFile = File(...)):
 
     safe_name = Path(file.filename or "upload.bin").name
     target_path = file_dropzone.target_dir / safe_name
-    max_bytes = getattr(file_dropzone, "MAX_UPLOAD_BYTES", 8 * 1024 ** 3)
+    max_bytes = getattr(file_dropzone, "MAX_UPLOAD_BYTES", 8 * 1024**3)
     written = 0
     try:
         async with aiofiles.open(target_path, "wb") as out_file:
@@ -1948,7 +1976,7 @@ async def upload_dropzone_file(file: UploadFile = File(...)):
                     target_path.unlink(missing_ok=True)
                     return JSONResponse(
                         status_code=413,
-                        content={"error": f"Fichier trop volumineux (max {max_bytes // (1024 ** 3)} Go)."},
+                        content={"error": f"Fichier trop volumineux (max {max_bytes // (1024**3)} Go)."},
                     )
                 await out_file.write(chunk)
         logger.info(f"[+] Dropzone uploaded file: {safe_name}")
@@ -2230,12 +2258,14 @@ async def screen_stream_endpoint(websocket: WebSocket):
 
     reader = asyncio.create_task(_reader())
     try:
-        await websocket.send_json({
-            "type": "ready",
-            "fps": state["fps"],
-            "quality": state["quality"],
-            "monitor": state["monitor"],
-        })
+        await websocket.send_json(
+            {
+                "type": "ready",
+                "fps": state["fps"],
+                "quality": state["quality"],
+                "monitor": state["monitor"],
+            }
+        )
         while not state["closed"]:
             if state["paused"]:
                 await asyncio.sleep(0.15)
@@ -2333,7 +2363,9 @@ async def close_application(app_id: str):
 @app.post("/api/apps/custom/add")
 @app.post("/api/apps/custom")
 async def add_custom_app(req: CustomAppRequest):
-    entry = await asyncio.to_thread(app_terminal_manager.add_custom_app, req.name, req.launch_path, req.icon or "terminal")
+    entry = await asyncio.to_thread(
+        app_terminal_manager.add_custom_app, req.name, req.launch_path, req.icon or "terminal"
+    )
     cache.drop("apps.list")
     return {"status": "ok", "app": entry}
 
@@ -2506,13 +2538,15 @@ def _get_top_processes(limit: int = 25) -> List[Dict[str, Any]]:
             with proc.oneshot():
                 cpu_percent = proc.cpu_percent(interval=None)
                 memory_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
-            procs.append({
-                "pid": info.get("pid"),
-                "name": info.get("name") or "unknown",
-                "cpu_percent": round(cpu_percent, 1),
-                "memory_mb": memory_mb,
-                "status": info.get("status", "running"),
-            })
+            procs.append(
+                {
+                    "pid": info.get("pid"),
+                    "name": info.get("name") or "unknown",
+                    "cpu_percent": round(cpu_percent, 1),
+                    "memory_mb": memory_mb,
+                    "status": info.get("status", "running"),
+                }
+            )
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             continue
     procs.sort(key=lambda item: (item["cpu_percent"], item["memory_mb"]), reverse=True)
@@ -2646,8 +2680,9 @@ async def reset_hardware_limits():
 @app.get("/api/energy/summary")
 async def get_energy_summary(days: int = 1):
     summary = await cached_call(f"energy.{days}", 20.0, energy_history.summary, days)
-    return JSONResponse(content={**summary, "config": energy_history.get_config()},
-                        headers={"Cache-Control": "no-store"})
+    return JSONResponse(
+        content={**summary, "config": energy_history.get_config()}, headers={"Cache-Control": "no-store"}
+    )
 
 
 @app.get("/api/energy/config")
@@ -2837,8 +2872,9 @@ async def manifest_json():
     manifest = STATIC_DIR / "manifest.json"
     if not manifest.exists():
         return Response(status_code=204)
-    return FileResponse(str(manifest), media_type="application/manifest+json",
-                        headers={"Cache-Control": "public, max-age=3600"})
+    return FileResponse(
+        str(manifest), media_type="application/manifest+json", headers={"Cache-Control": "public, max-age=3600"}
+    )
 
 
 # -----------------------------------------------------------------------------

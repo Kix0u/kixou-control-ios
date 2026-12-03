@@ -236,6 +236,8 @@ struct EnergyView: View {
                           value: "\(Fmt.kwh(savings?.savedKwhDay, digits: 2)) · \(Fmt.eur(savings?.savedEurDay, digits: 2))")
                 MetricRow(label: "Par mois",
                           value: Fmt.eur(savings?.savedEurMonth, digits: 2), tone: .green)
+                MetricRow(label: "Cumul",
+                          value: "\(Fmt.number(savings?.lifetimeWhSaved, digits: 1)) Wh", tone: .green)
                 MetricRow(label: "Baseline", value: Fmt.watts(savings?.baselineW, digits: 0))
             }
         }
