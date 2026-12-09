@@ -26,13 +26,13 @@
       const loader = TAB_LOADERS[state.activeTab];
       if (loader) loader();
       updateScreenLoop();
-      updateProcessLoop();
+      updateAppsLoop();
       probeRoamingEndpoints();
     } else {
       clearInterval(state.screenTimer);
       state.screenTimer = 0;
-      clearInterval(state.processTimer);
-      state.processTimer = 0;
+      clearInterval(state.appsTimer);
+      state.appsTimer = 0;
       persist(true);
     }
   }
@@ -207,7 +207,7 @@
     setupApps();
     setupTerminal();
     setupDropzone();
-    setupProcesses();
+    setupAppsManager();
     setupPower();
     setupDiagnostics();
     setupBackup();

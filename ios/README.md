@@ -15,8 +15,9 @@ contient le sceau transparent (128/256/384).
 
 ## Navigation
 
-L'app utilise une `TabView` native à cinq onglets : **Console**, **Puissance**,
-**Réseau**, **Énergie** et **Plus**. Chaque onglet racine ouvre sur un en-tête
+L'app utilise une `TabView` native à cinq onglets : **Console**, **Apps**,
+**Puissance**, **Réseau** et **Énergie**. Les outils et réglages du hub Plus
+s'ouvrent depuis le bas de l'onglet Apps. Chaque onglet racine ouvre sur un en-tête
 Console (eyebrow, titre, état) puis des cartes à filet fin. La Console regroupe
 le cadran de consommation, le rail de profils, les commandes rapides, les
 tuiles live, les scènes, la protection thermique et l'énergie. Les écrans
@@ -391,7 +392,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | `TabView` native à cinq onglets (Console, Puissance, Réseau, Énergie, Plus), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `ContentView.swift` | `TabView` native à cinq onglets (Console, Apps, Puissance, Réseau, Énergie), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
 | `Theme.swift` | Design system Console v2 : palette graphite / ambre, échelle typographique, `ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
@@ -408,8 +409,9 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
-| `HomeView.swift` | Console : cadran de consommation murale, rail de profils, grille de commandes, tuiles live, scènes, protection thermique et énergie. |
-| `MoreView.swift` | Onglet Plus : hub en cartes (contrôle, système, connexion, application) vers le mode nuit, l'écran distant, les fichiers et les réglages. |
+| `HomeView.swift` | Console : cadran de consommation murale, rail de profils, grille de commandes, tuiles live (dont VRAM et RAM), scènes, protection thermique et énergie. |
+| `AppsView.swift` | Onglet Apps : CPU / RAM / GPU / VRAM par application, tri, recherche, filtre fenêtres, fin de tâche, carte détaillée de la carte graphique et accès aux outils. |
+| `MoreView.swift` | Hub d'outils et réglages (contrôle, système, connexion, application), ouvert depuis le bas de l'onglet Apps. |
 | `PowerView.swift` | Rail de profils, cadran de relevé, limites GPU/CPU, trois graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |

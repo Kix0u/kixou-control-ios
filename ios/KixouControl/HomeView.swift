@@ -263,6 +263,16 @@ struct HomeView: View {
                            unit: "Wh",
                            detail: "cumul à vie",
                            tone: .green)
+                MetricTile(label: "VRAM",
+                           value: Fmt.number(gpu?.vramPercent, digits: 0),
+                           unit: "%",
+                           detail: "\(Fmt.number((gpu?.vramUsedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number((gpu?.vramTotalMb ?? 0) / 1024, digits: 1)) Go",
+                           tone: .orange)
+                MetricTile(label: "RAM",
+                           value: Fmt.number(snapshot.memory?.percent, digits: 0),
+                           unit: "%",
+                           detail: "\(Fmt.number((snapshot.memory?.usedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number((snapshot.memory?.totalMb ?? 0) / 1024, digits: 1)) Go",
+                           tone: .green)
             }
         }
     }

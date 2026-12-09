@@ -9,6 +9,7 @@ struct TelemetrySnapshot: Decodable {
     var power: PowerMetrics?
     var cpu: CPUMetrics?
     var gpu: GPUMetrics?
+    var memory: MemoryMetrics?
     var storage: StorageMetrics?
     var network: NetworkMetrics?
     var peripherals: PeripheralStatus?
@@ -72,9 +73,29 @@ struct GPUMetrics: Decodable {
     var memoryClockMhz: Double?
     var pstate: String?
     var fanSpeedPct: Double?
+    var fanRpm: Double?
     var powerWatts: Double?
     var powerLimitWatts: Double?
     var utilizationPct: Double?
+    var memoryControllerPct: Double?
+    var busInterfacePct: Double?
+    var vramUsedMb: Double?
+    var vramTotalMb: Double?
+    var vramFreeMb: Double?
+    var vramPercent: Double?
+    var pcieGen: Int?
+    var pcieWidth: Int?
+    var driverVersion: String?
+}
+
+struct MemoryMetrics: Decodable {
+    var totalMb: Double?
+    var usedMb: Double?
+    var availableMb: Double?
+    var percent: Double?
+    var swapTotalMb: Double?
+    var swapUsedMb: Double?
+    var swapPercent: Double?
 }
 
 struct StorageMetrics: Decodable {
@@ -539,6 +560,12 @@ struct ProcessItem: Decodable, Identifiable {
     var name: String
     var cpuPercent: Double?
     var memoryMb: Double?
+    var gpuPercent: Double?
+    var vramMb: Double?
+    var sharedGpuMb: Double?
+    var threads: Int?
+    var hasWindow: Bool?
+    var uptimeSec: Int?
     var status: String?
 
     var id: Int { pid }
@@ -546,6 +573,26 @@ struct ProcessItem: Decodable, Identifiable {
 
 struct ProcessesResponse: Decodable {
     var processes: [ProcessItem] = []
+}
+
+struct ProcessCPUUsage: Decodable {
+    var percent: Double?
+    var threads: Int?
+    var physicalCores: Int?
+    var frequencyMhz: Int?
+    var model: String?
+}
+
+struct ProcessUsageSummary: Decodable {
+    var cpu: ProcessCPUUsage?
+    var memory: MemoryMetrics?
+    var gpu: GPUMetrics?
+    var processCount: Int?
+}
+
+struct ProcessesPayload: Decodable {
+    var processes: [ProcessItem] = []
+    var summary: ProcessUsageSummary?
 }
 
 struct TerminalResult: Decodable {
@@ -755,6 +802,7 @@ struct ToastMessage: Identifiable, Equatable {
 
 enum KixouTab: String, CaseIterable, Identifiable {
     case home
+    case apps
     case power
     case network
     case energy
@@ -765,6 +813,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .home: return "Console"
+        case .apps: return "Apps"
         case .power: return "Puissance"
         case .network: return "Réseau"
         case .energy: return "Énergie"
@@ -775,6 +824,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .home: return "rectangle.grid.2x2.fill"
+        case .apps: return "square.grid.2x2.fill"
         case .power: return "bolt.fill"
         case .network: return "wifi"
         case .energy: return "chart.bar.fill"

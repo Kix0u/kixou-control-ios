@@ -6,6 +6,24 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-09
 
+### Gestionnaire d'apps et télémétrie GPU
+
+- **Nouvel onglet Apps** (dashboard web et app iOS) : liste des processus avec
+  CPU, RAM, GPU et VRAM par application, tri (charge, CPU, RAM, GPU, VRAM, nom),
+  recherche, filtre « fenêtres visibles » et fin de tâche.
+- **Carte mémoire & GPU** : RAM et swap, VRAM utilisée / totale, charge du cœur,
+  du contrôleur mémoire et du bus PCIe, températures cœur / hot spot / VRAM,
+  fréquences, puissance et limite, ventilateur, génération et largeur PCIe,
+  version du pilote.
+- **Mesure réelle par processus** : `core/gpu_processes.py` lit les compteurs
+  Windows `GPU Engine` et `GPU Process Memory` via PDH (ctypes), sans lancer
+  PowerShell. Repli `nvidia-smi` pour les allocations CUDA.
+- **API** : `/api/processes` renvoie aussi un résumé CPU / RAM / GPU / VRAM et
+  accepte `limit` et `apps_only`. L'arrêt refuse le PID du serveur.
+- **iOS** : l'onglet Apps remplace le hub Plus dans la barre ; les outils et
+  réglages restent accessibles en bas de l'onglet Apps. Deux tuiles VRAM et RAM
+  s'ajoutent aux relevés de la Console.
+
 ### App iOS 2.0 — refonte Console
 
 - **Nouvelle direction visuelle** : fond graphite, un seul accent ambre, cartes

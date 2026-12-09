@@ -8,68 +8,6 @@
 "use strict";
 
   // ---------------------------------------------------------------------------
-  // Process manager
-  // ---------------------------------------------------------------------------
-  function setupProcesses() {
-    bindPress("btn-shed-bloat", "/api/processes/shed-bloat", "Bloatware shed", {});
-    bindPress("btn-restore-bloat", "/api/processes/restore-bloat", "Services restaurés", {});
-
-    const body = $("process-tbody");
-    if (body) {
-      body.addEventListener("click", async (event) => {
-        const button = event.target.closest("[data-pid]");
-        if (!button) return;
-        const pid = Number(button.dataset.pid);
-        const accepted = await confirmAction(`Terminer le processus ${pid} ?`, "Cette action peut faire perdre des données non sauvegardées.");
-        if (!accepted) return;
-        try {
-          await api("/api/processes/kill", { method: "POST", body: { pid } });
-          showToast(`Processus ${pid} terminé`, "warning");
-          markFresh("processes", 0);
-          refreshProcesses();
-        } catch (error) {
-          showToast(error.message || "Impossible de terminer", "error");
-        }
-      });
-    }
-  }
-
-  function updateProcessLoop() {
-    clearInterval(state.processTimer);
-    state.processTimer = 0;
-    if (!isTab("tab-power-boot") || !visible()) return;
-    state.processTimer = setInterval(refreshProcesses, 5000);
-  }
-
-  async function refreshProcesses() {
-    if (!visible()) return;
-    const tbody = $("process-tbody");
-    if (!tbody) return;
-    if (!isTab("tab-power-boot")) return;
-    try {
-      const data = await api("/api/processes");
-      const processes = (data && data.processes) || [];
-      markFresh("processes");
-      if (!processes.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="table-empty">Aucun processus lourd détecté.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = processes
-        .map(
-          (proc) => `<tr>
-            <td style="font-weight:650;color:#fff">${esc(proc.name)}</td>
-            <td class="font-mono text-orange">${num(proc.cpu_percent || 0, 1)}%</td>
-            <td class="font-mono">${num(proc.memory_mb || 0, 0)} MB</td>
-            <td><button type="button" class="mini-touch-btn danger" data-pid="${proc.pid}">Kill</button></td>
-          </tr>`
-        )
-        .join("");
-    } catch (_) {
-      /* keep previous table on transient errors */
-    }
-  }
-
-  // ---------------------------------------------------------------------------
   // Power orchestrator
   // ---------------------------------------------------------------------------
   function setupPower() {

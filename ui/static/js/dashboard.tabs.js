@@ -11,6 +11,7 @@
   // Tabs & lazy loaders
   // ---------------------------------------------------------------------------
   const TAB_LOADERS = {
+    "tab-apps": () => loadAppsManager(),
     "tab-night": () => loadNight(),
     "tab-hotspot": () => loadNetwork(),
     "tab-screen-apps": () => loadScreenApps(),
@@ -43,13 +44,15 @@
     } catch (_) {}
 
     updateScreenLoop();
-    updateProcessLoop();
+    updateAppsLoop();
 
     if (target === "tab-telemetry") {
       resizeCharts(true);
       scheduleCharts();
       if (!isFresh("watchdog", 20000)) loadWatchdog();
       if (!isFresh("limits", 15000)) loadLimits();
+    } else if (target === "tab-apps") {
+      if (!isFresh("apps", 2500)) loadAppsManager();
     } else if (target === "tab-night") {
       if (!isFresh("night", 20000)) loadNight();
       if (!isFresh("automation", 15000)) loadAutomation();
@@ -66,7 +69,6 @@
       scheduleCharts();
       if (!isFresh("energy", 20000)) loadEnergy();
     } else if (target === "tab-power-boot") {
-      if (!isFresh("processes", 4000)) refreshProcesses();
       if (!isFresh("alerts", 20000)) loadAlerts();
       loadPwaStatus();
     }
@@ -245,8 +247,6 @@
   }
 
   function loadSystemTab() {
-    if (!isFresh("processes", 4000)) refreshProcesses();
     markFresh("system");
-    updateProcessLoop();
   }
 

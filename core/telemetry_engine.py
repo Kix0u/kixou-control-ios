@@ -243,14 +243,33 @@ class TelemetryEngine:
                 "model": gpu_model,
                 "core_temp_c": 35.0,
                 "hotspot_temp_c": 41.0,
-                "vram_temp_c": 38.0,
+                "vram_temp_c": 0.0,
                 "core_clock_mhz": 210,
                 "memory_clock_mhz": 405,
                 "pstate": "P8",
                 "fan_speed_pct": 0,
+                "fan_rpm": 0,
                 "power_watts": 10.5,
                 "power_limit_watts": 50.0,
                 "utilization_pct": 0,
+                "memory_controller_pct": 0,
+                "bus_interface_pct": 0,
+                "vram_used_mb": 0.0,
+                "vram_total_mb": 0.0,
+                "vram_free_mb": 0.0,
+                "vram_percent": 0.0,
+                "pcie_gen": 0,
+                "pcie_width": 0,
+                "driver_version": "",
+            },
+            "memory": {
+                "total_mb": 0.0,
+                "used_mb": 0.0,
+                "available_mb": 0.0,
+                "percent": 0.0,
+                "swap_total_mb": 0.0,
+                "swap_used_mb": 0.0,
+                "swap_percent": 0.0,
             },
             "storage": {"nvme_temp_c": 38.0, "read_mbps": 0.0, "write_mbps": 0.1},
             "network": {
@@ -278,6 +297,22 @@ class TelemetryEngine:
         dt = max(0.1, now - self._last_tick_time)
         self._last_tick_time = now
         snapshot["timestamp"] = now
+
+        # System memory (same numbers as Task Manager) with swap headroom.
+        try:
+            vm = psutil.virtual_memory()
+            swap = psutil.swap_memory()
+            snapshot["memory"] = {
+                "total_mb": round(vm.total / (1024 * 1024), 1),
+                "used_mb": round((vm.total - vm.available) / (1024 * 1024), 1),
+                "available_mb": round(vm.available / (1024 * 1024), 1),
+                "percent": round(float(vm.percent), 1),
+                "swap_total_mb": round(swap.total / (1024 * 1024), 1),
+                "swap_used_mb": round(swap.used / (1024 * 1024), 1),
+                "swap_percent": round(float(swap.percent), 1),
+            }
+        except Exception:
+            pass
 
         # 1. CPU Telemetry via psutil & Active Profile
         from core.boot_manager import BootManager
@@ -423,10 +458,11 @@ class TelemetryEngine:
             if snapshot["cpu"]["package_temp_c"] <= 0.0 or snapshot["cpu"]["package_temp_c"] == "--":
                 snapshot["cpu"]["package_temp_c"] = round(max(calc_ccd0, calc_ccd1) + 2.0, 1)
 
-        # 3. NVIDIA NVML GPU Metrics
+        # 3. NVIDIA NVML GPU Metrics, then LHM fills the sensors NVML hides
         gpu_power = self._read_nvml_gpu(snapshot["gpu"])
         if gpu_power is not None:
             snapshot["power"]["gpu_board_watts"] = round(gpu_power, 1)
+        self._merge_lhm_gpu(snapshot["gpu"], lhm_metrics)
 
         # 4. Storage I/O throughput
         try:
@@ -548,6 +584,39 @@ class TelemetryEngine:
                     if "storage" in hw_type or "nvme" in hw_name or "ssd" in hw_name:
                         if "temperature" in s_type and fval > 0.0:
                             results["nvme_temp"] = fval
+
+                    # GPU Sensors (temps, load share, memory, fan, clocks)
+                    if "gpu" in hw_type or any(
+                        token in hw_name for token in ("nvidia", "geforce", "radeon", "arc", "graphics")
+                    ):
+                        if "temperature" in s_type:
+                            if "hot spot" in s_name or "hotspot" in s_name:
+                                results["gpu_hotspot_temp"] = fval
+                            elif "memory junction" in s_name or "vram" in s_name:
+                                results["gpu_vram_temp"] = fval
+                            elif "core" in s_name:
+                                results["gpu_core_temp"] = fval
+                        elif "load" in s_type:
+                            if "memory controller" in s_name:
+                                results["gpu_memory_controller_load"] = fval
+                            elif "bus interface" in s_name:
+                                results["gpu_bus_load"] = fval
+                            elif "core" in s_name:
+                                results["gpu_core_load"] = fval
+                        elif "clock" in s_type:
+                            if "memory" in s_name:
+                                results["gpu_memory_clock"] = fval
+                            elif "core" in s_name:
+                                results["gpu_core_clock"] = fval
+                        elif "power" in s_type and ("gpu" in s_name or "package" in s_name):
+                            results["gpu_power"] = fval
+                        elif "fan" in s_type and fval > 0.0:
+                            results["gpu_fan_rpm"] = fval
+                        elif "data" in s_type:
+                            if "memory used" in s_name:
+                                results["gpu_memory_used"] = fval
+                            elif "memory total" in s_name:
+                                results["gpu_memory_total"] = fval
                 except Exception:
                     continue
 
@@ -586,6 +655,31 @@ class TelemetryEngine:
                 pass
 
             try:
+                memory = pynvml.nvmlDeviceGetMemoryInfo(h)
+                total_mb = memory.total / (1024 * 1024)
+                used_mb = memory.used / (1024 * 1024)
+                gpu_dict["vram_total_mb"] = round(total_mb, 1)
+                gpu_dict["vram_used_mb"] = round(used_mb, 1)
+                gpu_dict["vram_free_mb"] = round(memory.free / (1024 * 1024), 1)
+                gpu_dict["vram_percent"] = round((used_mb / total_mb) * 100.0, 1) if total_mb > 0 else 0.0
+            except Exception:
+                pass
+
+            try:
+                driver = pynvml.nvmlSystemGetDriverVersion()
+                if isinstance(driver, bytes):
+                    driver = driver.decode("utf-8", "ignore")
+                gpu_dict["driver_version"] = str(driver)
+            except Exception:
+                pass
+
+            try:
+                gpu_dict["pcie_gen"] = int(pynvml.nvmlDeviceGetCurrPcieLinkGeneration(h))
+                gpu_dict["pcie_width"] = int(pynvml.nvmlDeviceGetCurrPcieLinkWidth(h))
+            except Exception:
+                pass
+
+            try:
                 temp = pynvml.nvmlDeviceGetTemperature(h, pynvml.NVML_TEMPERATURE_GPU)
                 gpu_dict["core_temp_c"] = temp
             except Exception:
@@ -620,6 +714,7 @@ class TelemetryEngine:
             try:
                 util = pynvml.nvmlDeviceGetUtilizationRates(h)
                 gpu_dict["utilization_pct"] = util.gpu
+                gpu_dict["memory_controller_pct"] = util.memory
             except Exception:
                 pass
 
@@ -627,6 +722,39 @@ class TelemetryEngine:
         except Exception as e:
             logger.debug(f"NVML read error: {e}")
             return None
+
+    @staticmethod
+    def _merge_lhm_gpu(gpu: Dict[str, Any], lhm: Optional[Dict[str, float]]) -> None:
+        """Fills the GPU fields NVML does not expose (bus load, VRAM temp…)."""
+        if not lhm:
+            return
+        mapping = {
+            "gpu_core_load": "utilization_pct",
+            "gpu_memory_controller_load": "memory_controller_pct",
+            "gpu_bus_load": "bus_interface_pct",
+            "gpu_core_temp": "core_temp_c",
+            "gpu_hotspot_temp": "hotspot_temp_c",
+            "gpu_vram_temp": "vram_temp_c",
+            "gpu_core_clock": "core_clock_mhz",
+            "gpu_memory_clock": "memory_clock_mhz",
+            "gpu_power": "power_watts",
+            "gpu_memory_used": "vram_used_mb",
+            "gpu_memory_total": "vram_total_mb",
+            "gpu_fan_rpm": "fan_rpm",
+        }
+        for source, target in mapping.items():
+            value = lhm.get(source)
+            if value is None:
+                continue
+            if target in ("memory_controller_pct", "bus_interface_pct", "vram_temp_c", "fan_rpm"):
+                gpu[target] = round(value, 1)
+            elif not gpu.get(target):
+                gpu[target] = round(value, 1)
+        total = float(gpu.get("vram_total_mb") or 0.0)
+        used = float(gpu.get("vram_used_mb") or 0.0)
+        if total > 0:
+            gpu["vram_percent"] = round(min(100.0, (used / total) * 100.0), 1)
+            gpu["vram_free_mb"] = round(max(0.0, total - used), 1)
 
     # -------------------------------------------------------------------------
     # Worker Lifecycle

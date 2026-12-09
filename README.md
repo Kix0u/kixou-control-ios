@@ -27,11 +27,12 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 | Domaine | Détail |
 | --- | --- |
 | **Énergie** | Profils `ultra-eco` / `light-eco` / `stock`, limites CPU (PBO, courbe, threads parqués) et GPU (verrouillage P-State, power limit), historique 24 h / 7 j, tarif et économies vs baseline, export CSV. |
-| **Télémétrie** | CPU (threads, fréquences, températures), GPU (NVIDIA/AMD via LibreHardwareMonitor), NVMe, consommation au mur, débit réseau, clients connectés. Flux WebSocket + repli HTTP. |
+| **Télémétrie** | CPU (threads, fréquences, températures), RAM/swap, GPU (VRAM, charge cœur / contrôleur mémoire / bus PCIe, températures, fréquences, ventilateur, PCIe, via NVML et LibreHardwareMonitor), NVMe, consommation au mur, débit réseau, clients connectés. Flux WebSocket + repli HTTP. |
+| **Apps** | Gestionnaire de processus : CPU, RAM, GPU et VRAM par application, tri, recherche, filtre « fenêtres visibles », fin de tâche, réduction du bloatware. |
 | **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
 | **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
-| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, processus, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils). |
+| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils). |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | **Surveillance** | Watchdog thermique, détection d'intrusion Wi-Fi, alertes Telegram / Discord / ntfy et notifications Web Push. |
 

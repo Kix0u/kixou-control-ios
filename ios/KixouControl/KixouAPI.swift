@@ -185,6 +185,7 @@ final class KixouAPI: ObservableObject {
     @Published var screenStreamError: String?
     @Published var apps: [RemoteAppItem] = []
     @Published var processes: [ProcessItem] = []
+    @Published var processSummary: ProcessUsageSummary?
     @Published var terminalOutput = "Kixou PowerShell prêt.\n"
     @Published var terminalCwd = "C:\\Users\\valki>"
 
@@ -2203,7 +2204,10 @@ final class KixouAPI: ObservableObject {
 
     // MARK: - Processes
     func fetchProcesses() async {
-        if let value: ProcessesResponse = try? await get("/api/processes/top") { processes = value.processes }
+        if let value: ProcessesPayload = try? await get("/api/processes?limit=250") {
+            processes = value.processes
+            processSummary = value.summary
+        }
     }
 
     func killProcess(pid: Int) async {

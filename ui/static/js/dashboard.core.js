@@ -34,7 +34,11 @@
     screenTimer: 0,
     screenBusy: false,
     screenErrorShown: false,
-    processTimer: 0,
+    appsTimer: 0,
+    appsData: null,
+    appsQuery: "",
+    appsSort: "load",
+    appsOnly: false,
     lastTap: 0,
     modalResolve: null,
     tabFresh: Object.create(null),
@@ -72,6 +76,13 @@
 
   const visible = () => document.visibilityState === "visible";
   const isTab = (id) => state.activeTab === id;
+  const setBar = (id, percent) => {
+    const node = $(id);
+    if (!node) return;
+    const value = clamp(Number(percent) || 0, 0, 100);
+    const width = `${value.toFixed(0)}%`;
+    if (node.style.width !== width) node.style.width = width;
+  };
 
   // Build a dashboard URL that honours the port/scheme actually in use, instead
   // of the old hardcoded :8080 (breaks with --port 9090 or the HTTPS server).
@@ -413,6 +424,7 @@
     const g = data.gpu || {};
     const s = data.storage || {};
     const net = data.network || {};
+    const mem = data.memory || {};
     const periph = data.peripherals || {};
 
     // KPI
@@ -428,6 +440,31 @@
     txt("val-parked-cores", c.parked_threads_count !== undefined ? c.parked_threads_count : 22);
     txt("val-hotspot-mbps", num(net.hotspot_total_mbps, 1), "0.0");
     txt("val-hotspot-clients", net.active_clients_count !== undefined ? net.active_clients_count : 1);
+
+    // Memory & GPU parts
+    const vramTotalGb = (Number(g.vram_total_mb) || 0) / 1024;
+    const vramUsedGb = (Number(g.vram_used_mb) || 0) / 1024;
+    const ramTotalGb = (Number(mem.total_mb) || 0) / 1024;
+    const ramUsedGb = (Number(mem.used_mb) || 0) / 1024;
+    txt("val-vram-text", vramTotalGb > 0 ? `${num(vramUsedGb, 1)} / ${num(vramTotalGb, 1)} Go` : "-- / -- Go");
+    txt("val-ram-text", ramTotalGb > 0 ? `${num(ramUsedGb, 1)} / ${num(ramTotalGb, 1)} Go` : "-- / -- Go");
+    setBar("bar-vram", g.vram_percent);
+    setBar("bar-ram", mem.percent);
+    txt("val-gpu-load", `${num(Number(g.utilization_pct) || 0, 0)} %`);
+    txt("val-vram-percent", `${num(Number(g.vram_percent) || 0, 0)} %`);
+    txt("val-gpu-memory-controller", `${num(Number(g.memory_controller_pct) || 0, 0)} %`);
+    txt("val-gpu-bus", `${num(Number(g.bus_interface_pct) || 0, 0)} %`);
+    txt("val-gpu-core-temp", g.core_temp_c ? `${num(g.core_temp_c, 0)} °C` : "—");
+    txt("val-gpu-hotspot", g.hotspot_temp_c ? `${num(g.hotspot_temp_c, 0)} °C` : "—");
+    txt("val-gpu-vram-temp", g.vram_temp_c ? `${num(g.vram_temp_c, 0)} °C` : "—");
+    txt("val-gpu-core-clock", `${num(Number(g.core_clock_mhz) || 0, 0)} MHz`);
+    txt("val-gpu-mem-clock", `${num(Number(g.memory_clock_mhz) || 0, 0)} MHz`);
+    txt("val-gpu-board-power", `${num(Number(g.power_watts) || 0, 1)} / ${num(Number(g.power_limit_watts) || 0, 0)} W`);
+    const fanRpm = Number(g.fan_rpm) || 0;
+    txt("val-gpu-fan", `${num(Number(g.fan_speed_pct) || 0, 0)} %${fanRpm ? ` · ${Math.round(fanRpm)} tr/min` : ""}`);
+    txt("val-gpu-pcie", g.pcie_gen && g.pcie_width ? `Gen${g.pcie_gen} × ${g.pcie_width}` : "—");
+    txt("val-cpu-load", `${num(Number(c.total_usage_pct) || 0, 0)} % · ${c.active_threads_count || 0}/${c.threads ? c.threads.length : 0} thr`);
+    txt("val-swap-text", `${num((Number(mem.swap_used_mb) || 0) / 1024, 1)} Go`);
 
     // Profile lock
     if (data.profile) {

@@ -162,6 +162,42 @@
           </div>
         </div>
 
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Mémoire &amp; carte graphique</span>
+            <span class="tech-badge green" id="memory-gpu-badge">LIVE</span>
+          </div>
+          <div class="card-sub-hint">RAM système, VRAM de la carte et charge de chaque partie du GPU (NVML + LibreHardwareMonitor).</div>
+
+          <div class="usage-bars">
+            <div class="usage-bar-row">
+              <div class="usage-bar-head"><span>VRAM</span><span id="val-vram-text">-- / -- Go</span></div>
+              <div class="usage-bar-track"><div class="usage-bar-fill orange" id="bar-vram"></div></div>
+            </div>
+            <div class="usage-bar-row">
+              <div class="usage-bar-head"><span>RAM</span><span id="val-ram-text">-- / -- Go</span></div>
+              <div class="usage-bar-track"><div class="usage-bar-fill cyan" id="bar-ram"></div></div>
+            </div>
+          </div>
+
+          <div class="usage-metrics">
+            <div class="usage-metric"><span class="usage-metric-label">Charge GPU</span><span class="usage-metric-value" id="val-gpu-load">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">VRAM</span><span class="usage-metric-value" id="val-vram-percent">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Contrôleur mémoire</span><span class="usage-metric-value" id="val-gpu-memory-controller">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Bus PCIe</span><span class="usage-metric-value" id="val-gpu-bus">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Temp. GPU</span><span class="usage-metric-value" id="val-gpu-core-temp">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Hot spot</span><span class="usage-metric-value" id="val-gpu-hotspot">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Temp. VRAM</span><span class="usage-metric-value" id="val-gpu-vram-temp">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Cœur GPU</span><span class="usage-metric-value" id="val-gpu-core-clock">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Mémoire GPU</span><span class="usage-metric-value" id="val-gpu-mem-clock">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Puissance carte</span><span class="usage-metric-value" id="val-gpu-board-power">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Ventilateur</span><span class="usage-metric-value" id="val-gpu-fan">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Lien PCIe</span><span class="usage-metric-value" id="val-gpu-pcie">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Charge CPU</span><span class="usage-metric-value" id="val-cpu-load">--</span></div>
+            <div class="usage-metric"><span class="usage-metric-label">Swap</span><span class="usage-metric-value" id="val-swap-text">--</span></div>
+          </div>
+        </div>
+
         <div class="card-section">
           <div class="card-title-row">
             <div class="title-with-icon">
@@ -327,6 +363,82 @@
           <div class="log-stream" id="watchdog-events-log">
             <div class="log-placeholder">Aucun incident thermique détecté.</div>
           </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB APPS : PROCESS MANAGER ============ -->
+      <section class="tab-pane" id="tab-apps">
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+              <span class="card-title">Gestionnaire d'applications</span>
+            </div>
+            <span class="tech-badge" id="apps-count-badge">—</span>
+          </div>
+          <div class="card-sub-hint">CPU, RAM, GPU et VRAM par processus. Trie, filtre et termine une application. Actualisation toutes les 4 s.</div>
+
+          <div class="apps-summary">
+            <div class="apps-summary-card">
+              <span class="apps-summary-label">CPU</span>
+              <strong id="apps-cpu">--</strong>
+              <small id="apps-cpu-detail">-- threads</small>
+            </div>
+            <div class="apps-summary-card">
+              <span class="apps-summary-label">RAM</span>
+              <strong id="apps-ram">--</strong>
+              <small id="apps-ram-detail">-- Go libres</small>
+            </div>
+            <div class="apps-summary-card">
+              <span class="apps-summary-label">GPU</span>
+              <strong id="apps-gpu">--</strong>
+              <small id="apps-gpu-detail">--</small>
+            </div>
+            <div class="apps-summary-card">
+              <span class="apps-summary-label">VRAM</span>
+              <strong id="apps-vram">--</strong>
+              <small id="apps-vram-detail">-- / -- Go</small>
+            </div>
+          </div>
+
+          <div class="apps-toolbar">
+            <input type="search" class="ios-input apps-search" id="input-app-search" placeholder="Rechercher une app…" autocomplete="off" spellcheck="false">
+            <select class="ios-input apps-sort" id="select-app-sort">
+              <option value="load">Charge</option>
+              <option value="cpu">CPU</option>
+              <option value="memory">RAM</option>
+              <option value="gpu">GPU</option>
+              <option value="vram">VRAM</option>
+              <option value="name">Nom</option>
+            </select>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Applications visibles uniquement</div>
+              <div class="switch-desc">Cache les services sans fenêtre Windows</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-apps-only">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary btn-compact" id="btn-apps-refresh">Actualiser</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-apps-shed">Réduire bloat</button>
+          </div>
+          <button type="button" class="action-btn secondary btn-compact full-width spaced-sm" id="btn-apps-restore">Restaurer les services</button>
+
+          <div class="table-container spaced apps-table-wrap">
+            <table class="ios-table apps-table">
+              <thead><tr><th>Application</th><th>CPU</th><th>RAM</th><th>GPU</th><th>VRAM</th><th></th></tr></thead>
+              <tbody id="apps-tbody">
+                <tr><td colspan="6" class="table-empty">Chargement…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card-sub-hint">La VRAM par app vient des compteurs Windows (WDDM). Une valeur à 0 signifie que le pilote ne publie pas la mesure, pas que l'app n'utilise pas le GPU.</div>
         </div>
       </section>
 
@@ -1188,24 +1300,6 @@
         </div>
 
         <div class="card-section">
-          <div class="card-title-row"><span class="card-title">Gestionnaire de processus</span></div>
-
-          <div class="btn-grid-2">
-            <button type="button" class="action-btn primary" id="btn-shed-bloat"><span class="btn-text">Shed bloatware</span></button>
-            <button type="button" class="action-btn secondary" id="btn-restore-bloat"><span class="btn-text">Restaurer</span></button>
-          </div>
-
-          <div class="table-container spaced">
-            <table class="ios-table">
-              <thead><tr><th>Processus</th><th>CPU</th><th>RAM</th><th>Action</th></tr></thead>
-              <tbody id="process-tbody">
-                <tr><td colspan="4" class="table-empty">Chargement…</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card-section">
           <div class="card-title-row">
             <span class="card-title">Diagnostics système</span>
             <span class="tech-badge green" id="diag-conn-status">PRÊT</span>
@@ -1353,6 +1447,10 @@
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span>
         <span class="tab-title">Power</span>
       </button>
+      <button type="button" class="tab-item" data-target="tab-apps">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg></span>
+        <span class="tab-title">Apps</span>
+      </button>
       <button type="button" class="tab-item" data-target="tab-night">
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
         <span class="tab-title">Night</span>
@@ -1404,6 +1502,7 @@
   <script src="/static/js/dashboard.screen.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.files.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.system.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.apps.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.devices.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.boot.js?v={{ asset_version }}" defer></script>
 </body>

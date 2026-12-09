@@ -1018,6 +1018,121 @@ body.screen-fullscreen-active { overflow: hidden; }
 .file-btn-stack { display: flex; gap: 5px; flex: 0 0 auto; }
 
 /* ==========================================================================
+   Memory, GPU parts & application manager
+   ========================================================================== */
+.usage-bars { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+.usage-bar-row { display: flex; flex-direction: column; gap: 4px; }
+.usage-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.usage-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.usage-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.65), var(--cyan));
+  transition: width 0.35s ease;
+}
+.usage-bar-fill.orange { background: linear-gradient(90deg, rgba(251, 146, 60, 0.65), var(--orange)); }
+.usage-bar-fill.cyan { background: linear-gradient(90deg, rgba(34, 211, 238, 0.65), var(--cyan)); }
+.usage-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+.usage-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  font-size: 10px;
+}
+.usage-metric-label { color: var(--muted); line-height: 1.2; }
+.usage-metric-value {
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.apps-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 11px;
+}
+.apps-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+}
+.apps-summary-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.apps-summary-card strong {
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.apps-summary-card small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.apps-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 7px;
+  margin-top: 11px;
+}
+.apps-search, .apps-sort {
+  min-height: 38px;
+  font-size: 11px;
+}
+.apps-table-wrap { margin-top: 9px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.apps-table { min-width: 0; table-layout: fixed; }
+.apps-table th, .apps-table td { padding: 5px 3px; font-size: 9.5px; white-space: nowrap; }
+.apps-table th:first-child, .apps-table td:first-child { width: 36%; white-space: normal; }
+.apps-table th:nth-child(2), .apps-table td:nth-child(2) { width: 12%; }
+.apps-table th:nth-child(3), .apps-table td:nth-child(3) { width: 16%; }
+.apps-table th:nth-child(4), .apps-table td:nth-child(4) { width: 12%; }
+.apps-table th:nth-child(5), .apps-table td:nth-child(5) { width: 16%; }
+.apps-table th:nth-child(6), .apps-table td:nth-child(6) { width: 8%; }
+.apps-table .app-name { overflow: hidden; color: #fff; font-weight: 650; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.apps-table .app-sub { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--mono); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.apps-table .mini-touch-btn { padding: 3px 5px; font-size: 8.5px; }
+.apps-table .app-window { color: var(--green); }
+
+/* ==========================================================================
    Diagnostics
    ========================================================================== */
 .diagnostics-output { display: flex; flex-direction: column; gap: 8px; margin-top: 11px; }
@@ -1037,7 +1152,7 @@ body.screen-fullscreen-active { overflow: hidden; }
   bottom: 0;
   z-index: 50;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   padding: 6px 4px calc(6px + var(--safe-bottom));
   background: rgba(5, 8, 12, 0.97);
   border-top: 1px solid var(--line);
@@ -1115,6 +1230,14 @@ body.screen-fullscreen-active { overflow: hidden; }
   .kpi-grid .kpi-card.highlight { grid-column: span 3; }
   .chart-wrapper { height: 168px; }
   .apps-grid-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .apps-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .usage-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 400px) {
+  .tab-title { font-size: 8px; letter-spacing: 0.01em; }
+  .tab-glyph svg { width: 17px; height: 17px; }
+  .apps-toolbar { grid-template-columns: minmax(0, 1fr) 96px; }
 }
 
 @media (min-width: 900px) {
@@ -1124,6 +1247,7 @@ body.screen-fullscreen-active { overflow: hidden; }
   .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .kpi-grid .kpi-card.highlight { grid-column: span 2; }
   .kpi-card.highlight .kpi-value { font-size: 30px; }
+  .usage-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .tab-pane.active { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   #tab-telemetry, #tab-night, #tab-power-boot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-grid { grid-column: 1 / -1; }

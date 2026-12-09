@@ -4,17 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import subprocess
+import time
 from typing import Any, Dict, List
 
 import psutil
 from fastapi.responses import FileResponse, JSONResponse
 
 from core.boot_manager import MODE_HEADLESS_ECO, MODE_STOCK_HOTSPOT, MODE_STOCK_RESTORE
+from core.gpu_processes import sample_process_gpu, visible_window_pids
 from core.https_manager import CA_CERT_FILE as HTTPS_CA_FILE
 from core.https_manager import https_manager
 from core.self_diagnostics import self_diagnostics
 from core.system_shedder import system_shedder
+from core.telemetry_engine import telemetry_engine
 from ui.routers.deps import BASE_DIR, _net_ctx, app, boot_manager, cache, cached_call
 from ui.routers.models import KillProcessRequest, RebootRequest, ShutdownRequest
 
@@ -128,43 +132,118 @@ async def trigger_lock():
 # -----------------------------------------------------------------------------
 # Process manager
 # -----------------------------------------------------------------------------
-def _get_top_processes(limit: int = 25) -> List[Dict[str, Any]]:
+def _get_top_processes(limit: int = 120, apps_only: bool = False) -> List[Dict[str, Any]]:
+    """Every running task with its CPU, RAM, GPU and VRAM share.
+
+    Windows publishes per-process GPU memory and engine time through the WDDM
+    performance counters (``core.gpu_processes``). Rows are sorted by combined
+    load, so a game or a browser that uses the GPU appears next to a CPU hog.
+    """
+    gpu_usage = sample_process_gpu()
+    window_pids = visible_window_pids()
     procs: List[Dict[str, Any]] = []
     for proc in psutil.process_iter(["pid", "name", "status"]):
         try:
             info = proc.info
+            pid = int(info.get("pid") or 0)
+            if pid <= 0:
+                continue
             with proc.oneshot():
                 cpu_percent = proc.cpu_percent(interval=None)
                 memory_mb = round(proc.memory_info().rss / (1024 * 1024), 1)
+                threads = proc.num_threads()
+                create_time = proc.create_time()
+            has_window = pid in window_pids
+            if apps_only and not has_window:
+                continue
+            gpu = gpu_usage.get(pid, {})
             procs.append(
                 {
-                    "pid": info.get("pid"),
+                    "pid": pid,
                     "name": info.get("name") or "unknown",
                     "cpu_percent": round(cpu_percent, 1),
                     "memory_mb": memory_mb,
+                    "gpu_percent": round(float(gpu.get("gpu_percent", 0.0)), 1),
+                    "vram_mb": round(float(gpu.get("vram_mb", 0.0)), 1),
+                    "shared_gpu_mb": round(float(gpu.get("shared_gpu_mb", 0.0)), 1),
+                    "threads": int(threads),
+                    "has_window": has_window,
                     "status": info.get("status", "running"),
+                    "uptime_sec": max(0, int(time.time() - create_time)),
                 }
             )
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             continue
-    procs.sort(key=lambda item: (item["cpu_percent"], item["memory_mb"]), reverse=True)
+    procs.sort(
+        key=lambda item: (item["gpu_percent"] * 2 + item["cpu_percent"], item["memory_mb"]),
+        reverse=True,
+    )
     return procs[:limit]
+
+
+def _get_system_usage() -> Dict[str, Any]:
+    """CPU/RAM/GPU totals shown above the process table."""
+    snapshot = telemetry_engine.get_latest_telemetry() or {}
+    cpu = snapshot.get("cpu") or {}
+    memory = snapshot.get("memory") or {}
+    gpu = snapshot.get("gpu") or {}
+    cpu_percent = float(cpu.get("total_usage_pct") or 0.0)
+    if not snapshot:
+        cpu_percent = float(psutil.cpu_percent(interval=None))
+    if not memory or not memory.get("total_mb"):
+        vm = psutil.virtual_memory()
+        memory = {
+            "total_mb": round(vm.total / (1024 * 1024), 1),
+            "used_mb": round((vm.total - vm.available) / (1024 * 1024), 1),
+            "available_mb": round(vm.available / (1024 * 1024), 1),
+            "percent": round(float(vm.percent), 1),
+        }
+    try:
+        threads = psutil.cpu_count(logical=True) or 0
+        physical = psutil.cpu_count(logical=False) or 0
+    except Exception:
+        threads, physical = 0, 0
+    return {
+        "cpu": {
+            "percent": round(cpu_percent, 1),
+            "threads": threads,
+            "physical_cores": physical,
+            "frequency_mhz": int(cpu.get("avg_frequency_mhz") or 0),
+            "model": cpu.get("model") or "",
+        },
+        "memory": memory,
+        "gpu": gpu,
+        "process_count": len(psutil.pids()),
+        "updated_at": time.time(),
+    }
 
 
 @app.get("/api/processes")
 @app.get("/api/processes/top")
-async def get_processes():
-    procs = await cached_call("processes.top", 2.0, _get_top_processes)
-    return {"processes": procs}
+async def get_processes(limit: int = 120, apps_only: bool = False):
+    safe_limit = max(1, min(int(limit or 120), 400))
+    procs = await cached_call(
+        f"processes.top.{safe_limit}.{int(apps_only)}", 2.0, _get_top_processes, safe_limit, apps_only
+    )
+    summary = await cached_call("processes.summary", 2.0, _get_system_usage)
+    return {"processes": procs, "summary": summary, "updated_at": time.time()}
 
 
 @app.post("/api/processes/kill")
 async def kill_process(req: KillProcessRequest):
+    if req.pid <= 0 or req.pid == os.getpid():
+        return JSONResponse(status_code=400, content={"error": "PID refusé"})
     try:
         proc = psutil.Process(req.pid)
+        name = proc.name()
         await asyncio.to_thread(proc.terminate)
-        cache.drop("processes.top", "apps.list")
-        return {"status": "ok", "pid": req.pid}
+        try:
+            await asyncio.to_thread(proc.wait, 2.0)
+        except psutil.TimeoutExpired:
+            pass
+        cache.drop_prefix("processes.")
+        cache.drop("apps.list")
+        return {"status": "ok", "pid": req.pid, "name": name}
     except Exception as exc:
         return JSONResponse(status_code=500, content={"error": str(exc)})
 
@@ -173,7 +252,7 @@ async def kill_process(req: KillProcessRequest):
 @app.post("/api/processes/shed")
 async def shed_bloat():
     result = await asyncio.to_thread(system_shedder.shed_services_and_bloat)
-    cache.drop("processes.top")
+    cache.drop_prefix("processes.")
     return result
 
 
@@ -181,7 +260,7 @@ async def shed_bloat():
 @app.post("/api/processes/restore")
 async def restore_bloat():
     result = await asyncio.to_thread(system_shedder.restore_services_and_bloat)
-    cache.drop("processes.top")
+    cache.drop_prefix("processes.")
     return result
 
 

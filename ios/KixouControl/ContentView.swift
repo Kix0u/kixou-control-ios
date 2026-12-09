@@ -19,6 +19,9 @@ struct ContentView: View {
             Tab("Console", systemImage: "rectangle.grid.2x2.fill", value: KixouTab.home) {
                 HomeView()
             }
+            Tab("Apps", systemImage: "square.grid.2x2.fill", value: KixouTab.apps) {
+                AppsView()
+            }
             Tab("Puissance", systemImage: "bolt.fill", value: KixouTab.power) {
                 PowerView()
             }
@@ -27,9 +30,6 @@ struct ContentView: View {
             }
             Tab("Énergie", systemImage: "chart.bar.fill", value: KixouTab.energy) {
                 EnergyView()
-            }
-            Tab("Plus", systemImage: "ellipsis.circle.fill", value: KixouTab.more) {
-                MoreView()
             }
         }
         .tint(KixouTheme.accent)
