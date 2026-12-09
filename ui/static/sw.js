@@ -9,10 +9,24 @@
  *  - Push: renders system notifications for hardware alerts
  */
 
-const VERSION = "kixou-v1";
+const VERSION = "kixou-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
-const SHELL_URLS = ["/", "/static/css/dashboard.css", "/static/js/dashboard.js", "/static/icon-192.png"];
+const SHELL_URLS = [
+  "/",
+  "/static/css/dashboard.css",
+  "/static/js/dashboard.core.js",
+  "/static/js/dashboard.charts.js",
+  "/static/js/dashboard.tabs.js",
+  "/static/js/dashboard.controls.js",
+  "/static/js/dashboard.network.js",
+  "/static/js/dashboard.screen.js",
+  "/static/js/dashboard.files.js",
+  "/static/js/dashboard.system.js",
+  "/static/js/dashboard.devices.js",
+  "/static/js/dashboard.boot.js",
+  "/static/icon-192.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

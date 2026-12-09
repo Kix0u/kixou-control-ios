@@ -90,6 +90,37 @@ def test_summary_on_empty_database_returns_zeros(history):
     }
 
 
+def test_profile_impact_groups_samples_by_profile(history):
+    now = int(time.time())
+    with history._db() as conn:
+        conn.executemany(
+            "INSERT INTO samples "
+            "(ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh, saved_wh, profile) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (now - 300, 50.0, 10.0, 10.0, 40.0, 40.0, 10.0, 0.0, "STOCK_GAMING"),
+                (now - 200, 50.0, 10.0, 10.0, 40.0, 40.0, 10.0, 0.0, "STOCK_GAMING"),
+                (now - 100, 30.0, 8.0, 5.0, 38.0, 36.0, 5.0, 0.0, "ULTRA_ECO"),
+            ],
+        )
+
+    data = history.profile_impact(days=1)
+
+    assert data["baseline_w"] == 50.0
+    assert [item["profile"] for item in data["profiles"]] == ["ULTRA_ECO", "STOCK_GAMING"]
+    ultra = data["profiles"][0]
+    assert ultra["avg_w"] == 30.0
+    assert ultra["samples"] == 1
+    assert ultra["saved_vs_stock_w"] == 20.0
+
+
+def test_profile_impact_skips_untagged_samples(history):
+    now = int(time.time())
+    _insert(history, [(now, 40.0, 10.0)])
+
+    assert history.profile_impact(days=1)["profiles"] == []
+
+
 def test_prune_drops_rows_older_than_retention(history):
     now = int(time.time())
     old = now - (energy_module.RETENTION_DAYS + 1) * 86400

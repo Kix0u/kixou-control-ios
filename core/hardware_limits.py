@@ -192,7 +192,7 @@ class HardwareLimits:
             value = self._read_setting_fallback(PROCTHROTTLEMAX)
         return value
 
-    def set_cpu_max_percent(self, percent: float) -> Dict[str, Any]:
+    def set_cpu_max_percent(self, percent: float, persist: bool = True) -> Dict[str, Any]:
         requested = int(max(5.0, min(100.0, float(percent))))
         guard = _hotspot_guard_active()
         percent = max(requested, HOTSPOT_MIN_CPU_PERCENT) if guard else requested
@@ -208,7 +208,7 @@ class HardwareLimits:
             applied = False
         win_power.set_active_scheme("SCHEME_CURRENT")
         with self._lock:
-            if applied:
+            if applied and persist:
                 self.config["cpu_max_percent"] = percent
                 self.save_config()
         if applied:
@@ -229,14 +229,14 @@ class HardwareLimits:
             return None
         return int(value) != 0
 
-    def set_cpu_boost(self, enabled: bool) -> Dict[str, Any]:
+    def set_cpu_boost(self, enabled: bool, persist: bool = True) -> Dict[str, Any]:
         try:
             applied = win_power.write_ac_dc("SCHEME_CURRENT", SUB_PROCESSOR, PERFBOOSTMODE, 1 if enabled else 0)
         except Exception:
             applied = False
         win_power.set_active_scheme("SCHEME_CURRENT")
         with self._lock:
-            if applied:
+            if applied and persist:
                 self.config["cpu_boost"] = bool(enabled)
                 self.save_config()
         return {"applied": applied, "boost_enabled": bool(enabled), "current_boost": self._read_boost()}
@@ -278,16 +278,30 @@ class HardwareLimits:
             "boost": boost,
         }
 
-    def apply_saved(self, include_gpu: bool = True, include_cpu: bool = True) -> None:
-        """Re-applies persisted limits (called after every profile switch)."""
+    def apply_saved(
+        self,
+        include_gpu: bool = True,
+        include_cpu: bool = True,
+        cpu_cap_percent: Optional[float] = None,
+        allow_cpu_boost: bool = True,
+    ) -> None:
+        """Re-applies persisted limits (called after every profile switch).
+
+        ``cpu_cap_percent`` makes the active profile a hard ceiling: a saved
+        100 % limit can no longer cancel an ULTRA/SUPREME clamp. The saved
+        value itself is kept intact (``persist=False``), so switching back to
+        STOCK restores the user's real setting.
+        """
         watts = self.config.get("gpu_watts")
         percent = self.config.get("cpu_max_percent")
         boost = self.config.get("cpu_boost")
         if include_gpu and watts is not None:
             self.set_gpu_power_limit(float(watts))
         if include_cpu and percent is not None:
-            self.set_cpu_max_percent(float(percent))
-        if include_cpu and boost is not None:
+            target = float(percent)
+            capped = target if cpu_cap_percent is None else min(target, float(cpu_cap_percent))
+            self.set_cpu_max_percent(capped, persist=(capped == target))
+        if include_cpu and boost is not None and allow_cpu_boost:
             self.set_cpu_boost(bool(boost))
 
 

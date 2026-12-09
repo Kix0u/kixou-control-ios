@@ -10,7 +10,6 @@ in the last 90 seconds.
 
 from __future__ import annotations
 
-import ctypes
 import json
 import logging
 import threading
@@ -25,11 +24,11 @@ from core.cpu_optimizer import (
     PROFILE_SUPREME_ECO,
     PROFILE_ULTRA_ECO,
 )
-from core.gpu_optimizer import gpu_optimizer
-from core.hardware_limits import hardware_limits
+from core.idle import get_idle_seconds
 from core.network_fortress import network_fortress
 from core.peripheral_manager import peripheral_manager
 from core.night_scheduler import night_scheduler
+from core.power_profiles import apply_profile_now
 from core.state_store import get_state_store
 
 logger = logging.getLogger("Kixou.Automation")
@@ -39,22 +38,6 @@ CONFIG_FILE = BASE_DIR / "automation_config.json"
 
 MANUAL_GRACE_SECONDS = 90.0
 TICK_SECONDS = 10.0
-
-
-class LASTINPUTINFO(ctypes.Structure):
-    _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
-
-
-def get_idle_seconds() -> float:
-    try:
-        info = LASTINPUTINFO()
-        info.cbSize = ctypes.sizeof(info)
-        if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
-            return 0.0
-        millis = ctypes.windll.kernel32.GetTickCount() - info.dwTime
-        return max(0.0, millis / 1000.0)
-    except Exception:
-        return 0.0
 
 
 class AutomationEngine:
@@ -135,30 +118,9 @@ class AutomationEngine:
         profile = profile.upper()
         if profile not in (PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
             return
-        cpu_optimizer.current_profile = profile
-        # Automatic profile changes must never cut the connection sharing.
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        try:
-            if profile == PROFILE_SUPREME_ECO:
-                cpu_optimizer.apply_supreme_eco_mode()
-                gpu_optimizer.apply_p8_lockdown()
-                network_fortress.set_secondary_nics_disabled(True)
-            elif profile == PROFILE_ULTRA_ECO:
-                cpu_optimizer.apply_ultra_eco_mode()
-                gpu_optimizer.apply_p8_lockdown()
-                network_fortress.set_secondary_nics_disabled(True)
-            elif profile == PROFILE_LIGHT_ECO:
-                cpu_optimizer.apply_light_eco_mode()
-                gpu_optimizer.reset_to_stock()
-                network_fortress.set_secondary_nics_disabled(False)
-            else:
-                cpu_optimizer.apply_stock_mode()
-                gpu_optimizer.reset_to_stock()
-                network_fortress.set_secondary_nics_disabled(False)
-            # Custom limits survive profile switches, except the P8 eco floor.
-            hardware_limits.apply_saved(include_gpu=(profile not in (PROFILE_ULTRA_ECO, PROFILE_SUPREME_ECO)))
-        finally:
-            network_fortress.ensure_hotspot_alive(hotspot_was_running)
+        # One shared path: automatic switches get the same CPU, GPU, network
+        # and peripheral side effects as a dashboard switch.
+        apply_profile_now(profile)
 
     def _hotspot_client_count(self) -> int:
         now = time.monotonic()

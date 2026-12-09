@@ -10,7 +10,6 @@ extension Font {
     static func kixou(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
         let base = max(size, 11)
         let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: base)
-        // Rounded was the old house style; the instrument look is plain SF.
         let face: Font.Design = design == .monospaced ? .monospaced : .default
         return .system(size: min(scaled, base * 1.6), weight: weight, design: face)
     }
@@ -18,39 +17,48 @@ extension Font {
 
 // MARK: - Palette
 
-/// One ink ramp, one amber readout, four semantic colours.
-/// Everything structural is neutral; colour only marks a value that matters.
+/// Console v2: near-black bench, one amber signal, hairline structure.
+/// Colour marks a live value or a state. It never paints a whole surface.
 enum KixouTheme {
-    static let background = Color(hex: 0x0B0D14)
-    static let backgroundLift = Color(hex: 0x0F121A)
-    static let card = Color(hex: 0x11141C)
-    static let cardRaised = Color(hex: 0x1A1E28)
-    static let stroke = Color.white.opacity(0.08)
-    static let strokeStrong = Color.white.opacity(0.14)
+    static let background = Color(hex: 0x08090B)
+    static let backgroundLift = Color(hex: 0x0E1013)
+    static let card = Color(hex: 0x111318)
+    static let cardRaised = Color(hex: 0x191C22)
+    static let stroke = Color.white.opacity(0.06)
+    static let strokeStrong = Color.white.opacity(0.12)
 
     /// The one accent: the amber of a bench readout.
-    static let accent = Color(hex: 0xF0A34E)
+    static let accent = Color(hex: 0xF4A340)
     /// Quiet partner for a second data series, never decoration.
-    static let accentSecondary = Color(hex: 0x8FA6BF)
+    static let accentSecondary = Color(hex: 0x8B9AAD)
 
-    static let blue = Color(hex: 0x8FA6BF)
+    static let blue = Color(hex: 0x8B9AAD)
     static let cyan = accent
-    static let green = Color(hex: 0x4CC38A)
-    static let orange = Color(hex: 0xE0713C)
-    static let purple = Color(hex: 0x8FA6BF)
-    static let red = Color(hex: 0xE5484D)
-    static let yellow = Color(hex: 0xE8B85C)
+    static let green = Color(hex: 0x5BC98C)
+    static let orange = Color(hex: 0xE07A45)
+    static let purple = Color(hex: 0x8B9AAD)
+    static let red = Color(hex: 0xE5534B)
+    static let yellow = Color(hex: 0xE8C15C)
 
-    static let text = Color(hex: 0xEEF0F5)
-    static let secondary = Color(hex: 0xA3A9B8)
-    static let muted = Color(hex: 0x7A8296)
+    static let text = Color(hex: 0xF4F5F7)
+    static let secondary = Color(hex: 0xA7ADBA)
+    static let muted = Color(hex: 0x717886)
 
     /// Stock draw of the PC before any eco tuning. The rail measures against it.
     static let stockBaselineWatts: Double = 115
 
-    static let cardRadius: CGFloat = 16
-    static let tileRadius: CGFloat = 12
-    static let controlRadius: CGFloat = 10
+    static let cardRadius: CGFloat = 20
+    static let tileRadius: CGFloat = 14
+    static let controlRadius: CGFloat = 12
+    static let gutter: CGFloat = 16
+}
+
+// MARK: - Type scale
+
+enum KixouType {
+    static let title = Font.kixou(size: 30, weight: .semibold)
+    static let label = Font.kixou(size: 13)
+    static let micro = Font.kixou(size: 10, weight: .semibold)
 }
 
 // MARK: - Haptics
@@ -117,12 +125,103 @@ struct KixouPressStyle: ButtonStyle {
 
 struct KixouBackground: View {
     var body: some View {
-        KixouTheme.background
-            .overlay {
-                LinearGradient(colors: [Color(hex: 0x0C0F17), KixouTheme.background],
-                               startPoint: .top, endPoint: .bottom)
+        ZStack {
+            KixouTheme.background
+            RadialGradient(colors: [KixouTheme.accent.opacity(0.07), .clear],
+                           center: .topLeading,
+                           startRadius: 0,
+                           endRadius: 460)
+            LinearGradient(colors: [.clear, Color.black.opacity(0.28)],
+                           startPoint: .top,
+                           endPoint: .bottom)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+// MARK: - Console header
+
+/// Replaces the large navigation title on the root tabs. The eyebrow names the
+/// station, the title names the console, the subtitle says what is live.
+struct ConsoleHeader: View {
+    let eyebrow: String
+    let title: String
+    var subtitle: String? = nil
+    var trailing: AnyView? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(eyebrow.uppercased())
+                    .font(KixouType.micro)
+                    .tracking(1.7)
+                    .foregroundStyle(KixouTheme.accent)
+                Text(title)
+                    .font(KixouType.title)
+                    .foregroundStyle(KixouTheme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(KixouType.label)
+                        .foregroundStyle(KixouTheme.muted)
+                        .lineLimit(1)
+                }
             }
-            .ignoresSafeArea()
+            Spacer(minLength: 8)
+            if let trailing {
+                trailing
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct ConsoleSectionHeader: View {
+    let title: String
+    var trailing: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title.uppercased())
+                .font(KixouType.micro)
+                .tracking(1.4)
+                .foregroundStyle(KixouTheme.muted)
+            Spacer(minLength: 8)
+            if let trailing {
+                Text(trailing)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+        }
+    }
+}
+
+struct Hairline: View {
+    var body: some View {
+        Rectangle()
+            .fill(KixouTheme.stroke)
+            .frame(height: 1)
+    }
+}
+
+struct StatusPill: View {
+    let text: String
+    var active: Bool = true
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(active ? KixouTheme.green : KixouTheme.red)
+                .frame(width: 6, height: 6)
+            Text(text)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(active ? KixouTheme.green : KixouTheme.red)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 26)
+        .background(KixouTheme.cardRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 }
 
@@ -153,17 +252,20 @@ struct KixouCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if title != nil || badge != nil {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if let icon {
                         Image(systemName: icon)
-                            .font(.system(size: 15, weight: .regular))
+                            .font(.system(size: 13, weight: .regular))
                             .foregroundStyle(KixouTheme.muted)
-                            .frame(width: 20)
+                            .frame(width: 18)
                     }
                     if let title {
-                        Text(title)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(KixouTheme.text)
+                        Text(title.uppercased())
+                            .font(KixouType.micro)
+                            .tracking(1.3)
+                            .foregroundStyle(KixouTheme.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                     Spacer(minLength: 8)
                     if let badge {
@@ -173,12 +275,25 @@ struct KixouCard<Content: View>: View {
             }
             content()
         }
-        .padding(20)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
+                .fill(LinearGradient(colors: [KixouTheme.cardRaised, KixouTheme.card],
+                                     startPoint: .top,
+                                     endPoint: .bottom))
+        }
         .overlay {
             RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
                 .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+        }
+        .overlay(alignment: .topLeading) {
+            if let accent {
+                Capsule()
+                    .fill(accent)
+                    .frame(width: 3, height: 18)
+                    .offset(x: 8, y: 14)
+            }
         }
     }
 }
@@ -196,7 +311,7 @@ struct TechBadge: View {
                     .frame(width: 5, height: 5)
             }
             Text(text)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(tone == .neutral ? KixouTheme.muted : tone.color)
         }
     }
@@ -213,12 +328,20 @@ struct KpiCard: View {
     var tone: KixouTone = .cyan
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label)
-                .font(.system(size: 13))
-                .foregroundStyle(KixouTheme.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(tone.color)
+                }
+                Text(label.uppercased())
+                    .font(KixouType.micro)
+                    .tracking(1.1)
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
@@ -230,14 +353,14 @@ struct KpiCard: View {
                     .contentTransition(.numericText())
                 if let unit {
                     Text(unit)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(KixouTheme.muted)
                 }
             }
 
             if let detail {
                 Text(detail)
-                    .font(.system(size: 12))
+                    .font(.system(size: 11))
                     .foregroundStyle(KixouTheme.muted)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -245,7 +368,8 @@ struct KpiCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .background(KixouTheme.backgroundLift, in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
+        .background(KixouTheme.backgroundLift,
+                    in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous)
                 .strokeBorder(KixouTheme.stroke, lineWidth: 1)
@@ -253,11 +377,281 @@ struct KpiCard: View {
     }
 }
 
+// MARK: - Console tiles
+
+struct MetricTile: View {
+    let label: String
+    let value: String
+    var unit: String? = nil
+    var detail: String? = nil
+    var tone: KixouTone = .neutral
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label.uppercased())
+                .font(KixouType.micro)
+                .tracking(1.1)
+                .foregroundStyle(KixouTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 24, weight: .medium, design: .monospaced))
+                    .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .contentTransition(.numericText())
+                if let unit {
+                    Text(unit)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .background(KixouTheme.card,
+                    in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous)
+                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+        }
+    }
+}
+
+struct CommandTile: View {
+    let title: String
+    let detail: String
+    let icon: String
+    var badge: String? = nil
+    var tone: KixouTone = .neutral
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(tone == .neutral ? KixouTheme.secondary : tone.color)
+                Spacer(minLength: 0)
+                if let badge {
+                    Text(badge.uppercased())
+                        .font(.system(size: 8, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(tone.color)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(KixouTheme.text)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+        .background(KixouTheme.card,
+                    in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous)
+                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+        }
+    }
+}
+
+// MARK: - Power dial
+
+/// The new signature: a 270-degree arc that reads the live wall draw against
+/// the stock baseline. The fill stops at the measured watts, so the saving is
+/// legible without a second number.
+struct PowerDial: View {
+    var watts: Double?
+    var baseline: Double = KixouTheme.stockBaselineWatts
+    var size: CGFloat = 232
+    var tint: Color = KixouTheme.accent
+
+    private var ratio: Double {
+        guard baseline > 0 else { return 0 }
+        return min(1, max(0, (watts ?? 0) / baseline))
+    }
+
+    private var savingPct: Int? {
+        guard let watts, watts.isFinite, baseline > 0 else { return nil }
+        return Int(((1 - min(1, max(0, watts / baseline))) * 100).rounded())
+    }
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<37, id: \.self) { index in
+                Capsule()
+                    .fill(index % 3 == 0 ? KixouTheme.strokeStrong : KixouTheme.stroke)
+                    .frame(width: 1.5, height: index % 3 == 0 ? 9 : 5)
+                    .offset(y: -(size / 2) + 7)
+                    .rotationEffect(.degrees(-135 + Double(index) * 270 / 36))
+            }
+
+            Circle()
+                .trim(from: 0.125, to: 0.875)
+                .stroke(KixouTheme.cardRaised, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                .rotationEffect(.degrees(90))
+                .padding(20)
+
+            Circle()
+                .trim(from: 0.125, to: CGFloat(0.125 + 0.75 * ratio))
+                .stroke(
+                    AngularGradient(colors: [tint.opacity(0.45), tint, tint],
+                                    center: .center,
+                                    startAngle: .degrees(135),
+                                    endAngle: .degrees(405)),
+                    style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                )
+                .rotationEffect(.degrees(90))
+                .padding(20)
+
+            VStack(spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(Fmt.number(watts, digits: 1))
+                        .font(.system(size: 46, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(KixouTheme.text)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .contentTransition(.numericText())
+                    Text("W")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+                Text(savingPct.map { "\($0) % sous le stock" } ?? "en attente du relevé")
+                    .font(.system(size: 11))
+                    .foregroundStyle((savingPct ?? 0) > 0 ? KixouTheme.green : KixouTheme.muted)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Consommation murale")
+        .accessibilityValue(Text(Fmt.watts(watts, digits: 1)))
+    }
+}
+
+// MARK: - Profile rail
+
+struct ProfileRail: View {
+    var current: String
+    var onSelect: (String) -> Void
+
+    private struct Option: Identifiable {
+        let id: String
+        let title: String
+        let detail: String
+    }
+
+    private let options: [Option] = [
+        Option(id: "SUPREME_ECO", title: "SUPRÊME", detail: "1,2 GHz"),
+        Option(id: "ULTRA_ECO", title: "ULTRA", detail: "22 park"),
+        Option(id: "LIGHT_ECO", title: "LIGHT", detail: "6 actifs"),
+        Option(id: "STOCK_GAMING", title: "STOCK", detail: "complet")
+    ]
+
+    init(current: String, onSelect: @escaping (String) -> Void) {
+        self.current = current
+        self.onSelect = onSelect
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(options) { option in
+                let active = isActive(option.id)
+                Button {
+                    KixouHaptics.tap()
+                    onSelect(option.id)
+                } label: {
+                    VStack(spacing: 3) {
+                        Text(option.title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(option.detail)
+                            .font(.system(size: 9))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .opacity(0.8)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(
+                        active ? KixouTheme.accent : KixouTheme.card,
+                        in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                            .strokeBorder(active ? Color.clear : KixouTheme.stroke, lineWidth: 1)
+                    }
+                    .foregroundStyle(active ? Color(hex: 0x17120A) : KixouTheme.secondary)
+                }
+                .buttonStyle(KixouPressStyle())
+                .accessibilityLabel("Profil \(option.title)")
+                .accessibilityAddTraits(active ? .isSelected : AccessibilityTraits())
+            }
+        }
+    }
+
+    private func isActive(_ id: String) -> Bool {
+        if id == "STOCK_GAMING" {
+            return current == "STOCK_GAMING" || current == "STOCK"
+        }
+        return current == id
+    }
+}
+
+// MARK: - Score ring
+
+struct ScoreRing: View {
+    let score: Int
+    var size: CGFloat = 116
+    var tint: Color = KixouTheme.accent
+
+    private var progress: CGFloat {
+        CGFloat(max(0, min(100, score))) / 100
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(KixouTheme.cardRaised, lineWidth: 9)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(tint, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text("\(score)")
+                    .font(.system(size: 30, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(KixouTheme.text)
+                    .monospacedDigit()
+                Text("/100")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Score éco")
+        .accessibilityValue(Text("\(score) sur 100"))
+    }
+}
+
 // MARK: - Baseline rail
 
-/// The signature: the live draw measured against the PC's stock draw.
-/// Track length is the stock baseline, the amber fill is what the machine
-/// actually pulls right now, so the saving is legible without a second number.
 struct BaselineRail: View {
     var watts: Double?
     var baseline: Double = KixouTheme.stockBaselineWatts
@@ -396,7 +790,7 @@ struct ActionButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .frame(maxWidth: .infinity, minHeight: compact ? 36 : 44)
+            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 46)
             .padding(.horizontal, 12)
             .background {
                 RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
@@ -406,7 +800,7 @@ struct ActionButton: View {
                             .strokeBorder(filled ? Color.clear : KixouTheme.stroke, lineWidth: 1)
                     }
             }
-            .foregroundStyle(filled ? Color(hex: 0x14100A) : KixouTheme.text)
+            .foregroundStyle(filled ? Color(hex: 0x17120A) : KixouTheme.text)
         }
         .buttonStyle(KixouPressStyle())
     }
@@ -428,10 +822,10 @@ struct MiniButton: View {
                     .font(.system(size: 12, weight: .medium))
             }
             .padding(.horizontal, 10)
-            .frame(minHeight: 32)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(KixouTheme.cardRaised))
+            .frame(minHeight: 34)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(KixouTheme.cardRaised))
             .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(KixouTheme.stroke, lineWidth: 1)
             }
             .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
@@ -454,9 +848,10 @@ struct StatusDot: View {
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(KixouTheme.secondary)
+        Text(text.uppercased())
+            .font(KixouType.micro)
+            .tracking(1.4)
+            .foregroundStyle(KixouTheme.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

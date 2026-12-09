@@ -15,11 +15,19 @@ contient le sceau transparent (128/256/384).
 
 ## Navigation
 
-L'app utilise une `TabView` native à cinq onglets : **Accueil**, **Puissance**,
-**Réseau**, **Énergie** et **Plus**. L'accueil regroupe l'état live, les actions
-rapides et le sélecteur de profil ; l'onglet Plus donne accès au mode nuit, à
-l'écran distant, aux fichiers et aux réglages système. Les écrans secondaires
-sont poussés dans la pile de navigation, avec le bouton retour iOS standard.
+L'app utilise une `TabView` native à cinq onglets : **Console**, **Puissance**,
+**Réseau**, **Énergie** et **Plus**. Chaque onglet racine ouvre sur un en-tête
+Console (eyebrow, titre, état) puis des cartes à filet fin. La Console regroupe
+le cadran de consommation, le rail de profils, les commandes rapides, les
+tuiles live, les scènes, la protection thermique et l'énergie. Les écrans
+secondaires sont poussés dans la pile de navigation, avec le bouton retour iOS
+standard.
+
+La refonte 2.0 remplace la direction « instrument » par une **Console** : fond
+graphite, un seul accent ambre, titres de section en micro-capitales, chiffres
+tabulaires et cadran 270° pour la consommation murale. Le design system vit
+dans `Theme.swift` (`ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`,
+`CommandTile`, `ScoreRing`, `StatusPill`).
 
 ## Compatibilité
 
@@ -383,10 +391,10 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | `TabView` native à cinq onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `ContentView.swift` | `TabView` native à cinq onglets (Console, Puissance, Réseau, Énergie, Plus), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
-| `Theme.swift` | Palette sombre Kixou, cartes, KPI, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
+| `Theme.swift` | Design system Console v2 : palette graphite / ambre, échelle typographique, `ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
 | `Notifications.swift` | Notifications locales natives catégorisées (watchdog thermique, intrusion Wi-Fi), deep links vers les écrans, affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
 | `OnboardingView.swift` | Parcours de premier lancement : connexion, appairage, fonctions principales. |
@@ -400,15 +408,15 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
-| `HomeView.swift` | Accueil : carte hero (consommation murale, jauge CPU, températures), actions rapides, KPI live, profil, énergie, watchdog. |
-| `MoreView.swift` | Onglet Plus : accès au mode nuit, à l'écran distant, aux fichiers, au système et aux réglages de connexion. |
-| `PowerView.swift` | Profils, KPI, limites GPU/CPU, graphes, matrice 24 threads, watchdog. |
+| `HomeView.swift` | Console : cadran de consommation murale, rail de profils, grille de commandes, tuiles live, scènes, protection thermique et énergie. |
+| `MoreView.swift` | Onglet Plus : hub en cartes (contrôle, système, connexion, application) vers le mode nuit, l'écran distant, les fichiers et les réglages. |
+| `PowerView.swift` | Rail de profils, cadran de relevé, limites GPU/CPU, trois graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |
 | `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad 1/2 doigts, clavier logiciel et matériel, zoom plein écran, qualité adaptative, lanceur d'apps, terminal PowerShell avec historique et favoris. |
 | `ScenesView.swift` | Rangée de scènes de l'accueil (appui = appliquer) et éditeur complet avec capture de l'état courant. |
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
-| `EnergyView.swift` | Historique 24 h / 7 j, KPI, graphe, tarif, export CSV, économies vs baseline, score éco et projections. |
+| `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
 | `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |

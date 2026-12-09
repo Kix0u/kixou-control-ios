@@ -1323,3 +1323,41 @@ a.action-btn { display: inline-flex; align-items: center; justify-content: cente
 .lock-error { min-height: 16px; margin: 12px 0 0; font-size: 12px; color: var(--danger); }
 .lock-hint { margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .lock-hint code { font-family: var(--mono); color: var(--text-2); }
+
+/* Night scheduler weekday picker */
+.day-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.day-chip { display: inline-flex; cursor: pointer; }
+.day-chip input { position: absolute; width: 0; height: 0; opacity: 0; }
+.day-chip span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding: 8px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.day-chip input:checked + span {
+  border-color: var(--brand-amber);
+  background: rgba(240, 163, 78, 0.12);
+  color: var(--brand-amber);
+}
+
+/* Per-profile measured power */
+.impact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+.impact-row:last-child { border-bottom: 0; }
+.impact-row .impact-name { color: var(--text-2); font-weight: 600; }
+.impact-row .impact-value { color: var(--text); font-family: var(--mono); font-size: 12px; }
+.impact-row .impact-saved { color: var(--green); font-family: var(--mono); font-size: 12px; }

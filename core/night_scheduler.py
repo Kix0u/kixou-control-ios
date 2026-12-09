@@ -11,11 +11,12 @@ from datetime import datetime, time as dtime
 from pathlib import Path
 from typing import Dict, Any, Optional
 
-from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
-from core.gpu_optimizer import gpu_optimizer
+from core.cpu_optimizer import PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
+from core.idle import get_idle_seconds
 from core.peripheral_manager import peripheral_manager
 from core.network_fortress import network_fortress
 from core.boot_manager import boot_manager
+from core.power_profiles import apply_profile_now
 from core.state_store import kixou_state_store
 
 logger = logging.getLogger("Kixou.NightScheduler")
@@ -43,6 +44,9 @@ class NightScheduler:
             "start_time": "23:30",
             "end_time": "07:00",
             "restore_mode": "STOCK_RESTORE",  # STOCK_RESTORE, LIGHT_ECO, SHUTDOWN, SLEEP
+            "days": [0, 1, 2, 3, 4, 5, 6],  # Monday = 0
+            "skip_when_active": False,
+            "active_grace_minutes": 10,
         }
         self._load_state()
 
@@ -51,7 +55,23 @@ class NightScheduler:
         schedule = data.get("night_schedule", {})
         if isinstance(schedule, dict):
             self.config.update(schedule)
+            self.config["days"] = self._normalize_days(self.config.get("days"))
         self.is_night_mode_active = bool(data.get("night_mode_active", False))
+
+    @staticmethod
+    def _normalize_days(value: Any) -> list:
+        """Keeps a sorted list of weekdays in 0..6 (empty list = never)."""
+        if not isinstance(value, (list, tuple)):
+            return [0, 1, 2, 3, 4, 5, 6]
+        days = set()
+        for item in value:
+            try:
+                day = int(item)
+            except (TypeError, ValueError):
+                continue
+            if 0 <= day <= 6:
+                days.add(day)
+        return sorted(days)
 
     def save_state(self) -> None:
         def _mutate(data: Dict[str, Any]) -> None:
@@ -62,6 +82,8 @@ class NightScheduler:
 
     def update_config(self, new_cfg: Dict[str, Any]) -> None:
         with self._lock:
+            if "days" in new_cfg:
+                new_cfg = {**new_cfg, "days": self._normalize_days(new_cfg.get("days"))}
             self.config.update(new_cfg)
             self._manual_override = False  # Reset override when schedule changes
             self.save_state()
@@ -83,9 +105,9 @@ class NightScheduler:
         logger.info("[NIGHT] Activating Silent Night Mode...")
         hotspot_was_running = network_fortress.is_hotspot_running()
         try:
-            # 1. Ultra-Eco CPU + P8 GPU Clamping
-            cpu_optimizer.apply_ultra_eco_mode()
-            gpu_optimizer.apply_p8_lockdown()
+            # 1. Ultra-Eco CPU + P8 GPU clamping through the shared profile path.
+            # Night mode is a safety clamp: saved limits must not undo it.
+            apply_profile_now(PROFILE_ULTRA_ECO, respect_saved_limits=False)
 
             # 2. Hard-Lock Monitors Off & D3 Sleep
             peripheral_manager.set_hard_lock_screen(True)
@@ -133,17 +155,15 @@ class NightScheduler:
             peripheral_manager.set_power_button_lock(False)
             peripheral_manager.set_chassis_power_led(False)
 
-            # 3. Restore hardware performance
-            if mode == "STOCK_RESTORE":
-                cpu_optimizer.apply_stock_mode()
-                gpu_optimizer.reset_to_stock()
-            elif mode == "LIGHT_ECO":
-                cpu_optimizer.apply_light_eco_mode()
-                gpu_optimizer.reset_to_stock()
-            elif mode == "SHUTDOWN":
+            # 3. Restore hardware performance through the shared profile path.
+            if mode == "SHUTDOWN":
                 boot_manager.shutdown_pc(0)
             elif mode == "SLEEP":
                 boot_manager.sleep_pc()
+            elif mode == "LIGHT_ECO":
+                apply_profile_now(PROFILE_LIGHT_ECO)
+            else:
+                apply_profile_now(PROFILE_STOCK)
 
             with self._lock:
                 self.is_night_mode_active = False
@@ -161,20 +181,30 @@ class NightScheduler:
     # Cross-Midnight Scheduler Engine
     # -------------------------------------------------------------------------
     def _is_in_schedule_window(self) -> bool:
-        """Calculates whether current local time falls between start_time and end_time."""
-        now = datetime.now().time()
+        """Calculates whether now is inside the scheduled window and day."""
+        current = datetime.now()
+        now = current.time()
         try:
             s_parts = [int(p) for p in self.config["start_time"].split(":")]
             e_parts = [int(p) for p in self.config["end_time"].split(":")]
             start = dtime(s_parts[0], s_parts[1])
             end = dtime(e_parts[0], e_parts[1])
+            days = set(self._normalize_days(self.config.get("days")))
 
             if start <= end:
-                # Same day range, e.g. 01:00 -> 06:00
-                return start <= now < end
+                # Same-day range, e.g. 01:00 -> 06:00.
+                return current.weekday() in days and start <= now < end
+
+            # Cross-midnight range, e.g. 23:30 -> 07:00. The part after midnight
+            # belongs to the previous day, so "Wednesday" still covers 01:00
+            # on Thursday.
+            if now >= start:
+                start_day = current.weekday()
+            elif now < end:
+                start_day = (current.weekday() - 1) % 7
             else:
-                # Cross-midnight range, e.g. 23:30 -> 07:00
-                return now >= start or now < end
+                return False
+            return start_day in days
         except Exception as e:
             logger.debug(f"Schedule parse error: {e}")
             return False
@@ -189,8 +219,11 @@ class NightScheduler:
 
                     if in_window:
                         if not self.is_night_mode_active and not self._manual_override:
-                            logger.info("[SCHEDULE] Scheduled Night Mode window reached.")
-                            self.activate_night_mode(manual=False)
+                            grace = float(self.config.get("active_grace_minutes", 10) or 0) * 60.0
+                            user_present = bool(self.config.get("skip_when_active", False)) and get_idle_seconds() < grace
+                            if not user_present:
+                                logger.info("[SCHEDULE] Scheduled Night Mode window reached.")
+                                self.activate_night_mode(manual=False)
                     else:
                         # Outside schedule window: reset manual override for next cycle
                         if self._manual_override:

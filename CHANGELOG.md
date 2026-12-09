@@ -4,6 +4,81 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-09
+
+### App iOS 2.0 — refonte Console
+
+- **Nouvelle direction visuelle** : fond graphite, un seul accent ambre, cartes
+  à filet fin, titres de section en micro-capitales et chiffres tabulaires.
+  `Theme.swift` porte la palette, l'échelle typographique et les nouveaux
+  composants (`ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`,
+  `CommandTile`, `ScoreRing`, `StatusPill`).
+- **Accueil « Console »** : cadran 270° de consommation murale avec pourcentage
+  sous la baseline stock, rail de profils à quatre crans, grille de commandes
+  (nuit, écran, fichiers, système), quatre tuiles live, scènes, protection
+  thermique et énergie.
+- **Puissance** : même rail de profils, cadran de relevé, limites GPU/CPU,
+  trois graphes, matrice 24 threads et watchdog.
+- **Énergie** : anneau de score éco, projections jour / mois / an, historique
+  24 h / 7 j, totaux, tarif et économies.
+- **Plus** : hub en cartes (contrôle, système, connexion, application) au lieu
+  d'une liste.
+- **Navigation** : cinq onglets renommés (Console, Puissance, Réseau, Énergie,
+  Plus), barre d'onglets opaque et en-têtes personnalisés.
+- **Sécurité visible** : avertissement « trafic non chiffré » quand l'app
+  utilise HTTP.
+- **Chargement** : les requêtes d'accueil et de puissance partent en parallèle
+  (`async let`) au lieu d'une séquence.
+- **Version** : `MARKETING_VERSION 2.0`, build 6.
+
+### Profils éco — deuxième passe
+
+- **Le profil est un plafond** : une limite CPU sauvegardée à 100 % ne peut
+  plus annuler le clamp SUPREME (25 %) ou ULTRA (40 %). La valeur choisie par
+  l'utilisateur est conservée et revient avec STOCK.
+- **Écran et disques** : ULTRA et SUPREME passent en 60 Hz, baissent la
+  luminosité (si DDC/CI la relit) et mettent les disques en veille après 60 s.
+  Les valeurs d'origine sont restaurées en LIGHT/STOCK.
+- **Shedder intégré** : les services et processus lourds (recherche, télémétrie,
+  mises à jour, overlays de jeux) sont suspendus en ULTRA/SUPREME et restaurés
+  en LIGHT/STOCK.
+- **Quarantaine persistante** : un contrôle toutes les 2 min repin les
+  programmes ouverts après le passage en éco, au lieu d'une seule passe.
+- **Retour thermique** : après un clamp à 80 °C, le profil d'avant revient
+  automatiquement après 3 min sous 65 °C (réglable).
+- **Arrêt d'urgence annulable** : le watchdog laisse 60 s au lieu de 5 s et
+  expose `POST /api/watchdog/cancel-shutdown` (`shutdown /a`), avec un bouton
+  dans le dashboard.
+- **Nuit par jour** : le planning accepte une liste de jours (lundi = 0) et une
+  option « ne pas démarrer si je suis actif » (10 min d'inactivité).
+- **Parking calculé** : les pourcentages de core parking viennent du nombre de
+  cœurs physiques, plus d'une valeur figée pour le 5900X.
+- **Preuve du gain** : chaque échantillon d'énergie est tagué avec le profil
+  actif ; `GET /api/energy/impact` renvoie la puissance murale moyenne par
+  profil et l'écart avec STOCK, affiché dans l'onglet Énergie.
+- **Tests** : 284 tests passent, dont le plafond des limites, le retour
+  thermique, l'annulation d'arrêt, les jours actifs et l'impact par profil.
+
+### Backend
+
+- **Un seul chemin de profil** : `core/power_profiles.apply_profile_now`
+  possède désormais la séquence CPU / GPU / réseau / périphériques / limites.
+  `main.py`, l'automatisation, le mode nuit, le watchdog thermique et le boot
+  passent par lui. Corrige deux écarts : `--mode ultra-eco` pouvait réappliquer
+  une limite GPU après le verrou P8, et les bascules automatiques ne coupaient
+  pas les périphériques.
+- **Dashboard web découpé** : `ui/web_dashboard.py` (3 058 lignes) devient un
+  assemblage de `ui/routers/` (auth, télémétrie, puissance, réseau, fichiers,
+  écran, système, config) et `dashboard.js` est chargé en modules ordonnés.
+  Aucune route ni réponse ne change.
+- **Sécurité** : `?token=` n'authentifie plus les routes REST ; il reste
+  accepté sur la page d'appairage et pour les WebSockets. Si aucun utilisateur
+  interactif n'est trouvé, `auth_token.txt` n'est plus lisible par
+  `BUILTIN\Users` mais par les administrateurs et SYSTEM.
+- **Tests** : 275 tests passent, dont les 6 tests de routage de profil
+  auparavant ignorés ; 12 modules `core/` reçoivent leur première suite et
+  l'app iOS gagne une cible XCTest.
+
 ## 2026-12-03
 
 ### Versions

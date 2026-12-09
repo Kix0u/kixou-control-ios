@@ -764,7 +764,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: return "Accueil"
+        case .home: return "Console"
         case .power: return "Puissance"
         case .network: return "Réseau"
         case .energy: return "Énergie"
@@ -774,11 +774,11 @@ enum KixouTab: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .home: return "house.fill"
+        case .home: return "rectangle.grid.2x2.fill"
         case .power: return "bolt.fill"
         case .network: return "wifi"
-        case .energy: return "chart.line.uptrend.xyaxis"
-        case .more: return "square.grid.2x2.fill"
+        case .energy: return "chart.bar.fill"
+        case .more: return "ellipsis.circle.fill"
         }
     }
 }

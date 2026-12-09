@@ -7,8 +7,8 @@ presented by clients in one of three ways:
 
 * ``X-Kixou-Token`` header (native iOS app, scripts, curl) ;
 * ``kixou_token`` cookie set by ``POST /api/auth/login`` (web dashboard) ;
-* ``?token=`` query parameter, used once by the pairing QR code / URL and then
-  persisted as a cookie.
+* ``?token=`` query parameter, accepted only on the pairing page (``/``) and
+  then persisted as a cookie. REST routes require the header or the cookie.
 
 Only the HTML shell, the static assets and the health probe stay public so the
 lock screen can load before the user is authenticated.
@@ -66,7 +66,7 @@ _cached_fingerprint: Optional[tuple[int, int]] = None
 _token_lock = threading.Lock()
 
 SYSTEM_SID = "*S-1-5-18"
-USERS_SID = "*S-1-5-32-545"
+ADMINS_SID = "*S-1-5-32-544"
 
 
 def _read_token() -> Optional[str]:
@@ -133,8 +133,10 @@ def _restrict_permissions(path: Path) -> None:
     """Keep the token readable by the interactive user and the SYSTEM service.
 
     The always-on server runs as ``NT AUTHORITY\\SYSTEM`` while the visual app
-    runs as the desktop user, so both need access. A token created by a service
-    account also grants read access to ``BUILTIN\\Users`` so the user can pair.
+    runs as the desktop user, so both need access. If the interactive user
+    cannot be resolved, the token stays readable by Administrators and SYSTEM
+    only: it is better to ask an admin to re-pair than to expose the secret to
+    every local account.
     """
     try:
         path.chmod(0o600)
@@ -149,7 +151,8 @@ def _restrict_permissions(path: Path) -> None:
     if user:
         grants.insert(0, f"{user}:F")
     else:
-        grants.append(f"{USERS_SID}:R")
+        logger.warning("No interactive user resolved: token restricted to Administrators and SYSTEM.")
+        grants.append(f"{ADMINS_SID}:F")
     try:
         command = ["icacls", str(path), "/inheritance:r"]
         for grant in grants:

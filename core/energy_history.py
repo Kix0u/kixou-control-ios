@@ -100,10 +100,14 @@ class EnergyHistory:
                         cpu_temp REAL,
                         gpu_temp REAL,
                         wh REAL NOT NULL,
-                        saved_wh REAL
+                        saved_wh REAL,
+                        profile TEXT
                     )
                     """
                 )
+                columns = {row[1] for row in conn.execute("PRAGMA table_info(samples)")}
+                if "profile" not in columns:
+                    conn.execute("ALTER TABLE samples ADD COLUMN profile TEXT")
                 # `ts INTEGER PRIMARY KEY` is already an index; the old explicit
                 # index was redundant and only slowed inserts / wasted space.
                 conn.execute("DROP INDEX IF EXISTS idx_samples_ts")
@@ -148,11 +152,19 @@ class EnergyHistory:
         self._last_sample_ts = now
         wh = wall * (dt / 3600.0)
         saved = float(power.get("lifetime_wh_saved", power.get("cumulative_wh_saved", 0.0)) or 0.0)
+        profile = "UNKNOWN"
+        try:
+            from core.cpu_optimizer import cpu_optimizer
+
+            profile = str(cpu_optimizer.current_profile or "UNKNOWN")
+        except Exception:
+            pass
         try:
             with self._db() as conn:
                 conn.execute(
-                    "INSERT OR REPLACE INTO samples (ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh, saved_wh) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO samples "
+                    "(ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh, saved_wh, profile) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
                         int(now),
                         wall,
@@ -162,6 +174,7 @@ class EnergyHistory:
                         float(gpu.get("core_temp_c", 0.0) or 0.0),
                         wh,
                         saved,
+                        profile,
                     ),
                 )
         except Exception as exc:
@@ -297,17 +310,76 @@ class EnergyHistory:
             "tariff_eur_kwh": tariff,
         }
 
+    def profile_impact(self, days: int = 7) -> Dict[str, Any]:
+        """Average wall power per profile, to prove what each eco tier saves.
+
+        Samples are tagged with the active profile at capture time, so this is
+        a real measurement window, not a theoretical estimate.
+        """
+        days = max(1, min(RETENTION_DAYS, int(days or 7)))
+        since = int(time.time() - days * 86400)
+        try:
+            with self._db() as conn:
+                rows = conn.execute(
+                    """
+                    SELECT profile, COUNT(*), AVG(wall_w), MIN(wall_w), MAX(wall_w), AVG(cpu_w), AVG(gpu_w)
+                    FROM samples
+                    WHERE ts >= ? AND profile IS NOT NULL AND profile != ''
+                    GROUP BY profile
+                    ORDER BY AVG(wall_w) ASC
+                    """,
+                    (since,),
+                ).fetchall()
+        except Exception as exc:
+            logger.debug(f"energy profile impact: {exc}")
+            rows = []
+
+        profiles: List[Dict[str, Any]] = [
+            {
+                "profile": str(row[0]),
+                "samples": int(row[1] or 0),
+                "avg_w": round(float(row[2] or 0.0), 1),
+                "min_w": round(float(row[3] or 0.0), 1),
+                "max_w": round(float(row[4] or 0.0), 1),
+                "avg_cpu_w": round(float(row[5] or 0.0), 1),
+                "avg_gpu_w": round(float(row[6] or 0.0), 1),
+                "saved_vs_stock_w": 0.0,
+            }
+            for row in rows
+        ]
+        baseline = next((item["avg_w"] for item in profiles if item["profile"] == "STOCK_GAMING"), None)
+        if baseline is not None:
+            for item in profiles:
+                if item["profile"] != "STOCK_GAMING":
+                    item["saved_vs_stock_w"] = round(baseline - item["avg_w"], 1)
+        return {
+            "days": days,
+            "baseline_w": round(baseline, 1) if baseline is not None else None,
+            "profiles": profiles,
+        }
+
     def export_csv(self, days: int = 7) -> str:
         since = int(time.time() - max(1, min(90, int(days))) * 86400)
         buffer = io.StringIO()
         writer = csv.writer(buffer, delimiter=";")
         writer.writerow(
-            ["timestamp", "datetime", "wall_watts", "cpu_watts", "gpu_watts", "cpu_temp_c", "gpu_temp_c", "energy_wh"]
+            [
+                "timestamp",
+                "datetime",
+                "wall_watts",
+                "cpu_watts",
+                "gpu_watts",
+                "cpu_temp_c",
+                "gpu_temp_c",
+                "energy_wh",
+                "profile",
+            ]
         )
         try:
             with self._db() as conn:
                 cursor = conn.execute(
-                    "SELECT ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh FROM samples WHERE ts >= ? ORDER BY ts",
+                    "SELECT ts, wall_w, cpu_w, gpu_w, cpu_temp, gpu_temp, wh, profile "
+                    "FROM samples WHERE ts >= ? ORDER BY ts",
                     (since,),
                 )
                 for row in cursor:
@@ -321,6 +393,7 @@ class EnergyHistory:
                             row[4],
                             row[5],
                             round(row[6], 6),
+                            row[7] or "",
                         ]
                     )
         except Exception as exc:

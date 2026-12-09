@@ -6,87 +6,25 @@ struct MoreView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section("Contrôle") {
-                    NavigationLink { NightView() } label: {
-                        moreRow(title: "Mode nuit",
-                                subtitle: "Silence, écrans et périphériques",
-                                icon: "moon")
-                    }
-                    NavigationLink { ScreenView() } label: {
-                        moreRow(title: "Écran distant",
-                                subtitle: "Capture, trackpad, clavier et apps",
-                                icon: "display")
-                    }
-                    NavigationLink { FilesView() } label: {
-                        moreRow(title: "Fichiers",
-                                subtitle: "Dropzone, partage et presse-papiers",
-                                icon: "folder")
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    ConsoleHeader(eyebrow: "Kixou · Système",
+                                  title: "Plus",
+                                  subtitle: "Outils, réglages et connexion",
+                                  trailing: AnyView(ConnectionStatusButton()))
+                    controlCard
+                    systemCard
+                    connectionCard
+                    aboutCard
                 }
-
-                Section("Système") {
-                    NavigationLink { SystemView() } label: {
-                        moreRow(title: "Système et réglages",
-                                subtitle: "Boot, processus, alertes et diagnostic",
-                                icon: "gearshape")
-                    }
-                }
-
-                Section("Connexion") {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "network")
-                                .font(.system(size: 16))
-                                .foregroundStyle(KixouTheme.muted)
-                                .frame(width: 20)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Serveur et sécurité")
-                                    .font(.system(size: 15))
-                                    .foregroundStyle(KixouTheme.text)
-                                Text(api.baseURL)
-                                    .font(.system(size: 12, design: .monospaced))
-                                    .foregroundStyle(KixouTheme.muted)
-                            }
-                            Spacer()
-                            HStack(spacing: 6) {
-                                StatusDot(active: api.isConnected)
-                                Text(api.isConnected ? "En ligne" : "Hors ligne")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(KixouTheme.muted)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Section("Application") {
-                    HStack {
-                        Text("Version")
-                            .font(.system(size: 15))
-                        Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2")
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(KixouTheme.muted)
-                    }
-                    Text("Kixou Control Center · pilotage local du PC depuis l'iPhone.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(KixouTheme.muted)
-                }
+                .padding(.horizontal, KixouTheme.gutter)
+                .padding(.top, 4)
+                .padding(.bottom, 36)
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
+            .scrollIndicators(.hidden)
             .background(KixouBackground())
-            .navigationTitle("Plus")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConnectionStatusButton()
-                }
-            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSettings) {
                 ConnectionSettingsView()
                     .environmentObject(api)
@@ -94,21 +32,153 @@ struct MoreView: View {
         }
     }
 
-    private func moreRow(title: String, subtitle: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16))
-                .foregroundStyle(KixouTheme.muted)
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15))
-                    .foregroundStyle(KixouTheme.text)
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
+    private var controlCard: some View {
+        KixouCard(title: "Contrôle") {
+            VStack(spacing: 0) {
+                NavigationLink {
+                    NightView()
+                } label: {
+                    row(title: "Mode nuit",
+                        subtitle: "Silence, écrans et périphériques",
+                        icon: "moon.stars",
+                        badge: api.isNightActive ? "Actif" : nil,
+                        tone: api.isNightActive ? .cyan : .neutral)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    ScreenView()
+                } label: {
+                    row(title: "Écran distant",
+                        subtitle: "Capture, trackpad, clavier et apps",
+                        icon: "display",
+                        badge: api.isConnected ? "Live" : nil,
+                        tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    FilesView()
+                } label: {
+                    row(title: "Fichiers",
+                        subtitle: "Dropzone, partage et presse-papiers",
+                        icon: "folder")
+                }
+                .buttonStyle(KixouPressStyle())
             }
         }
-        .padding(.vertical, 4)
+    }
+
+    private var systemCard: some View {
+        KixouCard(title: "Système") {
+            NavigationLink {
+                SystemView()
+            } label: {
+                row(title: "Système et réglages",
+                    subtitle: "Boot, processus, alertes et diagnostic",
+                    icon: "gearshape")
+            }
+            .buttonStyle(KixouPressStyle())
+        }
+    }
+
+    private var connectionCard: some View {
+        KixouCard(title: "Connexion", badge: api.isConnected ? "En ligne" : "Hors ligne",
+                  badgeTone: api.isConnected ? .green : .red) {
+            Button {
+                KixouHaptics.tap()
+                showSettings = true
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "network")
+                        .font(.system(size: 16, weight: .regular))
+                        .foregroundStyle(KixouTheme.secondary)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Serveur et sécurité")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(KixouTheme.text)
+                        Text(api.baseURL)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(KixouTheme.muted)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(KixouPressStyle())
+
+            Hairline()
+
+            HStack(spacing: 8) {
+                Image(systemName: api.useHTTPS ? "lock.fill" : "exclamationmark.triangle")
+                    .font(.system(size: 11))
+                    .foregroundStyle(api.useHTTPS ? KixouTheme.green : KixouTheme.orange)
+                Text(api.useHTTPS ? "Transport chiffré (HTTPS)" : "Transport HTTP : le jeton circule en clair sur le LAN.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(api.useHTTPS ? KixouTheme.muted : KixouTheme.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var aboutCard: some View {
+        KixouCard(title: "Application") {
+            HStack {
+                Text("Version")
+                    .font(.system(size: 13))
+                    .foregroundStyle(KixouTheme.secondary)
+                Spacer()
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+            Text("Kixou Control Center · pilotage local du PC depuis l'iPhone et l'iPad.")
+                .font(.system(size: 11))
+                .foregroundStyle(KixouTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func row(title: String, subtitle: String, icon: String,
+                     badge: String? = nil, tone: KixouTone = .neutral) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(KixouTheme.secondary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(KixouTheme.text)
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let badge {
+                TechBadge(text: badge, tone: tone)
+            }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(KixouTheme.muted.opacity(0.7))
+        }
+        .frame(minHeight: 46)
+        .contentShape(Rectangle())
+    }
+
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(KixouTheme.stroke)
+            .frame(height: 1)
     }
 }

@@ -16,7 +16,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab("Accueil", systemImage: "house.fill", value: KixouTab.home) {
+            Tab("Console", systemImage: "rectangle.grid.2x2.fill", value: KixouTab.home) {
                 HomeView()
             }
             Tab("Puissance", systemImage: "bolt.fill", value: KixouTab.power) {
@@ -25,14 +25,16 @@ struct ContentView: View {
             Tab("Réseau", systemImage: "wifi", value: KixouTab.network) {
                 NetworkView()
             }
-            Tab("Énergie", systemImage: "chart.line.uptrend.xyaxis", value: KixouTab.energy) {
+            Tab("Énergie", systemImage: "chart.bar.fill", value: KixouTab.energy) {
                 EnergyView()
             }
-            Tab("Plus", systemImage: "square.grid.2x2.fill", value: KixouTab.more) {
+            Tab("Plus", systemImage: "ellipsis.circle.fill", value: KixouTab.more) {
                 MoreView()
             }
         }
         .tint(KixouTheme.accent)
+        .toolbarBackground(KixouTheme.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if api.authRequired {
@@ -372,6 +374,12 @@ struct ConnectionSettingsView: View {
                     }
                     Toggle("Face ID pour les actions critiques", isOn: $api.requireBiometrics)
                         .disabled(!KixouBiometrics.isAvailable)
+                    if !api.useHTTPS {
+                        Label("Trafic non chiffré : active HTTPS pour protéger le jeton sur le Wi-Fi.",
+                              systemImage: "exclamationmark.triangle")
+                            .font(.caption2)
+                            .foregroundStyle(KixouTheme.orange)
+                    }
                     Button {
                         scanning = true
                     } label: {

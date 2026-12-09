@@ -44,6 +44,8 @@ SETTING_USB_SELECTIVE_SUSPEND_GUID = "48e6b7a6-50ba-42d8-9a36-ebda2f014713"  # 1
 
 SUB_DISK_GUID = "0012ee47-9041-4b5d-9b77-535fba8b1442"
 SETTING_NVME_IDLE_TIMEOUT_GUID = "d639518a-e56d-4345-8af2-b9f32fb26109"  # Primary NVMe Idle Timeout (ms)
+SETTING_DISK_IDLE_TIMEOUT_GUID = "6738e2c4-e8a5-4a42-b16a-e040e769756e"  # Hard disk sleep (seconds)
+ECO_DISK_IDLE_SECONDS = 60
 
 # Power Subgroup Buttons & Power/Sleep Action GUIDs
 SUB_BUTTONS_GUID = "4f971e89-eebd-4455-a8de-9e59040e7347"
@@ -77,6 +79,12 @@ class PeripheralManager:
         self._refresh_rate_60hz = False
         self._power_button_locked = False
         self._chassis_led_off = False
+
+        # Values saved when an eco profile turns the display and disks down.
+        self._eco_extras_active = False
+        self._saved_refresh_hz: Optional[int] = None
+        self._pre_eco_brightness: Optional[int] = None
+        self._pre_eco_disk_timeout: Optional[int] = None
 
         state = self.boot_mgr.load_state()
         self._hard_lock_screen_active = state.get("hard_lock_screen", False)
@@ -184,8 +192,10 @@ class PeripheralManager:
         """
         Forces 60Hz display refresh rate to reduce GPU display engine pixel clock power.
         Uses volatile flag CDS_FULLSCREEN / CDS_RESET so registry is never modified.
+        When disabled, restores the frequency that was active before the switch.
         """
-        target_hz = 60 if enabled else 144
+        restore_hz = self._saved_refresh_hz or 144
+        target_hz = 60 if enabled else restore_hz
         try:
             import win32api
             import win32con
@@ -193,8 +203,13 @@ class PeripheralManager:
             device = win32api.EnumDisplayDevices(None, 0)
             cur = win32api.EnumDisplaySettings(device.DeviceName, win32con.ENUM_CURRENT_SETTINGS)
 
+            if enabled and self._saved_refresh_hz is None and cur.DisplayFrequency:
+                self._saved_refresh_hz = int(cur.DisplayFrequency)
+
             if cur.DisplayFrequency == target_hz:
                 self._refresh_rate_60hz = enabled
+                if not enabled:
+                    self._saved_refresh_hz = None
                 return True
 
             i = 0
@@ -217,6 +232,8 @@ class PeripheralManager:
                 res = win32api.ChangeDisplaySettingsEx(device.DeviceName, target_mode, win32con.CDS_FULLSCREEN)
                 if res == win32con.DISP_CHANGE_SUCCESSFUL:
                     self._refresh_rate_60hz = enabled
+                    if not enabled:
+                        self._saved_refresh_hz = None
                     logger.info(f"[+] Display refresh rate changed to {target_hz}Hz (volatile).")
                     return True
         except Exception as e:
@@ -224,6 +241,54 @@ class PeripheralManager:
 
         self._refresh_rate_60hz = enabled
         return False
+
+    def _read_monitor_brightness(self) -> Optional[int]:
+        """Reads the first monitor backlight level, or None when DDC/CI is absent."""
+        try:
+            import monitorcontrol
+
+            for monitor in monitorcontrol.get_monitors():
+                with monitor:
+                    return int(monitor.get_luminance())
+        except Exception:
+            pass
+        return None
+
+    def enable_eco_extras(self) -> None:
+        """Turns the display and disks down when an eco profile starts.
+
+        Brightness is only changed when it can be read back, so the exit path
+        can restore the exact user value instead of guessing.
+        """
+        if self._eco_extras_active:
+            return
+        self._eco_extras_active = True
+        self._pre_eco_brightness = self._read_monitor_brightness()
+        self._pre_eco_disk_timeout = win_power.read_value(
+            "SCHEME_CURRENT", SUB_DISK_GUID, SETTING_DISK_IDLE_TIMEOUT_GUID
+        )
+
+        self.set_refresh_rate_60hz(True)
+        if self._pre_eco_brightness is not None:
+            self.set_monitor_brightness(min(30, self._pre_eco_brightness))
+        win_power.write_ac_dc(
+            "SCHEME_CURRENT", SUB_DISK_GUID, SETTING_DISK_IDLE_TIMEOUT_GUID, ECO_DISK_IDLE_SECONDS
+        )
+        logger.info("[+] Eco display extras enabled (60 Hz, dimmed, disks idle).")
+
+    def disable_eco_extras(self) -> None:
+        """Restores the display and disk values saved by ``enable_eco_extras``."""
+        if not self._eco_extras_active:
+            return
+        self._eco_extras_active = False
+        self.set_refresh_rate_60hz(False)
+        if self._pre_eco_brightness is not None:
+            self.set_monitor_brightness(self._pre_eco_brightness)
+            self._pre_eco_brightness = None
+        previous = self._pre_eco_disk_timeout if self._pre_eco_disk_timeout is not None else 0
+        win_power.write_ac_dc("SCHEME_CURRENT", SUB_DISK_GUID, SETTING_DISK_IDLE_TIMEOUT_GUID, previous)
+        self._pre_eco_disk_timeout = None
+        logger.info("[+] Eco display extras restored.")
 
     # -------------------------------------------------------------------------
     # 2. Keyboard & Mouse Cutoff Engine (Mode A Soft-Lock & Mode B USB PnP Cut)
@@ -610,6 +675,7 @@ class PeripheralManager:
             "audio_muted": self._audio_muted,
             "rgb_blackout": self._rgb_blackout_active,
             "refresh_rate_60hz": self._refresh_rate_60hz,
+            "eco_extras": self._eco_extras_active,
             "power_button_locked": self._power_button_locked,
             "chassis_led_off": self._chassis_led_off,
         }

@@ -143,6 +143,8 @@ class BootManager:
             from core.gpu_optimizer import gpu_optimizer
             from core.hardware_limits import hardware_limits
 
+            # Boot restore is a safety sequence that also clears persisted
+            # limits; interactive and automatic switches use apply_profile_now.
             cpu_optimizer.apply_stock_mode()
             gpu_optimizer.reset_to_stock()
             # The user asked for a true stock start: drop persisted fine-grained
@@ -583,13 +585,9 @@ class BootManager:
     def _apply_eco_profile(self) -> None:
         """Imports and triggers CPU/GPU Ultra-Eco optimizations."""
         try:
-            from core.cpu_optimizer import cpu_optimizer
-            from core.gpu_optimizer import gpu_optimizer
-            from core.network_fortress import network_fortress
+            from core.power_profiles import apply_profile_now
 
-            cpu_optimizer.apply_ultra_eco_mode()
-            gpu_optimizer.apply_p8_lockdown()
-            network_fortress.boost_and_protect_network()
+            apply_profile_now("ULTRA_ECO")
         except Exception as e:
             logger.error(f"Failed applying eco profile on boot: {e}")
 

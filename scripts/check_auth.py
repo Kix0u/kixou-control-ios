@@ -2,8 +2,9 @@
 Headless smoke test for the shared-token authentication.
 
 Runs the FastAPI app in-process (no server, no httpx, no pytest) and checks the
-whole pairing flow: public shell, protected API, header / cookie / query token,
-login endpoint, WebSocket rejection (4401) and acceptance.
+whole pairing flow: public shell, protected API, header / cookie, pairing query
+token on the shell only, login endpoint, WebSocket rejection (4401) and
+acceptance.
 
 Usage:  python scripts/check_auth.py
 """

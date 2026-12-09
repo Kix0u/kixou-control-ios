@@ -16,8 +16,8 @@ from typing import Dict, Any, List, Optional
 import psutil
 
 from core.telemetry_engine import telemetry_engine
-from core.cpu_optimizer import cpu_optimizer, PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO
-from core.gpu_optimizer import gpu_optimizer
+from core.cpu_optimizer import cpu_optimizer, PROFILE_STOCK, PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO
+from core.power_profiles import apply_profile_now
 
 logger = logging.getLogger("Kixou.ThermalWatchdog")
 
@@ -60,6 +60,11 @@ class ThermalWatchdog:
             "crit_gpu_c": 82.0,
             "shutdown_cpu_c": 90.0,
             "shutdown_gpu_c": 88.0,
+            "shutdown_grace_sec": 60,
+            "restore_profile": True,
+            "restore_delay_sec": 180.0,
+            "restore_cpu_c": 65.0,
+            "restore_gpu_c": 67.0,
             "auto_kill_runaway": False,
             "runaway_threshold_pct": 80.0,
             "runaway_duration_sec": 30.0,
@@ -69,6 +74,10 @@ class ThermalWatchdog:
 
         # State tracking
         self._crit_start_time: Optional[float] = None
+        self._shutdown_issued = False
+        self._thermal_clamped = False
+        self._thermal_previous_profile: Optional[str] = None
+        self._restore_since: Optional[float] = None
         self._runaway_tracking: Dict[int, float] = {}  # pid -> first detected high CPU time
         self._active_alert: Optional[Dict[str, Any]] = None
         self.events: List[Dict[str, Any]] = self._load_events()
@@ -132,6 +141,8 @@ class ThermalWatchdog:
             return {
                 "config": self.config.copy(),
                 "active_alert": self._active_alert,
+                "thermal_clamped": self._thermal_clamped,
+                "previous_profile": self._thermal_previous_profile,
                 "event_count": len(self.events),
                 "recent_events": self.events[:20],
             }
@@ -155,6 +166,22 @@ class ThermalWatchdog:
                     logger.debug(f"Watchdog tick exception: {e}")
             time.sleep(2.0)
 
+    def _clear_thermal_clamp(self) -> None:
+        self._thermal_clamped = False
+        self._thermal_previous_profile = None
+        self._restore_since = None
+
+    def cancel_emergency_shutdown(self) -> bool:
+        """Aborts a pending thermal shutdown (``shutdown /a``)."""
+        try:
+            subprocess.run(["shutdown", "/a"], capture_output=True, check=False)
+        except Exception:
+            pass
+        self._shutdown_issued = False
+        self._crit_start_time = None
+        self._log_event("EMERGENCY_CANCELLED", "INFO", "Emergency shutdown cancelled by the user.")
+        return True
+
     def _check_thermals(self) -> None:
         tel = telemetry_engine.get_latest_telemetry()
         c = tel.get("cpu", {})
@@ -176,23 +203,31 @@ class ThermalWatchdog:
             if not self._crit_start_time:
                 self._crit_start_time = time.time()
             elif time.time() - self._crit_start_time >= 15.0:
-                self._log_event(
-                    "EMERGENCY_SHUTDOWN",
-                    "DANGER",
-                    f"Sustained critical thermals (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C)! Executing emergency shutdown!",
-                )
-                subprocess.run(["shutdown", "/s", "/f", "/t", "5"], check=False)
+                if not self._shutdown_issued:
+                    grace = max(5, min(300, int(self.config.get("shutdown_grace_sec", 60) or 60)))
+                    self._log_event(
+                        "EMERGENCY_SHUTDOWN",
+                        "DANGER",
+                        f"Sustained critical thermals (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C)! "
+                        f"Shutdown in {grace}s; cancel with the watchdog button.",
+                    )
+                    subprocess.run(["shutdown", "/s", "/f", "/t", str(grace)], check=False)
+                    self._shutdown_issued = True
                 return
         else:
             self._crit_start_time = None
+            self._shutdown_issued = False
 
         # 2. Critical Throttle Level (>80C CPU or >82C GPU) -> Ultra-Eco + P8 Lock
         crit_cpu = self.config["crit_cpu_c"]
         crit_gpu = self.config["crit_gpu_c"]
         if (cpu_temp >= crit_cpu or gpu_temp >= crit_gpu) and cpu_temp > 0:
             if cpu_optimizer.current_profile not in (PROFILE_ULTRA_ECO, PROFILE_SUPREME_ECO):
-                cpu_optimizer.apply_ultra_eco_mode()
-                gpu_optimizer.apply_p8_lockdown()
+                self._thermal_previous_profile = cpu_optimizer.current_profile
+                self._thermal_clamped = True
+                self._restore_since = None
+                # A saved 100 % CPU limit must not undo the thermal clamp.
+                apply_profile_now(PROFILE_ULTRA_ECO, respect_saved_limits=False)
                 self._log_event(
                     "THERMAL_THROTTLE",
                     "WARNING",
@@ -204,7 +239,38 @@ class ThermalWatchdog:
             }
             return
 
-        # 3. Warning Level (>70C CPU or >72C GPU)
+        # 3. Below the critical threshold: give the machine its profile back
+        # once it has stayed cool long enough (no endless eco lock).
+        if self._thermal_clamped:
+            if cpu_optimizer.current_profile != PROFILE_ULTRA_ECO:
+                # The user or another engine changed the profile; stop owning it.
+                self._clear_thermal_clamp()
+            else:
+                try:
+                    from core.night_scheduler import night_scheduler
+
+                    night_active = night_scheduler.is_night_mode_active
+                except Exception:
+                    night_active = False
+                if bool(self.config.get("restore_profile", True)) and not night_active:
+                    restore_cpu = float(self.config.get("restore_cpu_c", 65.0))
+                    restore_gpu = float(self.config.get("restore_gpu_c", 67.0))
+                    if cpu_temp <= restore_cpu and gpu_temp <= restore_gpu:
+                        if self._restore_since is None:
+                            self._restore_since = time.time()
+                        if time.time() - self._restore_since >= float(self.config.get("restore_delay_sec", 180.0)):
+                            previous = self._thermal_previous_profile or PROFILE_STOCK
+                            apply_profile_now(previous)
+                            self._log_event(
+                                "THERMAL_RESTORE",
+                                "INFO",
+                                f"Thermals back to normal (CPU: {cpu_temp}°C, GPU: {gpu_temp}°C). Restored {previous}.",
+                            )
+                            self._clear_thermal_clamp()
+                    else:
+                        self._restore_since = None
+
+        # 4. Warning Level (>70C CPU or >72C GPU)
         warn_cpu = self.config["warn_cpu_c"]
         warn_gpu = self.config["warn_gpu_c"]
         if (cpu_temp >= warn_cpu or gpu_temp >= warn_gpu) and cpu_temp > 0:

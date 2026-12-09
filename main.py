@@ -25,8 +25,8 @@ from core.boot_manager import boot_manager, MODE_STOCK_RESTORE, MODE_HEADLESS_EC
 from core.telemetry_engine import telemetry_engine
 from core.network_fortress import network_fortress, universal_mdns
 from core.discovery_beacon import discovery_beacon
-from core.cpu_optimizer import cpu_optimizer, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
-from core.gpu_optimizer import gpu_optimizer
+from core.cpu_optimizer import PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK
+from core.power_profiles import apply_profile_now
 from core.peripheral_manager import peripheral_manager
 from core.system_shedder import system_shedder
 from core.self_diagnostics import self_diagnostics
@@ -62,6 +62,12 @@ DEFAULT_PORT = 8080
 
 DEFAULT_HOTSPOT_IP = "192.168.137.1"
 DEFAULT_LAN_IP = "192.168.1.60"
+
+PROFILE_MAP = {
+    "ultra-eco": PROFILE_ULTRA_ECO,
+    "light-eco": PROFILE_LIGHT_ECO,
+    "stock": PROFILE_STOCK,
+}
 
 
 def is_admin() -> bool:
@@ -270,18 +276,12 @@ def _late_boot_init(lan_ip: str, hotspot_ip: str, mode: str | None, register_tas
         network_fortress.ensure_firewall_rules()
         network_fortress.enable_wake_on_lan()
         network_fortress.start_watchdog()
-        if mode == "ultra-eco":
-            cpu_optimizer.apply_ultra_eco_mode()
-            gpu_optimizer.apply_p8_lockdown()
-            network_fortress.set_secondary_nics_disabled(True)
-        elif mode == "light-eco":
-            cpu_optimizer.apply_light_eco_mode()
-            gpu_optimizer.reset_to_stock()
-        elif mode == "stock":
-            cpu_optimizer.apply_stock_mode()
-            gpu_optimizer.reset_to_stock()
-        # Persisted fine-grained GPU/CPU limits survive a restart.
-        hardware_limits.apply_saved()
+        if mode is not None:
+            # Same sequence as the dashboard, TUI and automation paths.
+            apply_profile_now(PROFILE_MAP[mode])
+        else:
+            # Persisted fine-grained GPU/CPU limits survive a restart.
+            hardware_limits.apply_saved()
 
         # Durable boot profile chosen in the dashboard / iOS app. Applied
         # after the mandatory STOCK restore and the saved limits, once per

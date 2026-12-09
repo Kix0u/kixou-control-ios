@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Console v2 home: one dial, one profile rail, four commands, four live
+/// figures, then the supporting cards. Everything else lives one level down.
 struct HomeView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -15,38 +17,32 @@ struct HomeView: View {
     private var gpu: GPUMetrics? { snapshot.gpu }
     private var network: NetworkMetrics? { snapshot.network }
 
-    private let profiles: [(id: String, title: String, subtitle: String, icon: String)] = [
-        ("SUPREME_ECO", "SUPRÊME", "1,2 GHz · 25 %", "leaf"),
-        ("ULTRA_ECO", "ULTRA-ECO", "22 threads parked", "leaf"),
-        ("LIGHT_ECO", "LIGHT-ECO", "6 threads actifs", "leaf"),
-        ("STOCK_GAMING", "STOCK", "Gaming complet", "flame")
-    ]
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    instrumentCard
-                    scenesCard
-                    quickAccess
-                    telemetryCard
-                    profileCard
-                    energyCard
-                    protectionCard
+                VStack(alignment: .leading, spacing: 22) {
+                    ConsoleHeader(eyebrow: "Kixou · Station 01",
+                                  title: "Console",
+                                  subtitle: profileTitle,
+                                  trailing: AnyView(ConnectionStatusButton()))
+                    heroCard
+                    ProfileRail(current: api.profile) { profile in
+                        Task { await api.setProfile(profile) }
+                    }
+                    commandsSection
+                    liveSection
+                    scenesSection
+                    protectionSection
+                    energySection
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                .padding(.horizontal, KixouTheme.gutter)
+                .padding(.top, 4)
+                .padding(.bottom, 36)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
-            .navigationTitle("Control Center")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConnectionStatusButton()
-                }
-            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { await loadAll() }
             .task {
                 if !didLoad {
@@ -72,21 +68,210 @@ struct HomeView: View {
     }
 
     private func loadAll() async {
-        await api.fetchTelemetry()
-        await api.fetchBootstrap()
-        await api.fetchNight()
-        await api.fetchWatchdog()
-        await api.fetchLimits()
-        await api.fetchEnergy(days: 1)
-        await api.fetchScenes()
+        async let telemetry: Void = api.fetchTelemetry()
+        async let bootstrap: Void = api.fetchBootstrap()
+        async let night: Void = api.fetchNight()
+        async let watchdog: Void = api.fetchWatchdog()
+        async let limits: Void = api.fetchLimits()
+        async let energy: Void = api.fetchEnergy(days: 1)
+        async let scenes: Void = api.fetchScenes()
+        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes)
+    }
+
+    private var profileTitle: String {
+        switch api.profile {
+        case "SUPREME_ECO": return "Profil SUPRÊME · 1,2 GHz · 25 %"
+        case "ULTRA_ECO": return "Profil ULTRA-ECO · 22 threads en C6"
+        case "LIGHT_ECO": return "Profil LIGHT-ECO · 6 threads actifs"
+        default: return "Profil STOCK · gaming complet"
+        }
+    }
+
+    // MARK: - Hero
+
+    private var heroCard: some View {
+        VStack(spacing: 18) {
+            HStack(spacing: 8) {
+                StatusPill(text: api.isConnected ? "PC en ligne" : "PC hors ligne",
+                           active: api.isConnected)
+                Spacer(minLength: 4)
+                Text(api.isNightActive ? "NUIT" : "SURVEILLANCE")
+                    .font(.system(size: 9, weight: .semibold))
+                    .tracking(1.3)
+                    .foregroundStyle(api.isNightActive ? KixouTheme.accent : KixouTheme.muted)
+            }
+
+            PowerDial(watts: power?.totalWallWatts)
+
+            HStack(spacing: 0) {
+                heroStat(label: "CPU",
+                         value: Fmt.celsius(cpu?.packageTempC),
+                         detail: Fmt.percent(cpu?.totalUsagePct))
+                heroDivider
+                heroStat(label: "GPU",
+                         value: Fmt.celsius(gpu?.coreTempC),
+                         detail: gpu?.pstate ?? "P8")
+                heroDivider
+                heroStat(label: "CLIENTS",
+                         value: "\(network?.activeClientsCount ?? 0)",
+                         detail: "hotspot")
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    KixouHaptics.tap()
+                    Task { await api.toggleNightMode(!api.isNightActive) }
+                } label: {
+                    Label(api.isNightActive ? "Quitter la nuit" : "Mode nuit",
+                          systemImage: api.isNightActive ? "sun.max" : "moon.stars")
+                        .font(.system(size: 14, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(KixouTheme.cardRaised,
+                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+                        }
+                        .foregroundStyle(KixouTheme.text)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                Button {
+                    KixouHaptics.warning()
+                    showEmergency = true
+                } label: {
+                    Label("Arrêt", systemImage: "power")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(KixouTheme.red.opacity(0.10),
+                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                                .strokeBorder(KixouTheme.red.opacity(0.28), lineWidth: 1)
+                        }
+                        .foregroundStyle(KixouTheme.red)
+                }
+                .buttonStyle(KixouPressStyle())
+            }
+        }
+        .padding(20)
+        .background {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex: 0x181B21), KixouTheme.card],
+                                     startPoint: .top,
+                                     endPoint: .bottom))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+        }
+    }
+
+    private func heroStat(label: String, value: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(KixouTheme.muted)
+            Text(value)
+                .font(.system(size: 15, weight: .medium, design: .monospaced))
+                .foregroundStyle(KixouTheme.text)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(detail)
+                .font(.system(size: 10))
+                .foregroundStyle(KixouTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var heroDivider: some View {
+        Rectangle()
+            .fill(KixouTheme.stroke)
+            .frame(width: 1, height: 38)
+            .padding(.horizontal, 10)
+    }
+
+    // MARK: - Commands
+
+    private var commandsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "Commandes")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                NavigationLink { NightView() } label: {
+                    CommandTile(title: "Mode nuit",
+                                detail: "Silence, écrans, périphériques",
+                                icon: "moon.stars",
+                                badge: api.isNightActive ? "Actif" : nil,
+                                tone: api.isNightActive ? .cyan : .neutral)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                NavigationLink { ScreenView() } label: {
+                    CommandTile(title: "Écran distant",
+                                detail: "Capture, trackpad, clavier",
+                                icon: "display",
+                                badge: api.isConnected ? "Live" : nil,
+                                tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                NavigationLink { FilesView() } label: {
+                    CommandTile(title: "Fichiers",
+                                detail: "Dropzone et presse-papiers",
+                                icon: "folder")
+                }
+                .buttonStyle(KixouPressStyle())
+
+                NavigationLink { SystemView() } label: {
+                    CommandTile(title: "Système",
+                                detail: "Boot, processus, diagnostic",
+                                icon: "gearshape")
+                }
+                .buttonStyle(KixouPressStyle())
+            }
+        }
+    }
+
+    // MARK: - Live
+
+    private var liveSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "Live", trailing: "échantillon 10 s")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                MetricTile(label: "CPU package",
+                           value: Fmt.number(power?.cpuPackageWatts, digits: 1),
+                           unit: "W",
+                           detail: "\(Fmt.celsius(cpu?.packageTempC)) · \(Fmt.percent(cpu?.totalUsagePct))")
+                MetricTile(label: "GPU board",
+                           value: Fmt.number(power?.gpuBoardWatts, digits: 1),
+                           unit: "W",
+                           detail: "\(Fmt.celsius(gpu?.coreTempC)) · \(gpu?.pstate ?? "P8")")
+                MetricTile(label: "Hotspot",
+                           value: Fmt.number(network?.hotspotTotalMbps, digits: 1),
+                           unit: "Mbps",
+                           detail: "\(network?.activeClientsCount ?? 0) client(s)")
+                MetricTile(label: "Économisé",
+                           value: Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1),
+                           unit: "Wh",
+                           detail: "cumul à vie",
+                           tone: .green)
+            }
+        }
     }
 
     // MARK: - Scenes
 
-    private var scenesCard: some View {
-        KixouCard(title: "Scènes", icon: "sparkles",
-                  badge: "\(api.scenes.count)",
-                  badgeTone: .cyan) {
+    private var scenesSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "Scènes", trailing: "\(api.scenes.count)")
             if api.scenes.isEmpty {
                 EmptyStateRow(text: "Aucune scène configurée.")
             } else {
@@ -106,372 +291,100 @@ struct HomeView: View {
                     .padding(.vertical, 2)
                 }
             }
-
-            HStack(spacing: 8) {
-                ActionButton(title: "Nouvelle scène", icon: "plus", tone: .cyan, filled: false) {
+            HStack(spacing: 10) {
+                MiniButton(title: "Nouvelle", icon: "plus") {
                     editingScene = nil
                     prefillScene = false
                     showSceneEditor = true
                 }
-                ActionButton(title: "État actuel", icon: "camera.fill", tone: .purple, filled: false) {
+                MiniButton(title: "État actuel", icon: "camera") {
                     editingScene = nil
                     prefillScene = true
                     showSceneEditor = true
                 }
-            }
-        }
-    }
-
-    // MARK: - Instrument
-
-    private var instrumentCard: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Kixou Station")
-                        .font(.system(size: 13))
-                        .foregroundStyle(KixouTheme.secondary)
-                    Text(profileTitle)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(KixouTheme.text)
-                }
-                Spacer()
-                HStack(spacing: 6) {
-                    StatusDot(active: api.isConnected)
-                    Text(api.isConnected ? "En ligne" : "Hors ligne")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(api.isConnected ? KixouTheme.green : KixouTheme.red)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(Fmt.number(power?.totalWallWatts, digits: 1))
-                        .font(.system(size: 56, weight: .medium, design: .monospaced))
-                        .foregroundStyle(KixouTheme.text)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .contentTransition(.numericText())
-                    Text("W")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                Text("consommation murale")
-                    .font(.system(size: 13))
-                    .foregroundStyle(KixouTheme.muted)
-            }
-
-            BaselineRail(watts: power?.totalWallWatts)
-
-            HStack(spacing: 16) {
-                instrumentStat(value: Fmt.celsius(cpu?.packageTempC),
-                               label: "CPU \(Fmt.percent(cpu?.totalUsagePct))")
-                instrumentStat(value: Fmt.celsius(gpu?.coreTempC),
-                               label: "GPU \(gpu?.pstate ?? "P8")")
-                instrumentStat(value: "\(network?.activeClientsCount ?? 0)",
-                               label: "clients")
-            }
-
-            HStack(spacing: 12) {
-                Button {
-                    KixouHaptics.tap()
-                    Task { await api.toggleNightMode(!api.isNightActive) }
-                } label: {
-                    Label(api.isNightActive ? "Quitter le mode nuit" : "Mode nuit",
-                          systemImage: api.isNightActive ? "sun.max" : "moon")
-                        .font(.system(size: 15, weight: .medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(KixouTheme.cardRaised,
-                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                        }
-                        .foregroundStyle(KixouTheme.text)
-                }
-                .buttonStyle(KixouPressStyle())
-
-                Button {
-                    KixouHaptics.warning()
-                    showEmergency = true
-                } label: {
-                    Label("Arrêter", systemImage: "power")
-                        .font(.system(size: 15, weight: .medium))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(KixouTheme.red.opacity(0.10),
-                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                .strokeBorder(KixouTheme.red.opacity(0.28), lineWidth: 1)
-                        }
-                        .foregroundStyle(KixouTheme.red)
-                }
-                .buttonStyle(KixouPressStyle())
-            }
-        }
-        .padding(20)
-        .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-        }
-    }
-
-    private func instrumentStat(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(.system(size: 15, weight: .medium, design: .monospaced))
-                .foregroundStyle(KixouTheme.text)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(KixouTheme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var profileTitle: String {
-        switch api.profile {
-        case "SUPREME_ECO": return "Profil SUPRÊME"
-        case "ULTRA_ECO": return "Profil ULTRA-ECO"
-        case "LIGHT_ECO": return "Profil LIGHT-ECO"
-        default: return "Profil STOCK"
-        }
-    }
-
-    // MARK: - Quick actions
-
-    private var quickAccess: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(text: "Accès rapide")
-            VStack(spacing: 0) {
-                NavigationLink { NightView() } label: {
-                    quickRow(title: "Mode nuit", detail: "Silence et économie", icon: "moon")
-                }
-                Divider().overlay(KixouTheme.stroke)
-                NavigationLink { ScreenView() } label: {
-                    quickRow(title: "Écran distant", detail: "Capture, trackpad et clavier", icon: "display")
-                }
-                Divider().overlay(KixouTheme.stroke)
-                NavigationLink { FilesView() } label: {
-                    quickRow(title: "Fichiers", detail: "Dropzone et presse-papiers", icon: "folder")
-                }
-                Divider().overlay(KixouTheme.stroke)
-                NavigationLink { SystemView() } label: {
-                    quickRow(title: "Système", detail: "Boot, alertes et diagnostic", icon: "gearshape")
-                }
-            }
-            .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
-        }
-    }
-
-    private func quickRow(title: String, detail: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(KixouTheme.muted)
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15))
-                    .foregroundStyle(KixouTheme.text)
-                Text(detail)
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(KixouTheme.muted.opacity(0.7))
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-    }
-
-    // MARK: - Telemetry
-
-    private var telemetryCard: some View {
-        KixouCard(title: "Télémétrie") {
-            VStack(spacing: 16) {
-                HStack(alignment: .top, spacing: 16) {
-                    figure(label: "CPU",
-                           value: Fmt.number(power?.cpuPackageWatts, digits: 1),
-                           unit: "W",
-                           detail: "\(Fmt.int(cpu?.packageTempC)) °C · \(Fmt.number(cpu?.totalUsagePct, digits: 0)) %")
-                    Divider().overlay(KixouTheme.stroke)
-                    figure(label: "GPU",
-                           value: Fmt.number(power?.gpuBoardWatts, digits: 1),
-                           unit: "W",
-                           detail: "\(Fmt.int(gpu?.coreTempC)) °C · \(gpu?.pstate ?? "P8")")
-                }
-                Divider().overlay(KixouTheme.stroke)
-                HStack(alignment: .top, spacing: 16) {
-                    figure(label: "Hotspot",
-                           value: Fmt.number(network?.hotspotTotalMbps, digits: 1),
-                           unit: "Mbps",
-                           detail: "\(network?.activeClientsCount ?? 0) client(s)")
-                    Divider().overlay(KixouTheme.stroke)
-                    figure(label: "Économisé",
-                           value: Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1),
-                           unit: "Wh",
-                           detail: "Cumul",
-                           tone: .green)
-                }
-            }
-        }
-    }
-
-    private func figure(label: String, value: String, unit: String?, detail: String,
-                        tone: KixouTone = .neutral) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(.system(size: 13))
-                .foregroundStyle(KixouTheme.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value)
-                    .font(.system(size: 24, weight: .medium, design: .monospaced))
-                    .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let unit {
-                    Text(unit)
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-            }
-            Text(detail)
-                .font(.system(size: 12))
-                .foregroundStyle(KixouTheme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Profile
-
-    private var profileCard: some View {
-        Menu {
-            ForEach(profiles.indices, id: \.self) { index in
-                let profile = profiles[index]
-                Button {
-                    KixouHaptics.tap()
-                    Task { await api.setProfile(profile.id) }
-                } label: {
-                    Label("\(profile.title) — \(profile.subtitle)",
-                          systemImage: api.profile == profile.id ? "checkmark.circle" : profile.icon)
-                }
-            }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "cpu")
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(KixouTheme.muted)
-                    .frame(width: 20)
-                Text("Profil de puissance")
-                    .font(.system(size: 15))
-                    .foregroundStyle(KixouTheme.text)
-                Spacer(minLength: 8)
-                Text(profileTitle.replacingOccurrences(of: "Profil ", with: ""))
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
-                    .foregroundStyle(KixouTheme.accent)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(KixouTheme.muted)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            }
-        }
-    }
-
-    // MARK: - Energy
-
-    private var energyCard: some View {
-        KixouCard(title: "Énergie") {
-            HStack(alignment: .top, spacing: 16) {
-                figure(label: "Économie",
-                       value: Fmt.number(api.savings?.savedW, digits: 0),
-                       unit: "W",
-                       detail: "vs stock \(Fmt.number(api.savings?.baselineW, digits: 0)) W",
-                       tone: .green)
-                Divider().overlay(KixouTheme.stroke)
-                figure(label: "Par mois",
-                       value: Fmt.number(api.savings?.savedEurMonth, digits: 2),
-                       unit: "€",
-                       detail: "Base 30 jours")
+                Spacer(minLength: 0)
             }
         }
     }
 
     // MARK: - Protection
 
-    private var protectionCard: some View {
+    private var protectionSection: some View {
         let alert = api.telemetry.watchdogAlert ?? api.watchdog.activeAlert
         let level = (alert?.level ?? "normal").lowercased()
+        let color = level == "critical" ? KixouTheme.red : (level == "warning" ? KixouTheme.orange : KixouTheme.green)
         return KixouCard(title: "Protection thermique",
                          badge: level == "critical" ? "Critique" : level == "warning" ? "Alerte" : "OK",
                          badgeTone: level == "critical" ? .red : level == "warning" ? .orange : .green) {
-            if let message = alert?.message {
-                HStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
-                    Text(message)
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: alert == nil ? "checkmark.shield" : "exclamationmark.triangle")
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(alert?.message ?? "Aucune alerte thermique")
                         .font(.system(size: 14))
-                        .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(alert == nil ? KixouTheme.text : color)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Arrêt d'urgence à \(Fmt.int(api.watchdog.config?.shutdownCpuC ?? 90)) °C")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
                 }
-            } else {
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark.shield")
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(KixouTheme.green)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Aucune alerte thermique")
-                            .font(.system(size: 15))
-                            .foregroundStyle(KixouTheme.text)
-                        Text("Arrêt d'urgence à \(Fmt.int(api.watchdog.config?.shutdownCpuC ?? 90)) °C")
-                            .font(.system(size: 12))
-                            .foregroundStyle(KixouTheme.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                Spacer(minLength: 0)
             }
 
             if !api.watchdog.recentEvents.isEmpty {
-                Divider().overlay(KixouTheme.stroke)
+                Hairline()
                 VStack(spacing: 8) {
-                    ForEach(api.watchdog.recentEvents.prefix(3)) { event in
+                    ForEach(api.watchdog.recentEvents.prefix(2)) { event in
                         HStack(alignment: .top, spacing: 10) {
                             Text(event.formattedTime ?? Fmt.clock(event.timestamp))
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(KixouTheme.muted)
                             Text(event.message ?? event.type ?? "")
-                                .font(.system(size: 13))
+                                .font(.system(size: 12))
                                 .foregroundStyle(KixouTheme.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .lineLimit(2)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // MARK: - Energy
+
+    private var energySection: some View {
+        KixouCard(title: "Énergie", badge: "vs stock 115 W", badgeTone: .green) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Économie")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
+                    Text("\(Fmt.number(api.savings?.savedW, digits: 0)) W")
+                        .font(.system(size: 24, weight: .medium, design: .monospaced))
+                        .foregroundStyle(KixouTheme.green)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("instantanée")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("Par mois")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
+                    Text(Fmt.eur(api.savings?.savedEurMonth, digits: 2))
+                        .font(.system(size: 24, weight: .medium, design: .monospaced))
+                        .foregroundStyle(KixouTheme.text)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text("projection")
+                        .font(.system(size: 11))
+                        .foregroundStyle(KixouTheme.muted)
                 }
             }
         }

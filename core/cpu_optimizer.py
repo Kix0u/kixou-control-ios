@@ -4,8 +4,11 @@ Writes processor power settings through PowrProf, configures deep C6 core parkin
 and quarantines background processes to Core 0 (CCD0) at idle priority.
 """
 
+import math
 import os
 import logging
+import threading
+import time
 from typing import Dict, Any, List, Optional
 import psutil
 
@@ -50,6 +53,8 @@ class CpuOptimizer:
         self._eco_scheme_guid: Optional[str] = None
         self._saved_affinities: Dict[int, List[int]] = {}
         self._saved_priorities: Dict[int, int] = {}
+        self._quarantine_running = False
+        self._quarantine_thread: Optional[threading.Thread] = None
         self._init_eco_scheme()
 
     def _init_eco_scheme(self) -> None:
@@ -90,6 +95,17 @@ class CpuOptimizer:
             for g in guid_aliases:
                 win_power.write_ac_dc(scheme, SUB_PROCESSOR_GUID, g, int(val))
 
+    @staticmethod
+    def _parking_percent(min_cores: int) -> str:
+        """Core-parking percentage that keeps N physical cores awake.
+
+        The old values were hard-coded for the 12-core Ryzen 9 5900X (17 % and
+        25 %). Deriving them from the real core count keeps the same headroom
+        on another CPU instead of starving it.
+        """
+        physical = psutil.cpu_count(logical=False) or 6
+        return str(max(1, min(100, int(math.ceil(min_cores * 100.0 / max(1, physical))))))
+
     # -------------------------------------------------------------------------
     # Profile Application
     # -------------------------------------------------------------------------
@@ -115,8 +131,8 @@ class CpuOptimizer:
             # 17% = 4 active threads (2 physical cores). Parking down to 8% (2 SMT
             # siblings of a single core) starved the ICS/DHCP stack and cut the
             # connection sharing, so we keep a full physical core pair alive.
-            (GUIDS_CPMINCORES, "17"),
-            (GUIDS_CPMAXCORES, "17"),
+            (GUIDS_CPMINCORES, self._parking_percent(2)),
+            (GUIDS_CPMAXCORES, self._parking_percent(2)),
             (GUIDS_PERFEPP, "100"),  # 100 = Maximum Energy Efficiency
             (GUIDS_IDLEDISABLE, "0"),  # Enable hardware C-states (C6 sleep)
         ]
@@ -128,8 +144,10 @@ class CpuOptimizer:
         win_power.set_active_scheme(scheme)
         self.current_profile = PROFILE_ULTRA_ECO
 
-        # Quarantine non-essential background processes to Core 0
+        # Quarantine non-essential background processes to Core 0, then keep
+        # catching programs opened after the switch.
         self.quarantine_background_processes()
+        self.start_quarantine_watchdog()
         logger.info("[+] ULTRA-ECO Mode activated: 20 threads parked into C6, Vcore at ~0.85V floor, hotspot-safe.")
         return True
 
@@ -155,8 +173,8 @@ class CpuOptimizer:
             (GUIDS_PROCTHROTTLEMAX, "25"),  # 25% Max State
             (GUIDS_PROCTHROTTLEMIN, "5"),  # 5% Min State
             # Keep a full physical core pair alive: the ICS/DHCP stack needs it.
-            (GUIDS_CPMINCORES, "17"),
-            (GUIDS_CPMAXCORES, "17"),
+            (GUIDS_CPMINCORES, self._parking_percent(2)),
+            (GUIDS_CPMAXCORES, self._parking_percent(2)),
             (GUIDS_PERFEPP, "100"),  # 100 = Maximum Energy Efficiency
             (GUIDS_IDLEDISABLE, "0"),  # Enable hardware C-states (C6 sleep)
         ]
@@ -168,6 +186,7 @@ class CpuOptimizer:
         self.current_profile = PROFILE_SUPREME_ECO
 
         self.quarantine_background_processes()
+        self.start_quarantine_watchdog()
         logger.info("[+] SUPREME-ECO Mode activated: 1.2 GHz ceiling, deepest safe C6 parking, hotspot-safe.")
         return True
 
@@ -184,8 +203,8 @@ class CpuOptimizer:
             (GUIDS_PROCFREQMAX, "2600"),  # 2.6 GHz Max
             (GUIDS_PROCTHROTTLEMAX, "65"),  # 65% Max State
             (GUIDS_PROCTHROTTLEMIN, "5"),
-            (GUIDS_CPMINCORES, "25"),  # 25% = 6 active threads (18 parked)
-            (GUIDS_CPMAXCORES, "25"),
+            (GUIDS_CPMINCORES, self._parking_percent(3)),  # 3 cores = 6 threads on the 5900X
+            (GUIDS_CPMAXCORES, self._parking_percent(3)),
             (GUIDS_PERFEPP, "50"),
             (GUIDS_IDLEDISABLE, "0"),
         ]
@@ -194,6 +213,10 @@ class CpuOptimizer:
         win_power.write_ac_dc(scheme, SUB_WIRELESS_GUID, SETTING_WIRELESS_POWER_GUID, 0)
         win_power.set_active_scheme(scheme)
         self.current_profile = PROFILE_LIGHT_ECO
+        # LIGHT keeps all cores usable, so undo the ULTRA/SUPREME quarantine.
+        self.stop_quarantine_watchdog()
+        if self._saved_affinities:
+            self.restore_all_process_affinities()
         logger.info("[+] LIGHT-ECO Mode activated.")
         return True
 
@@ -203,6 +226,7 @@ class CpuOptimizer:
         Restores full 12C/24T unparked, PBO enabled, unconstrained clocks.
         """
         logger.info("[*] Applying STOCK GAMING Profile (100% Unconstrained)...")
+        self.stop_quarantine_watchdog()
         state = self.boot_mgr.load_state()
         orig_scheme = state.get("original_power_scheme_guid") or "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
 
@@ -215,11 +239,14 @@ class CpuOptimizer:
     # -------------------------------------------------------------------------
     # Core Quarantine & Process Affinity
     # -------------------------------------------------------------------------
-    def quarantine_background_processes(self) -> None:
+    def quarantine_background_processes(self, new_only: bool = False) -> None:
         """
         Quarantines non-critical user & background processes to Core 0
         (Logical processors 0 and 1, Bitmask 0x03) at IDLE_PRIORITY_CLASS.
         Leaves CCD1 (Threads 12..23) and CCD0 Cores 1..5 in C6 sleep.
+
+        ``new_only`` is used by the periodic keeper: it only touches processes
+        opened after the profile switch, so the saved affinity map stays small.
         """
         current_pid = os.getpid()
         protected_process_names = {
@@ -250,6 +277,8 @@ class CpuOptimizer:
                     continue
                 if name.lower() in protected_process_names:
                     continue
+                if new_only and pid in self._saved_affinities:
+                    continue
 
                 p = psutil.Process(pid)
                 # Save original affinity and priority if not already cached
@@ -269,6 +298,31 @@ class CpuOptimizer:
                 continue
 
         logger.info(f"[+] Quarantined {count} background processes to Core 0 (Bitmask 0x03).")
+
+    def _quarantine_loop(self) -> None:
+        """Re-applies the quarantine to programs opened after the switch."""
+        while self._quarantine_running:
+            time.sleep(120.0)
+            if not self._quarantine_running:
+                break
+            if self.current_profile in (PROFILE_ULTRA_ECO, PROFILE_SUPREME_ECO):
+                try:
+                    self.quarantine_background_processes(new_only=True)
+                except Exception as exc:
+                    logger.debug(f"Quarantine keeper pass failed: {exc}")
+
+    def start_quarantine_watchdog(self) -> None:
+        """Starts the periodic re-quarantine thread (idempotent)."""
+        if self._quarantine_running:
+            return
+        self._quarantine_running = True
+        self._quarantine_thread = threading.Thread(
+            target=self._quarantine_loop, name="KixouQuarantineKeeper", daemon=True
+        )
+        self._quarantine_thread.start()
+
+    def stop_quarantine_watchdog(self) -> None:
+        self._quarantine_running = False
 
     def restore_all_process_affinities(self) -> None:
         """Restores processes to their original affinities or every logical thread."""

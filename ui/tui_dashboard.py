@@ -18,9 +18,8 @@ from textual.containers import Container, Horizontal, Vertical
 from textual.widgets import Header, Footer, Static, Label
 
 from core.telemetry_engine import telemetry_engine
-from core.cpu_optimizer import cpu_optimizer
-from core.gpu_optimizer import gpu_optimizer
 from core.peripheral_manager import peripheral_manager
+from core.power_profiles import apply_profile_now
 from core.network_fortress import network_fortress
 from core.boot_manager import boot_manager
 from core.self_diagnostics import self_diagnostics
@@ -538,17 +537,7 @@ class KixouTuiApp(App):
             )
             self.refresh_dashboard_data()
             return
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        cpu_optimizer.apply_supreme_eco_mode()
-        gpu_optimizer.apply_p8_lockdown()
-        network_fortress.boost_and_protect_network()
-        network_fortress.set_secondary_nics_disabled(True)
-        network_fortress.ensure_hotspot_alive(hotspot_was_running or network_fortress.hotspot_should_run())
-        peripheral_manager.set_power_button_lock(True)
-        peripheral_manager.set_chassis_power_led(True)
-        peripheral_manager.set_bluetooth_disabled(True)
-        peripheral_manager.set_webcam_disabled(True)
-        peripheral_manager.set_rgb_blackout(True)
+        apply_profile_now("SUPREME_ECO")
         self.notify(
             "Supreme-Eco Mode Applied: 1.2 GHz clamp, 25% throttle, Bluetooth/webcam/RGB shed.",
             title="KIXOU DISPATCH",
@@ -568,13 +557,7 @@ class KixouTuiApp(App):
             )
             self.refresh_dashboard_data()
             return
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        cpu_optimizer.apply_ultra_eco_mode()
-        gpu_optimizer.apply_p8_lockdown()
-        network_fortress.boost_and_protect_network()
-        network_fortress.ensure_hotspot_alive(hotspot_was_running or network_fortress.hotspot_should_run())
-        peripheral_manager.set_power_button_lock(True)
-        peripheral_manager.set_chassis_power_led(True)
+        apply_profile_now("ULTRA_ECO")
         self.notify(
             "Ultra-Eco Mode Applied: 22 Cores C6 Parked, GPU P8 Locked, Peripherals Silenced.",
             title="KIXOU DISPATCH",
@@ -594,14 +577,7 @@ class KixouTuiApp(App):
             )
             self.refresh_dashboard_data()
             return
-        hotspot_was_running = network_fortress.is_hotspot_running()
-        cpu_optimizer.apply_light_eco_mode()
-        gpu_optimizer.reset_to_stock()
-        network_fortress.ensure_hotspot_alive(hotspot_was_running or network_fortress.hotspot_should_run())
-        # Undo the peripheral shedding done by ULTRA/SUPREME.
-        peripheral_manager.set_bluetooth_disabled(False)
-        peripheral_manager.set_webcam_disabled(False)
-        peripheral_manager.set_rgb_blackout(False)
+        apply_profile_now("LIGHT_ECO")
         self.notify(
             "Light-Eco Mode Applied: Balanced Power Profile Engaged.",
             title="KIXOU DISPATCH",
@@ -728,13 +704,7 @@ class KixouTuiApp(App):
             "Restoring 100% stock silicon and closing the visual dashboard...", title="KIXOU SYSTEM", severity="warning"
         )
         if not post_to_background("/api/profile", {"profile": "STOCK_GAMING"}):
-            cpu_optimizer.apply_stock_mode()
-            gpu_optimizer.reset_to_stock()
-            peripheral_manager.set_power_button_lock(False)
-            peripheral_manager.set_chassis_power_led(False)
-            peripheral_manager.set_bluetooth_disabled(False)
-            peripheral_manager.set_webcam_disabled(False)
-            peripheral_manager.set_rgb_blackout(False)
+            apply_profile_now("STOCK_GAMING")
             boot_manager.restore_all_to_stock()
         self.exit()
 

@@ -319,6 +319,11 @@
             <button type="button" class="action-btn secondary" id="btn-clear-watchdog-log"><span class="btn-text">Vider le log</span></button>
           </div>
 
+          <button type="button" class="action-btn danger full-width spaced" id="btn-cancel-shutdown">
+            <span class="btn-text">Annuler l'arrêt d'urgence</span>
+          </button>
+          <div class="card-sub-hint">Un arrêt thermique attend 60 s. Ce bouton l'annule. Le profil d'avant est restauré après 3 min sous 65 °C.</div>
+
           <div class="log-stream" id="watchdog-events-log">
             <div class="log-placeholder">Aucun incident thermique détecté.</div>
           </div>
@@ -375,6 +380,31 @@
               <label class="form-label" for="input-night-end">Fin</label>
               <input type="time" class="ios-input" id="input-night-end" value="07:00">
             </div>
+          </div>
+
+          <div class="form-group spaced">
+            <label class="form-label">Jours actifs</label>
+            <div class="day-picker">
+              <label class="day-chip"><input type="checkbox" class="night-day" value="0" checked><span>Lun</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="1" checked><span>Mar</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="2" checked><span>Mer</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="3" checked><span>Jeu</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="4" checked><span>Ven</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="5" checked><span>Sam</span></label>
+              <label class="day-chip"><input type="checkbox" class="night-day" value="6" checked><span>Dim</span></label>
+            </div>
+            <div class="card-sub-hint">La nuit qui commence un jour coché reste active après minuit.</div>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Ne pas démarrer si je suis actif</div>
+              <div class="switch-desc">Attend 10 min sans clavier/souris avant le mode nuit</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-night-skip-active">
+              <span class="toggle-track"></span>
+            </label>
           </div>
 
           <div class="form-group spaced">
@@ -1093,6 +1123,17 @@
         </div>
 
         <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Impact réel des profils</span>
+            <span class="tech-badge" id="energy-impact-badge">—</span>
+          </div>
+          <div class="card-sub-hint">Puissance murale moyenne mesurée par l'historique. Les profils sans mesure n'apparaissent pas encore.</div>
+          <div class="log-stream" id="energy-impact-list">
+            <div class="log-placeholder">Pas encore assez de mesures.</div>
+          </div>
+        </div>
+
+        <div class="card-section full-span">
           <div class="card-title-row"><span class="card-title">Tarif &amp; export</span></div>
           <div class="input-with-action">
             <input type="number" class="ios-input" id="input-energy-tariff" min="0" max="2" step="0.0001" value="0.2516" inputmode="decimal">
@@ -1355,6 +1396,15 @@
     </form>
   </div>
 
-  <script src="/static/js/dashboard.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.core.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.charts.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.tabs.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.controls.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.network.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.screen.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.files.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.system.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.devices.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.boot.js?v={{ asset_version }}" defer></script>
 </body>
 </html>
