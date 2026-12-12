@@ -71,6 +71,8 @@ def test_subscribe_dedupes_and_unsubscribe(hub):
 
 
 def test_check_thermal_is_edge_triggered(hub, monkeypatch):
+    # The telemetry snapshot it reads needs psutil, absent from the Linux job.
+    pytest.importorskip("psutil")
     sent = []
     monkeypatch.setattr(hub, "send_event", lambda *a, **k: sent.append(a))
 
@@ -85,6 +87,7 @@ def test_check_thermal_is_edge_triggered(hub, monkeypatch):
 
 
 def test_check_hotspot_detects_loss_and_recovery(hub, monkeypatch):
+    pytest.importorskip("psutil")
     sent = []
     monkeypatch.setattr(hub, "send_event", lambda *a, **k: sent.append(a))
 

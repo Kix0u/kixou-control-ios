@@ -37,6 +37,11 @@ wake_profile.json
 boot_profile.json
 energy_saved.json
 energy_history.db
+power_meter_config.json
+power_target.json
+app_energy.json
+audit_log.jsonl
+audit_log.jsonl.tmp
 *.db
 *.db-journal
 *.db-shm
@@ -69,6 +74,9 @@ xcuserdata/
 # ---------------------------------------------------------------------------
 # Local design experiments (not part of the app).
 unslop/
+
+# Local Depot CI scaffolding (never part of the app).
+.depot/
 
 # Editors / OS
 # ---------------------------------------------------------------------------

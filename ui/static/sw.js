@@ -23,6 +23,7 @@ const SHELL_URLS = [
   "/static/js/dashboard.screen.js",
   "/static/js/dashboard.files.js",
   "/static/js/dashboard.system.js",
+  "/static/js/dashboard.insights.js",
   "/static/js/dashboard.devices.js",
   "/static/js/dashboard.boot.js",
   "/static/icon-192.png",

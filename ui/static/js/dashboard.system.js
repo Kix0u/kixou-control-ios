@@ -585,11 +585,23 @@
           showToast("Tarif invalide", "warning");
           return;
         }
+        const body = { tariff_eur_kwh: value };
+        const co2Input = $("input-energy-co2");
+        if (co2Input && co2Input.value !== "") {
+          const co2Value = Number(co2Input.value);
+          if (!Number.isFinite(co2Value) || co2Value < 0 || co2Value > 1000) {
+            showToast("Intensité CO₂ invalide (0–1000 g/kWh)", "warning");
+            return;
+          }
+          body.co2_g_per_kwh = co2Value;
+        }
         try {
-          await api("/api/energy/config", { method: "POST", body: { tariff_eur_kwh: value } });
+          await api("/api/energy/config", { method: "POST", body });
           showToast("Tarif enregistré", "success");
           markFresh("energy", 0);
+          markFresh("report", 0);
           loadEnergy();
+          if (typeof loadMonthReport === "function") loadMonthReport();
         } catch (error) {
           showToast(error.message || "Tarif non enregistré", "error");
         }

@@ -64,7 +64,7 @@ async def set_power_profile(req: ProfileRequest):
         return JSONResponse(status_code=400, content={"error": f"Invalid profile: {req.profile}"})
 
     cpu_optimizer.current_profile = profile
-    queue_hardware_action(apply_profile_now, profile)
+    queue_hardware_action(apply_profile_now, profile, source="dashboard")
     # An explicit profile switch supersedes a pending remote-wake request.
     await asyncio.to_thread(clear_wake_profile)
     return {"status": "ok", "profile": profile, "queued": True}

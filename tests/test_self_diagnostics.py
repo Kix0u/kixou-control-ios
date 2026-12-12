@@ -6,6 +6,8 @@ import json
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.self_diagnostics as sd
 from core.self_diagnostics import SelfDiagnostics
 

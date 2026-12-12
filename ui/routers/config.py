@@ -194,7 +194,10 @@ async def get_energy_config():
 
 @app.post("/api/energy/config")
 async def set_energy_config(req: EnergyConfigRequest):
-    config = energy_history.set_config({"tariff_eur_kwh": req.tariff_eur_kwh})
+    updates = {"tariff_eur_kwh": req.tariff_eur_kwh}
+    if req.co2_g_per_kwh is not None:
+        updates["co2_g_per_kwh"] = req.co2_g_per_kwh
+    config = energy_history.set_config(updates)
     cache.drop("energy.1")
     cache.drop("energy.7")
     return config

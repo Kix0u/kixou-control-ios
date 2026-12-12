@@ -89,9 +89,7 @@ def _read_array(counter: Any) -> List[Tuple[str, float]]:
     """Reads one wildcard counter from the already-collected query."""
     size = ctypes.c_ulong(0)
     count = ctypes.c_ulong(0)
-    status = _PDH.PdhGetFormattedCounterArrayW(
-        counter, _PDH_FMT_DOUBLE, ctypes.byref(size), ctypes.byref(count), None
-    )
+    status = _PDH.PdhGetFormattedCounterArrayW(counter, _PDH_FMT_DOUBLE, ctypes.byref(size), ctypes.byref(count), None)
     if status != _PDH_MORE_DATA or not size.value:
         return []
     buffer = ctypes.create_string_buffer(size.value)
@@ -212,6 +210,30 @@ def _aggregate_gpu_values(values: Dict[str, List[Tuple[str, float]]]) -> Dict[in
     return result
 
 
+_PROCESS_CPU_COUNTER = "\\Process(*)\\% Processor Time"
+_INSTANCE_SUFFIX_RE = re.compile(r"#\d+$")
+
+
+def sample_process_cpu() -> Dict[str, float]:
+    """CPU usage per executable name, from the PDH ``Process`` counter.
+
+    ``psutil`` opens one handle per process to read ``cpu_times`` (~700 ms for
+    240 processes on the reference machine). The wildcard counter returns every
+    instance in one query (~60 ms), and aggregating by name is exactly what the
+    energy sampler needs, so no pid mapping is required. Duplicate instances
+    (``chrome#3``) are summed.
+    """
+    values = _read_counters([_PROCESS_CPU_COUNTER]).get(_PROCESS_CPU_COUNTER, [])
+    totals: Dict[str, float] = {}
+    for instance, value in values:
+        name = _INSTANCE_SUFFIX_RE.sub("", str(instance)).strip().lower()
+        if not name or name in ("_total", "idle"):
+            continue
+        if value > 0.0:
+            totals[name] = totals.get(name, 0.0) + float(value)
+    return totals
+
+
 def sample_process_gpu() -> Dict[int, Dict[str, float]]:
     """Returns ``pid -> {gpu_percent, vram_mb, shared_gpu_mb}``.
 
@@ -236,7 +258,6 @@ def sample_process_gpu() -> Dict[int, Dict[str, float]]:
 # -----------------------------------------------------------------------------
 _window_lock = None
 _window_cache: Tuple[float, Set[int]] = (0.0, set())
-
 
 
 def _window_mutex():

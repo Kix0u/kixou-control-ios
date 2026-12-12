@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 
+from core.audit_log import record as audit_record
 from core.cpu_optimizer import (
     cpu_optimizer,
     PROFILE_LIGHT_ECO,
@@ -82,7 +83,7 @@ def _restore_profile_peripherals() -> None:
     peripheral_manager.disable_eco_extras()
 
 
-def apply_profile_now(profile: str, *, respect_saved_limits: bool = True) -> None:
+def apply_profile_now(profile: str, *, respect_saved_limits: bool = True, source: str = "engine") -> None:
     """Applies a power profile synchronously (call from a worker thread).
 
     ``STOCK_GAMING`` is the fallback for any other value, matching the
@@ -92,10 +93,14 @@ def apply_profile_now(profile: str, *, respect_saved_limits: bool = True) -> Non
 
     ``respect_saved_limits=False`` is for safety clamps (night mode, thermal
     watchdog): a saved 100 % CPU limit must not undo the eco ceiling.
+
+    ``source`` names the caller in the audit log (dashboard, regulator,
+    automation, boot…), so the history says who moved the profile.
     """
     profile = (profile or "").upper()
     if profile not in (PROFILE_SUPREME_ECO, PROFILE_ULTRA_ECO, PROFILE_LIGHT_ECO, PROFILE_STOCK):
         profile = PROFILE_STOCK
+    previous = cpu_optimizer.current_profile
     cpu_optimizer.current_profile = profile
     hotspot_was_running = network_fortress.is_hotspot_running()
     try:
@@ -136,6 +141,9 @@ def apply_profile_now(profile: str, *, respect_saved_limits: bool = True) -> Non
             )
     finally:
         network_fortress.ensure_hotspot_alive(hotspot_was_running)
+
+    if previous != profile:
+        audit_record(source, "profile_change", f"{previous} → {profile}", before=previous, after=profile)
 
 
 __all__ = ["apply_profile_now", "PROFILE_CPU_CAPS"]

@@ -3,23 +3,30 @@
    Fast, fluid, iOS 18 / Safari first. No heavy blur on scroll surfaces.
    ========================================================================== */
 
+/* V4 design system. Colour, space, type and elevation are named here so every
+   component below reads one source of truth instead of raw pixels. */
 :root {
+  /* Ink surfaces, from deepest to raised. */
   --bg: #05070a;
   --bg-soft: #080c12;
-  --card: #0c131d;
-  --card-2: #111a26;
-  --card-3: #16212f;
-  --line: #1b2735;
-  --line-soft: #141d28;
+  --card: #0b1119;
+  --card-2: #0f1722;
+  --card-3: #141e2b;
+  --line: #1d2937;
+  --line-soft: #151f2b;
+  --edge: rgba(255, 255, 255, 0.055);
+  --edge-strong: rgba(255, 255, 255, 0.1);
 
-  --text: #e9eff8;
-  --text-2: #c3cedd;
-  --muted: #7f8ea3;
+  --text: #eaf0f8;
+  --text-2: #c2cedd;
+  --muted: #8291a6;
 
-  --cyan: #22d3ee;
-  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --cyan: #2bd7ef;
+  --cyan-soft: rgba(43, 215, 239, 0.12);
   /* Brand mark only: the iOS house amber, never a data colour. */
-  --brand-amber: #f0a34e;
+  --brand-amber: #f5a524;
+  --amber: #f5a524;
+  --amber-soft: rgba(245, 165, 36, 0.12);
   --green: #34d399;
   --green-soft: rgba(52, 211, 153, 0.12);
   --orange: #fbbf24;
@@ -29,8 +36,27 @@
   --danger: #fb7185;
   --danger-soft: rgba(251, 113, 133, 0.12);
 
+  /* Space scale: 4 · 8 · 12 · 18 · 24 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 18px;
+  --space-5: 24px;
+
+  /* Type scale */
+  --fs-micro: 9px;
+  --fs-tiny: 10.5px;
+  --fs-small: 11.5px;
+  --fs-body: 13px;
+  --fs-title: 12px;
+  --fs-kpi: 26px;
+  --fs-hero: 40px;
+
   --radius: 16px;
   --radius-sm: 11px;
+  --radius-lg: 20px;
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 28px -18px rgba(0, 0, 0, 0.9);
+  --ring: 0 0 0 3px rgba(43, 215, 239, 0.3);
   --nav-h: 62px;
 
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
@@ -1485,3 +1511,322 @@ a.action-btn { display: inline-flex; align-items: center; justify-content: cente
 .impact-row .impact-name { color: var(--text-2); font-weight: 600; }
 .impact-row .impact-value { color: var(--text); font-family: var(--mono); font-size: 12px; }
 .impact-row .impact-saved { color: var(--green); font-family: var(--mono); font-size: 12px; }
+
+/* ==========================================================================
+   V4 — design layer
+   Supersedes the v3 shapes above: same class names, intentional overrides
+   ordered from global primitives to the new insights components.
+   ========================================================================== */
+
+/* --- 1. Base & accessibility --------------------------------------------- */
+body { font-size: 14.5px; letter-spacing: 0.002em; }
+.app-shell { max-width: 1240px; }
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-color: rgba(43, 215, 239, 0.6);
+}
+
+::selection { background: rgba(245, 165, 36, 0.28); }
+
+/* --- 2. Header ------------------------------------------------------------ */
+.header-bar {
+  padding: calc(12px + var(--safe-top)) 16px 12px;
+  background: linear-gradient(180deg, rgba(5, 7, 10, 0.97), rgba(5, 7, 10, 0.88));
+  border-bottom: 1px solid var(--edge);
+}
+.brand { gap: var(--space-3); }
+.brand-icon { width: 40px; height: 40px; border-radius: 13px; border-color: rgba(245, 165, 36, 0.28); }
+.brand-icon svg { width: 27px; height: 27px; }
+.brand-title { font-size: 15px; letter-spacing: -0.015em; }
+.brand-subtitle { margin-top: 1px; font-size: var(--fs-tiny); font-variant-numeric: tabular-nums; }
+.header-pills { gap: 5px; }
+.connection-pill,
+.network-route-pill { padding: 4px 9px; letter-spacing: 0.07em; }
+
+/* --- 3. Profile rail ------------------------------------------------------ */
+.profiles-bar { gap: var(--space-2); padding: var(--space-3) 14px var(--space-1); }
+.profile-btn {
+  padding: 10px 6px 9px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: var(--shadow-1);
+}
+.profile-btn.active { box-shadow: inset 0 0 0 1px currentColor, 0 10px 22px -16px currentColor; }
+.btn-primary-txt { font-size: 11px; letter-spacing: 0.06em; }
+.btn-sub-txt { font-size: 9px; letter-spacing: 0.02em; }
+
+/* --- 4. Panes & cards ----------------------------------------------------- */
+.tab-pane.active { gap: var(--space-3); }
+.card-section {
+  padding: 15px 15px 16px;
+  border-radius: var(--radius);
+  border-color: var(--line);
+  background: linear-gradient(180deg, var(--card-2), var(--card) 70%);
+  box-shadow: var(--shadow-1);
+}
+.card-title-row {
+  margin-bottom: var(--space-3);
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.card-title {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.card-title::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 3px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--amber);
+}
+.title-with-icon .card-title::before { display: none; }
+.title-with-icon .icon-sm { color: var(--amber); }
+.card-sub-hint { margin-top: var(--space-2); color: var(--muted); font-size: var(--fs-tiny); line-height: 1.5; }
+
+/* --- 5. KPI --------------------------------------------------------------- */
+.kpi-grid { gap: var(--space-2); }
+.kpi-card {
+  padding: 13px 13px 12px;
+  border-radius: 15px;
+  border-color: var(--line);
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  box-shadow: var(--shadow-1);
+}
+.kpi-card.highlight {
+  border-color: rgba(43, 215, 239, 0.26);
+  background: radial-gradient(130% 130% at 0% 0%, rgba(43, 215, 239, 0.14), var(--card) 62%);
+}
+.kpi-label { font-size: var(--fs-micro); letter-spacing: 0.1em; }
+.kpi-value { font-size: var(--fs-kpi); font-weight: 700; letter-spacing: -0.03em; }
+.kpi-card.highlight .kpi-value { font-size: var(--fs-hero); font-weight: 750; }
+.kpi-unit { font-size: var(--fs-micro); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.kpi-subtext { margin-top: 5px; font-size: var(--fs-micro); white-space: normal; line-height: 1.4; }
+
+/* --- 6. Badges ------------------------------------------------------------ */
+.tech-badge {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+.tech-badge.green { box-shadow: 0 0 14px -6px var(--green); }
+.tech-badge.orange { box-shadow: 0 0 14px -6px var(--orange); }
+
+/* --- 7. Tables ------------------------------------------------------------ */
+.table-container {
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+.ios-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 6px;
+  background: var(--card-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ios-table tbody tr { border-bottom: 1px solid var(--line-soft); }
+.ios-table tbody tr:last-child { border-bottom: 0; }
+.ios-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+/* Applications: 7 columns (name, CPU, RAM, GPU, VRAM, Wh, action). */
+.apps-table { min-width: 560px; }
+.apps-table th:nth-child(1), .apps-table td:nth-child(1) { width: 30%; }
+.apps-table th:nth-child(2), .apps-table td:nth-child(2) { width: 9%; }
+.apps-table th:nth-child(3), .apps-table td:nth-child(3) { width: 13%; }
+.apps-table th:nth-child(4), .apps-table td:nth-child(4) { width: 9%; }
+.apps-table th:nth-child(5), .apps-table td:nth-child(5) { width: 13%; }
+.apps-table th:nth-child(6), .apps-table td:nth-child(6) { width: 12%; }
+.apps-table th:nth-child(7), .apps-table td:nth-child(7) { width: 14%; }
+
+/* --- 8. Controls ---------------------------------------------------------- */
+.action-btn { border-radius: 11px; font-weight: 640; }
+.action-btn.primary {
+  background: linear-gradient(180deg, rgba(43, 215, 239, 0.18), rgba(43, 215, 239, 0.09));
+  border-color: rgba(43, 215, 239, 0.36);
+}
+.ios-input, .ios-select, .ios-textarea { border-radius: 10px; background: #09111a; }
+.ios-slider { height: 30px; }
+.form-label { font-size: var(--fs-micro); letter-spacing: 0.09em; }
+.kv-card { border-radius: 11px; }
+.kv-row { font-size: var(--fs-small); }
+.kv-key { color: var(--muted); }
+.kv-val { font-variant-numeric: tabular-nums; }
+
+/* --- 9. Bottom navigation ------------------------------------------------- */
+.bottom-tab-bar { border-top-color: var(--line-soft); background: rgba(6, 9, 14, 0.97); }
+.tab-item { border-radius: 12px; }
+.tab-item.active { background: rgba(43, 215, 239, 0.08); }
+.tab-item.active::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--cyan);
+}
+
+/* --- 10. Energy report ---------------------------------------------------- */
+.report-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.report-kpi {
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+}
+.report-kpi-label {
+  display: block;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.report-kpi strong {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 3px;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.report-kpi em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.report-series {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 104px;
+  margin-top: var(--space-3);
+  padding: 10px 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+}
+.report-series .log-placeholder { align-self: center; width: 100%; text-align: center; }
+.report-bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+.report-bar > span {
+  width: 100%;
+  max-width: 16px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--amber), rgba(245, 165, 36, 0.22));
+}
+.report-bar em { font-style: normal; font-size: 8px; color: var(--muted); }
+
+/* --- 11. Per-app energy --------------------------------------------------- */
+.energy-app-list { display: flex; flex-direction: column; margin-top: var(--space-2); }
+.energy-app-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1.5fr) minmax(56px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.energy-app-row:last-child { border-bottom: 0; }
+.energy-app-rank { font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); }
+.energy-app-meta { min-width: 0; }
+.energy-app-name { display: block; font-size: var(--fs-small); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.energy-app-sub { display: block; font-size: var(--fs-micro); color: var(--muted); font-variant-numeric: tabular-nums; }
+.energy-app-bar { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.energy-app-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(52, 211, 153, 0.45), var(--green)); }
+.energy-app-value { font-family: var(--mono); font-size: var(--fs-tiny); color: var(--green); text-align: right; white-space: nowrap; }
+
+/* --- 12. Audit log -------------------------------------------------------- */
+.audit-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  max-height: 300px;
+  overflow-y: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-soft);
+}
+.audit-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.audit-row:last-child { border-bottom: 0; }
+.audit-time { padding-top: 1px; font-family: var(--mono); font-size: var(--fs-micro); color: var(--muted); white-space: nowrap; }
+.audit-source {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: var(--cyan-soft);
+  white-space: nowrap;
+}
+.audit-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.audit-action { font-size: var(--fs-small); font-weight: 650; }
+.audit-detail { font-size: var(--fs-tiny); color: var(--text-2); }
+.audit-delta { font-family: var(--mono); font-size: var(--fs-micro); color: var(--green); }
+
+/* --- 13. State helpers ---------------------------------------------------- */
+.card-sub-hint.is-error { color: var(--danger); }
+
+/* --- 14. Responsive ------------------------------------------------------ */
+@media (min-width: 620px) {
+  .report-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 430px) {
+  .energy-app-row { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .energy-app-bar { display: none; }
+  .kpi-card.highlight .kpi-value { font-size: 34px; }
+}
+
+@media (min-width: 900px) {
+  .card-section { padding: 16px 17px 17px; }
+  .tab-pane.active { gap: var(--space-4); }
+  .audit-list { max-height: 340px; }
+}
+

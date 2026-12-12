@@ -7,6 +7,8 @@ import time
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.power_profiles as power_profiles
 import core.thermal_watchdog as tw
 from core.thermal_watchdog import ThermalWatchdog

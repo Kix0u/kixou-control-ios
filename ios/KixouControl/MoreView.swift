@@ -7,19 +7,20 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
                     ConsoleHeader(eyebrow: "Kixou · Système",
                                   title: "Plus",
                                   subtitle: "Outils, réglages et connexion",
                                   trailing: AnyView(ConnectionStatusButton()))
                     controlCard
+                    insightsCard
                     systemCard
                     connectionCard
                     aboutCard
                 }
                 .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, 4)
-                .padding(.bottom, 36)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
@@ -28,6 +29,79 @@ struct MoreView: View {
             .sheet(isPresented: $showSettings) {
                 ConnectionSettingsView()
                     .environmentObject(api)
+            }
+            .task {
+                await api.fetchPowerMeter()
+                await api.fetchPowerTarget()
+            }
+        }
+    }
+
+    // MARK: - Mesures & énergie
+
+    private var insightsCard: some View {
+        KixouCard(title: "Mesures & énergie") {
+            VStack(spacing: 0) {
+                NavigationLink {
+                    PowerMeterView()
+                } label: {
+                    KixouLinkRow(title: "Prise connectée",
+                                 subtitle: api.powerMeter.isLive
+                                    ? "\(Fmt.watts(api.powerMeter.watts, digits: 1)) mesurés sur le secteur"
+                                    : "Mesurer la puissance réelle du PC",
+                                 icon: "power",
+                                 badge: api.powerMeter.isLive ? "MESURÉ" : nil,
+                                 tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    TargetPowerView()
+                } label: {
+                    KixouLinkRow(title: "Cible de puissance",
+                                 subtitle: "Plafond en watts appliqué par paliers",
+                                 icon: "target",
+                                 badge: api.powerTarget.enabled == true
+                                    ? "\(Fmt.number(api.powerTarget.targetWatts, digits: 0)) W"
+                                    : nil,
+                                 tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    AppEnergyView()
+                } label: {
+                    KixouLinkRow(title: "Énergie par app",
+                                 subtitle: "Quelles applications coûtent des Wh",
+                                 icon: "chart.bar.fill")
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    ReportView()
+                } label: {
+                    KixouLinkRow(title: "Rapport mensuel",
+                                 subtitle: "kWh, coût, CO₂ et image à partager",
+                                 icon: "doc.text")
+                }
+                .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    AuditView()
+                } label: {
+                    KixouLinkRow(title: "Journal d'audit",
+                                 subtitle: "Qui a changé quel réglage, avant et après",
+                                 icon: "list.bullet")
+                }
+                .buttonStyle(KixouPressStyle())
             }
         }
     }

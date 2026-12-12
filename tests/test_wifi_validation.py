@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 from core.wifi_security import is_valid_remote_ip, normalize_mac
 
 

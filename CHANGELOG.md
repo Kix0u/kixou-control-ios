@@ -4,6 +4,98 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-12
+
+### Mesure réelle, énergie par application, cible, rapport et audit
+
+- **Prise connectée locale** (`core/power_meter.py`) : Tasmota (`Status 8`) et
+  Shelly (RPC gen2 et `status` gen1), interrogés en HTTP sur le LAN, jamais via
+  un cloud. Le relevé remplace l'estimation partout — dashboard, historique,
+  économies et régulateur — et `power.source` passe à `meter`. Repli immédiat
+  sur l'estimation si la prise ne répond pas (relevé périmé après 20 s). Le
+  polling vit sur son propre thread : aucun tick de télémétrie n'attend le
+  réseau.
+- **Énergie par application** (`core/app_energy.py`) : la puissance CPU et GPU
+  de chaque échantillon est répartie sur les processus (part CPU `psutil`, part
+  GPU WDDM) puis cumulée en Wh par nom d'application, avec remise à zéro
+  quotidienne. L'onglet Apps gagne une colonne Wh et un classement.
+- **Cible de puissance** (`core/power_target.py`) : un régulateur fait monter ou
+  descendre l'échelle STOCK → LIGHT → ULTRA → SUPREME pour rester sous une
+  cible en watts, avec hystérésis, deux cycles avant de descendre, six avant de
+  remonter, et il s'efface devant le mode nuit ou le watchdog thermique.
+- **Rapport mensuel** (`core/monthly_report.py`) : PNG d'une page (kWh, coût,
+  CO₂, écart à la baseline, barres journalières, puissance moyenne par profil)
+  rendu en ~160 ms, plus `GET /api/report/month` en JSON.
+- **CO₂** : `co2_g_per_kwh` (56 g/kWh par défaut, réglable 0–1000) ajouté à la
+  configuration énergie, aux agrégats et aux deux clients.
+- **Journal d'audit** (`core/audit_log.py`) : chaque changement de profil écrit
+  une ligne JSONL (source, valeur avant, valeur après). Une fixture `autouse`
+  isole le fichier réel pendant les tests.
+- **API** : `/api/power/meter` et `/test`, `/api/power/target`,
+  `/api/energy/apps` et `/reset`, `/api/report/month` et `/month.png`,
+  `/api/audit`, `/api/audit/clear`, `/api/audit/export.json`.
+- **Dashboard** : refonte V4 (échelle d'espacement et typographique, cartes à
+  filet ambre, badges compacts, en-têtes de tableau collants, table Apps à sept
+  colonnes), nouveau module `dashboard.insights.js`, cartes prise connectée,
+  puissance cible, Wh par application, rapport et audit, badge MESURÉ / ESTIMÉ
+  sur la puissance murale.
+- **App iOS 2.1** : cinq écrans (prise, cible, énergie par application,
+  rapport, audit), badge de source de mesure et `Theme.swift` étendu
+  (espacement, typographie, `ShareBar`, `LadderRail`, `MeasurementBadge`).
+- **Tests** : 331 tests, dont 38 pour les nouveaux modules.
+
+### Correctifs de la passe d'audit
+
+- **Échantillonneur par application 19x plus rapide** : la version initiale
+  relisait `cpu_times()` processus par processus (**758 ms de CPU toutes les
+  10 s**, soit ~8 % d'un cœur, et les parts CPU restaient à zéro car
+  `cpu_percent(interval=None)` a besoin d'un objet `Process` persistant).
+  `core/gpu_processes.sample_process_cpu()` lit maintenant le compteur PDH
+  `\Process(*)\% Processor Time` en une requête, agrégé par nom d'exécutable :
+  **39 ms par cycle**, et les parts sont réelles. Le balayage `cpu_times`
+  reste en repli si PDH est absent. Cadence adaptative : 10 s quand un client
+  regarde, 60 s sinon.
+- **Relevé 0 W refusé** : une prise qui répond `0 W` (socket coupée, redémarrage
+  du firmware) est traitée comme une panne et non comme une mesure. Sans ce
+  garde-fou, le dashboard affichait 0 W et le compteur d'économies créditait
+  ~196 Wh/h fictifs.
+- **Thread de la prise arrêté au désabonnement** : `update(enabled=False)`
+  appelait `stop()` ; auparavant le polling continuait toutes les 5 s.
+- **Journal moins bavard** : le relevé réussi passe en INFO une seule fois (puis
+  uniquement au retour de la prise) au lieu d'une ligne toutes les 5 s.
+- **Le régulateur respecte un choix manuel** : il ne touche plus au profil
+  pendant 10 min après un changement fait à la main (`last_manual_action`
+  partagé avec l'automatisation).
+- **Journées ancrées sur minuit local** : les barres du rapport ne sont plus
+  découpées sur minuit UTC (elles décalaient la soirée en France).
+- **Rapport honnête** : l'écart à la baseline est calculé sur les heures
+  réellement couvertes, et l'en-tête affiche « X j couverts » à côté de la
+  fenêtre demandée.
+
+### Télémétrie — 6x moins de CPU par échantillon
+
+- **Cause** : `core/telemetry_engine.py` relisait **tous** les capteurs
+  LibreHardwareMonitor à chaque tick. Mesuré sur la machine de référence :
+  `Update()` coûte ~20–170 ms pour le 5900X et ~80 ms pour la 4060 Ti, soit
+  **34,5 ms de CPU par seconde** (3,5 % d'un cœur) tant qu'un dashboard ou
+  l'app iOS est connecté, pour un PC réglé en ultra basse consommation.
+- **Cadence par groupe** : le CPU (puissance, Vcore, températures) est relu
+  toutes les 2 s, le GPU toutes les 6 s et le stockage toutes les 10 s
+  (`LHM_REFRESH_SECONDS`) ; entre deux relevés, les dernières valeurs sont
+  réutilisées. Le GPU garde ses valeurs live par NVML (puissance, temp,
+  horloges, VRAM, ventilateur, P-State) ; seul le complément LHM (charge du
+  contrôleur mémoire, bus PCIe, temp VRAM) arrive toutes les 6 s.
+- **Catalogue de capteurs** : les capteurs sont classés **une fois**
+  (`_lhm_sensor_target`, fonction pure et testée) au lieu de convertir trois
+  chaînes .NET par capteur à chaque tick.
+- **Nœuds inutiles ignorés** : un nœud dont aucun capteur n'est affiché
+  (carte mère, chipsets) n'est plus mis à jour du tout.
+- **Mesure** (temps CPU du processus, 1 Hz, 12 ticks par passe) :
+  34,5 ms → **5,9 ms par tick**, soit 3,5 % → 0,6 % d'un cœur.
+- **Tests** : classification des groupes, table de correspondance des
+  capteurs (dont l'invariant « une sonde de carte mère ne devient jamais une
+  température NVMe ») et throttle par groupe.
+
 ## 2026-12-09
 
 ### Gestionnaire d'apps et télémétrie GPU

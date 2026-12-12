@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import pytest
+
 import sys
+
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
 
 import core.win_services as ws
 

@@ -89,7 +89,7 @@
     } catch (_) {
       if (!state.appsData) {
         const tbody = $("apps-tbody");
-        if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="table-empty">Mesures indisponibles.</td></tr>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Mesures indisponibles.</td></tr>';
       }
     }
   }
@@ -112,6 +112,14 @@
     );
   }
 
+  function appWh(proc) {
+    // Per-app watt-hours come from dashboard.insights.js (keyed by app name).
+    const map = state.appEnergy;
+    if (!map) return 0;
+    const entry = map[String(proc.name || "").toLowerCase()];
+    return entry ? Number(entry.wh) || 0 : 0;
+  }
+
   function appLoad(proc) {
     const cpu = Number(proc.cpu_percent) || 0;
     const gpu = Number(proc.gpu_percent) || 0;
@@ -120,6 +128,7 @@
       case "memory": return Number(proc.memory_mb) || 0;
       case "gpu": return gpu;
       case "vram": return Number(proc.vram_mb) || 0;
+      case "wh": return appWh(proc);
       case "name": return 0;
       default: return cpu + gpu * 2;
     }
@@ -157,7 +166,7 @@
     setBadge("apps-count-badge", `${total} app${total === 1 ? "" : "s"}`, total ? "green" : "");
 
     if (!visibleRows.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="table-empty">Aucune application pour ce filtre.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Aucune application pour ce filtre.</td></tr>';
       return;
     }
 
@@ -166,6 +175,8 @@
         const windowTag = proc.has_window ? ' · <span class="app-window">fenêtre</span>' : "";
         const vram = Number(proc.vram_mb) > 0 ? formatMb(proc.vram_mb) : "—";
         const gpu = Number(proc.gpu_percent) > 0 ? `${num(proc.gpu_percent, 1)}%` : "—";
+        const wh = appWh(proc);
+        const whText = wh > 0 ? (wh < 0.01 ? "<0.01" : num(wh, 2)) : "—";
         return `<tr>
           <td>
             <div class="app-name" title="${esc(proc.name)}">${esc(proc.name)}</div>
@@ -175,6 +186,7 @@
           <td class="font-mono">${formatMb(proc.memory_mb)}</td>
           <td class="font-mono">${gpu}</td>
           <td class="font-mono">${vram}</td>
+          <td class="font-mono text-green">${whText}</td>
           <td><button type="button" class="mini-touch-btn danger" data-pid="${proc.pid}" data-name="${esc(proc.name)}">Fin</button></td>
         </tr>`;
       })

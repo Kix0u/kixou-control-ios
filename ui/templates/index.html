@@ -110,10 +110,10 @@
           <div class="kpi-card highlight">
             <div class="kpi-header">
               <span class="kpi-label">Wall Power</span>
-              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <span class="tech-badge" id="power-source-badge">ESTIMÉ</span>
             </div>
             <div class="kpi-value"><span id="val-total-power">--</span><span class="kpi-unit">W</span></div>
-            <div class="kpi-subtext">Baseline stock : 115 W</div>
+            <div class="kpi-subtext" id="power-source-hint">Baseline stock : 115 W</div>
           </div>
 
           <div class="kpi-card">
@@ -160,6 +160,105 @@
             <div class="kpi-value"><span id="val-hotspot-mbps">--</span><span class="kpi-unit">Mbps</span></div>
             <div class="kpi-subtext"><span id="val-hotspot-clients">1</span> client(s) actif(s)</div>
           </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-green" aria-hidden="true"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg>
+              <span class="card-title">Prise connectée</span>
+            </div>
+            <span class="tech-badge" id="meter-config-badge">—</span>
+          </div>
+          <div class="card-sub-hint">Une prise locale rend la puissance murale réelle. L'estimation CPU + GPU reste utilisée si la prise ne répond pas.</div>
+
+          <div class="kv-card spaced-sm">
+            <div class="kv-row"><span class="kv-key">Mesure live</span><span class="kv-val"><span id="meter-live-badge" class="tech-badge">—</span> <b id="meter-live-watts" class="font-mono">—</b> W</span></div>
+            <div class="kv-row"><span class="kv-key">Âge du relevé</span><span class="kv-val font-mono" id="meter-live-age">—</span></div>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Utiliser la prise</div>
+              <div class="switch-desc">Remplace l'estimation dans le dashboard et l'historique</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-power-meter"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="input-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="select-meter-driver">Modèle</label>
+              <select class="ios-select" id="select-meter-driver">
+                <option value="tasmota" selected>Tasmota (Sonoff)</option>
+                <option value="shelly">Shelly</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-meter-host">Adresse locale</label>
+              <input type="text" class="ios-input font-mono" id="input-meter-host" placeholder="192.168.1.50" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="input-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="input-meter-user">Utilisateur</label>
+              <input type="text" class="ios-input" id="input-meter-user" placeholder="facultatif" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-meter-password">Mot de passe</label>
+              <input type="password" class="ios-input" id="input-meter-password" placeholder="••••" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <button type="button" class="action-btn primary btn-compact" id="btn-save-meter">Enregistrer</button>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-test-meter">Tester</button>
+          </div>
+          <div class="card-sub-hint" id="meter-error-hint">Adresse locale attendue : ex. 192.168.1.50 ou 192.168.1.50:80.</div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-orange" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+              <span class="card-title">Puissance cible</span>
+            </div>
+            <span class="tech-badge" id="target-status-badge">OFF</span>
+          </div>
+          <div class="card-sub-hint">Le régulateur descend les profils jusqu'à passer sous la cible, puis remonte quand la marge revient.</div>
+
+          <div class="switch-row">
+            <div class="switch-meta">
+              <div class="switch-title">Réguler la consommation</div>
+              <div class="switch-desc">Suspendu en mode nuit et pendant une cloche thermique</div>
+            </div>
+            <label class="ios-toggle">
+              <input type="checkbox" id="switch-power-target"><span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Cible murale</span>
+              <span class="slider-value" id="val-target-watts">45 W</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-target-watts" min="20" max="150" step="1" value="45">
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-meta">
+              <span class="slider-name">Marge (hystérésis)</span>
+              <span class="slider-value" id="val-target-hysteresis">± 5 W</span>
+            </div>
+            <input type="range" class="ios-slider" id="slider-target-hysteresis" min="2" max="20" step="1" value="5">
+          </div>
+
+          <div class="kv-card spaced-sm">
+            <div class="kv-row"><span class="kv-key">Puissance suivie</span><span class="kv-val font-mono"><b id="val-target-current">—</b> W</span></div>
+          </div>
+          <div class="card-sub-hint" id="target-hint">Le régulateur descend les paliers jusqu'à passer sous la cible, puis remonte après 60 s de marge.</div>
         </div>
 
         <div class="card-section full-span">
@@ -409,6 +508,7 @@
               <option value="memory">RAM</option>
               <option value="gpu">GPU</option>
               <option value="vram">VRAM</option>
+              <option value="wh">Énergie (Wh)</option>
               <option value="name">Nom</option>
             </select>
           </div>
@@ -432,13 +532,29 @@
 
           <div class="table-container spaced apps-table-wrap">
             <table class="ios-table apps-table">
-              <thead><tr><th>Application</th><th>CPU</th><th>RAM</th><th>GPU</th><th>VRAM</th><th></th></tr></thead>
+              <thead><tr><th>Application</th><th>CPU</th><th>RAM</th><th>GPU</th><th>VRAM</th><th>Wh</th><th></th></tr></thead>
               <tbody id="apps-tbody">
                 <tr><td colspan="6" class="table-empty">Chargement…</td></tr>
               </tbody>
             </table>
           </div>
           <div class="card-sub-hint">La VRAM par app vient des compteurs Windows (WDDM). Une valeur à 0 signifie que le pilote ne publie pas la mesure, pas que l'app n'utilise pas le GPU.</div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-green" aria-hidden="true"><path d="M3 3v18h18"></path><polyline points="7 14 11 10 15 14 20 7"></polyline></svg>
+              <span class="card-title">Énergie par application</span>
+            </div>
+            <span class="tech-badge" id="app-energy-badge">0 Wh</span>
+          </div>
+          <div class="card-sub-hint">Les watt-heures du jour, réparties selon la part CPU et GPU réelle de chaque application.</div>
+          <div class="energy-app-list" id="app-energy-list">
+            <div class="log-placeholder">Chargement…</div>
+          </div>
+          <div class="card-sub-hint" id="app-energy-total">Le compteur démarre au lancement du service.</div>
+          <button type="button" class="action-btn secondary btn-compact full-width spaced-sm" id="btn-reset-app-energy">Remettre le compteur à zéro</button>
         </div>
       </section>
 
@@ -1246,12 +1362,63 @@
         </div>
 
         <div class="card-section full-span">
-          <div class="card-title-row"><span class="card-title">Tarif &amp; export</span></div>
-          <div class="input-with-action">
-            <input type="number" class="ios-input" id="input-energy-tariff" min="0" max="2" step="0.0001" value="0.2516" inputmode="decimal">
-            <button type="button" class="action-btn primary btn-inline" id="btn-save-tariff">€/kWh</button>
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-amber" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+              <span class="card-title">Rapport mensuel</span>
+            </div>
+            <span class="tech-badge" id="report-badge">30 JOURS</span>
           </div>
-          <div class="card-sub-hint">Tarif utilisé pour convertir les kWh en euros. Stockage local SQLite, rétention 35 jours.</div>
+
+          <div class="report-kpis">
+            <div class="report-kpi">
+              <span class="report-kpi-label">Énergie</span>
+              <strong><span id="val-report-kwh">0.00</span><em>kWh</em></strong>
+            </div>
+            <div class="report-kpi">
+              <span class="report-kpi-label">Coût</span>
+              <strong><span id="val-report-cost">0.00 €</span></strong>
+            </div>
+            <div class="report-kpi">
+              <span class="report-kpi-label">CO₂</span>
+              <strong><span id="val-report-co2">0.00</span><em>kg</em></strong>
+            </div>
+            <div class="report-kpi">
+              <span class="report-kpi-label">Moyenne</span>
+              <strong><span id="val-report-avg">0</span><em>W</em></strong>
+            </div>
+            <div class="report-kpi">
+              <span class="report-kpi-label">Pic</span>
+              <strong><span id="val-report-peak">0</span><em>W</em></strong>
+            </div>
+          </div>
+
+          <div class="report-series" id="report-series">
+            <div class="log-placeholder">Chargement…</div>
+          </div>
+          <div class="card-sub-hint" id="val-report-samples">Historique chargé depuis la base locale.</div>
+
+          <button type="button" class="action-btn primary full-width spaced" id="btn-download-report">
+            <span class="btn-text">Télécharger la fiche (PNG)</span>
+          </button>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row"><span class="card-title">Tarif &amp; export</span></div>
+          <div class="input-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="input-energy-tariff">Tarif</label>
+              <input type="number" class="ios-input" id="input-energy-tariff" min="0" max="2" step="0.0001" value="0.2516" inputmode="decimal">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="input-energy-co2">gCO₂ / kWh</label>
+              <input type="number" class="ios-input" id="input-energy-co2" min="0" max="1000" step="1" value="56" inputmode="numeric">
+            </div>
+          </div>
+          <button type="button" class="action-btn primary full-width spaced" id="btn-save-tariff">
+            <span class="btn-text">Enregistrer le tarif et l'intensité carbone</span>
+          </button>
+          <div class="card-sub-hint">Tarif utilisé pour convertir les kWh en euros ; intensité carbone pour le CO₂. Stockage local SQLite, rétention 35 jours.</div>
           <button type="button" class="action-btn secondary full-width spaced" id="btn-export-energy">Télécharger le CSV (7 j)</button>
         </div>
       </section>
@@ -1292,7 +1459,7 @@
             <button type="button" class="touch-chip timer-btn" data-seconds="3600">1 h</button>
             <button type="button" class="touch-chip timer-btn" data-seconds="7200">2 h</button>
           </div>
-          <button type="button" class="action-btn secondary btn-compact full-width spaced" id="btn-cancel-shutdown">Annuler l'arrêt programmé</button>
+          <button type="button" class="action-btn secondary btn-compact full-width spaced" id="btn-cancel-shutdown-timer">Annuler l'arrêt programmé</button>
 
           <button type="button" class="action-btn danger full-width spaced" id="btn-shutdown-now">
             <span class="btn-text">Éteindre immédiatement</span>
@@ -1351,6 +1518,26 @@
           </button>
 
           <div class="card-sub-hint" id="backup-hint">La restauration valide tout avant d'écrire. Un redémarrage du service applique les réglages aux moteurs.</div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-purple" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>
+              <span class="card-title">Journal d'audit</span>
+            </div>
+            <span class="tech-badge" id="audit-count-badge">0</span>
+          </div>
+          <div class="card-sub-hint">Chaque changement de profil, de limite ou de prise, avec l'ancienne et la nouvelle valeur et la source.</div>
+
+          <div class="audit-list" id="audit-list">
+            <div class="log-placeholder">Chargement…</div>
+          </div>
+
+          <div class="btn-grid-2 spaced">
+            <a class="action-btn secondary btn-compact" href="/api/audit/export.json" download="kixou-audit.json">Exporter</a>
+            <button type="button" class="action-btn secondary btn-compact" id="btn-clear-audit">Vider</button>
+          </div>
         </div>
 
         <div class="card-section">
@@ -1503,6 +1690,7 @@
   <script src="/static/js/dashboard.files.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.system.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.apps.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.insights.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.devices.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.boot.js?v={{ asset_version }}" defer></script>
 </body>

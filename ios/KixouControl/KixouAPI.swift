@@ -207,6 +207,13 @@ final class KixouAPI: ObservableObject {
     @Published var dryRun: DryRunResult?
     @Published var exportedConfigText: String?
 
+    // MARK: - Insights (plug, target, app energy, report, audit)
+    @Published var powerMeter = PowerMeterStatus()
+    @Published var powerTarget = PowerTargetStatus()
+    @Published var appEnergy: AppEnergyReport?
+    @Published var monthlyReport: MonthlyReport?
+    @Published var auditEntries: [AuditEntry] = []
+
     // MARK: - iOS extras
     @Published var serverProfiles: [ServerProfile] = []
     @Published var activeProfileID: String?
@@ -2269,6 +2276,137 @@ final class KixouAPI: ObservableObject {
     func lockSession() async {
         guard await confirmSensitive("Confirmer le verrouillage de la session") else { return }
         await postAction("/api/system/lock", [:], success: "Session verrouillée")
+    }
+
+    // MARK: - Local power meter
+
+    func fetchPowerMeter() async {
+        if let value: PowerMeterStatus = try? await get("/api/power/meter") {
+            powerMeter = value
+        }
+    }
+
+    /// Saves the plug. An empty password keeps the one already stored; the
+    /// backend only accepts a masked value on read, never on write.
+    func savePowerMeter(enabled: Bool, driver: String, host: String,
+                        username: String, password: String) async {
+        var body: [String: Any] = [
+            "enabled": enabled,
+            "driver": driver,
+            "host": host,
+            "username": username
+        ]
+        let clean = password.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty && !clean.hasPrefix("••••") {
+            body["password"] = clean
+        }
+        do {
+            let value: PowerMeterStatus = try await post("/api/power/meter", body)
+            powerMeter = value
+            showToast(value.configured == true ? "Prise enregistrée" : "Prise désactivée", tone: .success)
+        } catch {
+            fail(error)
+        }
+    }
+
+    func testPowerMeter() async {
+        do {
+            let result: PowerMeterTestResult = try await post("/api/power/meter/test", [:])
+            if result.ok == true {
+                showToast("Mesure reçue : \(Fmt.watts(result.watts, digits: 1))", tone: .success)
+                KixouHaptics.success()
+            } else {
+                showToast(result.error ?? "Aucune mesure reçue", tone: .warning)
+                KixouHaptics.warning()
+            }
+            await fetchPowerMeter()
+        } catch {
+            fail(error)
+        }
+    }
+
+    // MARK: - Energy per application
+
+    func fetchAppEnergy(limit: Int = 14) async {
+        if let value: AppEnergyReport = try? await get("/api/energy/apps?limit=\(limit)") {
+            appEnergy = value
+        }
+    }
+
+    func resetAppEnergy() async {
+        guard await postAction("/api/energy/apps/reset", [:], success: "Compteur remis à zéro",
+                               queueable: false) else { return }
+        await fetchAppEnergy()
+    }
+
+    // MARK: - Target wall power regulator
+
+    func fetchPowerTarget() async {
+        if let value: PowerTargetStatus = try? await get("/api/power/target") {
+            powerTarget = value
+        }
+    }
+
+    func savePowerTarget(enabled: Bool, targetWatts: Double, hysteresisWatts: Double) async {
+        let body: [String: Any] = [
+            "enabled": enabled,
+            "target_watts": targetWatts,
+            "hysteresis_watts": hysteresisWatts
+        ]
+        do {
+            let value: PowerTargetStatus = try await post("/api/power/target", body)
+            powerTarget = value
+            showToast(enabled ? "Régulation activée" : "Régulation désactivée", tone: .success)
+        } catch {
+            fail(error)
+        }
+    }
+
+    // MARK: - Monthly report
+
+    func fetchMonthlyReport(days: Int = 30) async {
+        if let value: MonthlyReport = try? await get("/api/report/month?days=\(days)") {
+            monthlyReport = value
+        }
+    }
+
+    func downloadMonthlyReport(days: Int = 30) async {
+        guard let url = URL(string: "\(baseURL)/api/report/month.png?days=\(days)") else { return }
+        do {
+            let data = try await authorizedData(url)
+            let name = "kixou-rapport-\(days)j.png"
+            let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            try data.write(to: target, options: .atomic)
+            shareURL = target
+        } catch {
+            fail(error)
+        }
+    }
+
+    func saveEnergySettings(tariff: Double, co2GPerKwh: Double) async {
+        let body: [String: Any] = [
+            "tariff_eur_kwh": tariff,
+            "co2_g_per_kwh": co2GPerKwh
+        ]
+        guard await postAction("/api/energy/config", body, success: "Tarif enregistré") else { return }
+        await fetchMonthlyReport(days: monthlyReport?.days ?? 30)
+        await fetchEnergy(days: energySummary?.days ?? 1)
+    }
+
+    // MARK: - Audit log
+
+    func fetchAudit(limit: Int = 60) async {
+        do {
+            let value: AuditResponse = try await get("/api/audit?limit=\(limit)")
+            auditEntries = value.entries
+        } catch {
+            fail(error)
+        }
+    }
+
+    func clearAudit() async {
+        guard await postAction("/api/audit/clear", [:], success: "Journal vidé", queueable: false) else { return }
+        auditEntries = []
     }
 }
 

@@ -12,6 +12,8 @@ import pytest
 if sys.platform != "win32":
     pytest.skip("The dashboard process manager imports Windows-only modules.", allow_module_level=True)
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 from ui.routers import system  # noqa: E402
 
 

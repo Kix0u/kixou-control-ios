@@ -56,9 +56,37 @@ enum KixouTheme {
 // MARK: - Type scale
 
 enum KixouType {
+    static let display = Font.kixou(size: 40, weight: .semibold)
     static let title = Font.kixou(size: 30, weight: .semibold)
+    static let headline = Font.kixou(size: 17, weight: .medium)
+    static let body = Font.kixou(size: 14)
+    static let note = Font.kixou(size: 11)
     static let label = Font.kixou(size: 13)
     static let micro = Font.kixou(size: 10, weight: .semibold)
+
+    /// Monospaced figures: every measurement, so columns never shift.
+    static func mono(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
+        .kixou(size: size, weight: weight, design: .monospaced)
+    }
+}
+
+// MARK: - Spacing (grid 4 pt)
+
+/// One spacing scale for every screen. Cards, gutters and section gaps line up
+/// across the five tabs instead of each view inventing its own padding.
+enum KixouSpace {
+    static let xxs: CGFloat = 2
+    static let xs: CGFloat = 4
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 22
+    static let xxl: CGFloat = 32
+
+    /// Gap between two sections of a screen.
+    static let section: CGFloat = 22
+    /// Horizontal page gutter, shared with ``KixouTheme.gutter``.
+    static let page: CGFloat = KixouTheme.gutter
 }
 
 // MARK: - Haptics
@@ -842,6 +870,133 @@ struct StatusDot: View {
         Circle()
             .fill(active ? color : KixouTheme.red)
             .frame(width: 7, height: 7)
+    }
+}
+
+// MARK: - Insight components
+
+/// Says where the wall power comes from: a local plug measurement or the
+/// CPU + GPU estimate. Every energy figure inherits the same badge.
+struct MeasurementBadge: View {
+    /// `meter` when a plug measured the value, anything else means estimate.
+    var source: String?
+    var age: Double? = nil
+
+    private var measured: Bool { (source ?? "estimate") == "meter" }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(measured ? KixouTheme.green : KixouTheme.muted)
+                .frame(width: 5, height: 5)
+            Text(measured ? "MESURÉ" : "ESTIMÉ")
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(1.1)
+            if measured, let age, age >= 0 {
+                Text("\(Int(age)) s")
+                    .font(.system(size: 9, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+            }
+        }
+        .foregroundStyle(measured ? KixouTheme.green : KixouTheme.muted)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(measured ? "Puissance mesurée par la prise" : "Puissance estimée")
+    }
+}
+
+/// Thin proportional bar used by the per-app energy ranking.
+struct ShareBar: View {
+    var fraction: Double
+    var tint: Color = KixouTheme.accent
+    var height: CGFloat = 5
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(KixouTheme.cardRaised)
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(3, geo.size.width * CGFloat(min(1, max(0, fraction)))))
+            }
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The profile ladder of the target regulator, drawn as one rail.
+struct LadderRail: View {
+    var ladder: [String]
+    var rung: Int
+
+    private func title(_ id: String) -> String {
+        switch id {
+        case "SUPREME_ECO": return "SUPRÊME"
+        case "ULTRA_ECO": return "ULTRA"
+        case "LIGHT_ECO": return "LIGHT"
+        default: return "STOCK"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(ladder.enumerated()), id: \.offset) { index, id in
+                let active = index == rung
+                Text(title(id))
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(
+                        active ? KixouTheme.accent : KixouTheme.card,
+                        in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(active ? Color.clear : KixouTheme.stroke, lineWidth: 1)
+                    }
+                    .foregroundStyle(active ? Color(hex: 0x17120A) : KixouTheme.secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Profil \(rung + 1) sur \(ladder.count)")
+    }
+}
+
+/// Chevron row used by the hub screens. Wraps any content in a tappable row.
+struct KixouLinkRow: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    var badge: String? = nil
+    var tone: KixouTone = .neutral
+
+    var body: some View {
+        HStack(spacing: KixouSpace.m) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(KixouTheme.secondary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: KixouSpace.xxs) {
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(KixouTheme.text)
+                Text(subtitle)
+                    .font(KixouType.note)
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: KixouSpace.s)
+            if let badge {
+                TechBadge(text: badge, tone: tone)
+            }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(KixouTheme.muted.opacity(0.7))
+        }
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 }
 

@@ -174,6 +174,21 @@ class CpuLimitRequest(BaseModel):
 
 class EnergyConfigRequest(BaseModel):
     tariff_eur_kwh: float
+    co2_g_per_kwh: Optional[float] = None
+
+
+class PowerMeterRequest(BaseModel):
+    enabled: Optional[bool] = None
+    driver: Optional[str] = None  # tasmota, shelly
+    host: Optional[str] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+
+class PowerTargetRequest(BaseModel):
+    enabled: Optional[bool] = None
+    target_watts: Optional[float] = None
+    hysteresis_watts: Optional[float] = None
 
 
 class ScreenMoveRequest(BaseModel):

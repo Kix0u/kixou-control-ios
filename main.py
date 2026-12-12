@@ -34,6 +34,9 @@ from core.thermal_watchdog import thermal_watchdog
 from core.night_scheduler import night_scheduler
 from core.qos_limiter import qos_limiter
 from core.hardware_limits import hardware_limits
+from core.app_energy import app_energy
+from core.power_meter import power_meter
+from core.power_target import power_target
 from core.auth import ensure_token
 from core.instance_guard import InstanceGuard
 from core.background_service import service_health, launch_background_service
@@ -255,6 +258,10 @@ def _start_web_stack(port: int) -> threading.Thread:
     telemetry_engine.start()
     thermal_watchdog.start()
     night_scheduler.start()
+    # Optional engines: no thread is started until their JSON config enables them.
+    power_meter.start()
+    app_energy.start()
+    power_target.start()
 
     server_thread = threading.Thread(target=run_web_server, args=(port,), name="KixouWebServer", daemon=True)
     server_thread.start()
@@ -336,6 +343,9 @@ def _cleanup_services() -> None:
     thermal_watchdog.stop()
     night_scheduler.stop()
     qos_limiter.remove_all_qos_policies()
+    power_target.stop()
+    app_energy.stop()
+    power_meter.stop()
     telemetry_engine.stop()
 
 

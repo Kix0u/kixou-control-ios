@@ -71,9 +71,7 @@ def test_supreme_eco_sheds_peripherals_and_skips_gpu_limits(monkeypatch):
     monkeypatch.setattr(
         power_profiles.hardware_limits, "apply_saved", lambda **kwargs: calls.append(("limits", kwargs))
     )
-    monkeypatch.setattr(
-        power_profiles.system_shedder, "shed_services_and_bloat", lambda: calls.append("shed")
-    )
+    monkeypatch.setattr(power_profiles.system_shedder, "shed_services_and_bloat", lambda: calls.append("shed"))
 
     power_profiles.apply_profile_now("SUPREME_ECO")
 

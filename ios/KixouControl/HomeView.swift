@@ -20,7 +20,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
                     ConsoleHeader(eyebrow: "Kixou · Station 01",
                                   title: "Console",
                                   subtitle: profileTitle,
@@ -31,13 +31,14 @@ struct HomeView: View {
                     }
                     commandsSection
                     liveSection
+                    measurementSection
                     scenesSection
                     protectionSection
                     energySection
                 }
                 .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, 4)
-                .padding(.bottom, 36)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
@@ -94,6 +95,7 @@ struct HomeView: View {
             HStack(spacing: 8) {
                 StatusPill(text: api.isConnected ? "PC en ligne" : "PC hors ligne",
                            active: api.isConnected)
+                MeasurementBadge(source: power?.source)
                 Spacer(minLength: 4)
                 Text(api.isNightActive ? "NUIT" : "SURVEILLANCE")
                     .font(.system(size: 9, weight: .semibold))
@@ -275,6 +277,67 @@ struct HomeView: View {
                            tone: .green)
             }
         }
+    }
+
+    // MARK: - Mesure
+
+    private var measurementSection: some View {
+        let measured = api.telemetry.power?.isMeasured == true
+        return VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "Mesure", trailing: measured ? "prise" : "estimée")
+            KixouCard(title: "Puissance murale", icon: "power",
+                      badge: measured ? "MESURÉ" : "ESTIMÉ",
+                      badgeTone: measured ? .green : .neutral) {
+                MetricRow(label: "Murale", value: Fmt.watts(power?.totalWallWatts, digits: 1))
+                MetricRow(label: "Source",
+                          value: measured
+                            ? (api.powerMeter.driverLabel.isEmpty ? "Prise locale" : api.powerMeter.driverLabel)
+                            : "Estimation CPU + GPU")
+                if let target = api.telemetry.powerTarget, target.enabled == true {
+                    MetricRow(label: "Cible",
+                              value: Fmt.watts(target.targetWatts, digits: 0),
+                              tone: .green)
+                }
+
+                HStack(spacing: 10) {
+                    NavigationLink {
+                        PowerMeterView()
+                    } label: {
+                        linkPill("Prise")
+                    }
+                    .buttonStyle(KixouPressStyle())
+
+                    NavigationLink {
+                        TargetPowerView()
+                    } label: {
+                        linkPill("Cible")
+                    }
+                    .buttonStyle(KixouPressStyle())
+
+                    NavigationLink {
+                        AppEnergyView()
+                    } label: {
+                        linkPill("Wh par app")
+                    }
+                    .buttonStyle(KixouPressStyle())
+                }
+            }
+        }
+    }
+
+    private func linkPill(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 38)
+            .background(KixouTheme.cardRaised,
+                        in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+            }
+            .foregroundStyle(KixouTheme.text)
     }
 
     // MARK: - Scenes

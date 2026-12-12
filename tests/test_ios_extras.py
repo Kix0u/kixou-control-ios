@@ -6,6 +6,10 @@ contracts the Swift client now relies on.
 
 from __future__ import annotations
 
+import pytest
+
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.auth as auth
 from core.file_dropzone import FileDropzone
 from core.scenes import SceneStore

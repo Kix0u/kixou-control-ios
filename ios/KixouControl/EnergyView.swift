@@ -18,7 +18,7 @@ struct EnergyView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
                     ConsoleHeader(eyebrow: "Kixou · Énergie",
                                   title: "Énergie",
                                   subtitle: "Consommation, coût et économies",
@@ -30,10 +30,11 @@ struct EnergyView: View {
                     windowCard
                     tariffCard
                     savingsCard
+                    reportCard
                 }
                 .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, 4)
-                .padding(.bottom, 36)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
@@ -50,8 +51,66 @@ struct EnergyView: View {
     }
 
     private func loadAll() async {
-        await api.fetchEnergy(days: days)
+        async let energy: Void = api.fetchEnergy(days: days)
+        async let meter: Void = api.fetchPowerMeter()
+        _ = await (energy, meter)
         tariffText = String(format: "%.4f", api.energyConfig.tariffEurKwh ?? 0.2516)
+    }
+
+    // MARK: - Mesure et rapport
+
+    /// Says whether the figures come from a plug or from the CPU + GPU model,
+    /// and gives a way to configure one without leaving the tab.
+    private var sourceRow: some View {
+        HStack(spacing: KixouSpace.s) {
+            MeasurementBadge(source: api.telemetry.power?.source,
+                             age: api.powerMeter.ageSeconds)
+            Text(api.telemetry.power?.isMeasured == true ? "Prise connectée" : "Estimation CPU + GPU + plateforme")
+                .font(KixouType.note)
+                .foregroundStyle(KixouTheme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            NavigationLink {
+                PowerMeterView()
+            } label: {
+                Text("Configurer")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(KixouTheme.accent)
+            }
+        }
+    }
+
+    private var reportCard: some View {
+        KixouCard(title: "Rapport mensuel", icon: "doc.text", badge: "30 jours", badgeTone: .neutral) {
+            Text("Une page : kWh, coût, CO₂, barres journalières et puissance moyenne par profil.")
+                .font(KixouType.note)
+                .foregroundStyle(KixouTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: KixouSpace.s) {
+                NavigationLink {
+                    ReportView()
+                } label: {
+                    Text("Ouvrir")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(KixouTheme.cardRaised,
+                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
+                                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
+                        }
+                        .foregroundStyle(KixouTheme.text)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                ActionButton(title: "PNG", icon: "square.and.arrow.up", tone: .cyan, compact: true) {
+                    Task { await api.downloadMonthlyReport() }
+                }
+                .frame(width: 108)
+            }
+        }
     }
 
     // MARK: - Score
@@ -94,6 +153,9 @@ struct EnergyView: View {
                 projection(label: "Mois", value: day * 30)
                 projection(label: "An", value: day * 365)
             }
+
+            Hairline()
+            sourceRow
 
             Text("Projection linéaire au tarif actuel. Le cumul réel dépend des profils et du temps d'utilisation.")
                 .font(.system(size: 10))

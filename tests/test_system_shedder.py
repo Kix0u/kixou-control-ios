@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.system_shedder as ss
 from core.system_shedder import SystemShedder
 

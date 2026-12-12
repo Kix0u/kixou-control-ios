@@ -6,7 +6,7 @@ sample lands, so the frontend must always be able to read these keys.
 
 from __future__ import annotations
 
-from core.telemetry_engine import TelemetryEngine
+from core.telemetry_engine import TelemetryEngine, _lhm_group, _lhm_sensor_target
 
 
 def _snapshot() -> dict:
@@ -60,6 +60,88 @@ def test_lifetime_savings_round_trip(tmp_path, monkeypatch):
 
     target.write_text('{"wh_saved": "not-a-number"}', encoding="utf-8")
     assert engine._load_lifetime_wh_saved() == 0.0
+
+
+class _FakeSensor:
+    def __init__(self, name, sensor_type, value):
+        self.Name = name
+        self.SensorType = sensor_type
+        self.Value = value
+
+
+class _FakeHardware:
+    """Minimal stand-in for a LibreHardwareMonitor ``IHardware`` node."""
+
+    def __init__(self, name, hw_type, sensors, identifier=""):
+        self.Name = name
+        self.HardwareType = hw_type
+        self.Identifier = identifier or f"/{hw_type.lower()}/0"
+        self.Sensors = sensors
+        self.SubHardware = []
+        self.updates = 0
+
+    def Update(self):
+        self.updates += 1
+
+
+class _FakeComputer:
+    def __init__(self, hardware):
+        self.Hardware = hardware
+
+
+def _engine_with(hardware) -> TelemetryEngine:
+    engine = TelemetryEngine.__new__(TelemetryEngine)
+    engine._lhm_computer = _FakeComputer(hardware)
+    engine._lhm_nodes = {}
+    engine._lhm_values = {}
+    return engine
+
+
+def test_lhm_groups_decide_the_refresh_rate():
+    assert _lhm_group("cpu", "amd ryzen 9 5900x") == "cpu"
+    assert _lhm_group("gpunvidia", "nvidia geforce rtx 4060 ti") == "gpu"
+    assert _lhm_group("storage", "samsung ssd 990 pro") == "storage"
+    assert _lhm_group("motherboard", "12103-32205-1966") == "other"
+
+
+def test_lhm_sensor_mapping_keeps_the_dashboard_keys():
+    assert _lhm_sensor_target("cpu", "package", "power")[0] == "cpu_package_power"
+    assert _lhm_sensor_target("cpu", "ccd1 (tdie)", "temperature")[0] == "cpu_ccd0_temp"
+    key, rule = _lhm_sensor_target("cpu", "vcore", "voltage")
+    assert key == "cpu_vcore" and rule[0] == "range"
+    assert _lhm_sensor_target("gpu", "gpu hot spot", "temperature")[0] == "gpu_hotspot_temp"
+    assert _lhm_sensor_target("gpu", "gpu memory controller load", "load")[0] == "gpu_memory_controller_load"
+    assert _lhm_sensor_target("storage", "temperature", "temperature")[0] == "nvme_temp"
+    # A motherboard sensor must never be mislabelled as an NVMe reading.
+    assert _lhm_sensor_target("other", "chipset", "temperature") is None
+
+
+def test_lhm_sweep_is_throttled_per_group():
+    cpu = _FakeHardware("AMD Ryzen 9 5900X", "Cpu", [_FakeSensor("Package", "Power", 42.5)])
+    engine = _engine_with([cpu])
+
+    assert engine._read_lhm_sensors()["cpu_package_power"] == 42.5
+    assert cpu.updates == 1
+
+    # Second read inside the 2 s window: cached, no new sensor sweep.
+    engine._read_lhm_sensors()
+    assert cpu.updates == 1
+
+    # Once the interval has elapsed the node is refreshed again.
+    engine._lhm_nodes[str(cpu.Identifier)]["at"] = 0.0
+    engine._read_lhm_sensors()
+    assert cpu.updates == 2
+
+
+def test_unreported_hardware_is_never_updated():
+    board = _FakeHardware("B550", "Motherboard", [_FakeSensor("Chipset", "Temperature", 55.0)])
+    gpu = _FakeHardware("NVIDIA GeForce RTX 4060 Ti", "GpuNvidia", [_FakeSensor("GPU Core", "Temperature", 61.0)])
+    engine = _engine_with([board, gpu])
+
+    values = engine._read_lhm_sensors()
+    assert values["gpu_core_temp"] == 61.0
+    assert board.updates == 0, "a node with no reported sensor must not cost an Update()"
+    assert gpu.updates == 1
 
 
 def test_only_the_server_persists_lifetime_savings(tmp_path, monkeypatch):

@@ -35,6 +35,8 @@ from core.https_manager import HTTPS_PORT
 from core.network_fortress import network_fortress
 from core.night_scheduler import night_scheduler
 from core.peripheral_manager import peripheral_manager
+from core.power_meter import power_meter
+from core.power_target import power_target
 from core.qos_limiter import qos_limiter
 from core.telemetry_engine import telemetry_engine
 from core.thermal_watchdog import thermal_watchdog
@@ -280,6 +282,24 @@ def build_snapshot() -> Dict[str, Any]:
         "total_mbps": qos.get("total_wan_mbps", 0.0),
     }
 
+    # Wall power source: a local plug measurement when one is configured and
+    # fresh, the CPU + GPU estimate otherwise.
+    meter = power_meter.status()
+    snapshot["power_meter"] = {
+        "enabled": meter["enabled"],
+        "state": meter["state"],
+        "watts": meter["watts"],
+        "age_seconds": meter["age_seconds"],
+    }
+    regulator = power_target.status()
+    snapshot["power_target"] = {
+        "enabled": regulator["enabled"],
+        "target_watts": regulator["target_watts"],
+        "hysteresis_watts": regulator["hysteresis_watts"],
+        "rung": regulator["rung"],
+        "reason": regulator["reason"],
+        "last_step": regulator["last_step"],
+    }
     snapshot["endpoints"] = dict(_net_ctx)
     snapshot["server"] = {"version": ASSET_VERSION}
     snapshot["automation_enabled"] = bool(automation_engine.config.get("enabled"))

@@ -7,6 +7,8 @@ import inspect
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.night_scheduler as ns
 import core.power_profiles as power_profiles
 from core.night_scheduler import NightScheduler

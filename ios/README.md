@@ -30,6 +30,34 @@ tabulaires et cadran 270° pour la consommation murale. Le design system vit
 dans `Theme.swift` (`ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`,
 `CommandTile`, `ScoreRing`, `StatusPill`).
 
+La **refonte 2.1** pose une échelle unique : `KixouSpace` (grille de 4 pt)
+pour les marges et les gouttières, `KixouType` (display, headline, body, note,
+mono) pour la typographie. Trois composants nouveaux portent les mesures :
+`MeasurementBadge` (MESURÉ / ESTIMÉ), `ShareBar` (barre de part) et
+`LadderRail` (crans du régulateur). `KixouLinkRow` uniformise les lignes du hub.
+Les écrans appliquent ces jetons au lieu de valeurs locales.
+
+## Mesures & énergie (2.1)
+
+Cinq écrans s'ajoutent au hub **Plus**, onglet par onglet :
+
+| Écran | Rôle | Routes |
+| --- | --- | --- |
+| **Prise connectée** (`PowerMeterView`) | Tasmota ou Shelly sur le LAN, mesure réelle de la puissance murale, test de connexion, état MESURÉ/ESTIMÉ. | `GET/POST /api/power/meter`, `POST /api/power/meter/test` |
+| **Cible de puissance** (`TargetPowerView`) | Plafond en watts (15–200 W) et marge, rail des profils, raison du blocage. | `GET/POST /api/power/target` |
+| **Énergie par app** (`AppEnergyView`) | Classement des watt-heures par application, part CPU et GPU. | `GET /api/energy/apps`, `POST /api/energy/apps/reset` |
+| **Rapport mensuel** (`ReportView`) | kWh, coût, CO₂, barres journalières, moyenne par profil, partage de l'image PNG du PC. | `GET /api/report/month`, `GET /api/report/month.png` |
+| **Journal d'audit** (`AuditView`) | Qui a changé quel réglage, avec l'ancienne et la nouvelle valeur. | `GET /api/audit`, `POST /api/audit/clear` |
+
+Le hub Plus affiche l'état de la prise et la cible active sur les lignes. La
+Console porte un badge MESURÉ/ESTIMÉ sur le cadran et une carte **Mesure**
+(prise, cible, Wh par app). L'onglet Énergie indique la source des chiffres et
+ajoute la carte **Rapport mensuel**. L'onglet Apps ouvre le classement en Wh.
+
+Une mesure par prise remplace l'estimation partout : télémétrie, historique,
+économies, score éco et régulation. Sans prise, la valeur reste calculée
+(CPU + GPU + 12 à 20 W de plateforme) et le badge l'affiche.
+
 ## Compatibilité
 
 - **iOS 27 minimum**, iPhone et iPad (arm64).

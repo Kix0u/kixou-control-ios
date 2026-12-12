@@ -17,13 +17,14 @@ struct AppsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
                     ConsoleHeader(eyebrow: "Kixou · Applications",
                                   title: "Apps",
                                   subtitle: "CPU · RAM · GPU · VRAM",
                                   trailing: AnyView(ConnectionStatusButton()))
                     summarySection
                     gpuCard
+                    energyCard
                     appsCard
                     ActionButton(title: "Outils et réglages", icon: "gearshape", tone: .neutral,
                                  filled: false) {
@@ -31,15 +32,23 @@ struct AppsView: View {
                     }
                 }
                 .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, 4)
-                .padding(.bottom, 36)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await api.fetchProcesses() }
-            .onAppear { Task { await api.fetchProcesses() } }
+            .refreshable {
+                await api.fetchProcesses()
+                await api.fetchAppEnergy()
+            }
+            .onAppear {
+                Task {
+                    await api.fetchProcesses()
+                    await api.fetchAppEnergy()
+                }
+            }
             .sheet(isPresented: $showTools) {
                 MoreView()
                     .environmentObject(api)
@@ -137,6 +146,36 @@ struct AppsView: View {
             return "Gen\(gen) × \(width)"
         }
         return "—"
+    }
+
+    // MARK: - Énergie par application
+
+    private var energyCard: some View {
+        NavigationLink {
+            AppEnergyView()
+        } label: {
+            KixouCard(title: "Énergie par application", icon: "chart.bar.fill",
+                      badge: "Wh", badgeTone: .green) {
+                Text("Les watt-heures de chaque application aujourd'hui, calculés depuis sa part CPU et GPU.")
+                    .font(KixouType.note)
+                    .foregroundStyle(KixouTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: KixouSpace.s) {
+                    Text("Ouvrir le classement")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(KixouTheme.accent)
+                    Spacer(minLength: 0)
+                    Text("\(api.appEnergy?.apps.count ?? 0) app")
+                        .font(KixouType.mono(11))
+                        .foregroundStyle(KixouTheme.muted)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+            }
+        }
+        .buttonStyle(KixouPressStyle())
     }
 
     // MARK: - Applications

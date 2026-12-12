@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.qos_limiter as ql
 from core.qos_limiter import QosLimiter
 

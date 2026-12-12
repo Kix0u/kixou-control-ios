@@ -220,7 +220,9 @@ class NightScheduler:
                     if in_window:
                         if not self.is_night_mode_active and not self._manual_override:
                             grace = float(self.config.get("active_grace_minutes", 10) or 0) * 60.0
-                            user_present = bool(self.config.get("skip_when_active", False)) and get_idle_seconds() < grace
+                            user_present = (
+                                bool(self.config.get("skip_when_active", False)) and get_idle_seconds() < grace
+                            )
                             if not user_present:
                                 logger.info("[SCHEDULE] Scheduled Night Mode window reached.")
                                 self.activate_night_mode(manual=False)

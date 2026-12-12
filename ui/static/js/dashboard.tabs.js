@@ -72,6 +72,9 @@
       if (!isFresh("alerts", 20000)) loadAlerts();
       loadPwaStatus();
     }
+
+    // Insights module (meter, target power, per-app Wh, report, audit).
+    if (typeof refreshInsights === "function") refreshInsights(target);
   }
 
   function setupTabs() {

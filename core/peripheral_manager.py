@@ -271,9 +271,7 @@ class PeripheralManager:
         self.set_refresh_rate_60hz(True)
         if self._pre_eco_brightness is not None:
             self.set_monitor_brightness(min(30, self._pre_eco_brightness))
-        win_power.write_ac_dc(
-            "SCHEME_CURRENT", SUB_DISK_GUID, SETTING_DISK_IDLE_TIMEOUT_GUID, ECO_DISK_IDLE_SECONDS
-        )
+        win_power.write_ac_dc("SCHEME_CURRENT", SUB_DISK_GUID, SETTING_DISK_IDLE_TIMEOUT_GUID, ECO_DISK_IDLE_SECONDS)
         logger.info("[+] Eco display extras enabled (60 Hz, dimmed, disks idle).")
 
     def disable_eco_extras(self) -> None:

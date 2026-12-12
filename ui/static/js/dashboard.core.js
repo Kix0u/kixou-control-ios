@@ -54,6 +54,8 @@
     installPrompt: null,
     authToken: "",
     authLocked: false,
+    appEnergy: null,
+    appEnergyTotal: 0,
   };
 
   const charts = { power: null, temps: null, net: null, energy: null };
@@ -380,6 +382,8 @@
     if (!data || typeof data !== "object") return;
     state.snapshot = data;
     if (data.profile) state.profile = data.profile;
+    // Insights module: MESURÉ / ESTIMÉ badge, plug and regulator live values.
+    if (typeof applyPowerSource === "function") applyPowerSource(data);
     scheduleRender();
     persist();
     bootDone();

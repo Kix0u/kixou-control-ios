@@ -26,15 +26,31 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 
 | Domaine | Détail |
 | --- | --- |
-| **Énergie** | Profils `ultra-eco` / `light-eco` / `stock`, limites CPU (PBO, courbe, threads parqués) et GPU (verrouillage P-State, power limit), historique 24 h / 7 j, tarif et économies vs baseline, export CSV. |
+| **Énergie** | Profils `ultra-eco` / `light-eco` / `stock`, limites CPU (PBO, courbe, threads parqués) et GPU (verrouillage P-State, power limit), historique 24 h / 7 j, tarif, CO₂ et économies vs baseline, Wh par application, **cible de puissance** régulée, rapport mensuel PNG, export CSV. |
+| **Mesure** | **Prise connectée locale** (Tasmota / Shelly, HTTP sur le LAN, sans cloud) : puissance murale réelle à la place de l'estimation, badge `MESURÉ` / `ESTIMÉ`, contrôle de la prise depuis le dashboard et l'iPhone. |
 | **Télémétrie** | CPU (threads, fréquences, températures), RAM/swap, GPU (VRAM, charge cœur / contrôleur mémoire / bus PCIe, températures, fréquences, ventilateur, PCIe, via NVML et LibreHardwareMonitor), NVMe, consommation au mur, débit réseau, clients connectés. Flux WebSocket + repli HTTP. |
 | **Apps** | Gestionnaire de processus : CPU, RAM, GPU et VRAM par application, tri, recherche, filtre « fenêtres visibles », fin de tâche, réduction du bloatware. |
 | **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
 | **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
-| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils). |
+| **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils) et **journal d'audit** de chaque changement de profil (source, avant, après). |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | **Surveillance** | Watchdog thermique, détection d'intrusion Wi-Fi, alertes Telegram / Discord / ntfy et notifications Web Push. |
+
+---
+
+## Mesure, cible et rapports
+
+Trois réglages dépassent le simple pilotage des profils :
+
+| Fonction | Route | Effet |
+| --- | --- | --- |
+| **Prise connectée** | `GET/POST /api/power/meter`, `POST /api/power/meter/test` | Lit la puissance murale réelle d'une prise Tasmota ou Shelly du LAN. Tant qu'aucune prise ne répond, l'estimation CPU + GPU reste utilisée. |
+| **Cible de puissance** | `GET/POST /api/power/target` | Maintient la consommation sous un plafond en watts en montant ou descendant d'un cran (STOCK → LIGHT → ULTRA → SUPREME). Le mode nuit et le watchdog thermique restent prioritaires. |
+| **Rapport** | `GET /api/report/month`, `/api/report/month.png` | Totaux du mois (kWh, coût, CO₂), barres journalières et puissance moyenne par profil, en JSON ou en PNG d'une page. |
+
+L'énergie par application est disponible sur `GET /api/energy/apps` (Wh du
+jour, classés) et l'historique des changements sur `GET /api/audit`.
 
 ---
 
@@ -178,6 +194,12 @@ Deux clients sont disponibles :
    les actions critiques, découverte Bonjour + balayage Box/hotspot, **appairage
    par QR code**, widgets,
    contrôles du Centre de contrôle, Live Activity et actions Siri.
+
+   Depuis la version **2.1**, cinq écrans couvrent la mesure et les rapports :
+   prise connectée (Tasmota / Shelly, bouton de test), puissance cible (curseur
+   en watts et cran courant), énergie par application (Wh du jour), rapport
+   mensuel (kWh, coût, CO₂, partage du PNG) et journal d'audit. L'accueil
+   affiche un badge `MESURÉ` / `ESTIMÉ` sur le cadran de puissance murale.
 
 ---
 

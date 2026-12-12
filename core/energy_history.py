@@ -36,7 +36,7 @@ class EnergyHistory:
         self._thread: Optional[threading.Thread] = None
         self._last_sample_ts = 0.0
         self._last_prune = 0.0
-        self.config: Dict[str, Any] = {"tariff_eur_kwh": 0.2516}
+        self.config: Dict[str, Any] = {"tariff_eur_kwh": 0.2516, "co2_g_per_kwh": 56.0}
         self._load_config()
         self._init_db()
 
@@ -56,12 +56,22 @@ class EnergyHistory:
             logger.error(f"energy config save: {exc}")
 
     def get_config(self) -> Dict[str, Any]:
-        return {"tariff_eur_kwh": float(self.config.get("tariff_eur_kwh", 0.2516))}
+        return {
+            "tariff_eur_kwh": float(self.config.get("tariff_eur_kwh", 0.2516)),
+            "co2_g_per_kwh": float(self.config.get("co2_g_per_kwh", 56.0)),
+        }
 
     def set_config(self, updates: Dict[str, Any]) -> Dict[str, Any]:
         if "tariff_eur_kwh" in updates:
             try:
                 self.config["tariff_eur_kwh"] = max(0.0, float(updates["tariff_eur_kwh"]))
+            except (TypeError, ValueError):
+                pass
+        if "co2_g_per_kwh" in updates:
+            try:
+                # French grid intensity is around 56 gCO2/kWh; a user on another
+                # grid can raise it up to a coal-heavy 1000 g/kWh.
+                self.config["co2_g_per_kwh"] = max(0.0, min(1000.0, float(updates["co2_g_per_kwh"])))
             except (TypeError, ValueError):
                 pass
         self._save_config()
@@ -189,11 +199,19 @@ class EnergyHistory:
             logger.debug(f"energy prune: {exc}")
 
     # ----------------------------------------------------------------- summary
-    def _aggregate(self, conn: sqlite3.Connection, since_ts: float, bucket_seconds: int) -> List[Dict[str, Any]]:
+    def _aggregate(
+        self, conn: sqlite3.Connection, since_ts: float, bucket_seconds: int, offset_seconds: int = 0
+    ) -> List[Dict[str, Any]]:
+        """Groups samples into buckets.
+
+        ``offset_seconds`` shifts the bucket grid so daily bars start at local
+        midnight instead of UTC midnight (France is one or two hours off, which
+        put part of a day in the neighbouring bar).
+        """
         try:
             rows = conn.execute(
                 """
-                SELECT (ts / ?) * ? AS bucket,
+                SELECT ((ts + ?) / ?) * ? - ? AS bucket,
                        SUM(wh) AS kwh_raw,
                        AVG(wall_w) AS avg_w,
                        MAX(wall_w) AS peak_w
@@ -202,7 +220,7 @@ class EnergyHistory:
                 GROUP BY bucket
                 ORDER BY bucket
                 """,
-                (bucket_seconds, bucket_seconds, int(since_ts)),
+                (offset_seconds, bucket_seconds, bucket_seconds, offset_seconds, int(since_ts)),
             ).fetchall()
         except Exception as exc:
             logger.debug(f"energy aggregate: {exc}")
@@ -355,6 +373,77 @@ class EnergyHistory:
         return {
             "days": days,
             "baseline_w": round(baseline, 1) if baseline is not None else None,
+            "profiles": profiles,
+        }
+
+    def monthly(self, days: int = 30) -> Dict[str, Any]:
+        """Day-by-day totals for the monthly report and the CO2 estimate.
+
+        ``summary()`` is tuned for the 24 h / 7 d charts and clamps its range;
+        the report needs a real month and a per-day series, so it runs its own
+        grouped query on the same connection helper.
+        """
+        days = max(1, min(365, int(days or 30)))
+        since = int(time.time() - days * 86400)
+        tariff = float(self.config.get("tariff_eur_kwh", 0.2516))
+        co2_factor = float(self.config.get("co2_g_per_kwh", 56.0))
+        series: List[Dict[str, Any]] = []
+        profiles: List[Dict[str, Any]] = []
+        totals = self._empty_totals()
+        # Align day buckets on local midnight (UTC buckets split the evening).
+        local_offset = int(-time.timezone) + (3600 if time.localtime().tm_isdst > 0 else 0)
+        try:
+            with self._db() as conn:
+                totals = self._totals_for(conn, {"window": since})["window"]
+                for row in self._aggregate(conn, since, 86400, local_offset):
+                    series.append(
+                        {
+                            "date": datetime.fromtimestamp(row["t"]).strftime("%Y-%m-%d"),
+                            "kwh": row["kwh"],
+                            "avg_w": row["avg_w"],
+                            "peak_w": row["peak_w"],
+                        }
+                    )
+                rows = conn.execute(
+                    """
+                    SELECT profile, COUNT(*), AVG(wall_w), MAX(wall_w)
+                    FROM samples
+                    WHERE ts >= ? AND profile IS NOT NULL AND profile != ''
+                    GROUP BY profile
+                    ORDER BY AVG(wall_w) ASC
+                    """,
+                    (since,),
+                ).fetchall()
+                profiles = [
+                    {
+                        "profile": str(row[0]),
+                        "samples": int(row[1] or 0),
+                        "avg_w": round(float(row[2] or 0.0), 1),
+                        "peak_w": round(float(row[3] or 0.0), 1),
+                    }
+                    for row in rows
+                ]
+        except Exception as exc:
+            logger.debug(f"energy monthly: {exc}")
+
+        kwh = round(totals["kwh"], 4)
+        # Coverage matters: a 30-day window with 7 days of samples must not be
+        # presented as a full month of consumption.
+        covered_hours = round(totals["samples"] * SAMPLE_SECONDS / 3600.0, 1)
+        return {
+            "days": days,
+            "since": since,
+            "covered_hours": covered_hours,
+            "covered_days": round(covered_hours / 24.0, 1),
+            "kwh": kwh,
+            "cost_eur": round(kwh * tariff, 3),
+            "co2_kg": round(kwh * co2_factor / 1000.0, 3),
+            "avg_w": totals["avg_w"],
+            "peak_w": totals["peak_w"],
+            "samples": totals["samples"],
+            "tariff_eur_kwh": tariff,
+            "co2_g_per_kwh": co2_factor,
+            "series": series,
             "profiles": profiles,
         }
 

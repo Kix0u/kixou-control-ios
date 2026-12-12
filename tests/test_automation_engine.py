@@ -11,6 +11,8 @@ import time
 
 import pytest
 
+pytest.importorskip("psutil", reason="runtime dependency, not installed in the Linux job")
+
 import core.automation_engine as ae
 import core.power_profiles as power_profiles
 from core.automation_engine import AutomationEngine
@@ -48,9 +50,7 @@ def _patch_apply(monkeypatch, calls):
 
 
 def test_update_rules_filters_keys(engine):
-    rules = engine.update_rules(
-        {"enabled": 1, "return_wake": 0, "idle": {"minutes": 5}, "bogus": 1}
-    )
+    rules = engine.update_rules({"enabled": 1, "return_wake": 0, "idle": {"minutes": 5}, "bogus": 1})
     assert rules["enabled"] is True
     assert rules["return_wake"] is False
     assert rules["idle"]["minutes"] == 5

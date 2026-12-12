@@ -25,7 +25,7 @@ struct PowerView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
                     ConsoleHeader(eyebrow: "Kixou · Silicon",
                                   title: "Puissance",
                                   subtitle: "Profils, limites et thermiques",
@@ -42,8 +42,8 @@ struct PowerView: View {
                     watchdogCard
                 }
                 .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, 4)
-                .padding(.bottom, 36)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())

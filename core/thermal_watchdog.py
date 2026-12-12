@@ -136,6 +136,15 @@ class ThermalWatchdog:
                 except Exception:
                     pass
 
+    @property
+    def is_clamped(self) -> bool:
+        """True while the watchdog owns the ULTRA_ECO thermal clamp.
+
+        Public on purpose: the target-power regulator must stand aside while
+        this is true, instead of reading ``_thermal_clamped`` from outside.
+        """
+        return bool(self._thermal_clamped)
+
     def get_status(self) -> Dict[str, Any]:
         with self._lock:
             return {

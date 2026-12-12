@@ -24,6 +24,9 @@ struct TelemetrySnapshot: Decodable {
     var server: ServerInfo?
     var automationEnabled: Bool?
     var alertsEnabled: Bool?
+    /// Wall power source: a local plug measurement or the CPU + GPU estimate.
+    var powerMeter: PowerMeterSnapshot?
+    var powerTarget: PowerTargetSnapshot?
 }
 
 struct PowerMetrics: Decodable {
@@ -36,6 +39,11 @@ struct PowerMetrics: Decodable {
     var cumulativeWhSaved: Double?
     var lifetimeWhSaved: Double?
     var baselineWatts: Double?
+    /// "meter" when a local smart plug measured this value, "estimate" otherwise.
+    var source: String?
+    var measuredWatts: Double?
+
+    var isMeasured: Bool { (source ?? "estimate") == "meter" }
 }
 
 struct CPUMetrics: Decodable {
