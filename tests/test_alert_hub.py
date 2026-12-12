@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+# ``core.alert_hub`` imports the APNs pusher, which needs ``cryptography``.
+pytest.importorskip("cryptography", reason="runtime dependency, not installed in the Linux job")
+
 import core.alert_hub as alert_hub_module
 from core.alert_hub import AlertHub
 

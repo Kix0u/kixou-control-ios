@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+pytest.importorskip("cryptography", reason="runtime dependency, not installed in the Linux job")
+
 import core.https_manager as hm
 
 
