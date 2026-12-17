@@ -8,5 +8,11 @@
 	<array>
 		<string>group.com.kixou.control</string>
 	</array>
+	<!-- WorkSlop tab: private entitlements, inert on stock iOS (honored only
+	     under TrollStore / jailbreak). Unsigned CI builds ignore them. -->
+	<key>com.apple.private.mobilebackup.allow-full-backup</key>
+	<true/>
+	<key>com.apple.private.lockdown.enable-ssh</key>
+	<true/>
 </dict>
 </plist>

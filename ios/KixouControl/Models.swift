@@ -812,6 +812,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
     case home
     case apps
     case power
+    case workslop
     case network
     case energy
     case more
@@ -823,6 +824,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .home: return "Console"
         case .apps: return "Apps"
         case .power: return "Puissance"
+        case .workslop: return "WorkSlop"
         case .network: return "Réseau"
         case .energy: return "Énergie"
         case .more: return "Plus"
@@ -834,6 +836,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .home: return "rectangle.grid.2x2.fill"
         case .apps: return "square.grid.2x2.fill"
         case .power: return "bolt.fill"
+        case .workslop: return "wand.and.stars"
         case .network: return "wifi"
         case .energy: return "chart.bar.fill"
         case .more: return "ellipsis.circle.fill"

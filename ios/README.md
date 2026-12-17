@@ -15,9 +15,11 @@ contient le sceau transparent (128/256/384).
 
 ## Navigation
 
-L'app utilise une `TabView` native à cinq onglets : **Console**, **Apps**,
-**Puissance**, **Réseau** et **Énergie**. Les outils et réglages du hub Plus
-s'ouvrent depuis le bas de l'onglet Apps. Chaque onglet racine ouvre sur un en-tête
+L'app utilise une `TabView` native à six onglets : **Console**, **Apps**,
+**Puissance**, **WorkSlop**, **Réseau** et **Énergie**. La barre d'iPhone ne
+montre que cinq onglets : **Réseau** et **Énergie** passent dans le menu
+« Plus » système sur iPhone, les six restent visibles sur iPad. Les outils et
+réglages du hub Plus s'ouvrent depuis le bas de l'onglet Apps. Chaque onglet racine ouvre sur un en-tête
 Console (eyebrow, titre, état) puis des cartes à filet fin. La Console regroupe
 le cadran de consommation, le rail de profils, les commandes rapides, les
 tuiles live, les scènes, la protection thermique et l'énergie. Les écrans
@@ -103,6 +105,41 @@ Les modifications sont optimistes côté iPhone et annulées si le PC refuse.
 Les routes `/api/tweaks*` ne passent jamais par la file hors ligne.
 `project.yml` passe l'app et le widget en version **2.3** (build 9).
 
+## WorkSlop (2.4)
+
+L'onglet **WorkSlop** (4e onglet, `WorkSlopHomeView.swift`) regroupe toutes
+les fonctions de WorkSlop Mobile, réécrites dans la DA Console (graphite,
+accent ambre, libellés en français) au-dessus du moteur WorkSlop copié dans
+`ios/KixouControl/WorkSlop/` :
+
+- **Appareil** : import / suppression du fichier d'appairage `.plist` (formats
+  lockdown classique et RemotePairing iOS 17+ reconnus, raison du refus en
+  français), état du tunnel VPN, modèle et version iOS, sondage lockdownd ;
+- **Tweaks iPhone** : huit groupes (Liquid Glass, SpringBoard, Daemons,
+  Recommandés, Apple Internal, PosterBoard, Icônes personnalisées, AirFlit) ;
+  chaque tweak est un interrupteur verrouillé tant que l'appairage et le
+  tunnel ne sont pas réunis, avec une fiche **Détails** (clés écrites, route,
+  fenêtre iOS) ;
+- **Icônes personnalisées** : éditeur (image Photos, nom, bundle ID) et
+  galeries iOS 18 Clair / Sombre / Teinté + 7 teintes, préparation en un tap ;
+- **PosterBoard** : import et suppression des `.tendies` et des modèles
+  `.batter` (jetons de type déclarés dans `Info.plist`) ;
+- **AirFlit** : thèmes de code d'accès `.passthm` et image de carte Wallet
+  (méthode AirCard via `AirliftFFI`, gardé par `#if canImport(AirliftFFI)`) ;
+- **Appliquer** : contrôles avant application, attestation Localiser désactivé,
+  acceptation du risque bootloop sur iOS 27, mot de passe de sauvegarde
+  optionnel (jamais enregistré), progression par phase, annulation réelle
+  (tâche annulée + moteur), journal et feuille de redémarrage.
+
+Le moteur choisit la route selon iOS : restauration partielle (sparse) sur
+iOS 16–26, sauvegarde complète → payload → modification → restauration →
+redémarrage sur iOS 27. `project.yml` ajoute `ZIPFoundation`, `libsqlite3.tbd`
+et `WorkSlop/Frameworks/AirliftFFI.xcframework` (téléchargé par le workflow
+CI, mis en cache selon `.github/airlift-ffi.pin`, jamais commité) ; les
+entitlements privés `mobilebackup.allow-full-backup` et `lockdown.enable-ssh`
+sont ajoutés (inertes sur iOS stock, honorés sous TrollStore / jailbreak).
+`project.yml` passe l'app et le widget en version **2.4** (build 10).
+
 ## Compatibilité
 
 - **iOS 27 minimum**, iPhone et iPad (arm64).
@@ -122,6 +159,9 @@ Les routes `/api/tweaks*` ne passent jamais par la file hors ligne.
 Le workflow `.github/workflows/ios.yml` se déclenche à chaque modification de
 `ios/**` (ou manuellement) sur un runner `xcode-27` :
 
+0. récupération de `AirliftFFI.xcframework` (clone sparse de
+   `Mak5er/AirCard-iOS`, commit épinglé dans `.github/airlift-ffi.pin`,
+   cache `actions/cache`) puis copie dans `ios/KixouControl/WorkSlop/Frameworks/` ;
 1. `xcodegen generate` ;
 2. `xcodebuild` en Release, arm64, **non signé** (`CODE_SIGNING_ALLOWED=NO`) ;
 3. publication de l'artefact **`KixouControl-ipa`** contenant
@@ -133,10 +173,15 @@ développeur avant installation.
 ### macOS local
 
 Prérequis : macOS, Xcode 27 ou plus récent (SDK iOS 27),
-[XcodeGen](https://github.com/yonaskolb/XcodeGen).
+[XcodeGen](https://github.com/yonaskolb/XcodeGen), et
+`WorkSlop/Frameworks/AirliftFFI.xcframework` présent (même clone sparse que
+l'étape 0 du workflow CI) avant `xcodegen generate`.
 
 ```bash
 cd ios/KixouControl
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Mak5er/AirCard-iOS.git /tmp/aircard
+(cd /tmp/aircard && git sparse-checkout set AirliftFFI.xcframework && git checkout --quiet)
+mkdir -p WorkSlop/Frameworks && cp -R /tmp/aircard/AirliftFFI.xcframework WorkSlop/Frameworks/
 xcodegen generate
 open KixouControl.xcodeproj
 ```
@@ -465,7 +510,15 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | `TabView` native à cinq onglets (Console, Apps, Puissance, Réseau, Énergie), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `ContentView.swift` | `TabView` native à six onglets (Console, Apps, Puissance, WorkSlop, Réseau, Énergie), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `WorkSlop/Views/WorkSlopHomeView.swift` | Onglet WorkSlop : appareil (appairage, tunnel), tweaks préparés, menu des huit groupes, aide, routes. |
+| `WorkSlop/Views/WorkSlopTweaksView.swift` | Un groupe de tweaks (interrupteurs + fiche Détails) et l'accès aux fichiers PosterBoard. |
+| `WorkSlop/Views/WorkSlopIconsView.swift` | Icônes personnalisées : éditeur et galeries iOS 18 (Clair, Sombre, Teinté, 7 teintes). |
+| `WorkSlop/Views/WorkSlopPosterBoardView.swift` | Fichiers PosterBoard : import / suppression `.tendies` et `.batter`. |
+| `WorkSlop/Views/WorkSlopAirFlitView.swift` | AirFlit : thème `.passthm` et image de carte Wallet (méthode AirCard). |
+| `WorkSlop/Views/WorkSlopApplyView.swift` | Appliquer : contrôles, attestations, exécution du moteur, progression, annulation, journal, redémarrage. |
+| `WorkSlop/Views/WorkSlopHelpViews.swift` | Guide de configuration, fiche tunnel VPN, à propos / risques / crédits / licence. |
+| `WorkSlop/Views/WorkSlopSupport.swift` | Catalogue des groupes FR, textes d'aide et lignes partagées du thème Console. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
 | `Theme.swift` | Design system Console v2 : palette graphite / ambre, échelle typographique, `ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |

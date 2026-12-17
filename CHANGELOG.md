@@ -6,6 +6,38 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-17
 
+### Onglet WorkSlop dans l'app iOS (2.4)
+
+- **Nouvel onglet WorkSlop** (`ios/KixouControl/WorkSlop/Views/`) : 4e onglet
+  de la `TabView`, dans la DA Console (graphite, accent ambre, libellés FR).
+  Sur iPhone, la barre plafonne à cinq onglets visibles : Réseau et Énergie
+  passent dans le menu « Plus » système ; sur iPad les six restent visibles.
+  `KixouTab.workslop` ajouté dans `Models.swift`.
+- **Moteur repris de WorkSlop Mobile** (`ios/KixouControl/WorkSlop/`, 31
+  fichiers + pack d'icônes `iOS18Icons/`, 514 fichiers) : `Feature.swift`,
+  `Pairing.swift`, `LockdownProbe.swift`, `PayloadBuilder.swift`,
+  `PayloadSpec.swift`, `PosterBoardExtractor.swift`, `AirFlit*`, `IOS18Icons`,
+  `Stores.swift`, `NuggetCore/` (9 fichiers), `RestoreEngine/` (12 fichiers).
+  Types en collision renommés (`TweakSection` → `TweakCategory`,
+  `TweakValue` → `TweakScalar`).
+- **Écrans** : carte Appareil (import / suppression du pairing `.plist`,
+  tunnel VPN, modèle, iOS, sondage), hub des huit groupes (Liquid Glass,
+  SpringBoard, Daemons, Recommandés, Apple Internal, PosterBoard, Icônes
+  personnalisées, AirFlit), écran de groupe avec interrupteurs verrouillés
+  hors appairage + tunnel et fiche Détails, éditeur d'icônes et galeries
+  iOS 18 (Clair, Sombre, Teinté + 7 teintes), fichiers `.tendies` / `.batter`,
+  AirFlit (`.passthm` et carte Wallet), écran Appliquer (contrôles,
+  attestation Localiser, acceptation du risque bootloop iOS 27, mot de passe
+  jamais enregistré, progression par phase, annulation réelle, journal,
+  feuille de redémarrage), guide de configuration, fiche tunnel et à propos.
+- **Projet** : `ZIPFoundation` (paquet Swift), `libsqlite3.tbd` et
+  `AirliftFFI.xcframework` (téléchargé par le workflow CI, cache selon
+  `.github/airlift-ffi.pin`, exclu de git) dans `project.yml` ; types
+  `.tendies`, `.batter`, `.passthm` dans `Info.plist` ; entitlements privés
+  `com.apple.private.mobilebackup.allow-full-backup` et
+  `com.apple.private.lockdown.enable-ssh` (inertes sur iOS stock). Version
+  app + widget **2.4** (build 10).
+
 ### Tweaks PC : réglages réversibles, services, écran et entretien
 
 - **Moteur** (`core/pc_tweaks.py`) :

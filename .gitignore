@@ -65,6 +65,9 @@ ios/KixouControl/*.ipa
 ios/KixouControl/*.xcodeproj/
 ios/KixouControl/*.xcworkspace/
 ios/KixouControl/DerivedData/
+# WorkSlop tab: prebuilt AirliftFFI fetched by CI, never committed.
+ios/KixouControl/WorkSlop/Frameworks/
+.ci-cache/
 DerivedData/
 build/
 *.xcuserstate

@@ -6,6 +6,7 @@ on:
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
+      - '.github/airlift-ffi.pin'
   workflow_dispatch:
 
 jobs:
@@ -22,6 +23,43 @@ jobs:
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Cache AirliftFFI.xcframework (AirFlit, AirCard method)
+        id: airlift-cache
+        uses: actions/cache@v4
+        with:
+          path: .ci-cache/AirliftFFI.xcframework
+          # Pinned in .github/airlift-ffi.pin — bump the SHA there to re-fetch.
+          key: airlift-ffi-${{ hashFiles('.github/airlift-ffi.pin') }}
+
+      - name: Fetch AirliftFFI.xcframework
+        if: steps.airlift-cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          # MIT-licensed prebuilt from the AirCard project
+          # (https://github.com/Mak5er/AirCard-iOS). ~127 MB — NOT committed
+          # to the repo, fetched here and cached above.
+          rm -rf /tmp/aircard-xcframework
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://github.com/Mak5er/AirCard-iOS.git /tmp/aircard-xcframework
+          cd /tmp/aircard-xcframework
+          git sparse-checkout set AirliftFFI.xcframework
+          git checkout --quiet
+          mkdir -p "$GITHUB_WORKSPACE/.ci-cache"
+          rm -rf "$GITHUB_WORKSPACE/.ci-cache/AirliftFFI.xcframework"
+          cp -R AirliftFFI.xcframework "$GITHUB_WORKSPACE/.ci-cache/"
+          ls -la "$GITHUB_WORKSPACE/.ci-cache/AirliftFFI.xcframework"
+
+      - name: Stage AirliftFFI for xcodegen
+        run: |
+          set -e
+          # xcodegen links ios/KixouControl/WorkSlop/Frameworks/AirliftFFI.xcframework
+          # (see ios/KixouControl/project.yml). Kept out of git via .gitignore.
+          mkdir -p "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks"
+          rm -rf "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks/AirliftFFI.xcframework"
+          cp -R "$GITHUB_WORKSPACE/.ci-cache/AirliftFFI.xcframework" \
+                "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks/"
+          ls "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks/AirliftFFI.xcframework"
 
       - name: Generate Xcode Project
         working-directory: ios/KixouControl

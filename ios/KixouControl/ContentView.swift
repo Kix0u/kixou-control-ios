@@ -13,6 +13,11 @@ struct ContentView: View {
     /// Automatic LAN search: runs when the saved server does not answer, so
     /// moving from the PC hotspot to the Box network reconnects by itself.
     @StateObject private var autoDiscovery = KixouDiscovery()
+    // WorkSlop tab: one owner for the whole app so switching tabs keeps the
+    // staged tweaks, the staged icons and the pairing + VPN gate.
+    @StateObject private var workSlopSelection = SelectionStore()
+    @StateObject private var workSlopStatus = StatusStore()
+    @StateObject private var workSlopIconStage = IconStage()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -24,6 +29,12 @@ struct ContentView: View {
             }
             Tab("Puissance", systemImage: "bolt.fill", value: KixouTab.power) {
                 PowerView()
+            }
+            Tab("WorkSlop", systemImage: "wand.and.stars", value: KixouTab.workslop) {
+                WorkSlopHomeView()
+                    .environmentObject(workSlopSelection)
+                    .environmentObject(workSlopStatus)
+                    .environmentObject(workSlopIconStage)
             }
             Tab("Réseau", systemImage: "wifi", value: KixouTab.network) {
                 NetworkView()

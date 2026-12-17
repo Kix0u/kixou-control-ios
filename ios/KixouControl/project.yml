@@ -8,6 +8,12 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+packages:
+  # ZIPFoundation: reads .passthm passcode themes and .tendies packages
+  # (WorkSlop tab: AirFlit + PosterBoard).
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    from: 0.9.0
 targets:
   KixouControl:
     type: application
@@ -22,15 +28,28 @@ targets:
           - Payload
           - KixouControl.ipa
           - KixouControl.entitlements
+          # WorkSlop tab: the iOS 18 icon pack is added below as a folder
+          # reference, the prebuilt AirliftFFI is staged by CI (workflow).
+          - WorkSlop/iOS18Icons
+          - WorkSlop/Frameworks
+      - path: WorkSlop/iOS18Icons
+        type: folder
     dependencies:
       - target: KixouWidgets
         embed: true
+      # WorkSlop tab: sqlite (backup manifests / databases), ZIPFoundation
+      # (.passthm, .tendies) and AirliftFFI (AirCard method for AirFlit).
+      # AirliftFFI is downloaded by CI before xcodegen runs; Swift code
+      # guards it with #if canImport(AirliftFFI).
+      - sdk: libsqlite3.tbd
+      - package: ZIPFoundation
+      - framework: WorkSlop/Frameworks/AirliftFFI.xcframework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
-        MARKETING_VERSION: "2.3"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "2.4"
+        CURRENT_PROJECT_VERSION: "10"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         GENERATE_INFOPLIST_FILE: NO
@@ -66,8 +85,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
-        MARKETING_VERSION: "2.3"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "2.4"
+        CURRENT_PROJECT_VERSION: "10"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist
