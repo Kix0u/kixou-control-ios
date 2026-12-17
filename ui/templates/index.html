@@ -1236,6 +1236,77 @@
         </div>
       </section>
 
+      <!-- ============ TAB LEAN : LEAN 4 STUDIO ============ -->
+      <section class="tab-pane" id="tab-lean">
+        <div class="card-section lean-editor-card">
+          <div class="card-title-row">
+            <div class="title-with-icon">
+              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+              <span class="card-title">Lean 4</span>
+            </div>
+            <span class="tech-badge" id="lean-status-badge">VÉRIFICATION…</span>
+          </div>
+          <div class="card-sub-hint" id="lean-status-hint">Vérification du compilateur Lean sur le PC…</div>
+
+          <div class="lean-example-row spaced-sm">
+            <label class="form-label lean-example-label" for="select-lean-example">Exemple</label>
+            <select class="ios-select select-compact lean-example-select" id="select-lean-example" aria-label="Charger un exemple">
+              <option value="">Choisir un exemple…</option>
+            </select>
+          </div>
+
+          <div class="lean-toolbar spaced-sm">
+            <button type="button" class="action-btn success" id="btn-lean-run" disabled>
+              <span class="btn-text" id="btn-lean-run-label">Exécuter</span>
+            </button>
+            <button type="button" class="action-btn danger" id="btn-lean-stop" hidden>Arrêter</button>
+            <button type="button" class="action-btn secondary" id="btn-lean-clear">Effacer</button>
+          </div>
+
+          <div class="chips-scroll-shelf lean-symbols spaced-sm" id="lean-symbols" aria-label="Symboles Lean"></div>
+
+          <div class="lean-editor-shell">
+            <pre class="lean-gutter" id="lean-gutter" aria-hidden="true">1</pre>
+            <textarea id="lean-editor" class="lean-editor" rows="14" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code Lean" placeholder="#eval 2 + 2"></textarea>
+          </div>
+          <div class="lean-editor-foot">
+            <span id="lean-editor-stats">1 ligne</span>
+            <span>Ctrl/⌘ + Entrée pour exécuter</span>
+          </div>
+        </div>
+
+        <div class="card-section lean-result-card">
+          <div class="card-title-row">
+            <span class="card-title">Résultat</span>
+            <div class="card-title-actions">
+              <span class="tech-badge" id="lean-result-badge">PRÊT</span>
+              <button type="button" class="action-btn secondary btn-compact" id="btn-lean-copy">Copier</button>
+              <button type="button" class="action-btn secondary btn-compact" id="btn-lean-clear-output">Vider</button>
+            </div>
+          </div>
+          <div class="console-box lean-console-box">
+            <div class="console-cwd" id="lean-output-meta">Lean 4 · en attente</div>
+            <pre class="console-output lean-output" id="lean-output">Ton code Lean s'affichera ici.</pre>
+          </div>
+          <div class="card-sub-hint">Les erreurs indiquent la ligne et la colonne dans Main.lean. Délai maximal : 20 s.</div>
+        </div>
+
+        <div class="card-section full-span">
+          <div class="card-title-row">
+            <span class="card-title">Mes fichiers</span>
+            <span class="tech-badge" id="lean-snippets-count">0</span>
+          </div>
+          <div class="card-sub-hint">Enregistre ton code sur ce téléphone pour le retrouver plus tard.</div>
+          <div class="lean-save-row spaced-sm">
+            <input type="text" class="ios-input" id="input-lean-snippet-name" placeholder="Nom du fichier" maxlength="60" autocomplete="off" spellcheck="false">
+            <button type="button" class="action-btn secondary btn-inline" id="btn-lean-save">Enregistrer</button>
+          </div>
+          <div class="lean-snippets-list spaced-sm" id="lean-snippets-list">
+            <div class="log-placeholder">Chargement…</div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ TAB 5 : DROPZONE ============ -->
       <section class="tab-pane" id="tab-dropzone">
         <div class="card-section">
@@ -1650,6 +1721,10 @@
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></span>
         <span class="tab-title">Écran</span>
       </button>
+      <button type="button" class="tab-item" data-target="tab-lean">
+        <span class="tab-glyph"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></span>
+        <span class="tab-title">Lean</span>
+      </button>
       <button type="button" class="tab-item" data-target="tab-dropzone">
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span>
         <span class="tab-title">Fichiers</span>
@@ -1687,6 +1762,7 @@
   <script src="/static/js/dashboard.controls.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.network.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.screen.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/dashboard.lean.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.files.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.system.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.apps.js?v={{ asset_version }}" defer></script>

@@ -21,6 +21,7 @@ const SHELL_URLS = [
   "/static/js/dashboard.controls.js",
   "/static/js/dashboard.network.js",
   "/static/js/dashboard.screen.js",
+  "/static/js/dashboard.lean.js",
   "/static/js/dashboard.files.js",
   "/static/js/dashboard.system.js",
   "/static/js/dashboard.insights.js",

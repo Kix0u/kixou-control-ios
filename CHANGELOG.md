@@ -4,6 +4,45 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-17
+
+### Atelier Lean 4 sur le téléphone
+
+- **Moteur d'exécution** (`core/lean_runner.py`) : détecte Lean 4 via `KIXOU_LEAN_BIN`, le
+  `PATH`, `%USERPROFILE%\.elan\bin`, `%ELAN_HOME%\bin`, `.elan\bin` ou
+  `%LOCALAPPDATA%\Programs\lean\bin`. Chaque extrait tourne dans un dossier temporaire
+  supprimé ensuite, avec `lean --json` et une limite mémoire de 2 Go. Un `def main` bascule
+  automatiquement sur `lean --run Main.lean` (détection insensible aux commentaires, docstrings
+  et chaînes, attributs `@[...]` acceptés) ; sinon `#eval`, `#check` et les théorèmes sont
+  vérifiés par `lean`. Un seul calcul à la fois, délai de 20 s par défaut (60 s maximum),
+  30 000 caractères de code, sortie lue au fil de l'eau et plafonnée à 60 000 caractères
+  (le surplus est jeté sans remplir le disque), arrêt de l'arbre de processus
+  (`taskkill /T /F` sur Windows, groupe de processus sur POSIX), arrêt aussi à la fermeture
+  du serveur FastAPI (lifespan). Toutes les réponses d'exécution (succès, erreur, délai,
+  occupation, 400) partagent le même schéma de réponse.
+- **API** (`ui/routers/lean.py`) : `GET /api/lean/status`, `POST /api/lean/run`,
+  `POST /api/lean/stop`, derrière l'authentification et la garde anti-CSRF existantes.
+- **Dashboard / PWA** (`ui/static/js/dashboard.lean.js`, onglet **Lean**) : éditeur monospace
+  avec numéros de ligne synchronisés, indentation automatique, Tab et `Ctrl/⌘ + Entrée`,
+  barre de 16 symboles Lean insérés au curseur, 6 exemples prêts (dont `main` et `sorry`),
+  sortie colorée avec ligne et colonne, boutons Arrêter / Copier / Vider, défilement
+  automatique vers le résultat sur mobile. Le brouillon et jusqu'à 40 fichiers sont conservés
+  dans le stockage local du téléphone. La barre de navigation passe à 9 onglets.
+- **App iOS native 2.2** (`ios/KixouControl/LeanView.swift`, `LeanSupport.swift`, `KixouAPI.swift`,
+  `MoreView.swift`) : écran **Lean 4** dans le hub Plus (*Apps → Outils et réglages → Lean 4*)
+  avec éditeur monospace, brouillon local, 6 exemples, 16 symboles, Exécuter / Arrêter, résultat
+  coloré (durée, mode, avertissements, erreurs) et copie de la sortie. `fetchLeanStatus`,
+  `runLean` et `stopLean` appellent `GET /api/lean/status`, `POST /api/lean/run` et
+  `POST /api/lean/stop` ; l'écran rafraîchit l'état toutes les 2,5 s quand le PC travaille.
+  Version 2.2 (build 8) de l'app et du widget ; l'IPA non signée est reconstruite par GitHub
+  Actions au push.
+- **Toolchain** : Lean 4.37.1 installé via Elan dans `%USERPROFILE%\.elan` (sans modifier le
+  `PATH`) et détecté automatiquement par le moteur.
+- **Tests** (`tests/test_lean_runner.py`) : 16 tests, dont 8 avec le vrai compilateur (sortie
+  `#eval` / `#check`, erreur localisée, mode `--run`, attribut sur `main`, commentaire contenant
+  `def main`, sortie énorme plafonnée, délai dépassé, arrêt en cours) et un test HTTP
+  (401, 403 anti-CSRF, 400, 422, schéma complet, transmission de `timeout_sec`).
+
 ## 2026-12-12
 
 ### Mesure réelle, énergie par application, cible, rapport et audit

@@ -206,6 +206,7 @@
     setupScreen();
     setupApps();
     setupTerminal();
+    setupLean();
     setupDropzone();
     setupAppsManager();
     setupPower();

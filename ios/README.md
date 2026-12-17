@@ -2,7 +2,7 @@
 
 Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone
 et l'iPad, avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
-écran distant, fichiers, énergie et système.
+écran distant, fichiers, énergie, système et atelier Lean 4.
 
 Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
@@ -57,6 +57,28 @@ ajoute la carte **Rapport mensuel**. L'onglet Apps ouvre le classement en Wh.
 Une mesure par prise remplace l'estimation partout : télémétrie, historique,
 économies, score éco et régulation. Sans prise, la valeur reste calculée
 (CPU + GPU + 12 à 20 W de plateforme) et le badge l'affiche.
+
+## Atelier Lean 4 (2.2)
+
+L'écran **Lean 4** (`LeanView.swift`), accessible depuis *Apps → Outils et
+réglages → Lean 4* (hub `MoreView`), envoie le code au PC qui l'exécute avec le
+Lean 4 installé localement :
+
+- éditeur monospace avec brouillon conservé sur l'iPhone (`kixou_lean_draft`
+dans `UserDefaults`) ;
+- menu de six exemples (découverte, fonctions, preuves, induction, `main`,
+`sorry`) et barre de 16 symboles Lean ajoutés en fin de code ;
+- boutons **Exécuter** (`POST /api/lean/run`, 20 s maximum) et **Arrêter**
+(`POST /api/lean/stop`) ;
+- résultat coloré (OK, erreur, délai, arrêté, occupé), durée, mode
+(`vérification` ou `main exécuté`), nombre d'avertissements et d'erreurs, et
+copie de la sortie ;
+- état Lean via `GET /api/lean/status` : version, disponibilité et calcul déjà
+en cours sur le PC, rafraîchi toutes les 2,5 s tant que le PC travaille.
+
+Un seul calcul tourne à la fois sur le PC. Les actions Lean ne passent pas par
+la file hors ligne : elles ont besoin du PC en direct. `project.yml` passe
+l'app et le widget en version **2.2** (build 8).
 
 ## Compatibilité
 
@@ -446,6 +468,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad 1/2 doigts, clavier logiciel et matériel, zoom plein écran, qualité adaptative, lanceur d'apps, terminal PowerShell avec historique et favoris. |
 | `ScenesView.swift` | Rangée de scènes de l'accueil (appui = appliquer) et éditeur complet avec capture de l'état courant. |
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
+| `LeanView.swift` | Atelier Lean 4 : éditeur monospace, exemples, symboles, Exécuter / Arrêter et résultat détaillé. |
+| `LeanSupport.swift` | Modèles `Decodable` de l'API Lean (`LeanStatus`, `LeanRunResult`, `LeanStopResult`) et catalogue d'exemples / symboles. |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
@@ -496,7 +520,7 @@ renommage, exécution, suppression, ouverture), presse-papiers, énergie
 configuration (texte ou fichier), rotation du jeton, réordonnancement et
 duplication de scènes, processus (top, recherche/tri, kill, shed/restore bloat)
 et alimentation système (reboot, shutdown, cancel, sleep, hibernate, lock,
-emergency shutdown).
+emergency shutdown), et Lean 4 (status, run, stop).
 
 Les alertes thermiques du watchdog et les intrusions Wi-Fi sont aussi relayées en
 notifications locales iOS lorsque l'app est active. Le backend n'expose pas

@@ -39,6 +39,7 @@ from core.power_meter import power_meter
 from core.power_target import power_target
 from core.auth import ensure_token
 from core.instance_guard import InstanceGuard
+from core.lean_runner import lean_runner
 from core.background_service import service_health, launch_background_service
 from ui.web_dashboard import app as fastapi_app, configure_server
 from ui.tui_dashboard import run_tui
@@ -343,6 +344,7 @@ def _cleanup_services() -> None:
     thermal_watchdog.stop()
     night_scheduler.stop()
     qos_limiter.remove_all_qos_policies()
+    lean_runner.stop()
     power_target.stop()
     app_energy.stop()
     power_meter.stop()

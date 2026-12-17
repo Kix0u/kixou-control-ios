@@ -32,6 +32,7 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 | **Apps** | Gestionnaire de processus : CPU, RAM, GPU et VRAM par application, tri, recherche, filtre « fenêtres visibles », fin de tâche, réduction du bloatware. |
 | **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
+| **Lean 4** | Atelier de code dans le dashboard / PWA et l'app iOS native : éditeur mobile, barre de symboles Lean (∀, →, λ…), exemples prêts, exécution sur le PC (`#eval`, `#check`, théorèmes, `def main`), arrêt, erreurs avec ligne et colonne, brouillon local (et jusqu'à 40 fichiers enregistrés dans la PWA). |
 | **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
 | **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils) et **journal d'audit** de chaque changement de profil (source, avant, après). |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
@@ -59,7 +60,7 @@ jour, classés) et l'historique des changements sur `GET /api/audit`.
 - **Windows 11** (droits administrateur pour les pilotes, le hotspot et les limites matérielles).
 - **Python 3.11+** (le venv du dépôt est créé avec 3.11).
 - Facultatif : carte Wi-Fi MediaTek MT7921 (hotspot), GPU NVIDIA/AMD (limites et capteurs),
-  LibreHardwareMonitor et OpenRGB (fournis dans `bin/`).
+  LibreHardwareMonitor et OpenRGB (fournis dans `bin/`), Lean 4 via Elan pour l'onglet Lean.
 
 ---
 
@@ -201,6 +202,77 @@ Deux clients sont disponibles :
    mensuel (kWh, coût, CO₂, partage du PNG) et journal d'audit. L'accueil
    affiche un badge `MESURÉ` / `ESTIMÉ` sur le cadran de puissance murale.
 
+   Depuis la version **2.2**, l'écran **Lean 4** (*Apps → Outils et réglages →
+   Lean 4*) permet d'écrire et de lancer du code Lean 4 sur le PC depuis
+   l'iPhone : exemples, symboles, brouillon local, Exécuter / Arrêter et
+   résultat détaillé.
+
+---
+
+## Exécuter du code Lean depuis le téléphone
+
+L'onglet **Lean** du dashboard web / PWA, comme l'écran **Lean 4** de l'app iOS
+native (*Apps → Outils et réglages → Lean 4*), transforme le téléphone en éditeur Lean 4.
+
+Dans le dashboard / PWA :
+
+- éditeur monospace avec numéros de ligne, indentation automatique après `by`, `=>`, `do`,
+  touche Tab (2 espaces) et raccourci `Ctrl/⌘ + Entrée` pour exécuter ;
+- barre de symboles à insérer au curseur (`∀`, `→`, `↔`, `λ`, `≤`, `≠`, `∧`, `∨`, `⟨`, `⟩`, `:=`,
+  `=>`, `by`, `#eval`, `#check`, `sorry`) pour éviter les claviers difficiles ;
+- six exemples intégrés (découverte, fonctions, preuves, induction, programme `main`, `sorry`) ;
+- bouton **Arrêter** pendant un calcul, sortie colorée (erreurs, avertissements, informations)
+  avec `Main.lean:ligne:colonne` ;
+- brouillon sauvegardé automatiquement et jusqu'à 40 fichiers enregistrés dans le stockage
+  local du téléphone (rien n'est envoyé ailleurs qu'au PC appairé).
+
+Dans l'app iOS native (2.2) :
+
+- éditeur monospace, brouillon local, menu de six exemples et barre de 16 symboles
+  (ajoutés en fin de code) ;
+- boutons **Exécuter** et **Arrêter**, attente automatique si le PC travaille déjà ;
+- résultat avec durée, mode (`vérification` ou `main exécuté`), avertissements, erreurs
+  et bouton **Copier**.
+
+Le code part vers le PC et s'exécute avec le Lean 4 installé localement :
+
+- `#eval`, `#check`, `example` et `theorem` sont vérifiés par `lean` ;
+- si le code définit `def main`, le moteur lance `lean --run Main.lean` et affiche la sortie du programme.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/lean/status` | Disponibilité, version de Lean, calcul en cours, limites. |
+| `POST /api/lean/run` | `{ "code": "#eval 2 + 2" }` → sortie, diagnostics, durée, statut. |
+| `POST /api/lean/stop` | Arrête le calcul en cours (arbre de processus compris). |
+
+Garde-fous : un seul calcul à la fois, délai de 20 s depuis l'onglet ou l'écran iOS (réglable
+jusqu'à 60 s côté API avec `timeout_sec`), 30 000 caractères de code, sortie lue au fil de l'eau et plafonnée
+à 60 000 caractères (le surplus est jeté sans remplir le disque), mémoire Lean limitée à 2 Go,
+dossier temporaire supprimé après chaque exécution. Comme le terminal PowerShell distant, le code
+Lean s'exécute avec les droits du compte Windows : le jeton d'accès protège l'API et le PC doit
+rester sur un réseau de confiance.
+
+### Installer Lean 4 (si absent)
+
+Le moteur détecte Lean dans `KIXOU_LEAN_BIN`, le `PATH`, `%USERPROFILE%\.elan\bin`,
+`%ELAN_HOME%\bin`, `.elan\bin` du dépôt et `%LOCALAPPDATA%\Programs\lean\bin`. Pour installer
+Lean 4 avec Elan (gestionnaire officiel des versions Lean) :
+
+```powershell
+curl.exe -O --location https://elan.lean-lang.org/elan-init.ps1
+powershell -ExecutionPolicy Bypass -f elan-init.ps1
+Remove-Item elan-init.ps1
+```
+
+Choisir `1` à l'invite : Elan et la version stable de Lean s'installent dans
+`%USERPROFILE%\.elan`. Une fois Lean installé, rouvrir l'onglet Lean du dashboard ou
+l'écran Lean 4 de l'app iOS : le badge passe à `LEAN 4.x.y` et le bouton **Exécuter**
+s'active. Sur iPhone, l'écran Lean 4 est aussi disponible dans la PWA installée sur
+l'écran d'accueil.
+
+> Après une mise à jour du code, redémarrer le service Kixou (ou le PC) pour charger le nouvel
+> onglet et le nouveau script `dashboard.lean.js`.
+
 ---
 
 ## Widgets, contrôles et Siri
@@ -230,10 +302,11 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 | --- | --- |
 | `main.py` | Front-end visuel + service permanent : serveur web, mDNS, HTTPS, watchdogs, TUI/headless. |
 | `core/` | Moteurs : télémétrie, CPU/GPU, réseau, hotspot, QoS, écran, fichiers, énergie, alertes, auth. |
+| `core/lean_runner.py` | Exécution Lean 4 isolée (détection Elan, `--json`, `--run`, délai, arrêt, sortie bornée). |
 | `ui/web_dashboard.py` | API FastAPI (REST + WebSocket) et service du dashboard. |
 | `ui/tui_dashboard.py` | Interface Textual (hub QR, journal, état). |
 | `ui/static/` | Dashboard web (HTML/CSS/JS, manifest PWA, Service Worker). |
-| `ios/` | App iOS native, extension widget et projet XcodeGen. |
+| `ios/` | App iOS native (dont l'atelier Lean 4), extension widget et projet XcodeGen. |
 | `scripts/` | `check_auth.py`, superviseur du service permanent, enregistrement/activation de la tâche de démarrage, pare-feu, optimisation Windows. |
 | `tests/` | Suite `pytest` (état partagé, liens signés, contrat des routes). |
 | `bin/` | Outils tiers (OpenRGB, LibreHardwareMonitor). |

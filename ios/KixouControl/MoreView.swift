@@ -33,6 +33,7 @@ struct MoreView: View {
             .task {
                 await api.fetchPowerMeter()
                 await api.fetchPowerTarget()
+                await api.fetchLeanStatus()
             }
         }
     }
@@ -143,6 +144,21 @@ struct MoreView: View {
                         icon: "folder")
                 }
                 .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    LeanView()
+                } label: {
+                    row(title: "Lean 4",
+                        subtitle: "Écrire et exécuter du code Lean sur le PC",
+                        icon: "chevron.left.forwardslash.chevron.right",
+                        badge: api.leanStatusError == nil && api.leanStatus.isAvailable
+                            ? api.leanStatus.version.map { "Lean \($0)" }
+                            : nil,
+                        tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
             }
         }
     }
@@ -211,7 +227,7 @@ struct MoreView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.secondary)
                 Spacer()
-                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0")
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
             }

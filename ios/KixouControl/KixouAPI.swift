@@ -214,6 +214,13 @@ final class KixouAPI: ObservableObject {
     @Published var monthlyReport: MonthlyReport?
     @Published var auditEntries: [AuditEntry] = []
 
+    // MARK: - Lean 4 studio
+    @Published var leanStatus = LeanStatus()
+    @Published var leanResult: LeanRunResult?
+    @Published var leanRunning = false
+    @Published var leanRunError: String?
+    @Published var leanStatusError: String?
+
     // MARK: - iOS extras
     @Published var serverProfiles: [ServerProfile] = []
     @Published var activeProfileID: String?
@@ -2391,6 +2398,75 @@ final class KixouAPI: ObservableObject {
         guard await postAction("/api/energy/config", body, success: "Tarif enregistré") else { return }
         await fetchMonthlyReport(days: monthlyReport?.days ?? 30)
         await fetchEnergy(days: energySummary?.days ?? 1)
+    }
+
+    // MARK: - Lean 4 studio
+
+    func fetchLeanStatus() async {
+        do {
+            let value: LeanStatus = try await get("/api/lean/status")
+            leanStatus = value
+            leanStatusError = nil
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            leanStatusError = message
+        }
+    }
+
+    func runLean(code: String) async {
+        guard !leanRunning else { return }
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            showToast("Écris du code Lean d'abord", tone: .warning)
+            return
+        }
+        guard leanStatus.isAvailable else {
+            showToast("Lean n'est pas disponible sur le PC", tone: .error)
+            return
+        }
+        leanRunning = true
+        leanRunError = nil
+        leanResult = nil
+        do {
+            let result: LeanRunResult = try await post("/api/lean/run", ["code": code])
+            leanResult = result
+            if let version = result.version, !version.isEmpty {
+                leanStatus.version = version
+            }
+            switch result.effectiveStatus {
+            case "ok":
+                if let warnings = result.warningCount, warnings > 0 {
+                    showToast(result.message ?? "Code exécuté avec avertissement", tone: .warning)
+                } else {
+                    showToast("Code Lean exécuté", tone: .success)
+                }
+            case "stopped":
+                break
+            case "timeout", "busy":
+                showToast(result.message ?? "Exécution interrompue", tone: .warning)
+            default:
+                showToast(result.message ?? result.error ?? "Le code Lean contient une erreur",
+                          tone: .error)
+            }
+        } catch {
+            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            leanRunError = message
+            showToast(message, tone: .error)
+        }
+        leanRunning = false
+        await fetchLeanStatus()
+    }
+
+    func stopLean() async {
+        do {
+            let result: LeanStopResult = try await post("/api/lean/stop", [:])
+            if result.stopped == true {
+                showToast("Exécution arrêtée", tone: .warning)
+            }
+            await fetchLeanStatus()
+        } catch {
+            fail(error)
+        }
     }
 
     // MARK: - Audit log

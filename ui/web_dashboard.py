@@ -17,6 +17,7 @@ from ui.routers import (  # noqa: F401
     config,
     files,
     insights,
+    lean,
     network,
     power,
     screen,

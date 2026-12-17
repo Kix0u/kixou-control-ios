@@ -15,6 +15,7 @@
     "tab-night": () => loadNight(),
     "tab-hotspot": () => loadNetwork(),
     "tab-screen-apps": () => loadScreenApps(),
+    "tab-lean": () => loadLeanTab(),
     "tab-dropzone": () => loadDropzone(),
     "tab-energy": () => loadEnergy(),
     "tab-power-boot": () => loadSystemTab(),
@@ -62,6 +63,8 @@
       if (!isFresh("apps", 4000)) loadApps();
       if (!isFresh("monitors", 30000)) loadMonitors();
       refreshScreenFrame();
+    } else if (target === "tab-lean") {
+      loadLeanTab();
     } else if (target === "tab-dropzone") {
       if (!isFresh("dropzone", 8000)) loadDropzone();
     } else if (target === "tab-energy") {

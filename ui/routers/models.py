@@ -134,6 +134,11 @@ class TerminalExecRequest(BaseModel):
     shell_type: Optional[str] = "powershell"
 
 
+class LeanRunRequest(BaseModel):
+    code: str
+    timeout_sec: Optional[int] = None
+
+
 class WifiTrustRequest(BaseModel):
     mac: str
     name: Optional[str] = None

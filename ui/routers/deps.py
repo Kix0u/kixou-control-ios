@@ -32,6 +32,7 @@ from core.cpu_optimizer import cpu_optimizer
 from core.energy_history import energy_history
 from core.gpu_optimizer import gpu_optimizer
 from core.https_manager import HTTPS_PORT
+from core.lean_runner import lean_runner
 from core.network_fortress import network_fortress
 from core.night_scheduler import night_scheduler
 from core.peripheral_manager import peripheral_manager
@@ -545,6 +546,7 @@ async def lifespan(_: FastAPI):
             _lifespan_refs -= 1
             last = _lifespan_refs == 0
         if last:
+            lean_runner.stop()
             energy_history.stop()
             automation_engine.stop()
             alert_hub.stop()
