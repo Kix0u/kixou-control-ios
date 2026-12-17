@@ -4,7 +4,9 @@ options:
   deploymentTarget:
     iOS: "27.0"
   developmentLanguage: fr
-  createIntermediateGroups: true
+  # No createIntermediateGroups: with it, XcodeGen emits name-only groups, so
+  # files under WorkSlop/... resolved against the project dir and the build
+  # could not find them. Without it, every group carries its real path.
 settings:
   base:
     SWIFT_VERSION: "5.0"
