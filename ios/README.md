@@ -2,7 +2,7 @@
 
 Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone
 et l'iPad, avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
-écran distant, fichiers, énergie, système et atelier Lean 4.
+écran distant, fichiers, énergie, système, atelier Lean 4 et tweaks du PC.
 
 Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
@@ -79,6 +79,29 @@ en cours sur le PC, rafraîchi toutes les 2,5 s tant que le PC travaille.
 Un seul calcul tourne à la fois sur le PC. Les actions Lean ne passent pas par
 la file hors ligne : elles ont besoin du PC en direct. `project.yml` passe
 l'app et le widget en version **2.2** (build 8).
+
+## Tweaks PC (2.3)
+
+L'écran **Tweaks** (`TweaksView.swift`, `TweaksToolsView.swift`,
+`TweaksSupport.swift`) est accessible depuis la Console (commande rapide) et
+depuis *Apps → Outils et réglages → Tweaks*. Il propose un catalogue de
+réglages réversibles du PC dans la DA Console :
+
+- carte **État** : réglages modifiés, valeurs d'origine sauvegardées,
+  **Restaurer tout** et **Explorer** (relance de l'explorateur Windows), avec
+  confirmation puis Face ID ;
+- **Catalogue** : recherche, filtres par section, interrupteurs, choix
+  (vitesse des animations) et texte (note d'écran de verrouillage), badges
+  `MODIFIÉ` / `ADMIN` / `EXPLORATEUR`, bouton **Restaurer l'original** ;
+- **Résolution d'écran** : mode courant, modes pris en charge, résolution
+  personnalisée, retour à l'original ;
+- **Services** : 34 daemons Windows en liste blanche, filtres par groupe,
+  interrupteur actif / arrêté ;
+- **Entretien** : taille des caches, nettoyage, plantages récents (WER).
+
+Les modifications sont optimistes côté iPhone et annulées si le PC refuse.
+Les routes `/api/tweaks*` ne passent jamais par la file hors ligne.
+`project.yml` passe l'app et le widget en version **2.3** (build 9).
 
 ## Compatibilité
 
@@ -470,6 +493,9 @@ et signalent un jeton manquant par un dialogue explicite.
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
 | `LeanView.swift` | Atelier Lean 4 : éditeur monospace, exemples, symboles, Exécuter / Arrêter et résultat détaillé. |
 | `LeanSupport.swift` | Modèles `Decodable` de l'API Lean (`LeanStatus`, `LeanRunResult`, `LeanStopResult`) et catalogue d'exemples / symboles. |
+| `TweaksView.swift` | Hub Tweaks : état, sauvegarde, catalogue réversible (interrupteurs, choix, texte), restauration et accès aux outils. |
+| `TweaksToolsView.swift` | Résolution d'écran, services (daemons) et entretien (caches, plantages récents). |
+| `TweaksSupport.swift` | Modèles `Decodable` des tweaks (`TweakValue`, `TweaksSnapshot`, `TweakDisplayStatus`, `TweakServiceItem`, `TweakCacheStatus`, `TweakCrashItem`). |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
@@ -520,7 +546,9 @@ renommage, exécution, suppression, ouverture), presse-papiers, énergie
 configuration (texte ou fichier), rotation du jeton, réordonnancement et
 duplication de scènes, processus (top, recherche/tri, kill, shed/restore bloat)
 et alimentation système (reboot, shutdown, cancel, sleep, hibernate, lock,
-emergency shutdown), et Lean 4 (status, run, stop).
+emergency shutdown), Lean 4 (status, run, stop) et Tweaks PC (catalogue,
+apply / revert / restore, explorateur, résolution, services, caches,
+plantages).
 
 Les alertes thermiques du watchdog et les intrusions Wi-Fi sont aussi relayées en
 notifications locales iOS lorsque l'app est active. Le backend n'expose pas

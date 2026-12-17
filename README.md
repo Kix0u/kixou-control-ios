@@ -33,6 +33,7 @@ un **terminal TUI** ou une **application iOS native** (`Control Center`).
 | **Réseau** | Double réseau (LAN Bbox + hotspot PC), mDNS `kixou.local`, Wake-on-LAN, QoS, sécurité Wi-Fi, whitelist d'appareils, ping, journal, redémarrage du hotspot, **QR de partage Wi-Fi** pour les invités. |
 | **Écran** | Capture temps réel, clic/tactile, trackpad, clavier, topologie d'affichage, lanceur d'applications, terminal PowerShell. |
 | **Lean 4** | Atelier de code dans le dashboard / PWA et l'app iOS native : éditeur mobile, barre de symboles Lean (∀, →, λ…), exemples prêts, exécution sur le PC (`#eval`, `#check`, théorèmes, `def main`), arrêt, erreurs avec ligne et colonne, brouillon local (et jusqu'à 40 fichiers enregistrés dans la PWA). |
+| **Tweaks** | Réglages réversibles du PC : mode sombre, transparence, vitesse des animations, glisser-plein écran, barre des tâches (alignement, secondes, recherche, widgets, Task View, fin de tâche), extensions de fichiers, documents récents, mode jeu, note d'écran de verrouillage, **résolution d'écran**, **34 services Windows** (arrêt / démarrage) et **nettoyage des caches** + plantages récents. Sauvegarde automatique des valeurs d'origine, restauration par réglage ou globale, journal d'audit. |
 | **Fichiers** | Dropzone (upload avec progression, téléchargement, ouverture PC, suppression), **liens de partage signés et éphémères (QR)** et presse-papiers partagé. |
 | **Système** | Verrouillage, veille, hibernation, redémarrage, arrêt programmé, arrêt d'urgence, diagnostics, alertes, HTTPS local, sauvegarde/restauration complète (scènes, profils, limites, automatisations, alertes, appareils) et **journal d'audit** de chaque changement de profil (source, avant, après). |
 | **Mode nuit** | Planificateur, coupure écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
@@ -207,6 +208,11 @@ Deux clients sont disponibles :
    l'iPhone : exemples, symboles, brouillon local, Exécuter / Arrêter et
    résultat détaillé.
 
+   Depuis la version **2.3**, l'écran **Tweaks** (*Console → Tweaks* ou
+   *Apps → Outils et réglages → Tweaks*) affiche l'état des sauvegardes, le
+   catalogue réversible, la résolution d'écran, les services Windows et
+   l'entretien (caches, plantages récents).
+
 ---
 
 ## Exécuter du code Lean depuis le téléphone
@@ -275,6 +281,41 @@ l'écran d'accueil.
 
 ---
 
+## Tweaks PC (réglages réversibles)
+
+Le 10e onglet **Tweaks** du dashboard / PWA et l'écran **Tweaks** de l'app iOS
+native (2.3) proposent un catalogue de réglages réversibles du PC. Seules les
+fonctions utiles à Windows sont reprises, sans simulation.
+
+- **Affichage** : mode sombre, transparence, vitesse des animations
+  (instantanée / rapide / normale), glisser-plein écran, résolution d'écran
+  (modes réellement pris en charge, retour à l'original).
+- **Barre des tâches** : alignement à gauche, secondes, recherche, widgets,
+  Task View, « Fin de tâche », redémarrage de l'explorateur.
+- **Système** : extensions de fichiers, documents récents, mode jeu, note de
+  l'écran de verrouillage (administrateur requis).
+- **Services (daemons)** : 34 services Windows en liste blanche, arrêt ou
+  démarrage immédiat.
+- **Entretien** : nettoyage des caches temporaires et rapports d'erreurs WER,
+  liste des plantages récents.
+
+Chaque valeur d'origine est sauvegardée automatiquement dans
+`tweaks_state.json` avant la première écriture. On restaure un réglage seul ou
+tout d'un coup (résolution comprise). Chaque action part dans le journal
+d'audit (`tweak_apply`, `tweak_revert`, `tweak_restore`, …).
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/tweaks` | Catalogue, valeurs, sauvegardes et compteur de modifications. |
+| `POST /api/tweaks/apply` / `revert` / `restore` | Appliquer, restaurer un réglage, tout restaurer. |
+| `POST /api/tweaks/restart-explorer` | Relancer l'explorateur Windows. |
+| `GET/POST /api/tweaks/display`, `POST /api/tweaks/display/restore` | Lire les modes, changer la résolution, restaurer l'originale. |
+| `GET /api/tweaks/services`, `POST /api/tweaks/services/{name}` | Lister les 34 services, `start` ou `stop`. |
+| `GET /api/tweaks/cache`, `POST /api/tweaks/cache/clean` | Scanner ou nettoyer les caches. |
+| `GET /api/tweaks/crashes` | Plantages récents (archives WER). |
+
+---
+
 ## Widgets, contrôles et Siri
 
 L'app iOS embarque une extension WidgetKit et des App Intents :
@@ -303,10 +344,11 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 | `main.py` | Front-end visuel + service permanent : serveur web, mDNS, HTTPS, watchdogs, TUI/headless. |
 | `core/` | Moteurs : télémétrie, CPU/GPU, réseau, hotspot, QoS, écran, fichiers, énergie, alertes, auth. |
 | `core/lean_runner.py` | Exécution Lean 4 isolée (détection Elan, `--json`, `--run`, délai, arrêt, sortie bornée). |
+| `core/pc_tweaks.py` | Tweaks réversibles du PC : registre + sauvegarde, 34 services Windows, résolution d'écran, caches, plantages WER. |
 | `ui/web_dashboard.py` | API FastAPI (REST + WebSocket) et service du dashboard. |
 | `ui/tui_dashboard.py` | Interface Textual (hub QR, journal, état). |
 | `ui/static/` | Dashboard web (HTML/CSS/JS, manifest PWA, Service Worker). |
-| `ios/` | App iOS native (dont l'atelier Lean 4), extension widget et projet XcodeGen. |
+| `ios/` | App iOS native (dont l'atelier Lean 4 et les Tweaks PC), extension widget et projet XcodeGen. |
 | `scripts/` | `check_auth.py`, superviseur du service permanent, enregistrement/activation de la tâche de démarrage, pare-feu, optimisation Windows. |
 | `tests/` | Suite `pytest` (état partagé, liens signés, contrat des routes). |
 | `bin/` | Outils tiers (OpenRGB, LibreHardwareMonitor). |

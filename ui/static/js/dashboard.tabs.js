@@ -18,6 +18,7 @@
     "tab-lean": () => loadLeanTab(),
     "tab-dropzone": () => loadDropzone(),
     "tab-energy": () => loadEnergy(),
+    "tab-tweaks": () => loadTweaksTab(),
     "tab-power-boot": () => loadSystemTab(),
   };
 
@@ -71,6 +72,8 @@
       resizeCharts(true);
       scheduleCharts();
       if (!isFresh("energy", 20000)) loadEnergy();
+    } else if (target === "tab-tweaks") {
+      loadTweaksTab();
     } else if (target === "tab-power-boot") {
       if (!isFresh("alerts", 20000)) loadAlerts();
       loadPwaStatus();

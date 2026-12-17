@@ -76,7 +76,8 @@ struct HomeView: View {
         async let limits: Void = api.fetchLimits()
         async let energy: Void = api.fetchEnergy(days: 1)
         async let scenes: Void = api.fetchScenes()
-        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes)
+        async let tweaks: Void = api.fetchTweaks()
+        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes, tweaks)
     }
 
     private var profileTitle: String {
@@ -237,8 +238,22 @@ struct HomeView: View {
                                 icon: "gearshape")
                 }
                 .buttonStyle(KixouPressStyle())
+
+                NavigationLink { TweaksView() } label: {
+                    CommandTile(title: "Tweaks",
+                                detail: "Réglages réversibles du PC",
+                                icon: "wrench.and.screwdriver",
+                                badge: tweaksBadge,
+                                tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
             }
         }
+    }
+
+    private var tweaksBadge: String? {
+        let changed = api.tweaks?.changed ?? 0
+        return changed > 0 ? "\(changed) mod." : nil
     }
 
     // MARK: - Live

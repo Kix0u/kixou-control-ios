@@ -23,6 +23,7 @@ from ui.routers import (  # noqa: F401
     screen,
     system,
     telemetry,
+    tweaks,
     web,
 )
 from ui.routers.config import _sanitize_state_backup, get_energy_savings  # noqa: F401

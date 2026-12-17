@@ -32,6 +32,7 @@ def _isolate_runtime_state(tmp_path, monkeypatch):
         ("core.app_energy", "STATE_FILE", "app_energy.json"),
         ("core.power_meter", "CONFIG_FILE", "power_meter_config.json"),
         ("core.power_target", "CONFIG_FILE", "power_target.json"),
+        ("core.pc_tweaks", "STATE_FILE", "tweaks_state.json"),
     )
     for module_name, attribute, filename in targets:
         try:

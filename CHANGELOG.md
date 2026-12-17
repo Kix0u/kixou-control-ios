@@ -6,6 +6,45 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-17
 
+### Tweaks PC : réglages réversibles, services, écran et entretien
+
+- **Moteur** (`core/pc_tweaks.py`) :
+  catalogue de 14 tweaks réversibles en 3 sections (`display`, `taskbar`, `system`)
+  — mode sombre, transparence, vitesse des animations, glisser-plein écran,
+  alignement de la barre des tâches, secondes, recherche, widgets, Task View,
+  fin de tâche, extensions de fichiers, documents récents, mode jeu, note de
+  l'écran de verrouillage — plus 34 services Windows en liste blanche figée,
+  4 cibles de cache, résolution d'écran via Win32 (`ChangeDisplaySettingsExW`)
+  et plantages récents lus dans les dossiers WER. Sauvegarde automatique des
+  valeurs d'origine dans `tweaks_state.json` avant la première écriture,
+  restauration par tweak ou globale (résolution comprise), rollback si une
+  écriture partielle échoue, journal d'audit (`tweak_apply`, `tweak_revert`,
+  `tweak_restore`, `tweak_explorer_restart`, `display_resolution`,
+  `display_restore`, `service_*`, `tweaks_cache_clean`). Les réglages propres à
+  iOS (exploit, icônes, PosterBoard, Siri, spoof) ne s'appliquent pas à un PC
+  et ne sont pas simulés.
+- **API** (`ui/routers/tweaks.py`) : `GET /api/tweaks`, `POST /api/tweaks/apply`,
+  `/revert`, `/restore`, `/restart-explorer`, `GET/POST /api/tweaks/display`,
+  `POST /api/tweaks/display/restore`, `GET /api/tweaks/services`,
+  `POST /api/tweaks/services/{name}`, `GET /api/tweaks/cache`,
+  `POST /api/tweaks/cache/clean`, `GET /api/tweaks/crashes`, derrière
+  l'authentification et la garde anti-CSRF existantes.
+- **Tests** (`tests/test_pc_tweaks.py`, `tests/conftest.py`) : catalogue, apply /
+  revert / restore, rollback sur écriture partielle, validation, registre
+  indisponible, services (liste blanche + `sc.exe`), cache confiné et symlinks,
+  WER, résolution, redémarrage de l'explorateur, contrat des routes et codes
+  HTTP (401 / 403 / 422 / 400 / 200). État isolé dans les tests.
+- **Dashboard / PWA** (`ui/static/js/dashboard.tweaks.js`, onglet **Tweaks**) :
+  10e onglet en bas, application immédiate, « Restaurer l'original » par
+  réglage et « Restaurer tout », résolution, services par groupe, caches et
+  plantages ; le Service Worker sert le nouveau script.
+- **App iOS native 2.3** (`TweaksView.swift`, `TweaksToolsView.swift`,
+  `TweaksSupport.swift`, `KixouAPI.swift`, `HomeView.swift`, `MoreView.swift`) :
+  écran **Tweaks** dans la DA Console (état, catalogue avec recherche et
+  filtres, résolution d'écran, services, entretien), mises à jour optimistes,
+  Face ID sur les actions sensibles, commande rapide sur la Console et entrée
+  dans le hub Plus. Version 2.3 (build 9) de l'app et du widget.
+
 ### Atelier Lean 4 sur le téléphone
 
 - **Moteur d'exécution** (`core/lean_runner.py`) : détecte Lean 4 via `KIXOU_LEAN_BIN`, le

@@ -34,6 +34,7 @@ struct MoreView: View {
                 await api.fetchPowerMeter()
                 await api.fetchPowerTarget()
                 await api.fetchLeanStatus()
+                await api.fetchTweaks()
             }
         }
     }
@@ -159,8 +160,26 @@ struct MoreView: View {
                         tone: .cyan)
                 }
                 .buttonStyle(KixouPressStyle())
+
+                rowDivider
+
+                NavigationLink {
+                    TweaksView()
+                } label: {
+                    row(title: "Tweaks",
+                        subtitle: "Réglages réversibles du PC",
+                        icon: "wrench.and.screwdriver",
+                        badge: tweaksBadge,
+                        tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
             }
         }
+    }
+
+    private var tweaksBadge: String? {
+        let changed = api.tweaks?.changed ?? 0
+        return changed > 0 ? "\(changed) mod." : nil
     }
 
     private var systemCard: some View {
@@ -227,7 +246,7 @@ struct MoreView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.secondary)
                 Spacer()
-                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.2")
+                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(KixouTheme.muted)
             }
