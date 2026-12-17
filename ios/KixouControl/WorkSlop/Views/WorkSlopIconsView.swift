@@ -7,11 +7,7 @@ struct WorkSlopIconsView: View {
     @EnvironmentObject private var iconStage: IconStage
     @State private var editingDraft: CustomIconEntry?
 
-    private let variants: [IconVariant] = [
-        .light, .dark, .tinted,
-        .tintedGreen, .tintedYellow, .tintedBlue,
-        .tintedWhite, .tintedGray, .tintedBrown, .tintedCream
-    ]
+    private let variants: [IconVariant] = IconVariant.allCases
 
     var body: some View {
         ScrollView {
@@ -175,7 +171,10 @@ struct WorkSlopIconThumb: View {
 
 // MARK: - Gallery cell
 
-/// One icon of an iOS 18 gallery. Tap stages it; tap again unstages it.
+/// One icon of an iOS 18 gallery. A tap (re)stages the app icon with the
+/// variant shown here: all galleries share the same bundle IDs, so tapping
+/// another variant of a staged app replaces it instead of removing it.
+/// Removal lives in « Mes icônes » (trash button).
 struct WorkSlopGalleryCell: View {
     let icon: IOS18Icon
     let variant: IconVariant
@@ -203,17 +202,11 @@ struct WorkSlopGalleryCell: View {
 
     var body: some View {
         Button {
-            if staged {
-                if let i = iconStage.entries.firstIndex(where: { $0.bundleID == icon.bundleID }) {
-                    iconStage.remove(at: IndexSet(integer: i))
-                    KixouHaptics.tap()
-                }
-            } else if let data {
-                iconStage.stage(CustomIconEntry(bundleID: icon.bundleID,
-                                                appName: icon.name,
-                                                imageData: data))
-                KixouHaptics.tap()
-            }
+            guard let data else { return }
+            iconStage.stage(CustomIconEntry(bundleID: icon.bundleID,
+                                            appName: icon.name,
+                                            imageData: data))
+            KixouHaptics.tap()
         } label: {
             VStack(spacing: 5) {
                 ZStack(alignment: .bottomTrailing) {

@@ -47,8 +47,7 @@ struct WorkSlopPosterBoardView: View {
                     if TendiesStore.save(url: url, kind: kind) { imported += 1 }
                     if scoped { url.stopAccessingSecurityScopedResource() }
                 }
-                files = TendiesStore.list(kind: "Tendies")
-                templateFiles = TendiesStore.list(kind: "Templates")
+                reload()
                 note = imported > 0
                     ? "\(imported) fichier(s) .\(ext) importé(s). Prêt(s) pour la prochaine application."
                     : "Rien importé : ce bouton accepte seulement les .\(ext)."
@@ -57,6 +56,11 @@ struct WorkSlopPosterBoardView: View {
                 note = "Import annulé."
             }
         }
+    }
+
+    private func reload() {
+        files = TendiesStore.list(kind: "Tendies")
+        templateFiles = TendiesStore.list(kind: "Templates")
     }
 
     // MARK: - Tendies
@@ -138,8 +142,7 @@ struct WorkSlopPosterBoardView: View {
             Spacer(minLength: 4)
             Button {
                 TendiesStore.delete(named: name, kind: kind)
-                files = TendiesStore.list(kind: "Tendies")
-                templateFiles = TendiesStore.list(kind: "Templates")
+                reload()
                 KixouHaptics.warning()
             } label: {
                 Image(systemName: "trash")

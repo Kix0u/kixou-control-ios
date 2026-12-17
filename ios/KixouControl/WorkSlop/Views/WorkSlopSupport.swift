@@ -130,6 +130,41 @@ enum WorkSlopText {
         }
     }
 
+    /// French wording for the engine errors shown in the Résultat card
+    /// (engine details such as device replies stay verbatim).
+    static func restoreError(_ error: RestoreError) -> String {
+        switch error {
+        case .alreadyInFlight:
+            return "Une application est déjà en cours. Attends la fin ou annule-la : deux exécutions ne se cumulent jamais."
+        case .cancelled:
+            return "Exécution annulée."
+        case .versionUnknown:
+            return "Version iOS illisible : l'exécution est refusée plutôt que devinée."
+        case .nothingStaged:
+            return "Aucun tweak préparé : prépare au moins un tweak avant d'appliquer."
+        case .osVersionNotSupported(let version, let build):
+            let b = (build?.isEmpty == false) ? " (build \(build!))" : ""
+            return "Version non prise en charge : l'iPhone annonce iOS \(version)\(b), hors de la liste iOS 27.0 (bêtas 1–9, RC, stable) et 27.0.1. Rien n'a été appliqué."
+        case .versionOutsidePartialRange(let major):
+            return "La restauration partielle couvre iOS 16–26 ; l'iPhone annonce iOS \(major), qui passe par le moteur complet iOS 27."
+        case .prerequisitesFailed(let checks):
+            let bad = checks.filter { !$0.isOK }.map { $0.name }.joined(separator: ", ")
+            return "Contrôles préalables en échec : \(bad)."
+        case .stalled(let phase):
+            return "Bloqué en phase « \(phaseLabel(phase)) » : aucun progrès depuis 10 minutes. Arrêt au lieu d'attendre indéfiniment."
+        case .ioStalled(let phase, let operation, let seconds):
+            return "L'iPhone n'a plus signalé de progrès (\(operation)) pendant \(seconds) s en phase « \(phaseLabel(phase)) ». Transfert abandonné pour éviter un blocage."
+        case .diskSpaceInsufficient(let needed, let available):
+            return "Espace libre insuffisant pour une sauvegarde complète : il faut \(needed) octets, il en reste \(available)."
+        case .unimplemented(let what, let needed):
+            return "Non pris en charge ici : \(what). Élément manquant : \(needed)."
+        case .modifyFailed(let reason):
+            return "Échec de la phase Modification : \(reason)"
+        case .phaseFailed(let phase, let message):
+            return "Échec de la phase « \(phaseLabel(phase)) » : \(message)"
+        }
+    }
+
     /// French wording for a refused pairing file (same checks and order as
     /// `PairingStore.format(of:)`), shown in the device card note.
     static func pairingDiagnosis(_ data: Data) -> String {

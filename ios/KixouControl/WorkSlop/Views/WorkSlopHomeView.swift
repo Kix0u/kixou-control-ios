@@ -8,7 +8,6 @@ import UniformTypeIdentifiers
 enum WorkSlopRoute: Hashable {
     case apply
     case group(String)
-    case posterBoard
     case icons
     case airFlit
     case guide
@@ -70,8 +69,6 @@ struct WorkSlopHomeView: View {
                     WorkSlopApplyView()
                 case .group(let id):
                     WorkSlopTweaksView(group: WorkSlopCatalog.group(id))
-                case .posterBoard:
-                    WorkSlopPosterBoardView()
                 case .icons:
                     WorkSlopIconsView()
                 case .airFlit:
@@ -235,29 +232,16 @@ struct WorkSlopHomeView: View {
                         }
                     }
                     if hasStagedIcons {
-                        HStack(spacing: KixouSpace.s) {
-                            Circle()
-                                .fill(KixouTheme.accent)
-                                .frame(width: 5, height: 5)
-                            Text("Icônes personnalisées (\(iconStage.entries.count))")
-                                .font(.system(size: 13))
-                                .foregroundStyle(KixouTheme.text)
-                            Spacer(minLength: 4)
-                            Button {
-                                clearIcons()
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(KixouTheme.muted)
-                                    .frame(width: 26, height: 26)
-                            }
-                            .buttonStyle(KixouPressStyle())
-                        }
+                        Text("Icônes personnalisées : \(iconStage.entries.count) — à gérer dans « Icônes personnalisées → Mes icônes ».")
+                            .font(.system(size: 13))
+                            .foregroundStyle(KixouTheme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: KixouSpace.s) {
-                        MiniButton(title: "Tout désélectionner", icon: "xmark.circle", tone: .neutral) {
+                        MiniButton(title: hasStagedIcons ? "Désélectionner les tweaks" : "Tout désélectionner",
+                                   icon: "xmark.circle",
+                                   tone: .neutral) {
                             selection.clear()
-                            clearIcons()
                             KixouHaptics.warning()
                         }
                         Spacer(minLength: 0)
@@ -362,11 +346,6 @@ struct WorkSlopHomeView: View {
     }
 
     // MARK: - Pairing actions
-
-    private func clearIcons() {
-        guard !iconStage.entries.isEmpty else { return }
-        iconStage.remove(at: IndexSet(integersIn: 0..<iconStage.entries.count))
-    }
 
     private func deletePairing() {
         do {

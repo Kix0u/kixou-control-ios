@@ -185,6 +185,10 @@ struct WorkSlopApplyView: View {
                 }
             }
         }
+        // Attestations and password are locked while a run is in flight:
+        // the request already captured them, changes would be misleading.
+        .disabled(running || cancelling)
+        .opacity(running || cancelling ? 0.6 : 1)
     }
 
     // MARK: - Action
@@ -243,8 +247,8 @@ struct WorkSlopApplyView: View {
                 ProgressView(value: min(1, max(0, p.fraction)))
                     .tint(KixouTheme.accent)
                 HStack(alignment: .top) {
-                    Text(p.message)
-                        .font(KixouType.mono(10.5))
+                    Text("Étape en cours : \(WorkSlopText.phaseLabel(p.phase))")
+                        .font(KixouType.note)
                         .foregroundStyle(KixouTheme.muted)
                         .lineLimit(2)
                     Spacer(minLength: 8)
@@ -261,7 +265,7 @@ struct WorkSlopApplyView: View {
         switch r {
         case .succeeded:
             KixouCard(title: "Résultat", icon: "checkmark.circle", badge: "TERMINÉ", badgeTone: .green) {
-                Text("Toutes les phases sont confirmées par l'appareil. Redémarre maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers.")
+                Text(successText)
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.green)
                     .fixedSize(horizontal: false, vertical: true)
@@ -282,12 +286,26 @@ struct WorkSlopApplyView: View {
             }
         case .cancelledDuringRestore(let phaseName):
             KixouCard(title: "Résultat", icon: "exclamationmark.triangle", badge: "ANNULÉ", badgeTone: .orange) {
-                Text("Annulé pendant « \(phaseName) » : l'appareil peut déjà contenir des changements partiels. Relance Appliquer pour terminer.")
+                Text("Annulé pendant « \(phaseName) » : la restauration ou le redémarrage était engagé, l'appareil peut déjà contenir des changements partiels. Après le retour de l'iPhone, relance Appliquer pour terminer.")
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// iOS 27 runs the full method, whose last phase reboots the iPhone by
+    /// itself (the app closes with the reboot). iOS 16–26 partial restore
+    /// never reboots: the user restarts by hand.
+    private var usesFullRoute: Bool {
+        DeviceInfo.iosVersion.major >= 27
+    }
+
+    private var successText: String {
+        if usesFullRoute {
+            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et tes changements seront là au retour. S'il reste sur le logo Apple, force le redémarrage (Volume +, Volume −, maintien du bouton latéral)."
+        }
+        return "Toutes les phases sont confirmées par l'appareil. Redémarre maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
     }
 
     private var logCard: some View {
@@ -323,17 +341,24 @@ struct WorkSlopApplyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: KixouSpace.section) {
                     KixouCard(title: "Application terminée", icon: "checkmark.circle", badge: "OK", badgeTone: .green) {
-                        Text("L'appareil a confirmé toutes les phases. Redémarre maintenant l'iPhone pour que SpringBoard prenne en compte les nouveaux fichiers.")
+                        Text(successText)
                             .font(.system(size: 14))
                             .foregroundStyle(KixouTheme.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    KixouCard(title: "Comment redémarrer", icon: "power") {
+                    KixouCard(title: usesFullRoute ? "Si l'iPhone ne revient pas" : "Comment redémarrer", icon: "power") {
                         VStack(alignment: .leading, spacing: KixouSpace.m) {
-                            restartStep(1, "Ouvre Réglages → Général → Éteindre")
-                            restartStep(2, "Glisse le curseur, attends 10 secondes")
-                            restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                            restartStep(4, "Vérifie que tes tweaks sont actifs")
+                            if usesFullRoute {
+                                restartStep(1, "Appuie brièvement sur Volume +")
+                                restartStep(2, "Appuie brièvement sur Volume −")
+                                restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
+                                restartStep(4, "Rouvre Control Center et vérifie tes tweaks")
+                            } else {
+                                restartStep(1, "Ouvre Réglages → Général → Éteindre")
+                                restartStep(2, "Glisse le curseur, attends 10 secondes")
+                                restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
+                                restartStep(4, "Vérifie que tes tweaks sont actifs")
+                            }
                         }
                     }
                     Text("Si un tweak n'a pas pris effet, relance Appliquer : le moteur ne renvoie que le nécessaire.")
@@ -426,7 +451,7 @@ struct WorkSlopApplyView: View {
                         self.applyTask = nil
                         self.running = false
                         self.cancelling = false
-                        self.result = .failed(error.localizedDescription)
+                        self.result = .failed(WorkSlopText.restoreError(error))
                         KixouHaptics.error()
                     }
                 }
@@ -469,7 +494,9 @@ struct WorkSlopApplyView: View {
 
     private func finishCancelled() {
         let phaseName = progress.map { WorkSlopText.phaseLabel($0.phase) } ?? "démarrage"
-        let wasRestore = progress?.phase == .restore
+        // Restore and Restart both come after the device was already written:
+        // the device may hold partial changes whatever happens next.
+        let wasRestore = progress?.phase == .restore || progress?.phase == .restart
         applyTask = nil
         running = false
         cancelling = false
