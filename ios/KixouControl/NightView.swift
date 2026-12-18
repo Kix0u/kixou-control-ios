@@ -42,7 +42,7 @@ struct NightView: View {
         .scrollIndicators(.hidden)
         .background(KixouBackground())
         .navigationTitle("Mode Nuit")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
             if !didLoad {

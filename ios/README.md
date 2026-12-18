@@ -172,10 +172,16 @@ l'écran (six onglets, écrans secondaires, formulaires, onboarding, widgets) :
   rangée Tweaks, statistiques en tuiles), Apps (lignes de processus en verre),
   Puissance (matrice silicon et courbes aux nouvelles couleurs), Réseau
   (en-tête Console, tuiles de mode et de statistiques), Énergie (sélecteur
-  ambre, rapport), Plus (lignes `KixouLinkRow`), onboarding (orbe lumineuse,
-  carte de texte en verre, bouton dégradé), Connexion, éditeur de scènes
-  (`SceneChip` en verre), réglages d'écran, bannières, et widgets / Live
-  Activity aux couleurs Aurora.
+  ambre, rapport), Plus (lignes `KixouLinkRow`), Mode nuit (bouton héros),
+  onboarding (orbe lumineuse, carte de texte en verre, bouton dégradé),
+  éditeur de scènes (`SceneChip` en verre, formulaire), réglages de connexion
+  (fond aurore), feuille d'ajout d'app (`.kixouFormStyle()`), bannières,
+  bouton de connexion, et widgets / Live Activity aux couleurs Aurora.
+- **Écrans secondaires** (Système, Fichiers, Tweaks, Lean, Rapports, Audit,
+  etc.) : ils héritent de la palette, des cartes, des boutons et des champs
+  Aurora, et le titre de navigation passe en mode compact ; leurs petits
+  contrôles faits main gardent leur mise en page d'origine.
+- **Inchangés** : l'icône de l'app, le logo et la structure des six onglets.
 
 `project.yml` passe l'app et le widget en version **3.0** (build 11).
 

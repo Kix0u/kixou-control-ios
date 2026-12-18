@@ -52,7 +52,7 @@ struct SystemView: View {
         .scrollIndicators(.hidden)
         .background(KixouBackground())
         .navigationTitle("Système")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
             if !didLoad {
@@ -158,26 +158,7 @@ struct SystemView: View {
             rebootMode = mode
             showRebootConfirm = true
         } label: {
-            HStack(spacing: 9) {
-                Image(systemName: icon)
-                    .font(.kixou(size: 14, weight: .semibold))
-                    .foregroundStyle(tone.color)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(KixouTheme.text)
-                    Text(subtitle)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.kixou(size: 10, weight: .medium))
-                    .foregroundStyle(KixouTheme.muted)
-            }
-            .padding(9)
-            .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+            KixouLinkRow(title: title, subtitle: subtitle, icon: icon, tone: tone)
         }
         .buttonStyle(.plain)
     }

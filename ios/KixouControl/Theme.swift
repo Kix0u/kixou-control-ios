@@ -46,14 +46,14 @@ enum KixouTheme {
 
     static let text = Color(hex: 0xF5F7FF)
     static let secondary = Color(hex: 0xA8B0CC)
-    static let muted = Color(hex: 0x6B7391)
+    /// Light enough to read on the tile gradient (≈ 4.6:1 at 10–11 pt).
+    static let muted = Color(hex: 0x8A93B2)
+    /// Ink used on every warm fill (amber, mint, iris, yellow buttons).
+    static let onAccent = Color(hex: 0x1B1305)
 
     /// Warm fill for primary buttons and selected segments (dark text on it).
     static let accentGradient = LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF9F43)],
                                                startPoint: .topLeading, endPoint: .bottomTrailing)
-    /// Cool iris companion for secondary highlights.
-    static let irisGradient = LinearGradient(colors: [Color(hex: 0xA5A9FF), Color(hex: 0x6C74FF)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Card body: raised top fading into the deep base.
     static let cardGradient = LinearGradient(colors: [Color(hex: 0x1A2038), Color(hex: 0x0F1324)],
                                              startPoint: .top, endPoint: .bottom)
@@ -200,7 +200,7 @@ enum KixouAppearance {
             .font: UIFont.systemFont(ofSize: 13, weight: .semibold)
         ], for: .normal)
         seg.setTitleTextAttributes([
-            .foregroundColor: UIColor(Color(hex: 0x1B1305)),
+            .foregroundColor: UIColor(KixouTheme.onAccent),
             .font: UIFont.systemFont(ofSize: 13, weight: .bold)
         ], for: .selected)
     }
@@ -694,7 +694,7 @@ struct KixouSegmented<T: Hashable>: View {
                 } label: {
                     Text(option.title)
                         .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(active ? Color(hex: 0x1B1305) : KixouTheme.secondary)
+                        .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background {
                             if active {
@@ -859,7 +859,7 @@ struct ProfileRail: View {
                                 .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
                         }
                     }
-                    .foregroundStyle(active ? Color(hex: 0x1B1305) : KixouTheme.secondary)
+                    .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
                     .shadow(color: active ? KixouTheme.accent.opacity(0.30) : Color.clear, radius: 8, y: 4)
                 }
                 .buttonStyle(KixouPressStyle())
@@ -1058,11 +1058,8 @@ struct ActionButton: View {
     var compact = false
     var action: () -> Void
 
-    private var fill: LinearGradient {
-        guard filled else {
-            return LinearGradient(colors: [KixouTheme.cardRaised, KixouTheme.cardRaised.opacity(0.72)],
-                                  startPoint: .top, endPoint: .bottom)
-        }
+    /// Every filled tone gets its own gradient, matching the halo colour.
+    private var toneGradient: LinearGradient {
         switch tone {
         case .red:
             return LinearGradient(colors: [Color(hex: 0xFF8FA3), Color(hex: 0xFF4D6D)],
@@ -1070,9 +1067,26 @@ struct ActionButton: View {
         case .orange:
             return LinearGradient(colors: [Color(hex: 0xFFB07A), KixouTheme.orange],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .green:
+            return LinearGradient(colors: [Color(hex: 0x8CF2CE), Color(hex: 0x22C68C)],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .purple:
+            return LinearGradient(colors: [Color(hex: 0xCDBBFF), Color(hex: 0x8F70F5)],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .yellow:
+            return LinearGradient(colors: [Color(hex: 0xFFE7A0), Color(hex: 0xFFC94D)],
+                                  startPoint: .topLeading, endPoint: .bottomTrailing)
         default:
             return KixouTheme.accentGradient
         }
+    }
+
+    private var fill: LinearGradient {
+        guard filled else {
+            return LinearGradient(colors: [KixouTheme.cardRaised, KixouTheme.cardRaised.opacity(0.72)],
+                                  startPoint: .top, endPoint: .bottom)
+        }
+        return toneGradient
     }
 
     private var glow: Color {
@@ -1103,7 +1117,7 @@ struct ActionButton: View {
                     }
                     .shadow(color: glow, radius: compact ? 6 : 11, y: compact ? 2 : 6)
             }
-            .foregroundStyle(filled ? Color(hex: 0x1B1305) : KixouTheme.text)
+            .foregroundStyle(filled ? KixouTheme.onAccent : KixouTheme.text)
         }
         .buttonStyle(KixouPressStyle())
     }
@@ -1237,7 +1251,7 @@ struct LadderRail: View {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(active ? Color.white.opacity(0.22) : KixouTheme.stroke, lineWidth: 1)
                     }
-                    .foregroundStyle(active ? Color(hex: 0x1B1305) : KixouTheme.secondary)
+                    .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
             }
         }
         .accessibilityElement(children: .ignore)

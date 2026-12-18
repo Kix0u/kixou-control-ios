@@ -144,7 +144,7 @@ struct TweaksDisplayView: View {
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .strokeBorder(isCurrent(mode) ? Color.clear : KixouTheme.stroke, lineWidth: 1))
-                            .foregroundStyle(isCurrent(mode) ? Color(hex: 0x17120A) : KixouTheme.secondary)
+                            .foregroundStyle(isCurrent(mode) ? KixouTheme.onAccent : KixouTheme.secondary)
                         }
                         .buttonStyle(KixouPressStyle())
                         .disabled(api.tweaksBusy || status?.isAvailable == false)
@@ -286,7 +286,7 @@ struct TweaksServicesView: View {
                                 .background(group == name ? KixouTheme.accent : KixouTheme.cardRaised,
                                             in: Capsule())
                                 .overlay(Capsule().strokeBorder(group == name ? Color.clear : KixouTheme.stroke, lineWidth: 1))
-                                .foregroundStyle(group == name ? Color(hex: 0x17120A) : KixouTheme.secondary)
+                                .foregroundStyle(group == name ? KixouTheme.onAccent : KixouTheme.secondary)
                         }
                         .buttonStyle(KixouPressStyle())
                         .accessibilityAddTraits(group == name ? .isSelected : AccessibilityTraits())

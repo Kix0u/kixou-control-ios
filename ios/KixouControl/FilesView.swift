@@ -34,7 +34,7 @@ struct FilesView: View {
         .scrollIndicators(.hidden)
         .background(KixouBackground())
         .navigationTitle("Fichiers")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await api.fetchDropzone() }
         .task {
             if !didLoad {
@@ -278,8 +278,9 @@ struct FilesView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 
     private func fileIcon(_ name: String) -> String {
@@ -305,9 +306,9 @@ struct FilesView: View {
                 .font(.kixou(size: 11, weight: .medium, design: .monospaced))
                 .scrollContentBackground(.hidden)
                 .frame(height: 110)
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KixouTheme.cardRaised.opacity(0.85)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
                 .foregroundStyle(KixouTheme.text)
 
             HStack(spacing: 8) {

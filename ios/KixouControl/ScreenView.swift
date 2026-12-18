@@ -40,7 +40,7 @@ struct ScreenView: View {
         .scrollIndicators(.hidden)
         .background(KixouBackground())
         .navigationTitle("Écran & Apps")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
             if !didLoad {

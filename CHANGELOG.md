@@ -19,15 +19,22 @@ encore de version numérotée, les sections sont datées.
 - **Chrome global** (`KixouAppearance.apply()` dans `KixouControlApp`) : barres
   de navigation transparentes sur le fond aurore, segments ambre ;
   `AccentColor` passe de cyan à l'ambre ; `kixouFormStyle()` appliqué aux
-  formulaires Connexion, éditeur de scènes et ajout d'app.
+  formulaires de l'éditeur de scènes et d'ajout d'app, fond aurore sur les
+  réglages de connexion. Jeton unique `KixouTheme.onAccent` pour l'encre sur
+  les boutons clairs, `muted` éclairci pour le contraste sur les tuiles,
+  `ActionButton` à dégradé propre aux tons vert, iris et jaune.
 - **Écrans** : Console (carte héros en verre, commandes bento + rangée Tweaks,
   statistiques en tuiles, pastilles de lien), Apps (recherche et lignes de
   processus en verre), Puissance (matrice silicon et courbes aux nouvelles
   couleurs), Réseau (en-tête Console, tuiles de mode, de statistiques et
   préréglages QoS), Énergie (sélecteur ambre, rapport, tarif), Plus (lignes
-  `KixouLinkRow`, version), Mode nuit (bouton héros, liste), Scènes
-  (`SceneChip` en verre), Onboarding (orbe lumineuse, carte de texte en verre,
-  bouton dégradé), bannières et bouton de connexion en verre dépoli.
+  `KixouLinkRow`, version), Mode nuit (bouton héros), Scènes (`SceneChip` en
+  verre), Onboarding (orbe lumineuse, carte de texte en verre, bouton
+  dégradé), bannières et bouton de connexion en verre dépoli, lignes de
+  redémarrage Système (`KixouLinkRow`), recherche et puces Tweaks en verre,
+  champs Fichiers arrondis 14. Titres de navigation des écrans poussés en mode
+  compact. Les écrans secondaires héritent de la palette et des composants ;
+  l'icône et le logo ne changent pas.
 - **Widgets** (`ios/KixouWidgets`) : teintes `KixouWidgetTint` et dégradés de
   fond alignés sur Aurora (ambre, iris, mint, fond `#1A2038` → `#0F1324`).
   Version app + widget **3.0** (build 11).

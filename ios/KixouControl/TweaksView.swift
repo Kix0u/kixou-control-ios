@@ -249,10 +249,10 @@ struct TweaksView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(KixouTheme.cardRaised))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+        .padding(.horizontal, 13)
+        .frame(minHeight: 42)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KixouTheme.cardRaised.opacity(0.85)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 
     private func sectionChip(_ title: String, id: String) -> some View {
@@ -262,14 +262,20 @@ struct TweaksView: View {
             section = id
         } label: {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .lineLimit(1)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 32)
-                .background(active ? KixouTheme.accent : KixouTheme.cardRaised,
-                            in: Capsule())
-                .overlay(Capsule().strokeBorder(active ? Color.clear : KixouTheme.stroke, lineWidth: 1))
-                .foregroundStyle(active ? Color(hex: 0x17120A) : KixouTheme.secondary)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 34)
+                .background {
+                    if active {
+                        Capsule().fill(KixouTheme.accentGradient)
+                    } else {
+                        Capsule().fill(KixouTheme.cardRaised.opacity(0.85))
+                    }
+                }
+                .overlay(Capsule().strokeBorder(active ? Color.white.opacity(0.22) : KixouTheme.stroke, lineWidth: 1))
+                .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
+                .shadow(color: active ? KixouTheme.accent.opacity(0.28) : Color.clear, radius: 6, y: 3)
         }
         .buttonStyle(KixouPressStyle())
         .accessibilityAddTraits(active ? .isSelected : AccessibilityTraits())
@@ -385,7 +391,7 @@ struct TweaksView: View {
                                         in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .strokeBorder(optionSelected(item, option) ? Color.clear : KixouTheme.stroke, lineWidth: 1))
-                            .foregroundStyle(optionSelected(item, option) ? Color(hex: 0x17120A) : KixouTheme.secondary)
+                            .foregroundStyle(optionSelected(item, option) ? KixouTheme.onAccent : KixouTheme.secondary)
                         }
                         .buttonStyle(KixouPressStyle())
                         .disabled(api.tweaksBusy || !isAvailable)

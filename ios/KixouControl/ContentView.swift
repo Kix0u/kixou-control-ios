@@ -619,7 +619,6 @@ struct ConnectionSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollContentBackground(.hidden)
             .background(KixouBackground())
-            .listRowBackground(KixouTheme.card.opacity(0.72))
             .onDisappear { discovery.stop() }
             .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
             .sheet(isPresented: $scanning) {

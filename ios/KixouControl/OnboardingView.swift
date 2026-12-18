@@ -89,7 +89,7 @@ struct OnboardingView: View {
                         Image(systemName: page < pages.count - 1 ? "arrow.right" : "checkmark")
                             .font(.system(size: 13, weight: .heavy))
                     }
-                    .foregroundStyle(Color(hex: 0x1B1305))
+                    .foregroundStyle(KixouTheme.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)

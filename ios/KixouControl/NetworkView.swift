@@ -645,7 +645,7 @@ struct NetworkView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Color(hex: 0x14100A))
+                        .foregroundStyle(KixouTheme.onAccent)
                         .frame(width: 44, height: 44)
                         .background(KixouTheme.accent,
                                     in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
@@ -719,7 +719,7 @@ struct NetworkView: View {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .strokeBorder(active ? Color.white.opacity(0.22) : KixouTheme.stroke, lineWidth: 1)
                 }
-                .foregroundStyle(active ? Color(hex: 0x1B1305) : KixouTheme.secondary)
+                .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
         }
         .buttonStyle(KixouPressStyle())
     }
