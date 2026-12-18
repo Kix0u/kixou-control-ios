@@ -6,6 +6,32 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-17
 
+### Refonte visuelle Aurora de l'app iOS (3.0)
+
+- **Design system** (`ios/KixouControl/Theme.swift` réécrit) : palette Aurora
+  (fond encre `#05060D`, cartes `#0F1222` → `#1A2038`, ambre `#FFB454`,
+  iris `#7C83FF`, mint `#3DDC97`, corail `#FF5C7A`), fond à trois halos fixes,
+  cartes en verre à filet dégradé, tuiles bento `MetricTile` / `CommandTile` /
+  `KpiCard`, `KixouIconTile`, `KixouSegmented`, cadran `PowerDial` à halo,
+  `ScoreRing` / `BaselineRail` / `ShareBar` dégradés, `ProfileRail` segmenté,
+  `ActionButton` en dégradé, `MiniButton` et `TechBadge` en capsules,
+  `KixouLinkRow` à tuile d'icône, titres et chiffres arrondis.
+- **Chrome global** (`KixouAppearance.apply()` dans `KixouControlApp`) : barres
+  de navigation transparentes sur le fond aurore, segments ambre ;
+  `AccentColor` passe de cyan à l'ambre ; `kixouFormStyle()` appliqué aux
+  formulaires Connexion, éditeur de scènes et ajout d'app.
+- **Écrans** : Console (carte héros en verre, commandes bento + rangée Tweaks,
+  statistiques en tuiles, pastilles de lien), Apps (recherche et lignes de
+  processus en verre), Puissance (matrice silicon et courbes aux nouvelles
+  couleurs), Réseau (en-tête Console, tuiles de mode, de statistiques et
+  préréglages QoS), Énergie (sélecteur ambre, rapport, tarif), Plus (lignes
+  `KixouLinkRow`, version), Mode nuit (bouton héros, liste), Scènes
+  (`SceneChip` en verre), Onboarding (orbe lumineuse, carte de texte en verre,
+  bouton dégradé), bannières et bouton de connexion en verre dépoli.
+- **Widgets** (`ios/KixouWidgets`) : teintes `KixouWidgetTint` et dégradés de
+  fond alignés sur Aurora (ambre, iris, mint, fond `#1A2038` → `#0F1324`).
+  Version app + widget **3.0** (build 11).
+
 ### Onglet WorkSlop dans l'app iOS (2.4)
 
 - **Nouvel onglet WorkSlop** (`ios/KixouControl/WorkSlop/Views/`) : 4e onglet

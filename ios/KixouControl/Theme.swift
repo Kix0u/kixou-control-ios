@@ -200,7 +200,7 @@ enum KixouAppearance {
             .font: UIFont.systemFont(ofSize: 13, weight: .semibold)
         ], for: .normal)
         seg.setTitleTextAttributes([
-            .foregroundColor: UIColor(hex: 0x1B1305),
+            .foregroundColor: UIColor(Color(hex: 0x1B1305)),
             .font: UIFont.systemFont(ofSize: 13, weight: .bold)
         ], for: .selected)
     }

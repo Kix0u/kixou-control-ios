@@ -140,6 +140,45 @@ entitlements privés `mobilebackup.allow-full-backup` et `lockdown.enable-ssh`
 sont ajoutés (inertes sur iOS stock, honorés sous TrollStore / jailbreak).
 `project.yml` passe l'app et le widget en version **2.4** (build 10).
 
+## Refonte visuelle Aurora (3.0)
+
+La refonte 3.0 remplace la direction Console par **Aurora**, appliquée à tout
+l'écran (six onglets, écrans secondaires, formulaires, onboarding, widgets) :
+
+- **Palette** (`KixouTheme`) : fond encre `#05060D`, cartes nuit `#0F1222` →
+  `#1A2038`, accent ambre unique `#FFB454` (dégradé `accentGradient`),
+  partenaire iris `#7C83FF`, mint `#3DDC97`, corail `#FF5C7A`. Les teintes
+  natives (AccentColor, segments, contrôles) suivent l'ambre.
+- **Fond** (`KixouBackground`) : trois halos fixes (ambre en haut à gauche, iris
+  à droite, mint en bas) et un voile sombre. Aucune animation en continu : le
+  banc reste sobre en énergie.
+- **Cartes en verre** (`KixouCard`) : rayon 28, dégradé vertical, filet dégradé
+  lumineux en haut, ombre douce, en-tête avec tuile d'icône dégradée
+  (`KixouIconTile`) et badge capsule (`TechBadge`).
+- **Bento** : `MetricTile`, `CommandTile`, `KpiCard` (tuiles à halo teinté,
+  chiffres arrondis gras), `KixouSegmented` (sélecteur en verre à segment
+  ambre), `ProfileRail` (rail segmenté), `LadderRail`.
+- **Jauges** : `PowerDial` (arc 270° à halo et pastille d'économies),
+  `ScoreRing` dégradé, `BaselineRail` à curseur lumineux, `ShareBar`.
+- **Contrôles** : `ActionButton` en dégradé ambre (ou rouge/corail),
+  `MiniButton` en capsule de verre, `KixouLinkRow` à tuile d'icône et chevron
+  cerclé, `EmptyStateRow`, `StatusPill`, `MeasurementBadge`, `ToastOverlay`.
+- **Typographie** : titres et grands chiffres en arrondi (`design: .rounded`),
+  données en monospace, en-têtes d'écran `ConsoleHeader` (pastille d'eyebrow,
+  titre 34 pt dégradé).
+- **Chrome** (`KixouAppearance.apply()` au lancement) : barres de navigation
+  transparentes sur le fond aurore, segments ambre.
+- **Écrans retravaillés** : Console (carte héros en verre, 4 commandes bento +
+  rangée Tweaks, statistiques en tuiles), Apps (lignes de processus en verre),
+  Puissance (matrice silicon et courbes aux nouvelles couleurs), Réseau
+  (en-tête Console, tuiles de mode et de statistiques), Énergie (sélecteur
+  ambre, rapport), Plus (lignes `KixouLinkRow`), onboarding (orbe lumineuse,
+  carte de texte en verre, bouton dégradé), Connexion, éditeur de scènes
+  (`SceneChip` en verre), réglages d'écran, bannières, et widgets / Live
+  Activity aux couleurs Aurora.
+
+`project.yml` passe l'app et le widget en version **3.0** (build 11).
+
 ## Compatibilité
 
 - **iOS 27 minimum**, iPhone et iPad (arm64).

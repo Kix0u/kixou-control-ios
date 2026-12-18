@@ -15,18 +15,16 @@ struct SceneChip: View {
         } label: {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
-                    Image(systemName: scene.symbol)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(scene.tone.color)
+                    KixouIconTile(icon: scene.symbol, tone: scene.tone, size: 32)
                     Spacer(minLength: 0)
                     if scene.builtin == true {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 8, weight: .medium))
-                            .foregroundStyle(KixouTheme.muted.opacity(0.7))
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(KixouTheme.muted.opacity(0.8))
                     }
                 }
                 Text(scene.name)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(1)
                 Text(scene.actions.summary)
@@ -35,13 +33,22 @@ struct SceneChip: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(width: 128, alignment: .leading)
-            .padding(12)
-            .background(KixouTheme.cardRaised, in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous)
-                    .strokeBorder(scene.tone.color.opacity(0.22), lineWidth: 1)
+            .frame(width: 132, alignment: .leading)
+            .padding(13)
+            .background {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(KixouTheme.tileGradient)
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(RadialGradient(colors: [scene.tone.color.opacity(0.18), .clear],
+                                             center: .topLeading, startRadius: 2, endRadius: 120))
+                }
             }
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(KixouTheme.cardStroke, lineWidth: 1)
+            }
+            .shadow(color: Color.black.opacity(0.20), radius: 10, y: 6)
         }
         .buttonStyle(KixouPressStyle())
         .contextMenu {

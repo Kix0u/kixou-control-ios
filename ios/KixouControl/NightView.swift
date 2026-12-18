@@ -84,22 +84,12 @@ struct NightView: View {
         KixouCard(title: "Mode nuit silencieux", icon: "moon",
                   badge: nightActive ? "Actif" : "Prêt",
                   badgeTone: nightActive ? .green : .neutral) {
-            Button {
+            ActionButton(title: nightActive ? "Quitter le mode nuit" : "Activer le mode nuit",
+                         icon: nightActive ? "sun.max.fill" : "moon.stars.fill",
+                         tone: nightActive ? .neutral : .cyan,
+                         filled: !nightActive) {
                 Task { await api.toggleNightMode(!nightActive) }
-            } label: {
-                Label(nightActive ? "Quitter le mode nuit" : "Activer le mode nuit",
-                      systemImage: nightActive ? "sun.max" : "moon")
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(nightActive ? KixouTheme.cardRaised : KixouTheme.accent,
-                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                            .strokeBorder(nightActive ? KixouTheme.stroke : Color.clear, lineWidth: 1)
-                    }
-                    .foregroundStyle(nightActive ? KixouTheme.text : Color(hex: 0x14100A))
             }
-            .buttonStyle(KixouPressStyle())
 
             VStack(alignment: .leading, spacing: 8) {
                 checklistItem("Écrans coupés (hard-lock)")
@@ -116,7 +106,7 @@ struct NightView: View {
     private func checklistItem(_ text: String) -> some View {
         HStack(spacing: 10) {
             Circle()
-                .fill(KixouTheme.muted)
+                .fill(KixouTheme.accent)
                 .frame(width: 4, height: 4)
             Text(text)
                 .font(.system(size: 13))
