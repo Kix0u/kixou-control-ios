@@ -92,16 +92,16 @@ struct EnergyView: View {
                 NavigationLink {
                     ReportView()
                 } label: {
-                    Text("Ouvrir")
-                        .font(.system(size: 14, weight: .medium))
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(KixouTheme.cardRaised,
-                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                        }
-                        .foregroundStyle(KixouTheme.text)
+                    HStack(spacing: 6) {
+                        Text("Ouvrir")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 11, weight: .bold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(KixouTheme.accent.opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(KixouTheme.accent.opacity(0.28), lineWidth: 1))
+                    .foregroundStyle(KixouTheme.accent)
                 }
                 .buttonStyle(KixouPressStyle())
 
@@ -183,14 +183,10 @@ struct EnergyView: View {
 
     private var rangeCard: some View {
         KixouCard(title: "Historique") {
-            Picker("Période", selection: $days) {
-                Text("24 heures").tag(1)
-                Text("7 jours").tag(7)
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: days) { _, value in
-                Task { await api.fetchEnergy(days: value) }
-            }
+            KixouSegmented(options: [("24 heures", 1), ("7 jours", 7)], selection: $days)
+                .onChange(of: days) { _, value in
+                    Task { await api.fetchEnergy(days: value) }
+                }
 
             HStack(alignment: .top, spacing: 16) {
                 figure(label: "Énergie",
@@ -360,11 +356,11 @@ struct EnergyView: View {
             HStack(spacing: 12) {
                 TextField("0.2516", text: $tariffText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 15, design: .monospaced))
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 46)
-                    .background(KixouTheme.cardRaised,
-                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KixouTheme.cardRaised.opacity(0.85)))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
                 ActionButton(title: "Enregistrer", compact: true) {
                     let value = Double(tariffText.replacingOccurrences(of: ",", with: ".")) ?? 0.2516
                     Task { await api.saveEnergyTariff(value) }

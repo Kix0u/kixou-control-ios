@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// First-launch walkthrough: connection, token, and the features that are not
-/// obvious from the tab bar (remote screen, scenes, offline queue).
+/// First-launch walkthrough in the Aurora style: a glowing orb per page, the
+/// copy on one glass card, and an amber gradient call to action.
 struct OnboardingView: View {
     @EnvironmentObject var api: KixouAPI
     let onFinish: () -> Void
@@ -30,15 +30,29 @@ struct OnboardingView: View {
         ZStack {
             KixouBackground()
             VStack(spacing: 0) {
-                HStack {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(KixouTheme.accent)
+                        .frame(width: 6, height: 6)
+                        .shadow(color: KixouTheme.accent.opacity(0.8), radius: 4)
                     Text("KIXOU CONTROL")
-                        .font(.kixou(size: 10, weight: .semibold, design: .monospaced))
-                        .tracking(2)
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .tracking(2.2)
+                        .foregroundStyle(KixouTheme.secondary)
                     Spacer()
-                    Button("Passer") { onFinish() }
-                        .font(.kixou(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
+                    Button {
+                        KixouHaptics.tap()
+                        onFinish()
+                    } label: {
+                        Text("Passer")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(KixouTheme.secondary)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 34)
+                            .background(Capsule().fill(Color.white.opacity(0.06)))
+                            .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                    }
+                    .buttonStyle(KixouPressStyle())
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 18)
@@ -54,8 +68,8 @@ struct OnboardingView: View {
                 HStack(spacing: 7) {
                     ForEach(pages.indices, id: \.self) { index in
                         Capsule()
-                            .fill(index == page ? KixouTheme.accent : KixouTheme.strokeStrong)
-                            .frame(width: index == page ? 22 : 7, height: 7)
+                            .fill(index == page ? AnyShapeStyle(KixouTheme.accentGradient) : AnyShapeStyle(Color.white.opacity(0.14)))
+                            .frame(width: index == page ? 24 : 7, height: 7)
                             .animation(.snappy, value: page)
                     }
                 }
@@ -71,14 +85,21 @@ struct OnboardingView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text(page < pages.count - 1 ? "Continuer" : "Ouvrir Control Center")
-                            .font(.kixou(size: 15, weight: .semibold, design: .rounded))
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
                         Image(systemName: page < pages.count - 1 ? "arrow.right" : "checkmark")
-                            .font(.kixou(size: 13, weight: .bold))
+                            .font(.system(size: 13, weight: .heavy))
                     }
-                    .foregroundStyle(.black.opacity(0.85))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(KixouTheme.accent,
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .foregroundStyle(Color(hex: 0x1B1305))
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(KixouTheme.accentGradient)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                            }
+                            .shadow(color: KixouTheme.accent.opacity(0.35), radius: 14, y: 7)
+                    }
                 }
                 .buttonStyle(KixouPressStyle())
                 .padding(.horizontal, 24)
@@ -88,40 +109,58 @@ struct OnboardingView: View {
     }
 
     private func pageView(_ item: OnboardingPage) -> some View {
-        VStack(spacing: 22) {
-            Spacer()
+        VStack(spacing: 24) {
+            Spacer(minLength: 8)
             ZStack {
                 Circle()
-                    .fill(KixouTheme.accent.opacity(0.12))
-                    .frame(width: 150, height: 150)
+                    .fill(RadialGradient(colors: [KixouTheme.accent.opacity(0.34), KixouTheme.accent.opacity(0.02)],
+                                         center: .center, startRadius: 4, endRadius: 96))
+                    .frame(width: 190, height: 190)
                 Circle()
-                    .strokeBorder(KixouTheme.accent.opacity(0.25), lineWidth: 1)
-                    .frame(width: 120, height: 120)
+                    .fill(KixouTheme.cardGradient)
+                    .frame(width: 112, height: 112)
+                    .overlay(Circle().strokeBorder(KixouTheme.cardStroke, lineWidth: 1))
+                    .shadow(color: KixouTheme.accent.opacity(0.25), radius: 18, y: 8)
                 Image(systemName: item.icon)
-                    .font(.system(size: 48, weight: .light))
-                    .foregroundStyle(KixouTheme.accent)
+                    .font(.system(size: 44, weight: .medium))
+                    .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE0A8), KixouTheme.accent],
+                                                    startPoint: .top, endPoint: .bottom))
             }
             VStack(spacing: 10) {
                 Text(item.title)
-                    .font(.kixou(size: 26, weight: .semibold, design: .rounded))
+                    .font(.system(size: 27, weight: .heavy, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .multilineTextAlignment(.center)
                 Text(item.body)
-                    .font(.kixou(size: 14, weight: .regular, design: .rounded))
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(KixouTheme.secondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3)
-                    .padding(.horizontal, 12)
             }
+            .padding(22)
+            .frame(maxWidth: .infinity)
+            .background {
+                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
+                    .fill(KixouTheme.cardGradient)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
+                    .strokeBorder(KixouTheme.cardStroke, lineWidth: 1)
+            }
+            .padding(.horizontal, 6)
             if page == 1 {
                 HStack(spacing: 7) {
                     Circle()
                         .fill(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)
                         .frame(width: 7, height: 7)
                     Text(api.apiToken.isEmpty ? "Jeton non configuré" : "Jeton enregistré")
-                        .font(.kixou(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)
                 }
+                .padding(.horizontal, 11)
+                .frame(minHeight: 28)
+                .background(Capsule().fill((api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green).opacity(0.12)))
+                .overlay(Capsule().strokeBorder((api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green).opacity(0.28), lineWidth: 1))
             }
             Spacer()
             Spacer()

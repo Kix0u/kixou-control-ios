@@ -202,26 +202,10 @@ struct MoreView: View {
                 KixouHaptics.tap()
                 showSettings = true
             } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "network")
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundStyle(KixouTheme.secondary)
-                        .frame(width: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Serveur et sécurité")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(KixouTheme.text)
-                        Text(api.baseURL)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(KixouTheme.muted)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                .contentShape(Rectangle())
+                KixouLinkRow(title: "Serveur et sécurité",
+                             subtitle: api.baseURL,
+                             icon: "network",
+                             tone: .cyan)
             }
             .buttonStyle(KixouPressStyle())
 
@@ -246,9 +230,12 @@ struct MoreView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.secondary)
                 Spacer()
-                Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(KixouTheme.muted)
+                Text("v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0"))
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(KixouTheme.accent)
+                    .padding(.horizontal, 9)
+                    .frame(minHeight: 24)
+                    .background(Capsule().fill(KixouTheme.accent.opacity(0.12)))
             }
             Text("Kixou Control Center · pilotage local du PC depuis l'iPhone et l'iPad.")
                 .font(.system(size: 11))
@@ -259,35 +246,10 @@ struct MoreView: View {
 
     private func row(title: String, subtitle: String, icon: String,
                      badge: String? = nil, tone: KixouTone = .neutral) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(KixouTheme.secondary)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(KixouTheme.text)
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(KixouTheme.muted)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if let badge {
-                TechBadge(text: badge, tone: tone)
-            }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(KixouTheme.muted.opacity(0.7))
-        }
-        .frame(minHeight: 46)
-        .contentShape(Rectangle())
+        KixouLinkRow(title: title, subtitle: subtitle, icon: icon, badge: badge, tone: tone)
     }
 
     private var rowDivider: some View {
-        Rectangle()
-            .fill(KixouTheme.stroke)
-            .frame(height: 1)
+        Hairline()
     }
 }

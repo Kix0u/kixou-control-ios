@@ -28,7 +28,7 @@ struct KixouShutdownActivity: Widget {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .activityBackgroundTint(Color(red: 0.05, green: 0.08, blue: 0.12))
+            .activityBackgroundTint(Color(red: 0.059, green: 0.075, blue: 0.141))
             .activitySystemActionForegroundColor(KixouWidgetTint.orange)
         } dynamicIsland: { context in
             DynamicIsland {

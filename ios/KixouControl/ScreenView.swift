@@ -548,6 +548,7 @@ struct ScreenView: View {
             }
             .navigationTitle("Ajouter une app")
             .navigationBarTitleDisplayMode(.inline)
+            .kixouFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { showAddApp = false }

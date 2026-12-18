@@ -151,8 +151,8 @@ struct KixouScenesWidget: Widget {
             KixouScenesWidgetView(entry: entry)
                 .containerBackground(for: .widget) {
                     LinearGradient(
-                        colors: [Color(red: 0.05, green: 0.08, blue: 0.12),
-                                 Color(red: 0.03, green: 0.05, blue: 0.08)],
+                        colors: [Color(red: 0.102, green: 0.125, blue: 0.220),
+                                 Color(red: 0.059, green: 0.075, blue: 0.141)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )

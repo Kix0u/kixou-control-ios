@@ -153,18 +153,16 @@ struct ConnectionStatusButton: View {
             KixouHaptics.tap()
             showSettings = true
         } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(api.isConnected ? KixouTheme.green : KixouTheme.red)
-                    .frame(width: 7, height: 7)
-                Image(systemName: "gearshape")
-                    .font(.system(size: 14, weight: .regular))
+            HStack(spacing: 7) {
+                StatusDot(active: api.isConnected)
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(KixouTheme.secondary)
             }
-            .foregroundStyle(KixouTheme.text)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 32)
-            .background(KixouTheme.cardRaised, in: Capsule())
-            .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
+            .padding(.horizontal, 11)
+            .frame(minHeight: 36)
+            .background(Capsule().fill(KixouTheme.cardRaised.opacity(0.9)))
+            .overlay(Capsule().strokeBorder(KixouTheme.strokeStrong, lineWidth: 1))
         }
         .accessibilityLabel("Connexion et réglages")
         .sheet(isPresented: $showSettings) {
@@ -287,9 +285,9 @@ struct OfflineBanner: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(KixouTheme.card)
+        .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
+            Hairline()
         }
     }
 }
@@ -326,9 +324,9 @@ struct AuthBanner: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(KixouTheme.card)
+        .background(.ultraThinMaterial)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(KixouTheme.stroke).frame(height: 1)
+            Hairline()
         }
     }
 }
@@ -601,7 +599,7 @@ struct ConnectionSettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2")
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                     }
@@ -621,6 +619,7 @@ struct ConnectionSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .scrollContentBackground(.hidden)
             .background(KixouBackground())
+            .listRowBackground(KixouTheme.card.opacity(0.72))
             .onDisappear { discovery.stop() }
             .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
             .sheet(isPresented: $scanning) {

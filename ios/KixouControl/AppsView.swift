@@ -193,10 +193,10 @@ struct AppsView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KixouTheme.cardRaised.opacity(0.85)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
 
                 Picker("Tri", selection: $sort) {
                     Text("Charge").tag("load")
@@ -243,11 +243,17 @@ struct AppsView: View {
     }
 
     private func processRow(_ proc: ProcessItem) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
+            Text(String(proc.name.prefix(1)).uppercased())
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .foregroundStyle(KixouTheme.accent)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(KixouTheme.accent.opacity(0.14)))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(KixouTheme.accent.opacity(0.24), lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(proc.name)
-                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(KixouTheme.text)
                         .lineLimit(1)
                     if proc.hasWindow == true {
@@ -267,14 +273,18 @@ struct AppsView: View {
                 KixouHaptics.warning()
                 Task { await api.killProcess(pid: proc.pid) }
             } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.kixou(size: 14, weight: .semibold))
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(KixouTheme.red)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(KixouTheme.red.opacity(0.12)))
+                    .overlay(Circle().strokeBorder(KixouTheme.red.opacity(0.26), lineWidth: 1))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KixouPressStyle())
         }
-        .padding(9)
-        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 
     private func detail(_ proc: ProcessItem) -> String {

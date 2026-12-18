@@ -231,8 +231,7 @@ struct SceneEditorView: View {
             .tint(KixouTheme.accent)
             .navigationTitle(existing == nil ? "Nouvelle scène" : "Modifier la scène")
             .navigationBarTitleDisplayMode(.inline)
-            .scrollContentBackground(.hidden)
-            .background(KixouBackground())
+            .kixouFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }

@@ -25,7 +25,11 @@ struct NetworkView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(alignment: .leading, spacing: KixouSpace.section) {
+                    ConsoleHeader(eyebrow: "Kixou · Réseau",
+                                  title: "Réseau",
+                                  subtitle: "Hotspot, double réseau et diagnostic",
+                                  trailing: AnyView(ConnectionStatusButton()))
                     modeCard
                     wakeCard
                     hotspotCard
@@ -36,19 +40,14 @@ struct NetworkView: View {
                     speedCard
                     toolsCard
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 32)
+                .padding(.horizontal, KixouTheme.gutter)
+                .padding(.top, KixouSpace.xs)
+                .padding(.bottom, KixouSpace.xxl)
             }
             .scrollIndicators(.hidden)
             .background(KixouBackground())
-            .navigationTitle("Réseau")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConnectionStatusButton()
-                }
-            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable { await loadAll() }
             .task {
                 if !didLoad {
@@ -217,10 +216,17 @@ struct NetworkView: View {
         Button {
             attemptMode(target)
         } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(active ? KixouTheme.text : KixouTheme.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(active ? KixouTheme.green : KixouTheme.muted)
+                        .frame(width: 6, height: 6)
+                    Text(title)
+                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(active ? KixouTheme.text : KixouTheme.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
                 Text(subtitle)
                     .font(.system(size: 11))
                     .foregroundStyle(KixouTheme.muted)
@@ -229,12 +235,17 @@ struct NetworkView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
-            .frame(minHeight: 52)
-            .background(active ? KixouTheme.cardRaised : Color.clear,
-                        in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+            .frame(minHeight: 58)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(active
+                          ? AnyShapeStyle(LinearGradient(colors: [KixouTheme.accent.opacity(0.22), KixouTheme.accent.opacity(0.06)],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                          : AnyShapeStyle(Color.white.opacity(0.04)))
+            }
             .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                    .strokeBorder(active ? KixouTheme.accent.opacity(0.35) : KixouTheme.stroke, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(active ? KixouTheme.accent.opacity(0.45) : KixouTheme.stroke, lineWidth: 1)
             }
         }
         .buttonStyle(KixouPressStyle())
@@ -561,20 +572,23 @@ struct NetworkView: View {
     }
 
     private func statTile(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(value)
-                .font(.system(size: 20, weight: .medium, design: .monospaced))
+                .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(KixouTheme.text)
                 .monospacedDigit()
-            Text(label)
-                .font(.system(size: 11))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label.uppercased())
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.0)
                 .foregroundStyle(KixouTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(KixouTheme.backgroundLift,
-                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
+        .padding(.vertical, 11)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 
     // MARK: - Whitelist
@@ -693,13 +707,19 @@ struct NetworkView: View {
             Task { await api.setQosCap(preset) }
         } label: {
             Text(presetLabel(preset))
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.system(size: 12, weight: .bold, design: .monospaced))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background(active ? KixouTheme.accent : KixouTheme.cardRaised,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .foregroundStyle(active ? Color(hex: 0x14100A) : KixouTheme.secondary)
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .background {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(active ? AnyShapeStyle(KixouTheme.accentGradient) : AnyShapeStyle(Color.white.opacity(0.05)))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(active ? Color.white.opacity(0.22) : KixouTheme.stroke, lineWidth: 1)
+                }
+                .foregroundStyle(active ? Color(hex: 0x1B1305) : KixouTheme.secondary)
         }
         .buttonStyle(KixouPressStyle())
     }
@@ -764,8 +784,8 @@ struct NetworkView: View {
             }
             .foregroundStyle(KixouTheme.muted)
             Text(String(format: "%.1f", value))
-                .font(.system(size: 18, weight: .medium, design: .monospaced))
-                .foregroundStyle(KixouTheme.cyan)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(KixouTheme.accent)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

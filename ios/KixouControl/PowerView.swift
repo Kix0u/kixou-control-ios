@@ -168,7 +168,7 @@ struct PowerView: View {
             series: [
                 ("Wall", api.wallHistory, KixouTheme.accent),
                 ("CPU", api.cpuPowerHistory, KixouTheme.accentSecondary),
-                ("GPU", api.gpuPowerHistory, KixouTheme.muted)
+                ("GPU", api.gpuPowerHistory, KixouTheme.purple)
             ],
             unit: "W",
             height: 200
@@ -181,7 +181,7 @@ struct PowerView: View {
             series: [
                 ("CPU", api.cpuTempHistory, KixouTheme.accent),
                 ("GPU", api.gpuTempHistory, KixouTheme.accentSecondary),
-                ("NVMe", api.nvmeTempHistory, KixouTheme.muted)
+                ("NVMe", api.nvmeTempHistory, KixouTheme.green)
             ],
             unit: "°C",
             height: 132
@@ -298,18 +298,23 @@ struct PowerView: View {
         let parked = thread.isParked ?? true
         return VStack(spacing: 2) {
             Text("T\(thread.threadId)")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .font(.system(size: 10, weight: .bold, design: .rounded))
                 .foregroundStyle(parked ? KixouTheme.muted : KixouTheme.accent)
             Text(parked ? "C6" : "\(Int(thread.usagePct ?? 0)) %")
-                .font(.system(size: 10, design: .monospaced))
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
                 .foregroundStyle(parked ? KixouTheme.muted.opacity(0.65) : KixouTheme.text)
         }
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(parked ? KixouTheme.backgroundLift : KixouTheme.accent.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 46)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(parked
+                      ? AnyShapeStyle(Color.white.opacity(0.035))
+                      : AnyShapeStyle(LinearGradient(colors: [KixouTheme.accent.opacity(0.32), KixouTheme.accent.opacity(0.10)],
+                                                     startPoint: .top, endPoint: .bottom)))
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(parked ? KixouTheme.stroke : KixouTheme.accent.opacity(0.28), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(parked ? KixouTheme.stroke : KixouTheme.accent.opacity(0.42), lineWidth: 1)
         }
     }
 

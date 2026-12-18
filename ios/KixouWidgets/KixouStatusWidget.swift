@@ -181,11 +181,13 @@ struct KixouWidgetView: View {
 }
 
 enum KixouWidgetTint {
-    static let cyan = Color(red: 0.13, green: 0.83, blue: 0.93)
-    static let green = Color(red: 0.20, green: 0.83, blue: 0.60)
-    static let orange = Color(red: 0.98, green: 0.57, blue: 0.24)
-    static let violet = Color(red: 0.65, green: 0.55, blue: 0.98)
-    static let red = Color(red: 0.97, green: 0.44, blue: 0.44)
+    // Aurora palette: cyan is the amber action accent, kept under its old
+    // name so every widget call site follows the app's new colours.
+    static let cyan = Color(red: 1.00, green: 0.706, blue: 0.329)
+    static let green = Color(red: 0.239, green: 0.863, blue: 0.592)
+    static let orange = Color(red: 1.00, green: 0.541, blue: 0.298)
+    static let violet = Color(red: 0.655, green: 0.545, blue: 0.980)
+    static let red = Color(red: 1.00, green: 0.361, blue: 0.478)
 }
 
 // MARK: - Widget
@@ -198,8 +200,8 @@ struct KixouStatusWidget: Widget {
             KixouWidgetView(entry: entry)
                 .containerBackground(for: .widget) {
                     LinearGradient(
-                        colors: [Color(red: 0.05, green: 0.08, blue: 0.12),
-                                 Color(red: 0.03, green: 0.05, blue: 0.08)],
+                        colors: [Color(red: 0.102, green: 0.125, blue: 0.220),
+                                 Color(red: 0.059, green: 0.075, blue: 0.141)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
