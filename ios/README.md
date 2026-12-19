@@ -17,7 +17,7 @@ contient le sceau transparent (128/256/384).
 
 L'app utilise une barre d'onglets flottante en verre (`KixouDock`, dans
 `KixouShell.swift`) à cinq destinations : **Console**, **Apps**, **Puissance**,
-**Modules** et **Autre**, identiques sur iPhone et sur iPad. Chaque onglet
+**Tweaks** et **Autre**, identiques sur iPhone et sur iPad. Chaque onglet
 visité reste monté dans la coque (`KixouRouter` garde la liste des onglets
 ouverts) : sa position et son état survivent aux changements d'onglet. Un
 onglet racine se compose d'une `NavigationStack` fournie par la coque (barre
@@ -27,25 +27,32 @@ cette pile avec le bouton retour iOS standard.
 
 - **Console** (`HomeView`) : cadran de consommation, rail de profils, grille
   « Pilotage » (Mode nuit, Écran distant, Fichiers, Système), grille
-  « Explorer » (Énergie, Réseau, Tweaks iOS, Modules), accès à Autre, puis
+  « Explorer » (Énergie, Réseau, Tweaks iPhone, Autre), puis
   tuiles live, mesure, scènes, protection thermique et énergie.
 - **Apps** (`AppsView`) : applications, carte graphique, énergie par app,
   renvoi vers l'annuaire Autre.
 - **Puissance** (`PowerView`) : profils, limites, graphes, watchdog et encart
   « Énergie & mesures » (Énergie, Prise connectée, Cible de puissance, Énergie
   par app, Rapport mensuel).
-- **Modules** (`ModulesView`) : hub des deux modules iPhone, **Tweaks iOS** et
-  **WorkSlop**, avec état, aperçu et accès direct à tous leurs écrans.
+- **Tweaks** (`IOSTweaksHomeView`) : module unique fusionnant **WorkSlop**,
+  **Erosion** et **GestaltX** — Appareil & accès (pairing `.plist`, tunnel VPN,
+  rafraîchir, respring), MobileGestalt (Préréglages, Modifications, MG Control,
+  Sauvegardes, Journal), Thèmes & système (PosterBoard, wallpapers vidéo,
+  images de lancement, audio des apps, Dialer Themer, configuration, fichiers
+  système), Appliquer (tweaks préparés + icônes), Tweaks iPhone (huit groupes
+  WorkSlop), Aide & sécurité (guide, à propos) et Conteneurs.
 - **Autre** (`AutreView`) : annuaire universel contenant **absolument toutes
-  les catégories, tous les onglets et tous les écrans** (Pilotage, Tweaks iOS,
-  WorkSlop, Outils, Mesures & énergie, Système & application), avec recherche,
-  carte de connexion et version.
+  les catégories, tous les onglets et tous les écrans** (Pilotage, Tweaks,
+  Outils, Mesures & énergie, Système & application), avec recherche, carte de
+  connexion et version.
 
-Les écrans Puissance, Énergie, Réseau, WorkSlop et Tweaks iOS ne portent plus
-leur propre `NavigationStack` : ils se poussent dans la pile de l'onglet ou de
-l'annuaire. Les hubs Tweaks iOS et WorkSlop acceptent `initialRoute` pour
-ouvrir directement un sous-écran ; WorkSlop réapplique ses trois stores
-(`SelectionStore`, `StatusStore`, `IconStage`) sur chaque écran poussé.
+Tous les écrans poussés (Puissance, Énergie, Réseau, écrans Tweaks) se
+poussent dans la pile de l'onglet ou de l'annuaire. Le hub Tweaks accepte
+`initialRoute` pour ouvrir directement un sous-écran (`TweakRoute` couvre les
+écrans Erosion / GestaltX et WorkSlop) et réapplique tous ses objets
+d'environnement (`GestaltTweaksStore`, `ContainerLocator`, `PosterBoardTweaksStore`,
+`DialerThemeStore`, `ConfigTweaksStore`, `FileBrowserStore`, `SelectionStore`,
+`StatusStore`, `IconStage`) sur chaque destination.
 
 Ce qui suit (refontes 2.0 à 4.0) garde la trace des étapes précédentes :
 
@@ -109,9 +116,10 @@ l'app et le widget en version **2.2** (build 8).
 ## Tweaks iOS (3.2)
 
 Le module `ios/KixouControl/IOSTweaks/` remplace les anciens Tweaks PC
-(supprimés du backend, du dashboard web et de l'app). Il est accessible depuis
-l'onglet **Modules**, la Console, l'onglet **Autre** et l'onglet Apps, dans la
-DA Aurora 4 et en français. Toutes les fonctions sont locales à l'iPhone : aucune
+(supprimés du backend, du dashboard web et de l'app). Depuis la 4.1, il porte
+le hub fusionné **Tweaks** (WorkSlop · Erosion · GestaltX) et s'ouvre depuis
+l'onglet **Tweaks** ou l'annuaire **Autre**, dans la DA Aurora 4 et en
+français. Toutes les fonctions sont locales à l'iPhone : aucune
 route `/api/tweaks*` n'existe plus.
 
 - **Compatibilité** : carte d'état (version, build, modèle, support). Le moteur
@@ -193,12 +201,15 @@ route `/api/tweaks*` n'existe plus.
   Pocket Poster (leminlimez), GNU GPL v3, en-têtes SPDX conservés ; notices dans
   `IOSTweaks/ThirdPartyNotices.txt` et textes dans `IOSTweaks/Licenses/`.
 - **Non inclus** : Appairage / console d'appareil et capture des sons de
-  notification de GestaltX (tunnel LocalDevVPN), extension de partage.
+  notification de GestaltX (tunnel LocalDevVPN), extension de partage. Depuis la
+  4.1, ces écrans sont fusionnés avec WorkSlop dans le hub unique `Tweaks`
+  (`IOSTweaksHomeView`).
 
 ## WorkSlop (2.4)
 
-Le module **WorkSlop** (`WorkSlopHomeView.swift`, poussé depuis l'onglet
-**Modules**, l'annuaire **Autre** ou la Console) regroupe toutes
+Le module **WorkSlop** (`ios/KixouControl/WorkSlop/`, hub et routes dans
+`IOSTweaks/IOSTweaksHomeView.swift`) est fusionné avec Erosion et GestaltX dans
+l'onglet **Tweaks** (4.1) et regroupe toutes
 les fonctions de WorkSlop Mobile, réécrites dans la DA Aurora 4 (nuit
 polaire, accent cyan, libellés en français) au-dessus du moteur WorkSlop copié dans
 `ios/KixouControl/WorkSlop/` :
@@ -646,9 +657,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `KixouShell.swift` | Coque Kixou 4 : `KixouRouter` (onglet actif + onglets montés), `KixouDock` (barre flottante en verre à cinq onglets), `KixouNavButton` (bouton de navigation plein). |
-| `ContentView.swift` | Coque de l'app : barre flottante `KixouDock` (Console, Apps, Puissance, Modules, Autre) pilotée par `KixouRouter`, piles de navigation des onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
-| `WorkSlop/Views/WorkSlopHomeView.swift` | Hub WorkSlop (poussé depuis Modules, Autre ou la Console) : appareil (appairage, tunnel), tweaks préparés, menu des huit groupes, aide, routes ; accepte `initialRoute`. |
+| `KixouShell.swift` | Coque Kixou 4 : `KixouRouter` (onglet actif + onglets montés), `KixouDock` (barre flottante en verre à cinq onglets), `KixouActionFace` (visage partagé), `KixouNavButton` (bouton de navigation vers une vue) et `KixouNavValueButton` (bouton poussant une valeur Hashable). |
+| `ContentView.swift` | Coque de l'app : barre flottante `KixouDock` (Console, Apps, Puissance, Tweaks, Autre) pilotée par `KixouRouter`, piles de navigation des onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
 | `WorkSlop/Views/WorkSlopTweaksView.swift` | Un groupe de tweaks (interrupteurs + fiche Détails) et l'accès aux fichiers PosterBoard. |
 | `WorkSlop/Views/WorkSlopIconsView.swift` | Icônes personnalisées : éditeur et galeries iOS 18 (Clair, Sombre, Teinté, 7 teintes). |
 | `WorkSlop/Views/WorkSlopPosterBoardView.swift` | Fichiers PosterBoard : import / suppression `.tendies` et `.batter`. |
@@ -674,8 +684,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
 | `HomeView.swift` | Console 4.0 : cadran de consommation murale, rail de profils, grilles « Pilotage » et « Explorer » (tous les onglets et catégories), tuiles live (dont VRAM et RAM), scènes, protection thermique et énergie. |
 | `AppsView.swift` | Onglet Apps : CPU / RAM / GPU / VRAM par application, tri, recherche, filtre fenêtres, fin de tâche, carte détaillée de la carte graphique et renvoi vers l'annuaire Autre. |
-| `ModulesView.swift` | Onglet Modules : hub Tweaks iOS et WorkSlop (état, aperçu, accès direct à tous leurs écrans, renvoi vers Autre). |
-| `AutreView.swift` | Onglet Autre (ex-`MoreView`) : annuaire universel contenant toutes les catégories, tous les onglets et tous les écrans (recherche, accès directs Tweaks iOS et WorkSlop), carte de connexion, version. |
+| `AutreView.swift` | Onglet Autre (ex-`MoreView`) : annuaire universel contenant toutes les catégories, tous les onglets et tous les écrans (recherche, catégorie fusionnée Tweaks avec accès directs à chaque écran), carte de connexion, version. |
 | `PowerView.swift` | Rail de profils, cadran de relevé, limites GPU/CPU, trois graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |
@@ -684,7 +693,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
 | `LeanView.swift` | Atelier Lean 4 : éditeur monospace, exemples, symboles, Exécuter / Arrêter et résultat détaillé. |
 | `LeanSupport.swift` | Modèles `Decodable` de l'API Lean (`LeanStatus`, `LeanRunResult`, `LeanStopResult`) et catalogue d'exemples / symboles. |
-| `IOSTweaks/IOSTweaksHomeView.swift` | Hub Tweaks iOS (poussé depuis Modules, la Console ou Autre) : compatibilité, conteneurs, routes, respring NeoSpring ; accepte `initialRoute`. |
+| `IOSTweaks/IOSTweaksHomeView.swift` | Hub fusionné **Tweaks** (onglet Tweaks, poussé depuis Autre) : WorkSlop + Erosion + GestaltX — appareil et accès (pairing, tunnel VPN, respring), MobileGestalt, thèmes et système, Appliquer, groupes WorkSlop, aide, conteneurs ; `TweakRoute` unique (Erosion / GestaltX + WorkSlop) et `initialRoute`. |
 | `IOSTweaks/GestaltPresetsView.swift` | Préréglages MobileGestalt : catégories, Dynamic Island, nom, région / modèle, WAPI / cache, apply, import / export. |
 | `IOSTweaks/GestaltChangesView.swift` | Revue avant / après des champs et des indicateurs CacheData. |
 | `IOSTweaks/GestaltFieldsView.swift` | MG Control : liste, recherche et éditeur typé des champs CacheExtra. |

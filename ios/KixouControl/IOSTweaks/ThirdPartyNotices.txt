@@ -65,6 +65,9 @@ Changes made for KixouControl:
 - App Audio Library, App Launch Images and video wallpapers adapted to the
   KixouTweaks storage folders; backup xattr renamed to com.kixou.control.original
   and UserDefaults container caches renamed to KixouTweaks.*.
+- WorkSlop, Erosion and GestaltX screens are merged into one Tweaks hub
+  (IOSTweaks/IOSTweaksHomeView.swift, single TweakRoute); the former
+  WorkSlopHomeView and ModulesView screens were removed.
 - Share Extension inbox / device-bound proof paths and the GestaltX device
   console / notification-sound capture are not included.
 

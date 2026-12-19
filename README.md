@@ -207,17 +207,18 @@ Deux clients sont disponibles :
    l'iPhone : exemples, symboles, brouillon local, Exécuter / Arrêter et
    résultat détaillé.
 
-   Depuis la version **3.1**, l'écran **Tweaks iOS** (*Modules → Tweaks iOS*,
-   *Console → Tweaks iOS* ou *Autre → Tweaks iOS*) regroupe MobileGestalt, les
+   Depuis la version **3.1**, l'écran **Tweaks iOS** regroupe MobileGestalt, les
    wallpapers PosterBoard, le clavier du Téléphone, la configuration de
    l'écran verrouillé et un explorateur de fichiers. La version **3.2** ajoute
    les wallpapers vidéo, les images de lancement des apps et la bibliothèque
    audio des apps. La version **4.0** refond toute l'app : barre d'onglets
    flottante à cinq destinations (**Console**, **Apps**, **Puissance**,
-   **Modules**, **Autre**), hub Modules pour Tweaks iOS et WorkSlop, et
-   annuaire **Autre** qui rassemble toutes les catégories, tous les onglets et
-   tous les écrans. Les tweaks Windows ont été retirés du dashboard web et du
-   backend.
+   **Modules**, **Autre**) et annuaire **Autre** qui rassemble toutes les
+   catégories, tous les onglets et tous les écrans. La version **4.1** fusionne
+   **WorkSlop**, **Erosion** et **GestaltX** dans un seul onglet **Tweaks** :
+   appareil et accès, MobileGestalt, thèmes et système, tweaks iPhone WorkSlop,
+   aide et conteneurs. Les tweaks Windows ont été retirés du dashboard web et
+   du backend.
 
 ---
 
@@ -290,8 +291,9 @@ l'écran d'accueil.
 ## Tweaks iOS (application iOS)
 
 Le module **Tweaks iOS** vit uniquement dans l'app iOS native (dossier
-`ios/KixouControl/IOSTweaks/`, écran *Tweaks iOS* depuis l'onglet Modules, la
-Console et l'annuaire Autre). Le dashboard web et le backend Python n'exposent plus aucun tweak
+`ios/KixouControl/IOSTweaks/`, onglet **Tweaks** ou annuaire Autre). Depuis la
+version **4.1**, l'onglet Tweaks est le hub unique qui fusionne WorkSlop,
+Erosion et GestaltX. Le dashboard web et le backend Python n'exposent plus aucun tweak
 Windows.
 
 - **MobileGestalt** : lecture du cache système via `worse_query` et l'App Group

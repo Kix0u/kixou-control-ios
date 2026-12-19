@@ -6,6 +6,43 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Fusion Tweaks (4.1) — WorkSlop + Erosion + GestaltX
+
+- **Un seul module Tweaks** : l'onglet **Modules** est renommé **Tweaks**
+  (icône `wrench.and.screwdriver`) et ouvre le hub fusionné
+  `IOSTweaksHomeView`, qui réunit dans une seule page les fonctions de
+  **WorkSlop**, **Erosion** et **GestaltX** :
+  - **Appareil & accès** : fichier d'appairage `.plist` (importer, réimporter,
+    supprimer), tunnel VPN, modèle, version iOS, état MobileGestalt,
+    sauvegardes, rafraîchir, fiche tunnel VPN, respring NeoSpring ;
+  - **MobileGestalt** : Préréglages, Modifications, MG Control, Sauvegardes,
+    Journal ;
+  - **Thèmes & système** : Wallpapers PosterBoard, wallpapers vidéo, images de
+    lancement, audio des apps, Dialer Themer, écran verrouillé et supervision,
+    fichiers système ;
+  - **Appliquer** : tweaks préparés et icônes personnalisées, prêt à envoyer ;
+  - **Tweaks iPhone** : les huit groupes WorkSlop (Liquid Glass, SpringBoard,
+    Daemons, Recommandés, Apple Internal, PosterBoard, Icônes personnalisées,
+    AirFlit) ;
+  - **Aide & sécurité** : guide de configuration, à propos et risques ;
+  - **Conteneurs** : hashes PosterBoard / Téléphone et intensité pathleak.
+- **Route unique** : `TweakRoute` est étendue aux écrans WorkSlop (`apply`,
+  `group`, `icons`, `airFlit`, `guide`, `about`) ; `WorkSlopRoute` disparaît.
+  Une seule pile de navigation sert les trois banques de fonctions et chaque
+  destination réapplique tous les objets d'environnement.
+- **Fichiers retirés** : `ModulesView.swift` (ancien hub à deux cartes) et
+  `WorkSlop/Views/WorkSlopHomeView.swift` (ancien hub WorkSlop), absorbés par
+  `IOSTweaksHomeView.swift`.
+- **Console et Autre** : la Console renvoie vers l'onglet Tweaks (tuile
+  « Tweaks iPhone ») et vers Autre ; l'annuaire `AutreView` fusionne les
+  catégories « Tweaks iOS » et « WorkSlop » en une seule catégorie **Tweaks**
+  (hub, 12 écrans Erosion / GestaltX, Appliquer, huit groupes WorkSlop, guide,
+  à propos) et ouvre chaque écran directement via `TweakRoute`.
+- **Coque** : `KixouActionFace` (visage partagé des boutons de navigation) et
+  `KixouNavValueButton` (bouton poussant une valeur Hashable) dans
+  `KixouShell.swift`.
+- **Version** : app + widget **4.1** (build 16).
+
 ### Refonte totale de l'app iOS (4.0) — Kixou Nova
 
 - **Nouvelle coque** (`ContentView`, `KixouShell`) : barre d'onglets flottante en

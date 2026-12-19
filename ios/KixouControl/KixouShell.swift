@@ -69,10 +69,47 @@ struct KixouDock: View {
     }
 }
 
-// MARK: - Navigation button
+// MARK: - Navigation buttons
 
-/// Primary button that pushes a screen: same shape and fill as `ActionButton`
-/// filled, built on `NavigationLink` so it works in any `NavigationStack`.
+/// Shared face of the primary navigation buttons: same shape and fill as
+/// `ActionButton` filled.
+struct KixouActionFace: View {
+    let title: String
+    var icon: String? = nil
+    var tone: KixouTone = .cyan
+    var filled: Bool = true
+
+    private var tint: Color { tone == .cyan ? KixouTheme.accent : tone.color }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+            }
+            Text(title)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .padding(.horizontal, 14)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(filled ? AnyShapeStyle(KixouTheme.accentGradient)
+                             : AnyShapeStyle(KixouTheme.cardRaised.opacity(0.9)))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(filled ? Color.white.opacity(0.22) : KixouTheme.strokeStrong,
+                                      lineWidth: 1)
+                }
+                .shadow(color: filled ? tint.opacity(0.30) : .clear, radius: 11, y: 6)
+        }
+        .foregroundStyle(filled ? KixouTheme.onAccent : KixouTheme.text)
+    }
+}
+
+/// Primary button that pushes a screen through a destination closure.
 struct KixouNavButton<Destination: View>: View {
     let title: String
     var icon: String? = nil
@@ -80,36 +117,28 @@ struct KixouNavButton<Destination: View>: View {
     var filled: Bool = true
     @ViewBuilder var destination: () -> Destination
 
-    private var tint: Color { tone == .cyan ? KixouTheme.accent : tone.color }
-
     var body: some View {
         NavigationLink {
             destination()
         } label: {
-            HStack(spacing: 7) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 14, weight: .bold))
-                }
-                Text(title)
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .padding(.horizontal, 14)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(filled ? AnyShapeStyle(KixouTheme.accentGradient)
-                                 : AnyShapeStyle(KixouTheme.cardRaised.opacity(0.9)))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(filled ? Color.white.opacity(0.22) : KixouTheme.strokeStrong,
-                                          lineWidth: 1)
-                    }
-                    .shadow(color: filled ? tint.opacity(0.30) : .clear, radius: 11, y: 6)
-            }
-            .foregroundStyle(filled ? KixouTheme.onAccent : KixouTheme.text)
+            KixouActionFace(title: title, icon: icon, tone: tone, filled: filled)
+        }
+        .buttonStyle(KixouPressStyle())
+    }
+}
+
+/// Value-based twin of `KixouNavButton`: pushes `value` through the enclosing
+/// stack's `navigationDestination(for:)`.
+struct KixouNavValueButton<Value: Hashable>: View {
+    let title: String
+    var icon: String? = nil
+    var tone: KixouTone = .cyan
+    var filled: Bool = true
+    let value: Value
+
+    var body: some View {
+        NavigationLink(value: value) {
+            KixouActionFace(title: title, icon: icon, tone: tone, filled: filled)
         }
         .buttonStyle(KixouPressStyle())
     }

@@ -16,8 +16,7 @@ private struct AutreItem: Identifiable {
 
 private enum AutreTarget {
     case tab(KixouTab)
-    case tweaks(TweakRoute?)
-    case workSlop(WorkSlopRoute?)
+    case tweak(TweakRoute?)
     case energy
     case network
     case night
@@ -34,11 +33,11 @@ private enum AutreTarget {
 }
 
 /// Toutes les catégories de l'application, dans l'ordre d'affichage. Chaque
-/// onglet, chaque écran et chaque sous-écran de Tweaks iOS et de WorkSlop y
-/// figure : rien n'est laissé de côté.
+/// onglet, chaque écran et chaque sous-écran du module fusionné Tweaks
+/// (WorkSlop · Erosion · GestaltX) y figure : rien n'est laissé de côté.
 private enum AutreCatalog {
     static let categories: [String] = [
-        "Pilotage", "Tweaks iOS", "WorkSlop", "Outils", "Mesures & énergie", "Système & application"
+        "Pilotage", "Tweaks", "Outils", "Mesures & énergie", "Système & application"
     ]
 
     static let items: [AutreItem] = {
@@ -53,9 +52,9 @@ private enum AutreCatalog {
             AutreItem(id: "tab-power", category: "Pilotage", title: "Puissance",
                       subtitle: "Profils, limites, courbes et thermiques",
                       icon: "bolt.fill", tone: .cyan, target: .tab(.power)),
-            AutreItem(id: "tab-modules", category: "Pilotage", title: "Modules",
-                      subtitle: "Hub Tweaks iOS et WorkSlop",
-                      icon: "square.stack.3d.up.fill", tone: .cyan, target: .tab(.modules)),
+            AutreItem(id: "tab-tweaks", category: "Pilotage", title: "Tweaks",
+                      subtitle: "Module fusionné WorkSlop · Erosion · GestaltX",
+                      icon: "wrench.and.screwdriver", tone: .cyan, target: .tab(.modules)),
             AutreItem(id: "energy", category: "Pilotage", title: "Énergie",
                       subtitle: "Consommation, coût et économies",
                       icon: "chart.bar.fill", tone: .green, target: .energy),
@@ -63,60 +62,55 @@ private enum AutreCatalog {
                       subtitle: "Hotspot, double réseau et diagnostic",
                       icon: "wifi", tone: .cyan, target: .network),
 
-            // MARK: Tweaks iOS
-            AutreItem(id: "tweaks-hub", category: "Tweaks iOS", title: "Tweaks iOS",
-                      subtitle: "Ouvrir le module complet",
-                      icon: "wrench.and.screwdriver", tone: .cyan, target: .tweaks(nil)),
-            AutreItem(id: "tweaks-presets", category: "Tweaks iOS", title: "Préréglages",
+            // MARK: Tweaks (WorkSlop · Erosion · GestaltX)
+            AutreItem(id: "tweaks-hub", category: "Tweaks", title: "Tweaks iPhone",
+                      subtitle: "Ouvrir le module fusionné WorkSlop · Erosion · GestaltX",
+                      icon: "wrench.and.screwdriver", tone: .cyan, target: .tweak(nil)),
+            AutreItem(id: "tweaks-presets", category: "Tweaks", title: "Préréglages",
                       subtitle: "Affichage, appareil, iPad, Intelligence, avancé, région et WAPI",
-                      icon: "wand.and.stars", tone: .cyan, target: .tweaks(.presets)),
-            AutreItem(id: "tweaks-changes", category: "Tweaks iOS", title: "Modifications",
+                      icon: "wand.and.stars", tone: .cyan, target: .tweak(.presets)),
+            AutreItem(id: "tweaks-changes", category: "Tweaks", title: "Modifications",
                       subtitle: "Avant / après des champs et options de cache",
-                      icon: "list.bullet.clipboard", tone: .orange, target: .tweaks(.changes)),
-            AutreItem(id: "tweaks-fields", category: "Tweaks iOS", title: "MG Control",
+                      icon: "list.bullet.clipboard", tone: .orange, target: .tweak(.changes)),
+            AutreItem(id: "tweaks-fields", category: "Tweaks", title: "MG Control",
                       subtitle: "Éditeur de champs CacheExtra typés",
-                      icon: "square.and.pencil", tone: .purple, target: .tweaks(.fields)),
-            AutreItem(id: "tweaks-backups", category: "Tweaks iOS", title: "Sauvegardes",
+                      icon: "square.and.pencil", tone: .purple, target: .tweak(.fields)),
+            AutreItem(id: "tweaks-backups", category: "Tweaks", title: "Sauvegardes",
                       subtitle: "Restaurer, exporter ou importer MobileGestalt",
-                      icon: "externaldrive.badge.timemachine", tone: .green, target: .tweaks(.backups)),
-            AutreItem(id: "tweaks-logs", category: "Tweaks iOS", title: "Journal",
+                      icon: "externaldrive.badge.timemachine", tone: .green, target: .tweak(.backups)),
+            AutreItem(id: "tweaks-logs", category: "Tweaks", title: "Journal",
                       subtitle: "Écritures vérifiées et journal worse_query",
-                      icon: "text.alignleft", tone: .neutral, target: .tweaks(.logs)),
-            AutreItem(id: "tweaks-poster", category: "Tweaks iOS", title: "Wallpapers PosterBoard",
+                      icon: "text.alignleft", tone: .neutral, target: .tweak(.logs)),
+            AutreItem(id: "tweaks-poster", category: "Tweaks", title: "Wallpapers PosterBoard",
                       subtitle: "Paquets .tendies, apply, reset et Clear Collections",
-                      icon: "photo.on.rectangle.angled", tone: .purple, target: .tweaks(.poster)),
-            AutreItem(id: "tweaks-videos", category: "Tweaks iOS", title: "Wallpapers vidéo",
+                      icon: "photo.on.rectangle.angled", tone: .purple, target: .tweak(.poster)),
+            AutreItem(id: "tweaks-videos", category: "Tweaks", title: "Wallpapers vidéo",
                       subtitle: "Transforme des vidéos courtes en wallpapers animés",
-                      icon: "video.badge.plus", tone: .purple, target: .tweaks(.videos)),
-            AutreItem(id: "tweaks-launch", category: "Tweaks iOS", title: "Images de lancement",
+                      icon: "video.badge.plus", tone: .purple, target: .tweak(.videos)),
+            AutreItem(id: "tweaks-launch", category: "Tweaks", title: "Images de lancement",
                       subtitle: "Remplace l'écran de lancement des apps (SplashBoard)",
-                      icon: "app.badge", tone: .cyan, target: .tweaks(.launchImages)),
-            AutreItem(id: "tweaks-audio", category: "Tweaks iOS", title: "Audio des apps",
+                      icon: "app.badge", tone: .cyan, target: .tweak(.launchImages)),
+            AutreItem(id: "tweaks-audio", category: "Tweaks", title: "Audio des apps",
                       subtitle: "Remplace les sons de notification des apps",
-                      icon: "speaker.wave.2", tone: .orange, target: .tweaks(.appAudio)),
-            AutreItem(id: "tweaks-dialer", category: "Tweaks iOS", title: "Dialer Themer",
+                      icon: "speaker.wave.2", tone: .orange, target: .tweak(.appAudio)),
+            AutreItem(id: "tweaks-dialer", category: "Tweaks", title: "Dialer Themer",
                       subtitle: "Thèmes ZIP pour le clavier de l'app Téléphone",
-                      icon: "phone.dialpad", tone: .green, target: .tweaks(.dialer)),
-            AutreItem(id: "tweaks-config", category: "Tweaks iOS", title: "Configuration",
+                      icon: "phone.dialpad", tone: .green, target: .tweak(.dialer)),
+            AutreItem(id: "tweaks-config", category: "Tweaks", title: "Configuration",
                       subtitle: "Footnote d'écran verrouillé et supervision",
-                      icon: "lock.rectangle.stack", tone: .orange, target: .tweaks(.config)),
-            AutreItem(id: "tweaks-files", category: "Tweaks iOS", title: "Fichiers iOS",
+                      icon: "lock.rectangle.stack", tone: .orange, target: .tweak(.config)),
+            AutreItem(id: "tweaks-files", category: "Tweaks", title: "Fichiers système",
                       subtitle: "Groupes, conteneurs, plists et texte",
-                      icon: "folder.badge.gearshape", tone: .cyan, target: .tweaks(.files)),
-
-            // MARK: WorkSlop
-            AutreItem(id: "workslop-hub", category: "WorkSlop", title: "WorkSlop",
-                      subtitle: "Ouvrir le module complet",
-                      icon: "wand.and.stars", tone: .purple, target: .workSlop(nil)),
-            AutreItem(id: "workslop-apply", category: "WorkSlop", title: "Appliquer",
+                      icon: "folder.badge.gearshape", tone: .cyan, target: .tweak(.files)),
+            AutreItem(id: "workslop-apply", category: "Tweaks", title: "Appliquer",
                       subtitle: "Envoyer les tweaks et icônes préparés",
-                      icon: "play.circle", tone: .green, target: .workSlop(.apply)),
-            AutreItem(id: "workslop-guide", category: "WorkSlop", title: "Guide de configuration",
+                      icon: "play.circle", tone: .green, target: .tweak(.apply)),
+            AutreItem(id: "workslop-guide", category: "Tweaks", title: "Guide de configuration",
                       subtitle: "Tunnel VPN LocalDevVPN et fichier d'appairage",
-                      icon: "book.fill", tone: .neutral, target: .workSlop(.guide)),
-            AutreItem(id: "workslop-about", category: "WorkSlop", title: "À propos et risques",
+                      icon: "book.fill", tone: .neutral, target: .tweak(.guide)),
+            AutreItem(id: "workslop-about", category: "Tweaks", title: "À propos et risques",
                       subtitle: "Méthode iOS 26 / iOS 27, crédits et licence",
-                      icon: "info.circle", tone: .neutral, target: .workSlop(.about)),
+                      icon: "info.circle", tone: .neutral, target: .tweak(.about)),
 
             // MARK: Outils
             AutreItem(id: "night", category: "Outils", title: "Mode nuit",
@@ -160,15 +154,15 @@ private enum AutreCatalog {
 
         // Catégories de tweaks WorkSlop, ajoutées dynamiquement.
         for group in WorkSlopCatalog.groups {
-            let route: WorkSlopRoute
+            let route: TweakRoute
             switch group.id {
             case "custom-icons": route = .icons
             case "airflit": route = .airFlit
             default: route = .group(group.id)
             }
-            list.append(AutreItem(id: "workslop-\(group.id)", category: "WorkSlop",
+            list.append(AutreItem(id: "workslop-\(group.id)", category: "Tweaks",
                                   title: group.title, subtitle: group.blurb,
-                                  icon: group.icon, tone: .purple, target: .workSlop(route)))
+                                  icon: group.icon, tone: .purple, target: .tweak(route)))
         }
         return list
     }()
@@ -296,8 +290,7 @@ struct AutreView: View {
     private func categoryMeta(_ category: String) -> (icon: String, tone: KixouTone) {
         switch category {
         case "Pilotage": return ("rectangle.grid.2x2.fill", .cyan)
-        case "Tweaks iOS": return ("wrench.and.screwdriver", .cyan)
-        case "WorkSlop": return ("wand.and.stars", .purple)
+        case "Tweaks": return ("wrench.and.screwdriver", .cyan)
         case "Outils": return ("hammer", .orange)
         case "Mesures & énergie": return ("chart.xyaxis.line", .green)
         default: return ("gearshape", .neutral)
@@ -355,37 +348,47 @@ struct AutreView: View {
         switch target {
         case .tab, .settings:
             EmptyView()
-        case .tweaks(let route):
+        case .tweak(let route):
             IOSTweaksHomeView(initialRoute: route)
-        case .workSlop(let route):
-            WorkSlopHomeView(initialRoute: route)
                 .environmentObject(workSlopSelection)
                 .environmentObject(workSlopStatus)
                 .environmentObject(workSlopIconStage)
         case .energy:
             EnergyView()
+                .environmentObject(api)
         case .network:
             NetworkView()
+                .environmentObject(api)
         case .night:
             NightView()
+                .environmentObject(api)
         case .screen:
             ScreenView()
+                .environmentObject(api)
         case .files:
             FilesView()
+                .environmentObject(api)
         case .lean:
             LeanView()
+                .environmentObject(api)
         case .audit:
             AuditView()
+                .environmentObject(api)
         case .report:
             ReportView()
+                .environmentObject(api)
         case .powerMeter:
             PowerMeterView()
+                .environmentObject(api)
         case .targetPower:
             TargetPowerView()
+                .environmentObject(api)
         case .appEnergy:
             AppEnergyView()
+                .environmentObject(api)
         case .system:
             SystemView()
+                .environmentObject(api)
         }
     }
 
@@ -427,7 +430,7 @@ struct AutreView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(KixouTheme.secondary)
                 Spacer()
-                Text("v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.0")
+                Text("v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.1")
                      + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(KixouTheme.accent)

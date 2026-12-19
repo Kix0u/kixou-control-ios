@@ -235,9 +235,12 @@ struct HomeView: View {
                 }
                 .buttonStyle(KixouPressStyle())
 
-                NavigationLink { IOSTweaksHomeView() } label: {
-                    CommandTile(title: "Tweaks iOS",
-                                detail: "MobileGestalt, thèmes, fichiers",
+                Button {
+                    KixouHaptics.tap()
+                    router.select(.modules)
+                } label: {
+                    CommandTile(title: "Tweaks iPhone",
+                                detail: "WorkSlop · Erosion · GestaltX",
                                 icon: "wrench.and.screwdriver",
                                 badge: "iOS",
                                 tone: .purple)
@@ -246,30 +249,16 @@ struct HomeView: View {
 
                 Button {
                     KixouHaptics.tap()
-                    router.select(.modules)
+                    router.select(.autre)
                 } label: {
-                    CommandTile(title: "Modules",
-                                detail: "Tweaks iOS et WorkSlop",
-                                icon: "square.stack.3d.up.fill",
-                                badge: "Hub",
+                    CommandTile(title: "Autre",
+                                detail: "Toutes les catégories",
+                                icon: "square.grid.2x2",
+                                badge: "Tout",
                                 tone: .orange)
                 }
                 .buttonStyle(KixouPressStyle())
             }
-
-            Button {
-                KixouHaptics.tap()
-                router.select(.autre)
-            } label: {
-                KixouCard {
-                    KixouLinkRow(title: "Autre · toutes les catégories",
-                                 subtitle: "Annuaire complet des onglets et des écrans",
-                                 icon: "square.grid.2x2",
-                                 badge: "Tout",
-                                 tone: .cyan)
-                }
-            }
-            .buttonStyle(KixouPressStyle())
         }
     }
 

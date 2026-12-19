@@ -139,7 +139,7 @@ struct ContentView: View {
             }
         case .modules:
             NavigationStack {
-                ModulesView()
+                IOSTweaksHomeView()
                     .toolbar(.hidden, for: .navigationBar)
             }
         case .autre:
