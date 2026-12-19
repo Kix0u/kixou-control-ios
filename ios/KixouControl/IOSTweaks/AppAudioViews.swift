@@ -266,110 +266,94 @@ struct AppAudioLibraryView: View {
     private var otherApps: [LaunchArtworkApp] { filtered(catalog.otherApps) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                introCard
-                if catalog.scanning && catalog.applications.isEmpty {
-                    KixouCard {
-                        HStack(spacing: 10) {
-                            ProgressView().tint(KixouTheme.accent)
-                            Text("Recherche des sons de notification…")
-                                .font(.system(size: 12.5))
-                                .foregroundStyle(KixouTheme.secondary)
-                        }
-                    }
-                } else {
-                    existingCard
-                }
-                otherCard
-                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importe un son du même format, de la même fréquence et du même nombre de canaux. Les apps absentes de la liste peuvent être ouvertes dans « Autres apps » pour ajouter un son par son nom exact.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
-        }
-        .background(KixouBackground())
-        .navigationTitle("Audio des apps")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { catalog.refresh() }
-    }
-
-    private var introCard: some View {
-        KixouCard(title: "App Audio Library", icon: "speaker.wave.2",
-                  badge: catalog.scanning ? "RECHERCHE…" : "\(catalog.applications.count) APP\(catalog.applications.count > 1 ? "S" : "")",
-                  badgeTone: .orange) {
-            VStack(alignment: .leading, spacing: 10) {
+        List {
+            Section {
                 Text("Remplace les sons de notification d'une app. La liste montre les apps dont un dossier Sound ou Sounds contient déjà des fichiers audio.")
-                    .font(.system(size: 12))
+                    .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                KITTextField(placeholder: "Rechercher une app", text: $search, monospaced: false)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Relire", icon: "arrow.clockwise", tone: .orange) {
-                        catalog.refresh(force: true)
-                    }
-                    .disabled(catalog.scanning)
-                    if catalog.scanning { ProgressView().tint(KixouTheme.accent) }
-                }
             }
-        }
-    }
-
-    private var existingCard: some View {
-        KixouCard(title: "Sons existants", icon: "waveform") {
-            if existingApps.isEmpty {
-                EmptyStateRow(text: search.isEmpty
-                              ? "Aucune app avec des sons de notification trouvée."
-                              : "Aucune app ne correspond à la recherche.")
+            if catalog.scanning && catalog.applications.isEmpty {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Recherche des sons de notification…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
             } else {
-                VStack(spacing: 4) {
-                    ForEach(Array(existingApps.enumerated()), id: \.element.id) { index, app in
-                        appRow(app, icon: "speaker.wave.2", tone: .orange)
-                        if index < existingApps.count - 1 { Hairline() }
-                    }
-                }
-            }
-        }
-    }
-
-    private var otherCard: some View {
-        KixouCard(title: "Autres apps", icon: "square.grid.2x2",
-                  badge: "\(catalog.otherApps.count)", badgeTone: .neutral) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Tu peux quand même ouvrir l'app pour créer un son personnalisé avec son nom exact.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                MiniButton(title: showOther ? "Masquer les apps" : "Afficher les apps",
-                           icon: showOther ? "chevron.up" : "chevron.down") {
-                    withAnimation(.snappy(duration: 0.2)) { showOther.toggle() }
-                }
-                if showOther {
-                    if otherApps.isEmpty {
-                        EmptyStateRow(text: "Aucune autre app.")
+                Section("Sons existants") {
+                    if existingApps.isEmpty {
+                        EmptyStateRow(text: search.isEmpty
+                                      ? "Aucune app avec des sons de notification trouvée."
+                                      : "Aucune app ne correspond à la recherche.")
                     } else {
-                        VStack(spacing: 4) {
-                            ForEach(Array(otherApps.enumerated()), id: \.element.id) { index, app in
-                                appRow(app, icon: "app", tone: .cyan)
-                                if index < otherApps.count - 1 { Hairline() }
+                        ForEach(existingApps) { app in
+                            NavigationLink {
+                                AppSoundFilesView(app: app)
+                            } label: {
+                                KixouLinkRow(title: app.name, subtitle: app.id, icon: "speaker.wave.2", tone: .orange)
                             }
                         }
                     }
                 }
             }
+            Section {
+                Text("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Tu peux quand même ouvrir l'app pour créer un son personnalisé avec son nom exact.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    withAnimation { showOther.toggle() }
+                } label: {
+                    Label(showOther ? "Masquer les apps" : "Afficher les apps",
+                          systemImage: showOther ? "chevron.up" : "chevron.down")
+                }
+                if showOther {
+                    if otherApps.isEmpty {
+                        EmptyStateRow(text: "Aucune autre app.")
+                    } else {
+                        ForEach(otherApps) { app in
+                            NavigationLink {
+                                AppSoundFilesView(app: app)
+                            } label: {
+                                KixouLinkRow(title: app.name, subtitle: app.id, icon: "app", tone: .cyan)
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack(spacing: 6) {
+                    Text("Autres apps")
+                    Spacer(minLength: 4)
+                    TechBadge(text: "\(catalog.otherApps.count)")
+                }
+            }
+            Section {
+                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importe un son du même format, de la même fréquence et du même nombre de canaux. Les apps absentes de la liste peuvent être ouvertes dans « Autres apps » pour ajouter un son par son nom exact.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-    }
-
-    private func appRow(_ app: LaunchArtworkApp, icon: String, tone: KixouTone) -> some View {
-        NavigationLink {
-            AppSoundFilesView(app: app)
-        } label: {
-            KixouLinkRow(title: app.name, subtitle: app.id, icon: icon, tone: tone)
+        .searchable(text: $search, prompt: "Rechercher une app")
+        .navigationTitle("Audio des apps")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    catalog.refresh(force: true)
+                } label: {
+                    Label("Relire", systemImage: "arrow.clockwise")
+                }
+                .disabled(catalog.scanning)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if catalog.scanning { ProgressView() }
+            }
         }
-        .buttonStyle(KixouPressStyle())
+        .task { catalog.refresh() }
     }
 }
 
@@ -389,21 +373,103 @@ private struct AppSoundFilesView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                infoCard
-                filesCard
-                newSoundCard
+        List {
+            Section("App") {
+                KITInfoRow(label: "Nom", value: app.name)
+                KITInfoRow(label: "Identifiant", value: app.id)
+                Button {
+                    model.openApp(app)
+                } label: {
+                    Label("Ouvrir l'app", systemImage: "arrow.up.right.square")
+                }
+                Button {
+                    Task { await model.scan(app) }
+                } label: {
+                    Label("Relire", systemImage: "arrow.clockwise")
+                }
+                .disabled(model.busy)
+                if model.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Traitement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+            }
+            Section {
+                if model.partial {
+                    KITNotice(text: "Certains dossiers n'ont pas pu être lus ou la limite de lecture est atteinte.", tone: .yellow, icon: "info.circle.fill")
+                }
+                if model.files.isEmpty {
+                    EmptyStateRow(text: model.busy ? "Lecture des sons…" : "Aucun son trouvé dans Library/Sounds, Library/Sound, Sounds ou Sound.")
+                } else if filteredFiles.isEmpty {
+                    EmptyStateRow(text: "Aucun son ne correspond au filtre.")
+                } else {
+                    ForEach(filteredFiles) { entry in
+                        NavigationLink {
+                            AppSoundEditorView(app: app, entry: entry)
+                        } label: {
+                            KixouLinkRow(title: (entry.path as NSString).lastPathComponent,
+                                         subtitle: entry.group.map { $0 + " / " + entry.path } ?? entry.path,
+                                         icon: "speaker.wave.2", badge: KITFormat.bytes(Int(entry.bytes)), tone: .orange)
+                        }
+                    }
+                }
+            } header: {
+                Text("Sons (\(model.files.count))")
+            } footer: {
+                if !model.files.isEmpty {
+                    Text("Tous les sons listés ne sont pas forcément le son de notification actuel. Écoute-les avant de remplacer celui qui convient.")
+                }
+            }
+            Section {
+                Text("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisis son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisis un audio. Le son est écrit dans Library/Sounds.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                TextField("Nom exact (ex. received.caf)", text: $newName)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button {
+                    showNamedImporter = true
+                } label: {
+                    Label("Choisir un audio", systemImage: "square.and.arrow.down")
+                }
+                .disabled(model.busy || trimmedName.isEmpty)
+                if model.draftNamed != nil {
+                    KITNotice(text: "Audio prêt. Crée le remplacement pour l'écrire dans Library/Sounds.", tone: .purple, icon: "checkmark.circle.fill")
+                    Button {
+                        model.play(replacement: true)
+                    } label: {
+                        Label("Écouter", systemImage: "play.fill")
+                    }
+                    Button(role: .destructive) {
+                        model.discard()
+                    } label: {
+                        Label("Abandonner", systemImage: "xmark")
+                    }
+                    Button {
+                        confirmCreate = true
+                    } label: {
+                        Label("Créer le remplacement", systemImage: "checkmark.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(KixouTheme.green)
+                    .disabled(model.busy || trimmedName.isEmpty)
+                }
+            } header: {
+                Text("Nouveau son")
+            }
+            Section {
                 Text("Un son inclus dans l'app (absent de la liste) peut être remplacé par un fichier du même nom placé dans Library/Sounds. « Restaurer » supprime ce fichier ajouté ou remet l'original sauvegardé. Ouvre l'app après modification pour entendre le nouveau son.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
+        .searchable(text: $search, prompt: "Filtrer les sons")
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showNamedImporter, allowedContentTypes: [.item]) { result in
@@ -433,93 +499,6 @@ private struct AppSoundFilesView: View {
             Task { await model.scan(app) }
         }
     }
-
-    private var infoCard: some View {
-        KixouCard(title: "App", icon: "app",
-                  badge: "\(model.files.count) SON\(model.files.count > 1 ? "S" : "")", badgeTone: .orange) {
-            VStack(alignment: .leading, spacing: 10) {
-                KITInfoRow(label: "Nom", value: app.name)
-                KITInfoRow(label: "Identifiant", value: app.id)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Ouvrir l'app", icon: "arrow.up.right.square", tone: .cyan) {
-                        model.openApp(app)
-                    }
-                    MiniButton(title: "Relire", icon: "arrow.clockwise", tone: .orange) {
-                        Task { await model.scan(app) }
-                    }
-                    .disabled(model.busy)
-                    if model.busy { ProgressView().tint(KixouTheme.accent) }
-                }
-            }
-        }
-    }
-
-    private var filesCard: some View {
-        KixouCard(title: "Sons", icon: "waveform") {
-            VStack(alignment: .leading, spacing: 10) {
-                if model.files.count > 6 {
-                    KITTextField(placeholder: "Filtrer les sons", text: $search, monospaced: false)
-                }
-                if model.partial {
-                    KITNotice(text: "Certains dossiers n'ont pas pu être lus ou la limite de lecture est atteinte.", tone: .yellow, icon: "info.circle.fill")
-                }
-                if model.files.isEmpty {
-                    EmptyStateRow(text: model.busy ? "Lecture des sons…" : "Aucun son trouvé dans Library/Sounds, Library/Sound, Sounds ou Sound.")
-                } else if filteredFiles.isEmpty {
-                    EmptyStateRow(text: "Aucun son ne correspond au filtre.")
-                } else {
-                    VStack(spacing: 4) {
-                        ForEach(Array(filteredFiles.enumerated()), id: \.element.id) { index, entry in
-                            NavigationLink {
-                                AppSoundEditorView(app: app, entry: entry)
-                            } label: {
-                                KixouLinkRow(title: (entry.path as NSString).lastPathComponent,
-                                             subtitle: entry.group.map { $0 + " / " + entry.path } ?? entry.path,
-                                             icon: "speaker.wave.2", badge: KITFormat.bytes(Int(entry.bytes)), tone: .orange)
-                            }
-                            .buttonStyle(KixouPressStyle())
-                            if index < filteredFiles.count - 1 { Hairline() }
-                        }
-                    }
-                }
-                if !model.files.isEmpty {
-                    Text("Tous les sons listés ne sont pas forcément le son de notification actuel. Écoute-les avant de remplacer celui qui convient.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(KixouTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private var newSoundCard: some View {
-        KixouCard(title: "Nouveau son", icon: "plus.circle") {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisis son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisis un audio. Le son est écrit dans Library/Sounds.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                KITTextField(placeholder: "Nom exact (ex. received.caf)", text: $newName, monospaced: false)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Choisir un audio", icon: "square.and.arrow.down", tone: .purple) {
-                        showNamedImporter = true
-                    }
-                    .disabled(model.busy || trimmedName.isEmpty)
-                    if model.draftNamed != nil {
-                        MiniButton(title: "Écouter", icon: "play.fill", tone: .cyan) { model.play(replacement: true) }
-                        MiniButton(title: "Abandonner", icon: "xmark", tone: .red) { model.discard() }
-                    }
-                }
-                if model.draftNamed != nil {
-                    KITNotice(text: "Audio prêt. Crée le remplacement pour l'écrire dans Library/Sounds.", tone: .purple, icon: "checkmark.circle.fill")
-                    ActionButton(title: "Créer le remplacement", icon: "checkmark.circle.fill", tone: .green, compact: true) {
-                        confirmCreate = true
-                    }
-                    .disabled(model.busy || trimmedName.isEmpty)
-                }
-            }
-        }
-    }
 }
 
 private struct AppSoundEditorView: View {
@@ -531,21 +510,80 @@ private struct AppSoundEditorView: View {
     @State private var confirmsRestore = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                infoCard
-                listenCard
-                applyCard
+        List {
+            Section("Son") {
+                KITInfoRow(label: "App", value: app.name)
+                KITInfoRow(label: "Chemin", value: entry.group.map { $0 + " / " + entry.path } ?? entry.path)
+                KITInfoRow(label: "Taille", value: KITFormat.bytes(Int(entry.bytes)))
+                if let duration = model.selection?.duration {
+                    KITInfoRow(label: "Durée", value: String(format: "%.2f s", duration))
+                }
+                if model.selection?.canRestore == true {
+                    KITNotice(text: "Une sauvegarde d'origine est disponible pour ce son.", tone: .green, icon: "checkmark.circle.fill")
+                }
+            }
+            Section("Écouter et choisir") {
+                if model.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Traitement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+                Button {
+                    model.play(replacement: false)
+                } label: {
+                    Label("Écouter le son actuel", systemImage: "play.fill")
+                }
+                .disabled(model.selection == nil || model.busy)
+                Button {
+                    showImporter = true
+                } label: {
+                    Label("Choisir un audio", systemImage: "square.and.arrow.down")
+                }
+                .disabled(model.selection == nil || model.busy)
+                if model.draft != nil {
+                    KITNotice(text: "Nouvel audio prêt. Écoute-le puis applique le remplacement.", tone: .purple, icon: "music.note")
+                    Button {
+                        model.play(replacement: true)
+                    } label: {
+                        Label("Écouter le remplaçant", systemImage: "play.fill")
+                    }
+                    .disabled(model.busy)
+                    Button(role: .destructive) {
+                        model.discard()
+                    } label: {
+                        Label("Abandonner", systemImage: "xmark")
+                    }
+                    .disabled(model.busy)
+                }
+            }
+            Section("Appliquer") {
+                Button {
+                    KixouHaptics.tap()
+                    confirmsApply = true
+                } label: {
+                    Label(model.busy ? "Traitement…" : "Appliquer le remplacement", systemImage: "checkmark.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(KixouTheme.green)
+                .disabled(model.draft == nil || model.busy)
+                Button {
+                    confirmsRestore = true
+                } label: {
+                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                }
+                .disabled(model.selection?.canRestore != true || model.busy)
+            }
+            Section {
                 Text("Le remplacement garde le format, la fréquence et le nombre de canaux du son d'origine. Les formats MP3, FLAC et AAC doivent être importés tels quels. L'original est copié dans un fichier .bak à côté du son avant toute écriture.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle((entry.path as NSString).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
@@ -570,69 +608,5 @@ private struct AppSoundEditorView: View {
         }
         .task { await model.select(entry, app: app) }
         .onDisappear { model.stop() }
-    }
-
-    private var infoCard: some View {
-        KixouCard(title: "Son", icon: "waveform") {
-            VStack(alignment: .leading, spacing: 10) {
-                KITInfoRow(label: "App", value: app.name)
-                KITInfoRow(label: "Chemin", value: entry.group.map { $0 + " / " + entry.path } ?? entry.path)
-                KITInfoRow(label: "Taille", value: KITFormat.bytes(Int(entry.bytes)))
-                if let duration = model.selection?.duration {
-                    KITInfoRow(label: "Durée", value: String(format: "%.2f s", duration))
-                }
-                if model.selection?.canRestore == true {
-                    KITNotice(text: "Une sauvegarde d'origine est disponible pour ce son.", tone: .green, icon: "checkmark.circle.fill")
-                }
-            }
-        }
-    }
-
-    private var listenCard: some View {
-        KixouCard(title: "Écouter et choisir", icon: "play.circle") {
-            VStack(alignment: .leading, spacing: 10) {
-                if model.busy {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(KixouTheme.accent)
-                        Text("Traitement…")
-                            .font(.system(size: 12))
-                            .foregroundStyle(KixouTheme.secondary)
-                    }
-                }
-                ActionButton(title: "Écouter le son actuel", icon: "play.fill", tone: .cyan, compact: true) {
-                    model.play(replacement: false)
-                }
-                .disabled(model.selection == nil || model.busy)
-                ActionButton(title: "Choisir un audio", icon: "square.and.arrow.down", tone: .purple, filled: false, compact: true) {
-                    showImporter = true
-                }
-                .disabled(model.selection == nil || model.busy)
-                if model.draft != nil {
-                    KITNotice(text: "Nouvel audio prêt. Écoute-le puis applique le remplacement.", tone: .purple, icon: "music.note")
-                    ActionButton(title: "Écouter le remplaçant", icon: "play.fill", tone: .cyan, compact: true) {
-                        model.play(replacement: true)
-                    }
-                    .disabled(model.busy)
-                    MiniButton(title: "Abandonner", icon: "xmark", tone: .red) { model.discard() }
-                        .disabled(model.busy)
-                }
-            }
-        }
-    }
-
-    private var applyCard: some View {
-        KixouCard(title: "Appliquer", icon: "checkmark.seal") {
-            VStack(alignment: .leading, spacing: 10) {
-                ActionButton(title: model.busy ? "Traitement…" : "Appliquer le remplacement", icon: "checkmark.circle.fill", tone: .green) {
-                    KixouHaptics.tap()
-                    confirmsApply = true
-                }
-                .disabled(model.draft == nil || model.busy)
-                MiniButton(title: "Restaurer l'original", icon: "arrow.uturn.backward", tone: .orange) {
-                    confirmsRestore = true
-                }
-                .disabled(model.selection?.canRestore != true || model.busy)
-            }
-        }
     }
 }

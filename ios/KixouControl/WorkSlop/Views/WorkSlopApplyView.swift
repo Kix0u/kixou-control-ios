@@ -73,31 +73,25 @@ struct WorkSlopApplyView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                preflightCard
-                attestCard
-                actionCard
-                if let progress {
-                    progressCard(progress)
-                }
-                if let result {
-                    resultCard(result)
-                }
-                if !logLines.isEmpty {
-                    logCard
-                }
-                notes
+        List {
+            preflightSection
+            attestSection
+            actionSection
+
+            if let progress {
+                progressSection(progress)
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+            if let result {
+                resultSection(result)
+            }
+            if !logLines.isEmpty {
+                logSection
+            }
+            notesSection
         }
-        .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .background(KixouBackground())
         .navigationTitle("Appliquer")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showRestartSheet) {
             restartSheet
         }
@@ -114,76 +108,53 @@ struct WorkSlopApplyView: View {
 
     // MARK: - Preflight
 
-    private var preflightCard: some View {
-        KixouCard(title: "Contrôles avant application",
-                  icon: "checklist",
-                  badge: canStart ? "PRÊT" : "À COMPLÉTER",
-                  badgeTone: canStart ? .green : .orange) {
-            VStack(alignment: .leading, spacing: KixouSpace.s) {
-                WorkSlopCheckRow(title: "Tweaks préparés",
-                                 ok: !effectiveStaged.isEmpty,
-                                 detail: "\(selection.staged.count + (hasStagedIcons ? 1 : 0))")
-                WorkSlopCheckRow(title: "Fichier d'appairage",
-                                 ok: status.pairingImported,
-                                 detail: status.pairingImported ? "OK" : "Absent")
-                WorkSlopCheckRow(title: "Tunnel VPN",
-                                 ok: status.vpnDetected,
-                                 detail: status.vpnDetected ? "Détecté" : "Absent")
-                WorkSlopCheckRow(title: "Appareil",
-                                 ok: true,
-                                 detail: "iOS \(DeviceInfoEx.fullVersion)",
-                                 info: true)
-                WorkSlopCheckRow(title: "Méthode",
-                                 ok: true,
-                                 detail: DeviceInfo.iosVersion.major >= 27 ? "Complète" : "Partielle",
-                                 info: true)
-                Text(routeText)
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private var preflightSection: some View {
+        Section {
+            WorkSlopCheckRow(title: "Tweaks préparés",
+                             ok: !effectiveStaged.isEmpty,
+                             detail: "\(selection.staged.count + (hasStagedIcons ? 1 : 0))")
+            WorkSlopCheckRow(title: "Fichier d'appairage",
+                             ok: status.pairingImported,
+                             detail: status.pairingImported ? "OK" : "Absent")
+            WorkSlopCheckRow(title: "Tunnel VPN",
+                             ok: status.vpnDetected,
+                             detail: status.vpnDetected ? "Détecté" : "Absent")
+            WorkSlopCheckRow(title: "Appareil",
+                             ok: true,
+                             detail: "iOS \(DeviceInfoEx.fullVersion)",
+                             info: true)
+            WorkSlopCheckRow(title: "Méthode",
+                             ok: true,
+                             detail: DeviceInfo.iosVersion.major >= 27 ? "Complète" : "Partielle",
+                             info: true)
+        } header: {
+            Text("Contrôles avant application · \(canStart ? "prêt" : "à compléter")")
+        } footer: {
+            Text(routeText)
         }
     }
 
     // MARK: - Attestations
 
-    private var attestCard: some View {
-        KixouCard(title: "Attestations", icon: "checkmark.shield") {
-            VStack(alignment: .leading, spacing: KixouSpace.s) {
-                ToggleRow(title: "Localiser mon iPhone désactivé",
-                          subtitle: "Désactive Localiser (Réglages → [ton nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactive-le après.",
-                          isOn: $findMyOff)
-                if needsRiskAcceptance {
-                    WorkSlopDivider()
-                    ToggleRow(title: "J'accepte le risque de bootloop",
-                              subtitle: "Sur iOS 27, appliquer des tweaks est expérimental : l'iPhone peut rester bloqué sur le logo Apple. Rien n'est écrit sans cette acceptation.",
-                              isOn: $riskAccepted,
-                              danger: true)
-                }
-                WorkSlopDivider()
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("MOT DE PASSE DE SAUVEGARDE (OPTIONNEL)")
-                        .font(KixouType.micro)
-                        .tracking(1.1)
-                        .foregroundStyle(KixouTheme.muted)
-                    SecureField("Requis si la sauvegarde est chiffrée", text: $backupPassword)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(KixouTheme.text)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 42)
-                        .background(KixouTheme.cardRaised,
-                                    in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                        }
-                    Text("Jamais enregistré : le mot de passe ne sert qu'à cette exécution.")
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
-                }
+    private var attestSection: some View {
+        Section {
+            ToggleRow(title: "Localiser mon iPhone désactivé",
+                      subtitle: "Désactive Localiser (Réglages → [ton nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactive-le après.",
+                      isOn: $findMyOff)
+            if needsRiskAcceptance {
+                ToggleRow(title: "J'accepte le risque de bootloop",
+                          subtitle: "Sur iOS 27, appliquer des tweaks est expérimental : l'iPhone peut rester bloqué sur le logo Apple. Rien n'est écrit sans cette acceptation.",
+                          isOn: $riskAccepted,
+                          danger: true)
             }
+            SecureField("Mot de passe de sauvegarde (optionnel)", text: $backupPassword)
+                .font(.body.monospaced())
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } header: {
+            Text("Attestations")
+        } footer: {
+            Text("Le mot de passe n'est jamais enregistré : il ne sert qu'à cette exécution, et seulement si la sauvegarde est chiffrée.")
         }
         // Attestations and password are locked while a run is in flight:
         // the request already captured them, changes would be misleading.
@@ -193,101 +164,91 @@ struct WorkSlopApplyView: View {
 
     // MARK: - Action
 
-    private var actionCard: some View {
-        KixouCard(title: "Exécution", icon: "play.circle") {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                ActionButton(title: running ? "Application en cours…" : "Appliquer maintenant",
-                             icon: "play.fill",
-                             tone: .cyan) {
-                    startApply()
-                }
-                .disabled(!canStart || running)
-                .opacity((!canStart || running) ? 0.5 : 1)
-
-                if running {
-                    ActionButton(title: cancelling ? "Annulation…" : "Annuler",
-                                 icon: "stop.fill",
-                                 tone: .red,
-                                 filled: false) {
-                        cancelApply()
-                    }
-                    .disabled(cancelling)
-                    .opacity(cancelling ? 0.5 : 1)
-                }
-
-                NavigationLink {
-                    WorkSlopSetupGuideView()
-                } label: {
-                    KixouLinkRow(title: "Guide de configuration",
-                                 subtitle: "Tunnel VPN (LocalDevVPN) + fichier d'appairage",
-                                 icon: "book.fill")
-                }
-                .buttonStyle(KixouPressStyle())
-
-                Text("Annuler arrête réellement l'exécution : la tâche est annulée, les connexions à l'appareil sont fermées et rien ne continue en arrière-plan. Si tu annules pendant la restauration, relance Appliquer pour terminer les changements.")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var actionSection: some View {
+        Section {
+            Button {
+                startApply()
+            } label: {
+                Label(running ? "Application en cours…" : "Appliquer maintenant", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity, minHeight: 36)
             }
+            .buttonStyle(.borderedProminent)
+            .tint(KixouTheme.accent)
+            .disabled(!canStart || running)
+
+            if running {
+                Button(role: .destructive) {
+                    cancelApply()
+                } label: {
+                    Label(cancelling ? "Annulation…" : "Annuler", systemImage: "stop.fill")
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .buttonStyle(.bordered)
+                .disabled(cancelling)
+            }
+
+            NavigationLink {
+                WorkSlopSetupGuideView()
+            } label: {
+                Label("Guide de configuration", systemImage: "book.fill")
+            }
+        } header: {
+            Text("Exécution")
+        } footer: {
+            Text("Annuler arrête réellement l'exécution : la tâche est annulée, les connexions à l'appareil sont fermées et rien ne continue en arrière-plan. Si tu annules pendant la restauration, relance Appliquer pour terminer les changements.")
         }
     }
 
     // MARK: - Progress / result / log
 
-    private func progressCard(_ p: RestoreProgress) -> some View {
+    private func progressSection(_ p: RestoreProgress) -> some View {
         let pct = Int(min(1, max(0, p.fraction)) * 100)
-        return KixouCard(title: "Progression",
-                         icon: "hourglass",
-                         badge: "\(pct) %",
-                         badgeTone: .cyan) {
-            VStack(alignment: .leading, spacing: KixouSpace.s) {
-                Text(WorkSlopText.phaseLabel(p.phase))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(KixouTheme.text)
-                ProgressView(value: min(1, max(0, p.fraction)))
-                    .tint(KixouTheme.accent)
-                HStack(alignment: .top) {
-                    Text("Étape en cours : \(WorkSlopText.phaseLabel(p.phase))")
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
-                        .lineLimit(2)
-                    Spacer(minLength: 8)
-                    Text("\(pct) %")
-                        .font(KixouType.mono(11))
-                        .foregroundStyle(KixouTheme.accent)
-                }
+        return Section {
+            Text(WorkSlopText.phaseLabel(p.phase))
+                .font(.body.weight(.medium))
+            ProgressView(value: min(1, max(0, p.fraction)))
+            HStack {
+                Text("Étape en cours")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                Spacer()
+                Text("\(pct) %")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(KixouTheme.accent)
             }
+        } header: {
+            Text("Progression · \(pct) %")
         }
     }
 
     @ViewBuilder
-    private func resultCard(_ r: ApplyResult) -> some View {
+    private func resultSection(_ r: ApplyResult) -> some View {
         switch r {
         case .succeeded:
-            KixouCard(title: "Résultat", icon: "checkmark.circle", badge: "TERMINÉ", badgeTone: .green) {
+            Section("Résultat · terminé") {
                 Text(successText)
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(KixouTheme.green)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .failed(let message):
-            KixouCard(title: "Résultat", icon: "xmark.circle", badge: "ÉCHEC", badgeTone: .red) {
+            Section("Résultat · échec") {
                 Text(message)
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(KixouTheme.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .cancelled(let phaseName):
-            KixouCard(title: "Résultat", icon: "stop.circle", badge: "ANNULÉ", badgeTone: .orange) {
+            Section("Résultat · annulé") {
                 Text("Annulé pendant « \(phaseName) » — avant toute écriture sur l'appareil. Rien n'a changé.")
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(KixouTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .cancelledDuringRestore(let phaseName):
-            KixouCard(title: "Résultat", icon: "exclamationmark.triangle", badge: "ANNULÉ", badgeTone: .orange) {
+            Section("Résultat · annulé") {
                 Text("Annulé pendant « \(phaseName) » : la restauration ou le redémarrage était engagé, l'appareil peut déjà contenir des changements partiels. Après le retour de l'iPhone, relance Appliquer pour terminer.")
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .foregroundStyle(KixouTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -308,70 +269,64 @@ struct WorkSlopApplyView: View {
         return "Toutes les phases sont confirmées par l'appareil. Redémarre maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
     }
 
-    private var logCard: some View {
-        KixouCard(title: "Journal", icon: "terminal") {
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(logLines.suffix(80).enumerated()), id: \.offset) { _, line in
-                    Text(line)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+    private var logSection: some View {
+        Section("Journal") {
+            ForEach(Array(logLines.suffix(80).enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(KixouTheme.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var notes: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var notesSection: some View {
+        Section {
             Text("iOS 26 et moins : restauration partielle (sparse), sans effacement. iOS 27 : sauvegarde complète → modification → restauration avec toutes les données, la méthode du bureau.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
             Text("Localiser mon iPhone doit être désactivé avant une application et réactivé après.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
             Text("Une restauration en cours ne s'interrompt pas toujours à mi-chemin. En cas de blocage, coupe le tunnel VPN puis force le redémarrage (Volume +, Volume −, maintien du bouton latéral).")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
             Text("Cette app ne peut pas redémarrer ton iPhone : après une application, fais-le à la main.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
         }
-        .font(KixouType.note)
-        .foregroundStyle(KixouTheme.muted)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - Restart sheet
 
     private var restartSheet: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    KixouCard(title: "Application terminée", icon: "checkmark.circle", badge: "OK", badgeTone: .green) {
-                        Text(successText)
-                            .font(.system(size: 14))
-                            .foregroundStyle(KixouTheme.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    KixouCard(title: usesFullRoute ? "Si l'iPhone ne revient pas" : "Comment redémarrer", icon: "power") {
-                        VStack(alignment: .leading, spacing: KixouSpace.m) {
-                            if usesFullRoute {
-                                restartStep(1, "Appuie brièvement sur Volume +")
-                                restartStep(2, "Appuie brièvement sur Volume −")
-                                restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                                restartStep(4, "Rouvre Control Center et vérifie tes tweaks")
-                            } else {
-                                restartStep(1, "Ouvre Réglages → Général → Éteindre")
-                                restartStep(2, "Glisse le curseur, attends 10 secondes")
-                                restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                                restartStep(4, "Vérifie que tes tweaks sont actifs")
-                            }
-                        }
-                    }
-                    Text("Si un tweak n'a pas pris effet, relance Appliquer : le moteur ne renvoie que le nécessaire.")
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
+            List {
+                Section("Application terminée") {
+                    Text(successText)
+                        .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+                Section(usesFullRoute ? "Si l'iPhone ne revient pas" : "Comment redémarrer") {
+                    if usesFullRoute {
+                        restartStep(1, "Appuie brièvement sur Volume +")
+                        restartStep(2, "Appuie brièvement sur Volume −")
+                        restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
+                        restartStep(4, "Rouvre Control Center et vérifie tes tweaks")
+                    } else {
+                        restartStep(1, "Ouvre Réglages → Général → Éteindre")
+                        restartStep(2, "Glisse le curseur, attends 10 secondes")
+                        restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
+                        restartStep(4, "Vérifie que tes tweaks sont actifs")
+                    }
+                }
+                Section {
+                    Text("Si un tweak n'a pas pris effet, relance Appliquer : le moteur ne renvoie que le nécessaire.")
+                        .font(.footnote)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
             .navigationTitle("Redémarrer l'iPhone")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -384,15 +339,14 @@ struct WorkSlopApplyView: View {
     }
 
     private func restartStep(_ number: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: KixouSpace.m) {
+        HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
-                .font(KixouType.mono(12))
+                .font(.footnote.monospacedDigit())
                 .foregroundStyle(KixouTheme.accent)
                 .frame(width: 24, height: 24)
-                .background(KixouTheme.cardRaised, in: Circle())
+                .background(Color(.tertiarySystemFill), in: Circle())
             Text(text)
-                .font(.system(size: 14))
-                .foregroundStyle(KixouTheme.text)
+                .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

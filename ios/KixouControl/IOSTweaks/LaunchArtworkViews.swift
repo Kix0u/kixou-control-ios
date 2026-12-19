@@ -186,80 +186,60 @@ struct LaunchArtworkView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                introCard
-                listCard
-                Text("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Ferme l'app ciblée avant d'appliquer. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
-        }
-        .background(KixouBackground())
-        .navigationTitle("Images de lancement")
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await catalog.migrateBackups()
-            catalog.refresh()
-        }
-    }
-
-    private var introCard: some View {
-        KixouCard(title: "App Launch Images", icon: "app.badge",
-                  badge: catalog.scanning ? "LECTURE…" : "\(catalog.applications.count) APP\(catalog.applications.count > 1 ? "S" : "")",
-                  badgeTone: .cyan) {
-            VStack(alignment: .leading, spacing: 10) {
+        List {
+            Section {
                 Text("Remplace l'image affichée brièvement au lancement d'une app (SplashBoard). Choisis une photo : elle est recadrée aux dimensions de chaque image de lancement de l'app.")
-                    .font(.system(size: 12))
+                    .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                KITTextField(placeholder: "Rechercher une app", text: $search, monospaced: false)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Relire", icon: "arrow.clockwise", tone: .cyan) {
-                        catalog.refresh(force: true)
+            }
+            if catalog.scanning && catalog.applications.isEmpty {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Lecture des apps…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
                     }
-                    .disabled(catalog.scanning)
-                    if catalog.scanning { ProgressView().tint(KixouTheme.accent) }
                 }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var listCard: some View {
-        if catalog.scanning && catalog.applications.isEmpty {
-            KixouCard {
-                HStack(spacing: 10) {
-                    ProgressView().tint(KixouTheme.accent)
-                    Text("Lecture des apps…")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(KixouTheme.secondary)
+            } else if filtered.isEmpty {
+                Section {
+                    EmptyStateRow(text: "Aucune image de lancement lisible. Ouvre l'app une fois, ferme-la, puis relis.")
                 }
-            }
-        } else if filtered.isEmpty {
-            KixouCard {
-                EmptyStateRow(text: search.isEmpty
-                              ? "Aucune image de lancement lisible.\nOuvre l'app une fois, ferme-la, puis relis."
-                              : "Aucune app ne correspond à la recherche.")
-            }
-        } else {
-            KixouCard(title: "Applications", icon: "square.grid.2x2") {
-                VStack(spacing: 4) {
-                    ForEach(Array(filtered.enumerated()), id: \.element.id) { index, app in
+            } else {
+                Section("Applications (\(filtered.count))") {
+                    ForEach(filtered) { app in
                         NavigationLink {
                             LaunchArtworkEditorView(app: app)
                         } label: {
                             KixouLinkRow(title: app.name, subtitle: app.id, icon: "app.badge", tone: .cyan)
                         }
-                        .buttonStyle(KixouPressStyle())
-                        if index < filtered.count - 1 { Hairline() }
                     }
                 }
             }
+            Section {
+                Text("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Ferme l'app ciblée avant d'appliquer. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .searchable(text: $search, prompt: "Rechercher une app")
+        .navigationTitle("Images de lancement")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    catalog.refresh(force: true)
+                } label: {
+                    Label("Relire", systemImage: "arrow.clockwise")
+                }
+                .disabled(catalog.scanning)
+            }
+        }
+        .task {
+            await catalog.migrateBackups()
+            catalog.refresh()
         }
     }
 }
@@ -279,21 +259,110 @@ private struct LaunchArtworkEditorView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                previewCard
-                infoCard
-                actionsCard
+        List {
+            Section {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color(.tertiarySystemFill))
+                    if let data = model.preview, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 180, height: previewHeight)
+                            .clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    } else {
+                        VStack(spacing: 8) {
+                            Image(systemName: "photo")
+                                .font(.title2)
+                                .foregroundStyle(KixouTheme.secondary)
+                            Text("Aucun aperçu")
+                                .font(.footnote)
+                                .foregroundStyle(KixouTheme.secondary)
+                        }
+                        .frame(height: previewHeight)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: previewHeight + 16)
+            } header: {
+                HStack(spacing: 6) {
+                    Text("Aperçu")
+                    if model.draft != nil {
+                        Spacer(minLength: 4)
+                        TechBadge(text: "NOUVELLE IMAGE", tone: .purple)
+                    }
+                }
+            }
+            Section("Images de lancement") {
+                KITInfoRow(label: "App", value: app.name)
+                KITInfoRow(label: "Identifiant", value: app.id)
+                KITInfoRow(label: "Images", value: model.state == nil ? "—" : "\(model.state?.count ?? 0)")
+                KITInfoRow(label: "Restauration", value: (model.state?.canRestore ?? false) ? "disponible" : "aucune image modifiée")
+                if model.state?.count == 0 {
+                    KITNotice(text: "Aucune image de lancement trouvée. Ouvre l'app une fois, ferme-la, puis relis.", tone: .yellow, icon: "info.circle.fill")
+                }
+            }
+            Section("Actions") {
+                if model.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Traitement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+                Button {
+                    showsPhotos = true
+                } label: {
+                    Label("Choisir une photo", systemImage: "photo.on.rectangle")
+                }
+                .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
+                Button {
+                    Task { await model.saveCurrent(app) }
+                } label: {
+                    Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
+                }
+                .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
+                if model.draft != nil {
+                    KITNotice(text: "Nouvelle image prête. Applique-la pour remplacer les images de lancement de l'app.", tone: .purple, icon: "photo.badge.checkmark")
+                    Button {
+                        KixouHaptics.tap()
+                        asksApply = true
+                    } label: {
+                        Label("Appliquer l'image", systemImage: "checkmark.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(KixouTheme.green)
+                    .disabled(model.busy)
+                    Button(role: .destructive) {
+                        model.discard()
+                    } label: {
+                        Label("Abandonner", systemImage: "xmark")
+                    }
+                    .disabled(model.busy)
+                }
+                Button {
+                    asksRestore = true
+                } label: {
+                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                }
+                .disabled(model.state?.canRestore != true || model.busy)
+                Button {
+                    Task { await model.load(app) }
+                } label: {
+                    Label("Relire", systemImage: "arrow.clockwise")
+                }
+                .disabled(model.busy)
+            }
+            Section {
                 Text("L'image est affichée brièvement pendant l'ouverture de l'app. Ferme l'app ciblée avant d'appliquer. « Restaurer l'original » ne touche que les images modifiées par KixouControl.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
         .photosPicker(isPresented: $showsPhotos, selection: $selectedPhoto, matching: .images, preferredItemEncoding: .compatible)
@@ -316,91 +385,5 @@ private struct LaunchArtworkEditorView: View {
             Text("Seules les images de lancement modifiées par KixouControl seront restaurées.")
         }
         .task { await model.load(app) }
-    }
-
-    private var previewCard: some View {
-        KixouCard(title: "Aperçu", icon: "photo", badge: model.draft != nil ? "NOUVELLE IMAGE" : nil, badgeTone: .purple) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(KixouTheme.cardRaised.opacity(0.7))
-                if let data = model.preview, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 200, height: previewHeight)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                } else {
-                    VStack(spacing: 8) {
-                        Image(systemName: "photo")
-                            .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(KixouTheme.muted)
-                        Text("Aucun aperçu")
-                            .font(.system(size: 12))
-                            .foregroundStyle(KixouTheme.muted)
-                    }
-                    .frame(height: previewHeight)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: previewHeight + 16)
-        }
-    }
-
-    private var infoCard: some View {
-        KixouCard(title: "Images de lancement", icon: "app.badge") {
-            VStack(alignment: .leading, spacing: 10) {
-                KITInfoRow(label: "App", value: app.name)
-                KITInfoRow(label: "Identifiant", value: app.id)
-                KITInfoRow(label: "Images", value: model.state == nil ? "—" : "\(model.state?.count ?? 0)")
-                KITInfoRow(label: "Restauration", value: (model.state?.canRestore ?? false) ? "disponible" : "aucune image modifiée")
-                if model.state?.count == 0 {
-                    KITNotice(text: "Aucune image de lancement trouvée. Ouvre l'app une fois, ferme-la, puis relis.", tone: .yellow, icon: "info.circle.fill")
-                }
-            }
-        }
-    }
-
-    private var actionsCard: some View {
-        KixouCard(title: "Actions", icon: "checkmark.seal") {
-            VStack(alignment: .leading, spacing: 10) {
-                if model.busy {
-                    HStack(spacing: 8) {
-                        ProgressView().tint(KixouTheme.accent)
-                        Text("Traitement…")
-                            .font(.system(size: 12))
-                            .foregroundStyle(KixouTheme.secondary)
-                    }
-                }
-                ActionButton(title: "Choisir une photo", icon: "photo.on.rectangle", tone: .purple, compact: true) {
-                    showsPhotos = true
-                }
-                .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
-                ActionButton(title: "Enregistrer dans Photos", icon: "square.and.arrow.down", tone: .cyan, filled: false, compact: true) {
-                    Task { await model.saveCurrent(app) }
-                }
-                .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
-                if model.draft != nil {
-                    KITNotice(text: "Nouvelle image prête. Applique-la pour remplacer les images de lancement de l'app.", tone: .purple, icon: "photo.badge.checkmark")
-                    ActionButton(title: "Appliquer l'image", icon: "checkmark.circle.fill", tone: .green, compact: true) {
-                        KixouHaptics.tap()
-                        asksApply = true
-                    }
-                    .disabled(model.busy)
-                    MiniButton(title: "Abandonner", icon: "xmark", tone: .red) { model.discard() }
-                        .disabled(model.busy)
-                }
-                HStack(spacing: 8) {
-                    MiniButton(title: "Restaurer l'original", icon: "arrow.uturn.backward", tone: .orange) {
-                        asksRestore = true
-                    }
-                    .disabled(model.state?.canRestore != true || model.busy)
-                    MiniButton(title: "Relire", icon: "arrow.clockwise", tone: .cyan) {
-                        Task { await model.load(app) }
-                    }
-                    .disabled(model.busy)
-                }
-            }
-        }
     }
 }

@@ -6,8 +6,7 @@ struct KixouControlApp: App {
     @StateObject private var api = KixouAPI()
 
     init() {
-        // Aurora chrome: transparent navigation bars over the aurora backdrop,
-        // amber glass segmented controls. Applied once at launch.
+        // Native iOS chrome: system navigation bars and controls, system tint.
         KixouAppearance.apply()
     }
 
@@ -15,7 +14,6 @@ struct KixouControlApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(api)
-                .preferredColorScheme(.dark)
         }
     }
 }

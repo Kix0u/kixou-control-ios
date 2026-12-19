@@ -24,21 +24,15 @@ struct ScreenView: View {
     ]
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                screenCard
-                trackpadCard
-                keyboardCard
-                displayCard
-                appsCard
-                terminalCard
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
+        List {
+            screenSection
+            actionsSection
+            trackpadSection
+            keyboardSection
+            displaySection
+            appsSection
+            terminalSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Écran & Apps")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
@@ -109,191 +103,198 @@ struct ScreenView: View {
             : "LIVE"
     }
 
-    private var screenCard: some View {
-        KixouCard(title: "Écran distant", icon: "display",
-                  badge: screenBadge,
-                  badgeTone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral)) {
-            HStack(spacing: 8) {
-                Picker("Moniteur", selection: $monitorIndex) {
-                    ForEach(monitorChoices, id: \.self) { index in
-                        Text(index == 0 ? "Tous" : "Écran \(index)").tag(index)
-                    }
+    private var screenSection: some View {
+        Section {
+            videoSurface
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+
+            Picker("Moniteur", selection: $monitorIndex) {
+                ForEach(monitorChoices, id: \.self) { index in
+                    Text(index == 0 ? "Tous" : "Écran \(index)").tag(index)
                 }
-                .pickerStyle(.menu)
-                .tint(KixouTheme.cyan)
+            }
 
-                Spacer()
-
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Qualité")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Picker("Qualité", selection: $quality) {
                     Text("Basse").tag("low")
                     Text("Moyenne").tag("medium")
                     Text("Haute").tag("high")
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 190)
+                .labelsHidden()
             }
 
-            Toggle(isOn: $api.adaptiveQuality) {
-                HStack(spacing: 6) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.kixou(size: 10, weight: .semibold))
-                        .foregroundStyle(KixouTheme.cyan)
-                    Text("Qualité adaptative selon le débit")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(KixouTheme.cyan)
-
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(KixouTheme.cardRaised)
-
-                if let image = api.screenImage {
-                    GeometryReader { geo in
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                SpatialTapGesture()
-                                    .onEnded { value in
-                                        // Map the tap onto the letterboxed image
-                                        // instead of the whole card, otherwise
-                                        // clicks drift towards the top-left.
-                                        let imageSize = image.size
-                                        guard imageSize.width > 0, imageSize.height > 0 else { return }
-                                        let scale = min(geo.size.width / imageSize.width,
-                                                        geo.size.height / imageSize.height)
-                                        let shownWidth = imageSize.width * scale
-                                        let shownHeight = imageSize.height * scale
-                                        let originX = (geo.size.width - shownWidth) / 2
-                                        let originY = (geo.size.height - shownHeight) / 2
-                                        let x = (value.location.x - originX) / max(1, shownWidth)
-                                        let y = (value.location.y - originY) / max(1, shownHeight)
-                                        guard (0...1).contains(x), (0...1).contains(y) else { return }
-                                        Task {
-                                            await api.clickScreen(xPct: x * 100, yPct: y * 100,
-                                                                  monitor: monitorIndex)
-                                        }
-                                    }
-                            )
-                            .simultaneousGesture(
-                                LongPressGesture(minimumDuration: 0.5)
-                                    .onEnded { _ in
-                                        KixouHaptics.tap()
-                                        Task { await api.mouseButton("right", action: "click") }
-                                    }
-                            )
-                    }
-                } else {
-                    VStack(spacing: 6) {
-                        Image(systemName: "display.trianglebadge.exclamationmark")
-                            .font(.kixou(size: 26, weight: .light))
-                            .foregroundStyle(KixouTheme.muted)
-                        Text(api.isStreamingScreen ? "Connexion au flux…"
-                             : (api.screenStreamError == nil ? "Flux en pause." : "Flux indisponible."))
-                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(KixouTheme.muted)
-                        if let error = api.screenStreamError {
-                            Text(error)
-                                .font(.kixou(size: 9, weight: .medium, design: .rounded))
-                                .foregroundStyle(KixouTheme.orange)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 18)
-                        }
-                    }
-                }
-            }
-            .frame(height: 210)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            )
-            .overlay(alignment: .topTrailing) {
-                if api.screenImage != nil {
-                    Button {
-                        KixouHaptics.tap()
-                        showFullscreen = true
-                    } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .font(.kixou(size: 11, weight: .semibold))
-                            .foregroundStyle(.black.opacity(0.85))
-                            .frame(width: 30, height: 30)
-                            .background(Circle().fill(KixouTheme.cyan.opacity(0.92)))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(8)
-                    .accessibilityLabel("Plein écran")
-                }
-            }
-
-            Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
-                .font(.kixou(size: 9, weight: .regular, design: .rounded))
-                .foregroundStyle(KixouTheme.muted)
+            Toggle("Qualité adaptative selon le débit", isOn: $api.adaptiveQuality)
 
             if api.screenFallbackActive {
-                Text("Repli capture HTTP : le WebSocket est bloqué sur ce réseau.")
-                    .font(.kixou(size: 9, weight: .medium, design: .rounded))
+                Label("Repli capture HTTP : le WebSocket est bloqué sur ce réseau.",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
                     .foregroundStyle(KixouTheme.orange)
             }
+        } header: {
+            HStack {
+                Text("Écran distant")
+                Spacer()
+                TechBadge(text: screenBadge,
+                          tone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral))
+            }
+        } footer: {
+            Text("Touchez l'image pour cliquer à cet endroit sur le PC. Appui long : clic droit.")
+        }
+    }
 
-            HStack(spacing: 8) {
-                ActionButton(title: api.isStreamingScreen ? "Pause" : "Reprendre",
-                             icon: api.isStreamingScreen ? "pause.fill" : "play.fill",
-                             tone: .cyan) {
-                    if api.isStreamingScreen {
-                        api.stopScreenStream()
-                    } else {
-                        startStream()
+    private var videoSurface: some View {
+        ZStack {
+            Color(.secondarySystemGroupedBackground)
+
+            if let image = api.screenImage {
+                GeometryReader { geo in
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            SpatialTapGesture()
+                                .onEnded { value in
+                                    // Map the tap onto the letterboxed image
+                                    // instead of the whole area, otherwise
+                                    // clicks drift towards the top-left.
+                                    let imageSize = image.size
+                                    guard imageSize.width > 0, imageSize.height > 0 else { return }
+                                    let scale = min(geo.size.width / imageSize.width,
+                                                    geo.size.height / imageSize.height)
+                                    let shownWidth = imageSize.width * scale
+                                    let shownHeight = imageSize.height * scale
+                                    let originX = (geo.size.width - shownWidth) / 2
+                                    let originY = (geo.size.height - shownHeight) / 2
+                                    let x = (value.location.x - originX) / max(1, shownWidth)
+                                    let y = (value.location.y - originY) / max(1, shownHeight)
+                                    guard (0...1).contains(x), (0...1).contains(y) else { return }
+                                    Task {
+                                        await api.clickScreen(xPct: x * 100, yPct: y * 100,
+                                                              monitor: monitorIndex)
+                                    }
+                                }
+                        )
+                        .simultaneousGesture(
+                            LongPressGesture(minimumDuration: 0.5)
+                                .onEnded { _ in
+                                    KixouHaptics.tap()
+                                    Task { await api.mouseButton("right", action: "click") }
+                                }
+                        )
+                }
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "display.trianglebadge.exclamationmark")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                    Text(api.isStreamingScreen ? "Connexion au flux…"
+                         : (api.screenStreamError == nil ? "Flux en pause." : "Flux indisponible."))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    if let error = api.screenStreamError {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(KixouTheme.orange)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 18)
                     }
-                }
-                ActionButton(title: "Peek 3 s", icon: "eye.fill", tone: .purple, filled: false) {
-                    Task { await api.peekScreen() }
-                }
-                ActionButton(title: "Off", icon: "moon.fill", tone: .red, filled: false) {
-                    Task { await api.setScreen(on: false) }
-                }
-                ActionButton(title: "On", icon: "sun.max.fill", tone: .green, filled: false) {
-                    Task { await api.setScreen(on: true) }
                 }
             }
-
-            HStack(spacing: 8) {
-                ActionButton(title: "Coller", icon: "doc.on.clipboard", tone: .purple, filled: false) {
-                    if let text = UIPasteboard.general.string, !text.isEmpty {
-                        Task { await api.sendScreenText(text) }
-                    } else {
-                        api.showToast("Presse-papiers vide", tone: .warning)
-                    }
-                }
-                ActionButton(title: "Clic droit", icon: "cursorarrow.rays", tone: .orange, filled: false) {
-                    Task { await api.mouseButton("right", action: "click") }
-                }
-                ActionButton(title: "Plein écran", icon: "arrow.up.left.and.arrow.down.right", tone: .cyan, filled: false) {
+        }
+        .frame(height: 220)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(alignment: .topTrailing) {
+            if api.screenImage != nil {
+                Button {
+                    KixouHaptics.tap()
                     showFullscreen = true
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Color.black.opacity(0.55), in: Circle())
                 }
+                .buttonStyle(.plain)
+                .padding(8)
+                .accessibilityLabel("Plein écran")
+            }
+        }
+        .padding(.horizontal, 0)
+    }
+
+    // MARK: - Actions
+
+    private var actionsSection: some View {
+        Section("Actions") {
+            Button {
+                if api.isStreamingScreen {
+                    api.stopScreenStream()
+                } else {
+                    startStream()
+                }
+            } label: {
+                Label(api.isStreamingScreen ? "Mettre le flux en pause" : "Reprendre le flux",
+                      systemImage: api.isStreamingScreen ? "pause.fill" : "play.fill")
+            }
+            Button {
+                Task { await api.peekScreen() }
+            } label: {
+                Label("Aperçu de 3 secondes", systemImage: "eye")
+            }
+            Button {
+                Task { await api.setScreen(on: false) }
+            } label: {
+                Label("Éteindre l'écran du PC", systemImage: "moon.fill")
+            }
+            Button {
+                Task { await api.setScreen(on: true) }
+            } label: {
+                Label("Allumer l'écran du PC", systemImage: "sun.max.fill")
+            }
+            Button {
+                if let text = UIPasteboard.general.string, !text.isEmpty {
+                    Task { await api.sendScreenText(text) }
+                } else {
+                    api.showToast("Presse-papiers vide", tone: .warning)
+                }
+            } label: {
+                Label("Coller le texte du presse-papiers", systemImage: "doc.on.clipboard")
+            }
+            Button {
+                Task { await api.mouseButton("right", action: "click") }
+            } label: {
+                Label("Clic droit", systemImage: "cursorarrow.rays")
+            }
+            Button {
+                showFullscreen = true
+            } label: {
+                Label("Plein écran", systemImage: "arrow.up.left.and.arrow.down.right")
             }
         }
     }
 
     // MARK: - Trackpad
 
-    private var trackpadCard: some View {
-        KixouCard(title: "Trackpad", icon: "hand.draw.fill", badge: "RELATIF", badgeTone: .purple) {
+    private var trackpadSection: some View {
+        Section {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(KixouTheme.cardRaised)
+                Color(.tertiarySystemFill)
                 VStack(spacing: 5) {
-                    Image(systemName: "hand.draw.fill")
-                        .font(.kixou(size: 20, weight: .semibold))
-                        .foregroundStyle(KixouTheme.purple)
+                    Image(systemName: "hand.draw")
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
                     Text("1 doigt : curseur · 2 doigts : défilement · appui long : clic droit")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 12)
                 }
@@ -310,61 +311,82 @@ struct ScreenView: View {
                 )
             }
             .frame(height: 150)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            .listRowBackground(Color.clear)
 
-            HStack(spacing: 8) {
-                ActionButton(title: "Clic G", icon: "cursorarrow.click", tone: .cyan, compact: true) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
+                                GridItem(.flexible(), spacing: 8),
+                                GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                Button {
                     Task { await api.mouseButton("left", action: "click") }
+                } label: {
+                    Label("Clic G", systemImage: "cursorarrow.click")
+                        .frame(maxWidth: .infinity)
                 }
-                ActionButton(title: "Double", icon: "cursorarrow.click.2", tone: .cyan, filled: false, compact: true) {
+                .buttonStyle(.bordered)
+                Button {
                     Task {
                         await api.mouseButton("left", action: "click")
                         await api.mouseButton("left", action: "click")
                     }
+                } label: {
+                    Label("Double", systemImage: "cursorarrow.click.2")
+                        .frame(maxWidth: .infinity)
                 }
-                ActionButton(title: "Clic D", icon: "cursorarrow.rays", tone: .orange, filled: false, compact: true) {
+                .buttonStyle(.bordered)
+                Button {
                     Task { await api.mouseButton("right", action: "click") }
+                } label: {
+                    Label("Clic D", systemImage: "cursorarrow.rays")
+                        .frame(maxWidth: .infinity)
                 }
-                ActionButton(title: "Molette ↑", icon: "chevron.up", tone: .neutral, filled: false, compact: true) {
+                .buttonStyle(.bordered)
+                Button {
                     Task { await api.scrollMouse(amount: 3) }
+                } label: {
+                    Label("Molette ↑", systemImage: "chevron.up")
+                        .frame(maxWidth: .infinity)
                 }
-                ActionButton(title: "Molette ↓", icon: "chevron.down", tone: .neutral, filled: false, compact: true) {
+                .buttonStyle(.bordered)
+                Button {
                     Task { await api.scrollMouse(amount: -3) }
+                } label: {
+                    Label("Molette ↓", systemImage: "chevron.down")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.small)
+        } header: {
+            HStack {
+                Text("Trackpad")
+                Spacer()
+                TechBadge(text: "RELATIF", tone: .purple)
             }
         }
     }
 
     // MARK: - Keyboard
 
-    private var keyboardCard: some View {
-        KixouCard(title: "Clavier distant", icon: "keyboard", badge: "SOFT", badgeTone: .cyan) {
-            Toggle(isOn: $hardwareKeyboard) {
-                HStack(spacing: 6) {
-                    Image(systemName: "keyboard.badge.ellipsis")
-                        .font(.kixou(size: 11, weight: .semibold))
-                        .foregroundStyle(KixouTheme.cyan)
-                    Text(hardwareKeyboard ? "Clavier matériel actif — les touches vont au PC"
-                         : "Utiliser un clavier Bluetooth / physique")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-            }
-            .toggleStyle(.switch)
-            .tint(KixouTheme.cyan)
-            .background(
-                HardwareKeyboardCatcher(
-                    isActive: hardwareKeyboard,
-                    onKey: { key in Task { await api.sendScreenKey(key) } },
-                    onText: { text in Task { await api.sendScreenText(text) } }
+    private var keyboardSection: some View {
+        Section {
+            Toggle("Utiliser un clavier Bluetooth ou physique", isOn: $hardwareKeyboard)
+                .background(
+                    HardwareKeyboardCatcher(
+                        isActive: hardwareKeyboard,
+                        onKey: { key in Task { await api.sendScreenKey(key) } },
+                        onText: { text in Task { await api.sendScreenText(text) } }
+                    )
+                    .frame(width: 1, height: 1)
+                    .opacity(0.01)
                 )
-                .frame(width: 1, height: 1)
-                .opacity(0.01)
-            )
+
+            if hardwareKeyboard {
+                Text("Clavier matériel actif — les touches vont au PC.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(keyChips.indices, id: \.self) { index in
@@ -372,14 +394,11 @@ struct ScreenView: View {
                         Task { await api.sendScreenKey(keyChips[index].1) }
                     } label: {
                         Text(keyChips[index].0)
-                            .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
+                            .font(.footnote)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(KixouTheme.cardRaised))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(KixouTheme.stroke, lineWidth: 1))
-                            .foregroundStyle(KixouTheme.text)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
             }
 
@@ -388,9 +407,7 @@ struct ScreenView: View {
                     .lineLimit(1...3)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 11, weight: .medium, design: .rounded))
-                    .padding(9)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
+                    .textFieldStyle(.roundedBorder)
                 Button {
                     let text = textToSend
                     guard !text.isEmpty else { return }
@@ -398,38 +415,43 @@ struct ScreenView: View {
                     Task { await api.sendScreenText(text) }
                 } label: {
                     Image(systemName: "paperplane.fill")
-                        .font(.kixou(size: 12, weight: .medium))
-                        .foregroundStyle(.black.opacity(0.8))
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cyan))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("Envoyer le texte")
             }
+        } header: {
+            Text("Clavier distant")
         }
     }
 
     // MARK: - Display
 
-    private var displayCard: some View {
-        KixouCard(title: "Topologie d'affichage", icon: "rectangle.3.group",
-                  badge: "\(api.monitors.count) SRC", badgeTone: .neutral) {
-            HStack(spacing: 8) {
+    private var displaySection: some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
+                                GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 displayButton("Étendre", mode: "extend", icon: "rectangle.split.3x1")
                 displayButton("Cloner", mode: "clone", icon: "rectangle.on.rectangle")
                 displayButton("Interne", mode: "internal", icon: "laptopcomputer")
                 displayButton("Externe", mode: "external", icon: "display")
             }
+            .controlSize(.small)
 
             if api.monitors.isEmpty {
                 EmptyStateRow(text: "Aucun moniteur détecté.")
             } else {
-                VStack(spacing: 4) {
-                    ForEach(api.monitors.indices, id: \.self) { index in
-                        MetricRow(label: index == 0 ? "Tous les écrans" : "Moniteur \(index)",
-                                  value: api.monitors[index].label,
-                                  tone: .neutral, monospaced: true)
-                    }
+                ForEach(api.monitors.indices, id: \.self) { index in
+                    MetricRow(label: index == 0 ? "Tous les écrans" : "Moniteur \(index)",
+                              value: api.monitors[index].label,
+                              tone: .neutral, monospaced: true)
                 }
+            }
+        } header: {
+            HStack {
+                Text("Topologie d'affichage")
+                Spacer()
+                Text("\(api.monitors.count) source(s)")
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -438,83 +460,82 @@ struct ScreenView: View {
         Button {
             Task { await api.setDisplayMode(mode) }
         } label: {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.kixou(size: 13, weight: .semibold))
-                Text(title)
-                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
-            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(KixouTheme.stroke, lineWidth: 1))
-            .foregroundStyle(KixouTheme.text)
+            Label(title, systemImage: icon)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
     }
 
     // MARK: - Apps
 
-    private var appsCard: some View {
-        KixouCard(title: "Lanceur d'applications", icon: "square.grid.2x2.fill",
-                  badge: "\(api.apps.filter { $0.isRunning == true }.count) RUN",
-                  badgeTone: .green) {
-            HStack(spacing: 8) {
-                ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .cyan, filled: false, compact: true) {
-                    Task { await api.fetchApps() }
-                }
-                ActionButton(title: "Ajouter une app", icon: "plus", tone: .purple, compact: true) {
-                    showAddApp = true
-                }
+    private var appsSection: some View {
+        Section {
+            Button {
+                Task { await api.fetchApps() }
+            } label: {
+                Label("Actualiser la liste", systemImage: "arrow.clockwise")
+            }
+            Button {
+                showAddApp = true
+            } label: {
+                Label("Ajouter une application", systemImage: "plus")
             }
 
             if api.apps.isEmpty {
                 EmptyStateRow(text: "Aucune application détectée.")
             } else {
-                VStack(spacing: 7) {
-                    ForEach(api.apps) { app in
-                        appRow(app)
-                    }
+                ForEach(api.apps) { app in
+                    appRow(app)
                 }
+            }
+        } header: {
+            HStack {
+                Text("Lanceur d'applications")
+                Spacer()
+                TechBadge(text: "\(api.apps.filter { $0.isRunning == true }.count) EN COURS", tone: .green)
             }
         }
     }
 
     private func appRow(_ app: RemoteAppItem) -> some View {
         let running = app.isRunning ?? false
-        return HStack(spacing: 8) {
+        return HStack(spacing: 10) {
             Image(systemName: appSymbol(app.icon))
-                .font(.kixou(size: 13, weight: .semibold))
-                .foregroundStyle(running ? KixouTheme.green : KixouTheme.muted)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
+                .font(.body)
+                .foregroundStyle(running ? KixouTheme.green : KixouTheme.secondary)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(app.name)
-                    .font(.kixou(size: 11.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(KixouTheme.text)
+                    .font(.body)
                     .lineLimit(1)
                 Text(running ? "RAM \(Fmt.number(app.ramMb, digits: 0)) Mo · PID \(app.pids.first ?? 0)" : "Arrêtée")
-                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 4)
             if app.isCustom == true {
-                Button {
+                Button(role: .destructive) {
                     Task { await api.deleteCustomApp(app.id) }
                 } label: {
                     Image(systemName: "trash")
-                        .font(.kixou(size: 9, weight: .medium))
-                        .foregroundStyle(KixouTheme.red)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Supprimer \(app.name)")
             }
             if running {
-                MiniButton(title: "Fermer", icon: "xmark", tone: .red) {
+                Button("Fermer") {
                     Task { await api.killApp(app.id) }
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(KixouTheme.red)
             } else {
-                MiniButton(title: "Lancer", icon: "play.fill", tone: .green) {
+                Button("Lancer") {
                     Task { await api.launchApp(app.id) }
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
     }
@@ -548,7 +569,6 @@ struct ScreenView: View {
             }
             .navigationTitle("Ajouter une app")
             .navigationBarTitleDisplayMode(.inline)
-            .kixouFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { showAddApp = false }
@@ -570,20 +590,18 @@ struct ScreenView: View {
 
     // MARK: - Terminal
 
-    private var terminalCard: some View {
-        KixouCard(title: "Terminal PowerShell", icon: "terminal.fill",
-                  badge: "PC", badgeTone: .purple) {
+    private var terminalSection: some View {
+        Section {
             ScrollView {
                 Text(api.terminalOutput)
-                    .font(.kixou(size: 9.5, weight: .regular, design: .monospaced))
+                    .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(KixouTheme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 170)
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.45)))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             HStack(spacing: 8) {
                 Menu {
@@ -600,8 +618,6 @@ struct ScreenView: View {
                     }
                 } label: {
                     Label("Historique", systemImage: "clock.arrow.circlepath")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
                 }
 
                 Menu {
@@ -614,8 +630,6 @@ struct ScreenView: View {
                     }
                 } label: {
                     Label("Favoris", systemImage: "star")
-                        .font(.kixou(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
                 }
 
                 Spacer()
@@ -627,10 +641,10 @@ struct ScreenView: View {
                     Image(systemName: command.isEmpty
                           ? (api.terminalFavorites.contains(api.terminalHistory.first ?? "") ? "star.fill" : "star")
                           : (api.terminalFavorites.contains(command) ? "star.fill" : "star"))
-                        .font(.kixou(size: 12, weight: .semibold))
                         .foregroundStyle(KixouTheme.yellow)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Ajouter ou retirer des favoris")
             }
 
             if !api.terminalFavorites.isEmpty {
@@ -641,17 +655,14 @@ struct ScreenView: View {
                                 command = item
                             } label: {
                                 Text(item)
-                                    .font(.kixou(size: 9, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(KixouTheme.yellow)
+                                    .font(.system(.caption, design: .monospaced))
                                     .lineLimit(1)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 5)
-                                    .background(RoundedRectangle(cornerRadius: 7).fill(KixouTheme.yellow.opacity(0.1)))
-                                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(KixouTheme.yellow.opacity(0.25), lineWidth: 1))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                         }
                     }
+                    .padding(.vertical, 2)
                 }
             }
 
@@ -659,29 +670,41 @@ struct ScreenView: View {
                 TextField(api.terminalCwd, text: $command)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.kixou(size: 10.5, weight: .medium, design: .monospaced))
-                    .padding(9)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
+                    .font(.system(.subheadline, design: .monospaced))
+                    .textFieldStyle(.roundedBorder)
                     .onSubmit { runCommand() }
                 Button {
                     runCommand()
                 } label: {
                     Image(systemName: "return")
-                        .font(.kixou(size: 12, weight: .medium))
-                        .foregroundStyle(.black.opacity(0.8))
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.purple))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("Exécuter la commande")
             }
 
             HStack(spacing: 8) {
-                MiniButton(title: "Interrompre", icon: "stop.fill", tone: .red) {
+                Button {
                     Task { await api.killTerminal() }
+                } label: {
+                    Label("Interrompre", systemImage: "stop.fill")
                 }
-                MiniButton(title: "Effacer", icon: "trash", tone: .neutral) {
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(KixouTheme.red)
+                Button {
                     api.clearTerminal()
+                } label: {
+                    Label("Effacer", systemImage: "trash")
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                Spacer(minLength: 0)
+            }
+        } header: {
+            HStack {
+                Text("Terminal PowerShell")
+                Spacer()
+                TechBadge(text: "PC", tone: .purple)
             }
         }
     }
@@ -754,7 +777,7 @@ struct ScreenFullscreenView: View {
                 .ignoresSafeArea()
             } else {
                 ProgressView()
-                    .tint(KixouTheme.cyan)
+                    .tint(.white)
                     .scaleEffect(1.3)
             }
 
@@ -768,12 +791,11 @@ struct ScreenFullscreenView: View {
                             }
                         } label: {
                             Text(String(format: "%.1f×", zoom))
-                                .font(.kixou(size: 12, weight: .semibold, design: .monospaced))
+                                .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 12)
                                 .frame(height: 34)
-                                .background(Capsule().fill(Color.black.opacity(0.55)))
-                                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                                .background(Color.black.opacity(0.55), in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .padding(16)
@@ -784,11 +806,10 @@ struct ScreenFullscreenView: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.kixou(size: 13, weight: .bold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(width: 38, height: 38)
-                            .background(Circle().fill(Color.black.opacity(0.55)))
-                            .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                            .background(Color.black.opacity(0.55), in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Quitter le plein écran")

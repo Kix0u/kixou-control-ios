@@ -13,20 +13,70 @@ struct LeanView: View {
     private var status: LeanStatus { api.leanStatus }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                editorCard
-                resultCard
+        List {
+            Section {
+                HStack {
+                    examplesMenu
+                    Spacer(minLength: 8)
+                    Button(role: .destructive) {
+                        if code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            api.showToast("L'éditeur est vide", tone: .warning)
+                        } else {
+                            showClearConfirm = true
+                        }
+                    } label: {
+                        Label("Vider", systemImage: "trash")
+                    }
+                }
+
+                symbolBar
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 0))
+
+                TextEditor(text: $code)
+                    .font(.system(.subheadline, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .frame(minHeight: 220)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+
+                HStack(spacing: 8) {
+                    runButton
+                    if api.leanRunning || status.isBusy {
+                        ActionButton(title: "Arrêter", icon: "stop.fill",
+                                     tone: .orange, filled: false) {
+                            KixouHaptics.tap()
+                            Task { await api.stopLean() }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Éditeur Lean")
+                    Spacer()
+                    TechBadge(text: statusBadge, tone: statusTone)
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(statusHint)
+                        .foregroundStyle(status.isAvailable && api.leanStatusError == nil
+                            ? Color.secondary : KixouTheme.orange)
+                    Text("Délai maximal : 20 s · un seul calcul à la fois sur le PC.")
+                }
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+
+            Section {
+                resultContent
+            } header: {
+                HStack {
+                    Text("Résultat")
+                    Spacer()
+                    TechBadge(text: resultBadge, tone: resultTone)
+                }
+            }
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .background(KixouBackground())
         .navigationTitle("Lean 4")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
+        .scrollDismissesKeyboard(.interactively)
         .refreshable { await api.fetchLeanStatus() }
         .task {
             if !didLoad {
@@ -61,63 +111,6 @@ struct LeanView: View {
 
     // MARK: - Editor
 
-    private var editorCard: some View {
-        KixouCard(title: "Éditeur Lean",
-                  icon: "chevron.left.forwardslash.chevron.right",
-                  badge: statusBadge,
-                  badgeTone: statusTone) {
-            HStack(spacing: KixouSpace.s) {
-                examplesMenu
-                Spacer(minLength: KixouSpace.xs)
-                MiniButton(title: "Vider", icon: "trash", tone: .neutral) {
-                    if code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        api.showToast("L'éditeur est vide", tone: .warning)
-                    } else {
-                        showClearConfirm = true
-                    }
-                }
-            }
-
-            symbolBar
-
-            TextEditor(text: $code)
-                .font(.system(size: 13, weight: .regular, design: .monospaced))
-                .scrollContentBackground(.hidden)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .foregroundStyle(KixouTheme.text)
-                .frame(height: 240)
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(KixouTheme.cardRaised))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1))
-
-            VStack(alignment: .leading, spacing: KixouSpace.xs) {
-                Text(statusHint)
-                    .font(KixouType.note)
-                    .foregroundStyle(status.isAvailable && api.leanStatusError == nil
-                        ? KixouTheme.muted : KixouTheme.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Délai maximal : 20 s · un seul calcul à la fois sur le PC.")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: KixouSpace.s) {
-                runButton
-                if api.leanRunning || status.isBusy {
-                    ActionButton(title: "Arrêter", icon: "stop.fill",
-                                 tone: .orange, filled: false) {
-                        KixouHaptics.tap()
-                        Task { await api.stopLean() }
-                    }
-                }
-            }
-        }
-    }
-
     private var examplesMenu: some View {
         Menu {
             ForEach(LeanCatalog.examples) { example in
@@ -129,21 +122,7 @@ struct LeanView: View {
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "book")
-                    .font(.system(size: 12, weight: .medium))
-                Text("Exemples")
-                    .font(.system(size: 12, weight: .medium))
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-            }
-            .foregroundStyle(KixouTheme.text)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 34)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(KixouTheme.cardRaised))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(KixouTheme.stroke, lineWidth: 1))
+            Label("Exemples", systemImage: "book")
         }
     }
 
@@ -155,20 +134,15 @@ struct LeanView: View {
                         insert(symbol)
                     } label: {
                         Text(symbol.label)
-                            .font(.system(size: 13, weight: .medium, design: .monospaced))
-                            .foregroundStyle(KixouTheme.text)
-                            .padding(.horizontal, 10)
-                            .frame(minWidth: 36, minHeight: 34)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(KixouTheme.cardRaised))
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                            .font(.system(.subheadline, design: .monospaced))
+                            .frame(minWidth: 32, minHeight: 28)
                     }
-                    .buttonStyle(KixouPressStyle())
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .accessibilityLabel("Insérer \(symbol.label)")
                 }
             }
-            .padding(.vertical, 1)
+            .padding(.vertical, 2)
         }
     }
 
@@ -218,40 +192,37 @@ struct LeanView: View {
 
     // MARK: - Result
 
-    private var resultCard: some View {
-        KixouCard(title: "Résultat", icon: "terminal",
-                  badge: resultBadge, badgeTone: resultTone) {
-            if api.leanRunning {
-                HStack(spacing: KixouSpace.s) {
-                    ProgressView().controlSize(.small).tint(KixouTheme.accent)
-                    Text("Exécution de Main.lean…")
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                outputBox("Exécution en cours…", color: KixouTheme.muted)
-            } else if let error = api.leanRunError {
-                outputBox(error, color: KixouTheme.red)
-            } else if let result = api.leanResult {
-                let meta = metaLine(result)
-                if !meta.isEmpty {
-                    Text(meta)
-                        .font(.system(size: 11, weight: .regular, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                let text = displayText(result)
-                outputBox(text, color: outputTone(result))
-                if !text.isEmpty {
-                    HStack(spacing: KixouSpace.s) {
-                        MiniButton(title: "Copier", icon: "doc.on.doc", tone: .neutral) {
-                            UIPasteboard.general.string = text
-                            api.showToast("Sortie copiée", tone: .info)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-            } else {
-                EmptyStateRow(text: "Ton code Lean s'affichera ici.")
+    @ViewBuilder
+    private var resultContent: some View {
+        if api.leanRunning {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Exécution de Main.lean…")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
+            outputText("Exécution en cours…", color: KixouTheme.secondary)
+        } else if let error = api.leanRunError {
+            outputText(error, color: KixouTheme.red)
+        } else if let result = api.leanResult {
+            let meta = metaLine(result)
+            if !meta.isEmpty {
+                Text(meta)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+            let text = displayText(result)
+            outputText(text, color: outputTone(result))
+            if !text.isEmpty {
+                Button {
+                    UIPasteboard.general.string = text
+                    api.showToast("Sortie copiée", tone: .info)
+                } label: {
+                    Label("Copier la sortie", systemImage: "doc.on.doc")
+                }
+            }
+        } else {
+            EmptyStateRow(text: "Ton code Lean s'affichera ici.")
         }
     }
 
@@ -285,18 +256,15 @@ struct LeanView: View {
         }
     }
 
-    private func outputBox(_ text: String, color: Color) -> some View {
+    private func outputText(_ text: String, color: Color) -> some View {
         Text(text)
-            .font(.system(size: 12.5, weight: .regular, design: .monospaced))
+            .font(.system(.footnote, design: .monospaced))
             .foregroundStyle(color)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(KixouTheme.cardRaised))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(KixouTheme.stroke, lineWidth: 1))
+            .padding(10)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private func displayText(_ result: LeanRunResult) -> String {

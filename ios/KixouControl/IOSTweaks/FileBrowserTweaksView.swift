@@ -18,21 +18,15 @@ struct FileBrowserTweaksView: View {
     @State private var newFolderName = ""
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                if files.currentPath.isEmpty {
-                    rootsView
-                } else {
-                    locationCard
-                    if !files.favorites.isEmpty { favoritesStrip }
-                    contentView
-                }
+        List {
+            if files.currentPath.isEmpty {
+                rootsView
+            } else {
+                locationSection
+                if !files.favorites.isEmpty { favoritesSection }
+                contentSection
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Fichiers")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
@@ -100,134 +94,148 @@ struct FileBrowserTweaksView: View {
 
     // MARK: - Roots / favorites
 
+    @ViewBuilder
     private var rootsView: some View {
-        VStack(alignment: .leading, spacing: KixouSpace.section) {
-            KixouCard(title: "Racines", icon: "internaldrive", badge: "EXPLORATEUR", badgeTone: .cyan) {
-                VStack(spacing: 4) {
-                    ForEach(KitRoot.all) { root in
-                        Button {
-                            Task { await files.open(root.path) }
-                        } label: {
-                            KixouLinkRow(title: root.name, subtitle: root.path, icon: root.icon, tone: .cyan)
-                        }
-                        .buttonStyle(KixouPressStyle())
-                        if root.id != KitRoot.all.last?.id { Hairline() }
-                    }
+        Section("Racines") {
+            ForEach(KitRoot.all) { root in
+                Button {
+                    Task { await files.open(root.path) }
+                } label: {
+                    KixouLinkRow(title: root.name, subtitle: root.path, icon: root.icon, tone: .cyan)
                 }
-            }
-            if !files.favorites.isEmpty {
-                KixouCard(title: "Favoris", icon: "star.fill", badge: "\(files.favorites.count)", badgeTone: .yellow) {
-                    VStack(spacing: 4) {
-                        ForEach(files.favorites) { favorite in
-                            Button {
-                                Task { await files.open(favorite.path) }
-                            } label: {
-                                KixouLinkRow(title: favorite.name, subtitle: favorite.path, icon: "star.fill", tone: .yellow)
-                            }
-                            .buttonStyle(KixouPressStyle())
-                            if favorite.id != files.favorites.last?.id { Hairline() }
-                        }
-                    }
-                }
-            }
-            KixouCard(title: "Accès", icon: "key.horizontal") {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Les dossiers protégés sont ouverts avec worse_query (extension de sandbox). Les listes des groupes système et des conteneurs peuvent utiliser pathleak : règle l'intensité (inode max) dans le hub Tweaks iOS → Conteneurs.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(KixouTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Stepper(value: $files.maxInode, in: 100_000...15_000_000, step: 500_000) {
-                        HStack {
-                            Text("Intensité pathleak (inode max)")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(KixouTheme.secondary)
-                            Spacer()
-                            Text("\(files.maxInode)")
-                                .font(.system(size: 12.5, weight: .bold, design: .monospaced))
-                                .foregroundStyle(KixouTheme.accent)
-                        }
-                    }
-                    ActionButton(title: "Aller à un dossier", icon: "arrow.right.to.line", tone: .cyan, compact: true) {
-                        goToPath = ""
-                        showGoTo = true
-                    }
-                }
+                .buttonStyle(.plain)
             }
         }
-    }
-
-    private var favoritesStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        if !files.favorites.isEmpty {
+            Section("Favoris") {
                 ForEach(files.favorites) { favorite in
                     Button {
                         Task { await files.open(favorite.path) }
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
-                            Text(favorite.name)
-                                .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .lineLimit(1)
-                        }
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 34)
-                        .background(Capsule().fill(KixouTheme.yellow.opacity(0.12)))
-                        .overlay(Capsule().strokeBorder(KixouTheme.yellow.opacity(0.3), lineWidth: 1))
-                        .foregroundStyle(KixouTheme.yellow)
+                        KixouLinkRow(title: favorite.name, subtitle: favorite.path, icon: "star.fill", tone: .yellow)
                     }
-                    .buttonStyle(KixouPressStyle())
+                    .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 2)
+        }
+        Section {
+            Text("Les dossiers protégés sont ouverts avec worse_query (extension de sandbox). Les listes des groupes système et des conteneurs peuvent utiliser pathleak : règle l'intensité (inode max) dans l'onglet Tweaks → Conteneurs.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Stepper(value: $files.maxInode, in: 100_000...15_000_000, step: 500_000) {
+                Text("Intensité pathleak : \(files.maxInode)")
+                    .font(.subheadline.monospacedDigit())
+            }
+            Button {
+                goToPath = ""
+                showGoTo = true
+            } label: {
+                Label("Aller à un dossier", systemImage: "arrow.right.to.line")
+            }
+        } header: {
+            Text("Accès")
         }
     }
 
-    // MARK: - Location card
-
-    private var locationCard: some View {
-        KixouCard(title: "Dossier actuel", icon: "folder.fill",
-                  badge: files.isFavorite(files.currentPath) ? "FAVORI" : nil, badgeTone: .yellow) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(files.currentPath)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(KixouTheme.text)
-                    .lineLimit(3)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        if let parent = files.parentPath {
-                            MiniButton(title: "Retour", icon: "chevron.left") {
-                                Task { await files.open(parent) }
-                            }
+    private var favoritesSection: some View {
+        Section("Favoris") {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(files.favorites) { favorite in
+                        Button {
+                            Task { await files.open(favorite.path) }
+                        } label: {
+                            Label(favorite.name, systemImage: "star.fill")
+                                .font(.subheadline)
+                                .lineLimit(1)
                         }
-                        MiniButton(title: "Racines", icon: "internaldrive") {
-                            files.currentPath = ""
-                            files.items = []
-                        }
-                        MiniButton(title: "Favori", icon: files.isFavorite(files.currentPath) ? "star.slash" : "star",
-                                   tone: files.isFavorite(files.currentPath) ? .yellow : .neutral) {
-                            files.toggleFavorite(path: files.currentPath,
-                                                 name: URL(fileURLWithPath: files.currentPath).lastPathComponent.isEmpty
-                                                    ? files.currentPath
-                                                    : URL(fileURLWithPath: files.currentPath).lastPathComponent)
-                        }
-                        MiniButton(title: "Aller à", icon: "arrow.right.to.line", tone: .cyan) {
-                            goToPath = files.currentPath
-                            showGoTo = true
-                        }
-                        MiniButton(title: "Nouveau dossier", icon: "folder.badge.plus", tone: .green) {
-                            newFolderName = ""
-                            showNewFolder = true
-                        }
-                        MiniButton(title: "Importer", icon: "square.and.arrow.down", tone: .purple) {
-                            showImporter = true
-                        }
-                        MiniButton(title: "Rafraîchir", icon: "arrow.clockwise") {
-                            Task { await files.reload() }
-                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
-                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    // MARK: - Location
+
+    private var locationSection: some View {
+        Section {
+            Text(files.currentPath)
+                .font(.system(.footnote, design: .monospaced))
+                .foregroundStyle(KixouTheme.text)
+                .lineLimit(3)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if let parent = files.parentPath {
+                        Button {
+                            Task { await files.open(parent) }
+                        } label: {
+                            Label("Retour", systemImage: "chevron.left")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    Button {
+                        files.currentPath = ""
+                        files.items = []
+                    } label: {
+                        Label("Racines", systemImage: "internaldrive")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button {
+                        files.toggleFavorite(path: files.currentPath,
+                                             name: URL(fileURLWithPath: files.currentPath).lastPathComponent.isEmpty
+                                                ? files.currentPath
+                                                : URL(fileURLWithPath: files.currentPath).lastPathComponent)
+                    } label: {
+                        Label(files.isFavorite(files.currentPath) ? "Retirer le favori" : "Favori",
+                              systemImage: files.isFavorite(files.currentPath) ? "star.slash" : "star")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button {
+                        goToPath = files.currentPath
+                        showGoTo = true
+                    } label: {
+                        Label("Aller à", systemImage: "arrow.right.to.line")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button {
+                        newFolderName = ""
+                        showNewFolder = true
+                    } label: {
+                        Label("Nouveau dossier", systemImage: "folder.badge.plus")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("Importer", systemImage: "square.and.arrow.down")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button {
+                        Task { await files.reload() }
+                    } label: {
+                        Label("Rafraîchir", systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Dossier actuel")
+                if files.isFavorite(files.currentPath) {
+                    Spacer(minLength: 4)
+                    TechBadge(text: "FAVORI", tone: .yellow)
                 }
             }
         }
@@ -235,20 +243,25 @@ struct FileBrowserTweaksView: View {
 
     // MARK: - Items
 
-    private var contentView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    @ViewBuilder
+    private var contentSection: some View {
+        Section {
             if files.isBusy {
-                KixouCard { ProgressView().tint(KixouTheme.accent) }
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Lecture…")
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
             } else if files.items.isEmpty {
-                KixouCard { EmptyStateRow(text: "Dossier vide ou illisible.\nVérifie l'accès ou augmente l'intensité pathleak.") }
+                EmptyStateRow(text: "Dossier vide ou illisible. Vérifie l'accès ou augmente l'intensité pathleak.")
             } else {
-                ConsoleSectionHeader(title: "Contenu", trailing: "\(files.items.count) élément\(files.items.count > 1 ? "s" : "")")
-                LazyVStack(spacing: 8) {
-                    ForEach(files.items) { item in
-                        itemRow(item)
-                    }
+                ForEach(files.items) { item in
+                    itemRow(item)
                 }
             }
+        } header: {
+            Text("Contenu (\(files.items.count) élément\(files.items.count > 1 ? "s" : ""))")
         }
     }
 
@@ -288,23 +301,23 @@ struct FileBrowserTweaksView: View {
                 primaryAction(item)
             } label: {
                 HStack(spacing: 12) {
-                    KixouIconTile(icon: item.icon, tone: item.isDirectory ? .cyan : (item.isPlist ? .purple : .neutral), size: 34)
-                    VStack(alignment: .leading, spacing: 3) {
+                    KixouIconTile(icon: item.icon, tone: item.isDirectory ? .cyan : (item.isPlist ? .purple : .neutral), size: 30)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(item.name)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(.body)
                             .foregroundStyle(KixouTheme.text)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Text(subtitle(item))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(KixouTheme.muted)
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundStyle(KixouTheme.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 6)
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(KixouPressStyle())
+            .buttonStyle(.plain)
             Menu {
                 if item.isDirectory {
                     Button { Task { await files.open(item.path) } } label: { Label("Ouvrir", systemImage: "folder") }
@@ -336,22 +349,12 @@ struct FileBrowserTweaksView: View {
                     pendingDelete = item
                 } label: { Label("Supprimer", systemImage: "trash") }
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(KixouTheme.secondary)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color.white.opacity(0.06)))
+                Image(systemName: "ellipsis.circle")
+                    .font(.body)
+                    .foregroundStyle(KixouTheme.accent)
             }
+            .accessibilityLabel("Actions pour \(item.name)")
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(KixouTheme.card.opacity(0.85))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-        )
     }
 }
 
@@ -377,23 +380,22 @@ struct FileTextEditorSheet: View {
                               tone: .yellow, icon: "info.circle.fill")
                 }
                 TextEditor(text: $text)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(KixouTheme.text)
+                    .font(.system(.footnote, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(KixouTheme.cardRaised.opacity(0.85))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                    )
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 Text("\(item.path) · \(KITFormat.bytes(Data(text.utf8).count))")
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.system(.caption2, design: .monospaced))
+                    .foregroundStyle(KixouTheme.secondary)
                     .lineLimit(2)
-                if saving { ProgressView().tint(KixouTheme.accent) }
+                if saving {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Enregistrement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
             }
             .padding(16)
             .background(KixouBackground())
@@ -402,7 +404,6 @@ struct FileTextEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Annuler") { dismiss() }
-                        .foregroundStyle(KixouTheme.secondary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Enregistrer") {
@@ -420,8 +421,7 @@ struct FileTextEditorSheet: View {
                             }
                         }
                     }
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(saving ? KixouTheme.muted : KixouTheme.accent)
+                    .fontWeight(.semibold)
                     .disabled(saving)
                 }
             }

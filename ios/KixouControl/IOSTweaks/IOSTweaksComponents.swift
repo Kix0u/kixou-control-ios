@@ -2,37 +2,30 @@ import SwiftUI
 
 // MARK: - Shared small views for the Tweaks iOS module
 
-/// Tinted inline notice used for warnings, hints and results.
+/// Quiet inline notice used for warnings, hints and results.
 struct KITNotice: View {
     let text: String
     var tone: KixouTone = .orange
     var icon: String = "exclamationmark.triangle.fill"
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .bold))
+                .font(.footnote)
                 .foregroundStyle(tone.color)
-                .padding(.top, 2)
             Text(text)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(tone.color.opacity(0.09))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(tone.color.opacity(0.24), lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
-/// Label + value row in the Aurora style.
+/// Label + value row, native Settings style.
 struct KITInfoRow: View {
     let label: String
     let value: String
@@ -40,11 +33,11 @@ struct KITInfoRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(.subheadline)
                 .foregroundStyle(KixouTheme.secondary)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced))
                 .foregroundStyle(KixouTheme.text)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(3)
@@ -53,7 +46,7 @@ struct KITInfoRow: View {
     }
 }
 
-/// Dark monospaced text field matching the glass cards.
+/// Text field styled for the grouped system background.
 struct KITTextField: View {
     let placeholder: String
     @Binding var text: String
@@ -65,18 +58,10 @@ struct KITTextField: View {
             .lineLimit(lineLimit)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .font(monospaced ? .system(size: 12.5, design: .monospaced) : .system(size: 14))
-            .foregroundStyle(KixouTheme.text)
+            .font(monospaced ? .system(.body, design: .monospaced) : .body)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(KixouTheme.cardRaised.opacity(0.85))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            )
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -93,28 +78,17 @@ struct KITCategoryChips<T: Hashable>: View {
                     let active = option.tag == selection
                     Button {
                         KixouHaptics.tap()
-                        withAnimation(.snappy(duration: 0.2)) { selection = option.tag }
+                        selection = option.tag
                     } label: {
                         Text(option.title)
-                            .font(.system(size: 12.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(active ? KixouTheme.onAccent : KixouTheme.secondary)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 36)
-                            .background {
-                                if active {
-                                    Capsule().fill(KixouTheme.accentGradient)
-                                } else {
-                                    Capsule().fill(KixouTheme.cardRaised.opacity(0.85))
-                                }
-                            }
-                            .overlay(
-                                Capsule().strokeBorder(active ? Color.white.opacity(0.2) : KixouTheme.stroke, lineWidth: 1)
-                            )
+                            .font(.subheadline)
+                            .fontWeight(active ? .semibold : .regular)
                     }
-                    .buttonStyle(KixouPressStyle())
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(active ? KixouTheme.accent : KixouTheme.secondary)
                 }
             }
-            .padding(.vertical, 2)
         }
     }
 }
@@ -133,7 +107,7 @@ extension View {
     }
 }
 
-/// Full-width tinted action row used inside `Menu` or cards.
+/// Action row used inside `Menu` or native sections.
 struct KITMenuButton: View {
     let title: String
     let icon: String
@@ -142,27 +116,8 @@ struct KITMenuButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(tone == .neutral ? KixouTheme.secondary : tone.color)
-                    .frame(width: 22)
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(tone == .red ? KixouTheme.red : KixouTheme.text)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 46)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(KixouTheme.cardRaised.opacity(0.7))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-            )
+            Label(title, systemImage: icon)
+                .foregroundStyle(tone == .red ? KixouTheme.red : KixouTheme.text)
         }
-        .buttonStyle(KixouPressStyle())
     }
 }

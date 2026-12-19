@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 
 /// Custom icons: the user's own staged icons plus the iOS 18 icon pack
-/// (Light, Dark, Tinted and the seven tinted colours), in the Kixou style.
+/// (Light, Dark, Tinted and the seven tinted colours).
 struct WorkSlopIconsView: View {
     @EnvironmentObject private var iconStage: IconStage
     @State private var editingDraft: CustomIconEntry?
@@ -10,25 +10,21 @@ struct WorkSlopIconsView: View {
     private let variants: [IconVariant] = IconVariant.allCases
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                yourIconsCard
-                ForEach(variants, id: \.label) { variant in
-                    variantCard(variant)
-                }
-                Text("Pack d'icônes iOS 18 par catwithabaloon (v2.0), identique à WorkSlop Desktop v15.")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+        List {
+            yourIconsSection
+
+            ForEach(variants, id: \.label) { variant in
+                variantSection(variant)
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+
+            Section {
+                Text("Pack d'icônes iOS 18 par catwithabaloon (v2.0), identique à WorkSlop Desktop v15.")
+                    .font(.caption)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Icônes personnalisées")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .sheet(item: $editingDraft) { draft in
             WorkSlopIconEditorView(
                 draft: draft,
@@ -43,62 +39,60 @@ struct WorkSlopIconsView: View {
 
     // MARK: - Your icons
 
-    private var yourIconsCard: some View {
-        KixouCard(title: "Mes icônes",
-                  icon: "app.dashed",
-                  badge: "\(iconStage.entries.count)",
-                  badgeTone: iconStage.entries.isEmpty ? .neutral : .cyan) {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                if iconStage.entries.isEmpty {
-                    Text("Aucune icône personnalisée. Ajoute une icône (image + nom + bundle ID) ou choisis-en dans la galerie ci-dessous.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(iconStage.entries) { entry in
-                        HStack(spacing: KixouSpace.m) {
-                            WorkSlopIconThumb(data: entry.imageData, size: 42)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.appName.isEmpty ? "App sans nom" : entry.appName)
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(KixouTheme.text)
-                                    .lineLimit(1)
-                                Text(entry.bundleID.isEmpty ? "Bundle ID non défini" : entry.bundleID)
-                                    .font(KixouType.mono(10))
-                                    .foregroundStyle(KixouTheme.muted)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 4)
-                            MiniButton(title: "Modifier", icon: "pencil", tone: .neutral) {
-                                editingDraft = entry
-                            }
-                            Button {
-                                if let i = iconStage.entries.firstIndex(where: { $0.id == entry.id }) {
-                                    iconStage.remove(at: IndexSet(integer: i))
-                                    KixouHaptics.warning()
-                                }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(KixouTheme.red)
-                                    .frame(width: 30, height: 34)
-                            }
-                            .buttonStyle(KixouPressStyle())
+    private var yourIconsSection: some View {
+        Section {
+            if iconStage.entries.isEmpty {
+                Text("Aucune icône personnalisée. Ajoute une icône (image + nom + bundle ID) ou choisis-en dans la galerie ci-dessous.")
+                    .font(.subheadline)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(iconStage.entries) { entry in
+                    HStack(spacing: 12) {
+                        WorkSlopIconThumb(data: entry.imageData, size: 42)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.appName.isEmpty ? "App sans nom" : entry.appName)
+                                .font(.body)
+                                .foregroundStyle(KixouTheme.text)
+                                .lineLimit(1)
+                            Text(entry.bundleID.isEmpty ? "Bundle ID non défini" : entry.bundleID)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(KixouTheme.secondary)
+                                .lineLimit(1)
                         }
+                        Spacer(minLength: 4)
+                        Button {
+                            editingDraft = entry
+                        } label: {
+                            Image(systemName: "pencil")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Modifier \(entry.appName)")
+                        Button(role: .destructive) {
+                            if let i = iconStage.entries.firstIndex(where: { $0.id == entry.id }) {
+                                iconStage.remove(at: IndexSet(integer: i))
+                                KixouHaptics.warning()
+                            }
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Supprimer \(entry.appName)")
                     }
                 }
-
-                ActionButton(title: "Ajouter une icône", icon: "plus", tone: .cyan, filled: false) {
-                    KixouHaptics.tap()
-                    let idx = iconStage.addBlank()
-                    editingDraft = iconStage.entries[idx]
-                }
-
-                Text("Choisis une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Button {
+                KixouHaptics.tap()
+                let idx = iconStage.addBlank()
+                editingDraft = iconStage.entries[idx]
+            } label: {
+                Label("Ajouter une icône", systemImage: "plus")
+            }
+        } header: {
+            Text("Mes icônes · \(iconStage.entries.count)")
+        } footer: {
+            Text("Choisis une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")
         }
     }
 
@@ -108,28 +102,30 @@ struct WorkSlopIconsView: View {
         variant == .tinted ? IOS18IconCatalog.tintedIcons : IOS18IconCatalog.icons(for: variant)
     }
 
-    private func variantCard(_ variant: IconVariant) -> some View {
+    private func variantSection(_ variant: IconVariant) -> some View {
         let list = icons(for: variant)
-        return KixouCard(title: WorkSlopText.variantTitle(variant),
-                         icon: "square.grid.3x3",
-                         badge: "\(list.count)") {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-                          spacing: 10) {
-                    ForEach(list) { icon in
-                        WorkSlopGalleryCell(icon: icon, variant: variant)
-                    }
-                }
-                MiniButton(title: "Tout sélectionner", icon: "checkmark.circle", tone: .cyan) {
-                    for icon in list {
-                        guard let data = variantData(icon: icon, variant: variant) else { continue }
-                        iconStage.stage(CustomIconEntry(bundleID: icon.bundleID,
-                                                        appName: icon.name,
-                                                        imageData: data))
-                    }
-                    KixouHaptics.success()
+        return Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
+                      spacing: 10) {
+                ForEach(list) { icon in
+                    WorkSlopGalleryCell(icon: icon, variant: variant)
                 }
             }
+            .padding(.vertical, 4)
+
+            Button {
+                for icon in list {
+                    guard let data = variantData(icon: icon, variant: variant) else { continue }
+                    iconStage.stage(CustomIconEntry(bundleID: icon.bundleID,
+                                                    appName: icon.name,
+                                                    imageData: data))
+                }
+                KixouHaptics.success()
+            } label: {
+                Label("Tout sélectionner", systemImage: "checkmark.circle")
+            }
+        } header: {
+            Text("\(WorkSlopText.variantTitle(variant)) · \(list.count)")
         }
     }
 
@@ -158,12 +154,12 @@ struct WorkSlopIconThumb: View {
                 .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
-                .fill(KixouTheme.cardRaised)
+                .fill(Color(.tertiarySystemFill))
                 .frame(width: size, height: size)
                 .overlay {
                     Image(systemName: "app")
                         .font(.system(size: max(12, size * 0.34)))
-                        .foregroundStyle(KixouTheme.muted)
+                        .foregroundStyle(KixouTheme.secondary)
                 }
         }
     }
@@ -208,7 +204,7 @@ struct WorkSlopGalleryCell: View {
                                             imageData: data))
             KixouHaptics.tap()
         } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 ZStack(alignment: .bottomTrailing) {
                     if let image {
                         Image(uiImage: image)
@@ -219,34 +215,30 @@ struct WorkSlopGalleryCell: View {
                             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     } else {
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .fill(KixouTheme.cardRaised)
+                            .fill(Color(.tertiarySystemFill))
                             .frame(width: 46, height: 46)
                             .overlay {
                                 Image(systemName: "app")
                                     .font(.system(size: 16))
-                                    .foregroundStyle(KixouTheme.muted)
+                                    .foregroundStyle(KixouTheme.secondary)
                             }
                     }
                     Image(systemName: staged ? "checkmark.circle.fill" : "plus.circle.fill")
                         .font(.system(size: 15))
                         .foregroundStyle(staged ? KixouTheme.green : KixouTheme.accent)
-                        .background(Circle().fill(KixouTheme.background).frame(width: 12, height: 12))
+                        .background(Color(.systemBackground), in: Circle())
                         .offset(x: 5, y: 5)
                 }
                 Text(icon.name)
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(staged ? KixouTheme.text : KixouTheme.muted)
+                    .font(.caption2)
+                    .foregroundStyle(staged ? KixouTheme.text : KixouTheme.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-            .background(staged ? KixouTheme.cardRaised : Color.clear,
+            .background(staged ? Color(.tertiarySystemFill) : Color.clear,
                         in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                    .strokeBorder(staged ? KixouTheme.strokeStrong : Color.clear, lineWidth: 1)
-            }
         }
         .buttonStyle(KixouPressStyle())
     }
@@ -272,62 +264,39 @@ struct WorkSlopIconEditorView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    KixouCard(title: "Application", icon: "app.badge") {
-                        VStack(alignment: .leading, spacing: KixouSpace.m) {
-                            WorkSlopField(title: "Nom de l'app",
-                                          text: $draft.appName,
-                                          placeholder: "Safari")
-                            WorkSlopField(title: "Bundle ID",
-                                          text: $draft.bundleID,
-                                          placeholder: "com.apple.mobilesafari",
-                                          mono: true)
-                        }
-                    }
-                    KixouCard(title: "Image de l'icône", icon: "photo") {
-                        VStack(alignment: .leading, spacing: KixouSpace.m) {
-                            if let data = draft.imageData, let img = EntryImageCache.full(data) {
-                                HStack {
-                                    Spacer()
-                                    Image(uiImage: img)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 96, height: 96)
-                                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                    Spacer()
-                                }
-                            }
-                            PhotosPicker(selection: $picked, matching: .images) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "photo.on.rectangle")
-                                        .font(.system(size: 13, weight: .medium))
-                                    Text(draft.imageData == nil ? "Importer une image" : "Changer l'image")
-                                        .font(.system(size: 14, weight: .medium))
-                                }
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                    .fill(KixouTheme.cardRaised))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                                        .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                                }
-                                .foregroundStyle(KixouTheme.text)
-                            }
-                            Text("Un bundle ID est obligatoire pour préparer cette icône. Le nom peut rester vide (libellé masqué, comme sur le bureau).")
-                                .font(KixouType.note)
-                                .foregroundStyle(KixouTheme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+            Form {
+                Section("Application") {
+                    TextField("Nom de l'app", text: $draft.appName)
+                        .textInputAutocapitalization(.words)
+                    TextField("Bundle ID", text: $draft.bundleID)
+                        .font(.body.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+
+                Section {
+                    if let data = draft.imageData, let img = EntryImageCache.full(data) {
+                        HStack {
+                            Spacer()
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 96, height: 96)
+                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            Spacer()
+                        }
+                    }
+                    PhotosPicker(selection: $picked, matching: .images) {
+                        Label(draft.imageData == nil ? "Importer une image" : "Changer l'image",
+                              systemImage: "photo.on.rectangle")
+                    }
+                } header: {
+                    Text("Image de l'icône")
+                } footer: {
+                    Text("Un bundle ID est obligatoire pour préparer cette icône. Le nom peut rester vide (libellé masqué, comme sur le bureau).")
+                }
             }
-            .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .background(KixouBackground())
             .navigationTitle("Icône")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

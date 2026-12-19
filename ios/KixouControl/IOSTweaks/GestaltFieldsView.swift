@@ -34,35 +34,45 @@ struct GestaltFieldsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                if !gestalt.hasDocument {
-                    KixouCard {
-                        EmptyStateRow(text: "Aucun document chargé.\nOuvre les préréglages pour lire l'appareil ou importer un plist.")
+        List {
+            if !gestalt.hasDocument {
+                Section {
+                    EmptyStateRow(text: "Aucun document chargé. Ouvre les préréglages pour lire l'appareil ou importer un plist.")
+                }
+            } else {
+                Section {
+                    Text("Modifie les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil.")
+                        .font(.footnote)
+                        .foregroundStyle(KixouTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        editing = FieldEditorTarget(key: nil, kind: .string, text: "", originalValue: nil)
+                    } label: {
+                        Label("Ajouter un champ", systemImage: "plus.circle")
+                    }
+                } header: {
+                    Text("Champs CacheExtra (\(gestalt.working?.extra.count ?? 0) clés)")
+                } footer: {
+                    if gestalt.changeCount > 0 {
+                        Text("\(gestalt.changeCount) modification(s) en attente. Applique depuis les préréglages ou l'écran Modifications.")
+                    } else if allKeys.count > 400 {
+                        Text("Affichage limité aux 400 premiers champs (\(allKeys.count) au total). Précise la recherche.")
+                    }
+                }
+                if allKeys.isEmpty {
+                    Section {
+                        EmptyStateRow(text: "Aucun champ ne correspond à cette recherche.")
                     }
                 } else {
-                    topCard
-                    if allKeys.isEmpty {
-                        KixouCard { EmptyStateRow(text: "Aucun champ ne correspond à cette recherche.") }
-                    } else {
-                        LazyVStack(spacing: 8) {
-                            ForEach(Array(allKeys.prefix(400)), id: \.self) { key in
-                                fieldRow(key)
-                            }
-                        }
-                        if allKeys.count > 400 {
-                            Text("Affichage limité aux 400 premiers champs (\(allKeys.count) au total). Précise la recherche.")
-                                .font(.system(size: 11))
-                                .foregroundStyle(KixouTheme.muted)
+                    Section {
+                        ForEach(Array(allKeys.prefix(400)), id: \.self) { key in
+                            fieldRow(key)
                         }
                     }
                 }
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
+        .searchable(text: $query, prompt: "Rechercher une clé ou une valeur")
         .navigationTitle("MG Control")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { target in
@@ -85,32 +95,12 @@ struct GestaltFieldsView: View {
         }
     }
 
-    private var topCard: some View {
-        KixouCard(title: "Champs CacheExtra", icon: "square.and.pencil",
-                  badge: "\(gestalt.working?.extra.count ?? 0) CLÉS", badgeTone: .purple) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Modifie les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                KITTextField(placeholder: "Rechercher une clé ou une valeur", text: $query)
-                ActionButton(title: "Ajouter un champ", icon: "plus.circle.fill", tone: .cyan, compact: true) {
-                    editing = FieldEditorTarget(key: nil, kind: .string, text: "", originalValue: nil)
-                }
-                if gestalt.changeCount > 0 {
-                    Text("\(gestalt.changeCount) modification(s) en attente. Applique depuis les préréglages ou l'écran Modifications.")
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(KixouTheme.accent)
-                }
-            }
-        }
-    }
-
+    @ViewBuilder
     private func fieldRow(_ key: String) -> some View {
         let value = gestalt.working?.extra[key]
         let kind = value.map { PlistValueKind.detect($0) } ?? .string
         let changed = gestalt.changeKeys.contains(key)
-        return HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Button {
                 editing = FieldEditorTarget(key: key, kind: kind,
                                             text: value.map { PlistValueKind.detect($0).text(for: $0) } ?? "",
@@ -119,36 +109,31 @@ struct GestaltFieldsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(key)
-                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                            .font(.system(.subheadline, design: .monospaced))
                             .foregroundStyle(changed ? KixouTheme.accent : KixouTheme.text)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         TechBadge(text: kind.rawValue, tone: changed ? .orange : .neutral)
                     }
                     Text(value.map(preview) ?? "absent")
-                        .font(.system(size: 11.5, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.system(.footnote, design: .monospaced))
+                        .foregroundStyle(KixouTheme.secondary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(KixouPressStyle())
-            MiniButton(title: "", icon: "trash", tone: .red) {
+            .buttonStyle(.plain)
+            Button(role: .destructive) {
                 pendingDelete = key
+            } label: {
+                Image(systemName: "trash")
+                    .font(.footnote.weight(.semibold))
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel("Supprimer le champ \(key)")
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(changed ? KixouTheme.accent.opacity(0.08) : KixouTheme.card.opacity(0.85))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(changed ? KixouTheme.accent.opacity(0.35) : KixouTheme.stroke, lineWidth: 1)
-        )
     }
 }
 
@@ -184,79 +169,60 @@ struct FieldEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("CLÉ")
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundStyle(KixouTheme.muted)
-                        KITTextField(placeholder: "Clé CacheExtra", text: $key)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("TYPE")
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundStyle(KixouTheme.muted)
-                        Picker("Type", selection: $kind) {
-                            ForEach(PlistValueKind.allCases) { value in
-                                Text(value.rawValue).tag(value)
-                            }
+            Form {
+                Section("Clé") {
+                    TextField("Clé CacheExtra", text: $key)
+                        .font(.system(.body, design: .monospaced))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                Section("Type") {
+                    Picker("Type", selection: $kind) {
+                        ForEach(PlistValueKind.allCases) { value in
+                            Text(value.rawValue).tag(value)
                         }
-                        .pickerStyle(.menu)
-                        .tint(KixouTheme.accent)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("VALEUR")
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundStyle(KixouTheme.muted)
-                        TextEditor(text: $text)
-                            .font(.system(size: 12.5, design: .monospaced))
-                            .foregroundStyle(KixouTheme.text)
-                            .scrollContentBackground(.hidden)
-                            .padding(8)
-                            .frame(minHeight: 180)
-                            .background(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(KixouTheme.cardRaised.opacity(0.85))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                            )
-                        Text(kindHint)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(KixouTheme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let errorText {
-                        KITNotice(text: errorText, tone: .red, icon: "xmark.octagon.fill")
-                    }
-                    ActionButton(title: "Enregistrer dans le document", icon: "checkmark.circle.fill", tone: .green) {
-                        save()
-                    }
-                    if target.key != nil {
-                        Text("Renommer la clé remplace l'ancienne clé dans CacheExtra. Une valeur inchangée garde son type et sa précision d'origine.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(KixouTheme.muted)
                     }
                 }
-                .padding(18)
+                Section {
+                    TextEditor(text: $text)
+                        .font(.system(.body, design: .monospaced))
+                        .frame(minHeight: 160)
+                } header: {
+                    Text("Valeur")
+                } footer: {
+                    Text(kindHint)
+                }
+                if let errorText {
+                    Section {
+                        Label(errorText, systemImage: "xmark.octagon.fill")
+                            .font(.footnote)
+                            .foregroundStyle(KixouTheme.red)
+                    }
+                }
+                Section {
+                    Button {
+                        save()
+                    } label: {
+                        Label("Enregistrer dans le document", systemImage: "checkmark.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(KixouTheme.green)
+                } footer: {
+                    if target.key != nil {
+                        Text("Renommer la clé remplace l'ancienne clé dans CacheExtra. Une valeur inchangée garde son type et sa précision d'origine.")
+                    }
+                }
             }
-            .background(KixouBackground())
             .navigationTitle(target.key == nil ? "Nouveau champ" : "Modifier le champ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Annuler") { dismiss() }
-                        .foregroundStyle(KixouTheme.secondary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Enregistrer") { save() }
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(KixouTheme.accent)
+                        .fontWeight(.semibold)
                 }
             }
         }

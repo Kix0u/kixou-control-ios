@@ -14,82 +14,69 @@ struct GestaltChangesView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                if !gestalt.hasDocument {
-                    KixouCard {
-                        EmptyStateRow(text: "Aucun document chargé.\nOuvre les préréglages pour lire l'appareil ou importer un plist.")
-                    }
-                } else if gestalt.changeCount == 0 {
-                    KixouCard {
-                        EmptyStateRow(text: "Aucune modification en attente.\nLes changements apparaîtront ici avant application.")
-                    }
-                } else {
-                    KixouCard(title: "Résumé", icon: "list.bullet.clipboard",
-                              badge: "\(gestalt.changeCount)", badgeTone: .orange) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            KITInfoRow(label: "Source", value: gestalt.sourceIsDevice ? "appareil" : "fichier local")
-                            KITInfoRow(label: "Champs CacheExtra", value: "\(gestalt.changeKeys.count)")
-                            KITInfoRow(label: "Indicateurs CacheData", value: "\(gestalt.cacheDataChanges.count)")
-                            KITInfoRow(label: "Nom du modèle", value: gestalt.displayedName)
+        List {
+            if !gestalt.hasDocument {
+                Section {
+                    EmptyStateRow(text: "Aucun document chargé. Ouvre les préréglages pour lire l'appareil ou importer un plist.")
+                }
+            } else if gestalt.changeCount == 0 {
+                Section {
+                    EmptyStateRow(text: "Aucune modification en attente. Les changements apparaîtront ici avant application.")
+                }
+            } else {
+                Section("Résumé") {
+                    KITInfoRow(label: "Source", value: gestalt.sourceIsDevice ? "appareil" : "fichier local")
+                    KITInfoRow(label: "Champs CacheExtra", value: "\(gestalt.changeKeys.count)")
+                    KITInfoRow(label: "Indicateurs CacheData", value: "\(gestalt.cacheDataChanges.count)")
+                    KITInfoRow(label: "Nom du modèle", value: gestalt.displayedName)
+                }
+                if !gestalt.changeKeys.isEmpty {
+                    Section("Champs CacheExtra (\(gestalt.changeKeys.count))") {
+                        ForEach(gestalt.changeKeys, id: \.self) { key in
+                            changeRow(key: key)
                         }
                     }
-                    if !gestalt.changeKeys.isEmpty {
-                        KixouCard(title: "Champs CacheExtra", icon: "curlybraces",
-                                  badge: "\(gestalt.changeKeys.count)", badgeTone: .cyan) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                ForEach(gestalt.changeKeys, id: \.self) { key in
-                                    changeRow(key: key)
-                                    if key != gestalt.changeKeys.last { Hairline() }
-                                }
-                            }
-                        }
-                    }
-                    if !gestalt.cacheDataChanges.isEmpty {
-                        KixouCard(title: "CacheData", icon: "memorychip",
-                                  badge: "\(gestalt.cacheDataChanges.count)", badgeTone: .purple) {
-                            VStack(alignment: .leading, spacing: 12) {
-                                ForEach(gestalt.cacheDataChanges) { change in
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(change.name)
-                                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                                            .foregroundStyle(KixouTheme.text)
-                                        Text("Décalage 0x\(String(change.offset, radix: 16, uppercase: true)) · \(change.before ? "true" : "false") → \(change.after ? "true" : "false")")
-                                            .font(.system(size: 12, design: .monospaced))
-                                            .foregroundStyle(KixouTheme.secondary)
-                                    }
-                                    if change.id != gestalt.cacheDataChanges.last?.id { Hairline() }
-                                }
-                            }
-                        }
-                    }
-                    KixouCard(title: "Appliquer", icon: "checkmark.seal") {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Vérifie les valeurs ci-dessus. Une sauvegarde est créée avant l'écriture, puis le plist est relu et comparé.")
-                                .font(.system(size: 12))
-                                .foregroundStyle(KixouTheme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                            ActionButton(
-                                title: gestalt.sourceIsDevice ? "Appliquer sur l'appareil" : "Enregistrer le fichier local",
-                                icon: "checkmark.circle.fill",
-                                tone: .green
-                            ) {
-                                KixouHaptics.tap()
-                                Task { await gestalt.apply() }
-                            }
-                            .disabled(gestalt.isBusy)
-                            MiniButton(title: "Annuler les modifications", icon: "arrow.uturn.backward", tone: .orange) {
-                                showClearConfirm = true
+                }
+                if !gestalt.cacheDataChanges.isEmpty {
+                    Section("CacheData (\(gestalt.cacheDataChanges.count))") {
+                        ForEach(gestalt.cacheDataChanges) { change in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(change.name)
+                                    .font(.system(.subheadline, design: .monospaced))
+                                    .foregroundStyle(KixouTheme.text)
+                                Text("Décalage 0x\(String(change.offset, radix: 16, uppercase: true)) · \(change.before ? "true" : "false") → \(change.after ? "true" : "false")")
+                                    .font(.system(.footnote, design: .monospaced))
+                                    .foregroundStyle(KixouTheme.secondary)
                             }
                         }
                     }
                 }
+                Section {
+                    Text("Vérifie les valeurs ci-dessus. Une sauvegarde est créée avant l'écriture, puis le plist est relu et comparé.")
+                        .font(.footnote)
+                        .foregroundStyle(KixouTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        KixouHaptics.tap()
+                        Task { await gestalt.apply() }
+                    } label: {
+                        Label(gestalt.sourceIsDevice ? "Appliquer sur l'appareil" : "Enregistrer le fichier local",
+                              systemImage: "checkmark.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(KixouTheme.green)
+                    .disabled(gestalt.isBusy)
+                    Button(role: .destructive) {
+                        showClearConfirm = true
+                    } label: {
+                        Label("Annuler les modifications", systemImage: "arrow.uturn.backward")
+                    }
+                } header: {
+                    Text("Appliquer")
+                }
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Modifications")
         .navigationBarTitleDisplayMode(.inline)
         .kitAlert("MobileGestalt", message: $gestalt.message)
@@ -106,26 +93,26 @@ struct GestaltChangesView: View {
         let after = gestalt.preview?.extra[key]
         return VStack(alignment: .leading, spacing: 6) {
             Text(key)
-                .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced))
                 .foregroundStyle(KixouTheme.text)
                 .textSelection(.enabled)
             HStack(alignment: .top, spacing: 8) {
                 Text("AVANT")
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(KixouTheme.secondary)
                     .frame(width: 46, alignment: .leading)
                 Text(summary(before))
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(KixouTheme.secondary)
                     .lineLimit(3)
             }
             HStack(alignment: .top, spacing: 8) {
                 Text("APRÈS")
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(KixouTheme.green)
                     .frame(width: 46, alignment: .leading)
                 Text(summary(after))
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(3)
             }

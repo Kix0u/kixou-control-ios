@@ -25,24 +25,20 @@ struct NightView: View {
     private var nightActive: Bool { api.isNightActive }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                nightHero
-                schedulerCard
-                displayCard
-                inputCard
-                subsystemsCard
-                mediaCard
-                automationCard
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
+        List {
+            heroSection
+            schedulerSection
+            displaySection
+            inputSection
+            subsystemsSection
+            mediaSection
+            automationSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Mode Nuit")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { ConnectionStatusButton() }
+        }
         .refreshable { await loadAll() }
         .task {
             if !didLoad {
@@ -80,86 +76,51 @@ struct NightView: View {
 
     // MARK: - Hero
 
-    private var nightHero: some View {
-        KixouCard(title: "Mode nuit silencieux", icon: "moon",
-                  badge: nightActive ? "Actif" : "Prêt",
-                  badgeTone: nightActive ? .green : .neutral) {
+    private var heroSection: some View {
+        Section {
             ActionButton(title: nightActive ? "Quitter le mode nuit" : "Activer le mode nuit",
                          icon: nightActive ? "sun.max.fill" : "moon.stars.fill",
                          tone: nightActive ? .neutral : .cyan,
                          filled: !nightActive) {
                 Task { await api.toggleNightMode(!nightActive) }
             }
-
-            VStack(alignment: .leading, spacing: 8) {
-                checklistItem("Écrans coupés (hard-lock)")
-                checklistItem("Ryzen verrouillé 1.8 GHz · 22 threads C6")
-                checklistItem("RTX 4060 Ti P8 · 210/405 MHz · 0 RPM")
-                checklistItem("RGB & LEDs éteintes (#000000)")
-                checklistItem("Codec audio Realtek muet (D3 sleep)")
-                checklistItem("Clavier & souris gelés")
-                checklistItem("Hotspot Wi-Fi 6 & serveur actifs")
-            }
+            checklistItem("Écrans coupés (hard-lock)")
+            checklistItem("Ryzen verrouillé 1.8 GHz · 22 threads C6")
+            checklistItem("RTX 4060 Ti P8 · 210/405 MHz · 0 RPM")
+            checklistItem("RGB & LEDs éteintes (#000000)")
+            checklistItem("Codec audio Realtek muet (D3 sleep)")
+            checklistItem("Clavier & souris gelés")
+            checklistItem("Hotspot Wi-Fi 6 & serveur actifs")
+        } header: {
+            Text("Mode nuit silencieux")
+        } footer: {
+            Text(nightActive ? "Le mode nuit est actif." : "Prêt à activer.")
         }
     }
 
     private func checklistItem(_ text: String) -> some View {
-        HStack(spacing: 10) {
-            Circle()
-                .fill(KixouTheme.accent)
-                .frame(width: 4, height: 4)
-            Text(text)
-                .font(.system(size: 13))
-                .foregroundStyle(KixouTheme.secondary)
-        }
-        .frame(minHeight: 20)
+        Label(text, systemImage: "checkmark.circle.fill")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .symbolRenderingMode(.hierarchical)
     }
 
     // MARK: - Scheduler
 
-    private var schedulerCard: some View {
-        KixouCard(title: "Scheduler minuit", icon: "calendar.badge.clock", badge: "24/7", badgeTone: .cyan) {
+    private var schedulerSection: some View {
+        Section {
             ToggleRow(title: "Automatisation quotidienne",
                       subtitle: "Active et libère le mode silencieux selon l'horaire",
                       isOn: $scheduleEnabled)
-
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Début")
-                        .font(.system(size: 12))
-                        .foregroundStyle(KixouTheme.secondary)
-                    DatePicker("", selection: $startTime, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .tint(KixouTheme.cyan)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Fin")
-                        .font(.system(size: 12))
-                        .foregroundStyle(KixouTheme.secondary)
-                    DatePicker("", selection: $endTime, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .tint(KixouTheme.cyan)
-                }
-                Spacer()
+            DatePicker("Début", selection: $startTime, displayedComponents: .hourAndMinute)
+            DatePicker("Fin", selection: $endTime, displayedComponents: .hourAndMinute)
+            Picker("Action au réveil", selection: $restoreMode) {
+                Text("Restaurer 100 % stock").tag("STOCK_RESTORE")
+                Text("Rester en LIGHT-ECO").tag("LIGHT_ECO")
+                Text("Arrêt complet").tag("SHUTDOWN")
+                Text("Mise en veille").tag("SLEEP")
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Action au réveil")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.secondary)
-                Picker("Action au réveil", selection: $restoreMode) {
-                    Text("Restaurer 100 % stock").tag("STOCK_RESTORE")
-                    Text("Rester en LIGHT-ECO").tag("LIGHT_ECO")
-                    Text("Arrêt complet").tag("SHUTDOWN")
-                    Text("Mise en veille").tag("SLEEP")
-                }
-                .pickerStyle(.menu)
-                .tint(KixouTheme.cyan)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
+            .pickerStyle(.menu)
             ActionButton(title: "Enregistrer l'horaire", icon: "checkmark.circle.fill", tone: .cyan) {
                 Task {
                     await api.saveNightSchedule(enabled: scheduleEnabled,
@@ -169,22 +130,23 @@ struct NightView: View {
                     syncNight()
                 }
             }
+        } header: {
+            Text("Scheduler minuit")
         }
     }
 
     // MARK: - Display
 
-    private var displayCard: some View {
-        KixouCard(title: "Écran & moniteur", icon: "display", badge: "DDC/CI", badgeTone: .neutral) {
+    private var displaySection: some View {
+        Section {
             HStack(spacing: 8) {
-                ActionButton(title: "Éteindre", icon: "moon.fill", tone: .red) {
+                ActionButton(title: "Éteindre", icon: "moon.fill", tone: .red, compact: true) {
                     Task { await api.setScreen(on: false) }
                 }
-                ActionButton(title: "Réveiller", icon: "sun.max.fill", tone: .green) {
+                ActionButton(title: "Réveiller", icon: "sun.max.fill", tone: .green, compact: true) {
                     Task { await api.setScreen(on: true) }
                 }
             }
-
             ToggleRow(title: "Hard-lock écrans éteints",
                       subtitle: "Blackout persistant, ignore les réveils souris",
                       badge: (api.peripherals.hardLockScreen ?? false) ? "LOCKED" : "OFF",
@@ -193,7 +155,6 @@ struct NightView: View {
                         get: { api.peripherals.hardLockScreen ?? false },
                         set: { value in Task { await api.setHardLock(value) } }
                       ), danger: true)
-
             ToggleRow(title: "Switch 60 Hz éco",
                       subtitle: "Réduit la charge du moteur d'affichage GPU",
                       badge: (api.peripherals.refreshRate60hz ?? false) ? "60 HZ" : "NATIVE",
@@ -202,20 +163,20 @@ struct NightView: View {
                         get: { api.peripherals.refreshRate60hz ?? false },
                         set: { value in Task { await api.setRefreshRate60(value) } }
                       ))
-
             SliderRow(title: "Luminosité DDC/CI",
                       valueLabel: "\(Int(brightness)) %",
-                      value: $brightness, range: 0...100, step: 1,
-                      tint: KixouTheme.cyan) { editing in
+                      value: $brightness, range: 0...100, step: 1) { editing in
                 if !editing { Task { await api.setBrightness(Int(brightness)) } }
             }
+        } header: {
+            Text("Écran & moniteur · DDC/CI")
         }
     }
 
     // MARK: - Input
 
-    private var inputCard: some View {
-        KixouCard(title: "Clavier & souris", icon: "keyboard", badge: "0 W USB", badgeTone: .red) {
+    private var inputSection: some View {
+        Section("Clavier & souris") {
             ToggleRow(title: "Souris — gel safe (Mode A)",
                       subtitle: "Win32 BlockInput + blocage des réveils",
                       isOn: Binding(get: { api.peripherals.mouseMode1Blocked ?? false },
@@ -243,8 +204,8 @@ struct NightView: View {
 
     // MARK: - Subsystems
 
-    private var subsystemsCard: some View {
-        KixouCard(title: "Sous-systèmes", icon: "powerplug", badge: "CUTOFFS", badgeTone: .orange) {
+    private var subsystemsSection: some View {
+        Section {
             ToggleRow(title: "Webcam", subtitle: "Désactivation PnP caméra pour confidentialité & énergie",
                       badge: "0 W", badgeTone: .red,
                       isOn: Binding(get: { api.peripherals.webcamDisabled ?? false },
@@ -272,10 +233,9 @@ struct NightView: View {
                       isOn: Binding(get: { api.peripherals.rgbBlackout ?? false },
                                     set: { value in Task { await api.setRgbBlackout(value) } }),
                       danger: true)
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Text("Couleur RGB")
-                    .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.body)
                 Spacer(minLength: 4)
                 ForEach(["00FF66", "00B4FF", "B000FF", "FF6B00", "FFFFFF"], id: \.self) { hex in
                     Button {
@@ -284,26 +244,30 @@ struct NightView: View {
                     } label: {
                         Circle()
                             .fill(Color(hex: UInt32(hex, radix: 16) ?? 0xFFFFFF))
-                            .frame(width: 18, height: 18)
+                            .frame(width: 24, height: 24)
                             .overlay(
                                 Circle().strokeBorder(rgbHex.uppercased() == hex
                                                       ? KixouTheme.text
-                                                      : KixouTheme.stroke,
+                                                      : Color(.separator),
                                                       lineWidth: rgbHex.uppercased() == hex ? 2 : 1)
                             )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Couleur \(hex)")
                 }
-                TextField("#RRGGBB", text: $rgbHex)
-                    .font(.kixou(size: 10, weight: .medium, design: .monospaced))
+            }
+            HStack(spacing: 8) {
+                TextField("Couleur RGB (#RRGGBB)", text: $rgbHex)
+                    .font(.body.monospaced())
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .multilineTextAlignment(.center)
-                    .frame(width: 78)
-                    .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(KixouTheme.cardRaised))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+                    .multilineTextAlignment(.trailing)
                     .onSubmit { Task { await api.setRgbColor(rgbHex) } }
+                Button("Appliquer") {
+                    Task { await api.setRgbColor(rgbHex) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
             ToggleRow(title: "Bouton d'allumage",
                       subtitle: "Verrouille le bouton du boîtier",
@@ -312,22 +276,15 @@ struct NightView: View {
                       isOn: Binding(get: { api.peripherals.powerButtonLocked ?? false },
                                     set: { value in Task { await api.setPowerButtonLock(value) } }),
                       danger: true)
-            HStack(spacing: 8) {
-                Text("Action du bouton power")
-                    .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
-                Spacer(minLength: 4)
-                Picker("Action", selection: $powerAction) {
-                    Text("Rien").tag("nothing")
-                    Text("Veille").tag("sleep")
-                    Text("Hiberner").tag("hibernate")
-                    Text("Arrêter").tag("shutdown")
-                }
-                .pickerStyle(.menu)
-                .tint(KixouTheme.orange)
-                .onChange(of: powerAction) { _, value in
-                    Task { await api.setPowerButtonAction(value) }
-                }
+            Picker("Action du bouton power", selection: $powerAction) {
+                Text("Rien").tag("nothing")
+                Text("Veille").tag("sleep")
+                Text("Hiberner").tag("hibernate")
+                Text("Arrêter").tag("shutdown")
+            }
+            .pickerStyle(.menu)
+            .onChange(of: powerAction) { _, value in
+                Task { await api.setPowerButtonAction(value) }
             }
             ToggleRow(title: "LED bouton & boîtier",
                       subtitle: "Coupe l'éclairage du bouton et de la carte mère",
@@ -336,71 +293,61 @@ struct NightView: View {
                       isOn: Binding(get: { api.peripherals.chassisLedOff ?? false },
                                     set: { value in Task { await api.setChassisLed(value) } }),
                       danger: true)
+        } header: {
+            Text("Sous-systèmes")
         }
     }
 
     // MARK: - Media
 
-    private var mediaCard: some View {
-        KixouCard(title: "Média & volume", icon: "speaker.wave.2.fill", badge: "REALTEK", badgeTone: .neutral) {
+    private var mediaSection: some View {
+        Section("Média & volume · Realtek") {
             SliderRow(title: "Volume master",
                       valueLabel: "\(Int(volume)) %",
-                      value: $volume, range: 0...100, step: 2,
-                      tint: KixouTheme.cyan) { editing in
+                      value: $volume, range: 0...100, step: 2) { editing in
                 if !editing { Task { await api.setVolume(Int(volume)) } }
             }
             HStack(spacing: 8) {
-                mediaButton("backward.fill", action: "prev", tone: .neutral)
-                mediaButton("playpause.fill", action: "playpause", tone: .cyan)
-                mediaButton("forward.fill", action: "next", tone: .neutral)
-                mediaButton("speaker.slash.fill", action: "mute", tone: .red)
+                mediaButton("backward.fill", action: "prev", tone: .neutral, label: "Piste précédente")
+                mediaButton("playpause.fill", action: "playpause", tone: .cyan, label: "Lecture et pause")
+                mediaButton("forward.fill", action: "next", tone: .neutral, label: "Piste suivante")
+                mediaButton("speaker.slash.fill", action: "mute", tone: .red, label: "Muet")
             }
         }
     }
 
-    private func mediaButton(_ icon: String, action: String, tone: KixouTone) -> some View {
+    private func mediaButton(_ icon: String, action: String, tone: KixouTone, label: String) -> some View {
         Button {
             Task { await api.sendMediaKey(action) }
         } label: {
             Image(systemName: icon)
-                .font(.kixou(size: 15, weight: .medium))
-                .foregroundStyle(tone == .neutral ? KixouTheme.text : tone.color)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(tone == .neutral ? KixouTheme.cardRaised : tone.background)
-                )
+                .frame(maxWidth: .infinity, minHeight: 32)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bordered)
+        .tint(tone == .neutral ? KixouTheme.accent : tone.color)
+        .accessibilityLabel(label)
     }
 
     // MARK: - Automation
 
-    private var automationCard: some View {
-        KixouCard(title: "Règles automatiques", icon: "gearshape.2.fill",
-                  badge: automationEnabled ? "ON" : "OFF",
-                  badgeTone: automationEnabled ? .green : .neutral) {
+    private var automationSection: some View {
+        Section {
             ToggleRow(title: "Moteur d'automatisation",
                       subtitle: "Les actions manuelles restent prioritaires 90 s",
                       isOn: $automationEnabled)
-
             ToggleRow(title: "Inactivité → LIGHT-ECO",
                       subtitle: "Bascule après \(Int(idleMinutes)) min sans clavier/souris",
                       isOn: $idleEnabled)
             SliderRow(title: "Seuil d'inactivité", valueLabel: "\(Int(idleMinutes)) min",
                       value: $idleMinutes, range: 5...60, step: 5, tint: KixouTheme.orange)
-
             ToggleRow(title: "Hotspot vide → écrans off",
                       subtitle: "ULTRA-ECO après \(Int(emptyMinutes)) min sans client",
                       isOn: $emptyEnabled)
             SliderRow(title: "Seuil sans client", valueLabel: "\(Int(emptyMinutes)) min",
                       value: $emptyMinutes, range: 5...120, step: 5, tint: KixouTheme.orange)
-
             ToggleRow(title: "Réveil au retour d'un client",
                       subtitle: "Rallume les écrans et restaure le profil",
                       isOn: $returnWake)
-
             ActionButton(title: "Enregistrer les règles", icon: "checkmark.circle.fill", tone: .cyan) {
                 Task {
                     await api.saveAutomation(enabled: automationEnabled,
@@ -412,6 +359,10 @@ struct NightView: View {
                     syncAutomation()
                 }
             }
+        } header: {
+            Text("Règles automatiques")
+        } footer: {
+            Text(automationEnabled ? "Moteur actif." : "Moteur désactivé.")
         }
     }
 

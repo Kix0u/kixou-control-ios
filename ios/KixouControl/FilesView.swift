@@ -20,21 +20,14 @@ struct FilesView: View {
     @State private var showExecuteConfirm = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                guardCard
-                uploadCard
-                filesCard
-                clipboardCard
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
-            .padding(.bottom, 28)
+        List {
+            storageSection
+            uploadSection
+            filesSection
+            clipboardSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Fichiers")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .refreshable { await api.fetchDropzone() }
         .task {
             if !didLoad {
@@ -93,152 +86,137 @@ struct FilesView: View {
 
     // MARK: - Disk guard
 
-    private var guardCard: some View {
+    private var storageSection: some View {
         let guardInfo = api.diskGuard
         let used = guardInfo?.usedPct ?? 0
         let canUpload = guardInfo?.canUpload ?? true
-        return KixouCard(title: "Garde disque", icon: "internaldrive",
-                         badge: canUpload ? "SAFE" : "FULL",
-                         badgeTone: canUpload ? .green : .red) {
-            HStack(spacing: 10) {
-                KpiCard(label: "Libre", value: Fmt.number(guardInfo?.freeGb, digits: 1),
-                        unit: "Go", detail: "Seuil \(Fmt.number(guardInfo?.thresholdGb, digits: 1)) Go",
-                        icon: "internaldrive.fill", tone: canUpload ? .green : .red)
-                KpiCard(label: "Total", value: Fmt.number(guardInfo?.totalGb, digits: 0),
-                        unit: "Go", detail: "\(Fmt.number(used, digits: 0)) % utilisé",
-                        icon: "externaldrive.fill", tone: .cyan)
+        let barTint = used > 90 ? KixouTheme.red : (used > 75 ? KixouTheme.orange : KixouTheme.green)
+        return Section {
+            MetricRow(label: "Espace libre",
+                      value: "\(Fmt.number(guardInfo?.freeGb, digits: 1)) Go",
+                      tone: canUpload ? .green : .red)
+            MetricRow(label: "Espace total",
+                      value: "\(Fmt.number(guardInfo?.totalGb, digits: 0)) Go")
+            MetricRow(label: "Seuil d'alerte",
+                      value: "\(Fmt.number(guardInfo?.thresholdGb, digits: 1)) Go")
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressView(value: min(max(used, 0), 100), total: 100)
+                    .tint(barTint)
+                Text(canUpload
+                     ? "Uploads autorisés · \(Fmt.number(used, digits: 0)) % utilisé"
+                     : "Uploads bloqués — libérez de l'espace sur le PC")
+                    .font(.footnote)
+                    .foregroundStyle(canUpload ? KixouTheme.secondary : KixouTheme.red)
             }
-
-            VStack(alignment: .leading, spacing: 5) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(KixouTheme.cardRaised)
-                        Capsule()
-                            .fill(used > 90 ? KixouTheme.red : used > 75 ? KixouTheme.orange : KixouTheme.green)
-                            .frame(width: max(4, geo.size.width * min(max(used, 0), 100) / 100))
-                    }
-                }
-                .frame(height: 7)
-                Text(canUpload ? "Uploads autorisés" : "Uploads bloqués — libérez de l'espace sur le PC")
-                    .font(.kixou(size: 9, weight: .medium, design: .rounded))
-                    .foregroundStyle(canUpload ? KixouTheme.muted : KixouTheme.red)
+        } header: {
+            HStack {
+                Text("Garde disque")
+                Spacer()
+                TechBadge(text: canUpload ? "SAFE" : "FULL", tone: canUpload ? .green : .red)
             }
         }
     }
 
     // MARK: - Upload
 
-    private var uploadCard: some View {
+    private var uploadSection: some View {
         let canUpload = api.diskGuard?.canUpload ?? true
-        return KixouCard(title: "Envoyer vers le PC", icon: "arrow.up.doc.fill",
-                  badge: api.isUploading ? "UPLOAD" : "DROPZONE",
-                  badgeTone: api.isUploading ? .orange : .purple) {
+        return Section {
             Button {
                 showImporter = true
             } label: {
-                VStack(spacing: 7) {
-                    Image(systemName: "icloud.and.arrow.up.fill")
-                        .font(.kixou(size: 24, weight: .semibold))
-                        .foregroundStyle(KixouTheme.purple)
-                    Text("Choisir un fichier")
-                        .font(.kixou(size: 11.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.text)
-                    Text("Le fichier arrive dans le Dropzone du PC")
-                        .font(.kixou(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(KixouTheme.purple.opacity(0.08))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-                                .foregroundStyle(KixouTheme.purple.opacity(0.4))
-                        )
-                )
+                Label("Choisir un fichier", systemImage: "icloud.and.arrow.up")
             }
-            .buttonStyle(.plain)
             .disabled(!canUpload)
-            .opacity(canUpload ? 1 : 0.45)
 
             if api.isUploading {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(api.uploadedFileName ?? "Envoi…")
-                            .font(.kixou(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(KixouTheme.text)
+                            .font(.subheadline)
                             .lineLimit(1)
                         Spacer()
                         Text("\(Int(api.uploadProgress * 100)) %")
-                            .font(.kixou(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundStyle(KixouTheme.purple)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
                     }
                     ProgressView(value: api.uploadProgress)
-                        .tint(KixouTheme.purple)
                 }
             }
 
-            HStack(spacing: 8) {
-                ActionButton(title: "Ouvrir le dossier", icon: "folder.fill", tone: .cyan, filled: false) {
-                    Task { await api.openDropzoneFolder() }
-                }
-                ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral, filled: false) {
-                    Task { await api.fetchDropzone() }
-                }
+            Button {
+                Task { await api.openDropzoneFolder() }
+            } label: {
+                Label("Ouvrir le dossier sur le PC", systemImage: "folder")
             }
+            Button {
+                Task { await api.fetchDropzone() }
+            } label: {
+                Label("Actualiser la liste", systemImage: "arrow.clockwise")
+            }
+        } header: {
+            HStack {
+                Text("Envoyer vers le PC")
+                Spacer()
+                TechBadge(text: api.isUploading ? "ENVOI" : "DROPZONE",
+                          tone: api.isUploading ? .orange : .purple)
+            }
+        } footer: {
+            Text(canUpload
+                 ? "Le fichier arrive dans le Dropzone du PC."
+                 : "Les envois sont bloqués tant que le disque du PC est plein.")
         }
     }
 
     // MARK: - Files
 
-    private var filesCard: some View {
-        KixouCard(title: "Fichiers du Dropzone", icon: "folder.fill",
-                  badge: "\(api.dropzoneFiles.count)", badgeTone: .neutral) {
+    private var filesSection: some View {
+        Section {
             if api.dropzoneFiles.isEmpty {
                 EmptyStateRow(text: "Le Dropzone est vide.")
             } else {
-                VStack(spacing: 8) {
-                    ForEach(api.dropzoneFiles) { file in
-                        fileRow(file)
-                    }
+                ForEach(api.dropzoneFiles) { file in
+                    fileRow(file)
                 }
+            }
+        } header: {
+            HStack {
+                Text("Fichiers du Dropzone")
+                Spacer()
+                Text("\(api.dropzoneFiles.count)")
+                    .foregroundStyle(.secondary)
             }
         }
     }
 
     private func fileRow(_ file: DropzoneFile) -> some View {
         let name = file.filename ?? file.name
-        return HStack(spacing: 9) {
+        let nameToDelete = name
+        return HStack(spacing: 12) {
             Image(systemName: fileIcon(name))
-                .font(.kixou(size: 15, weight: .semibold))
-                .foregroundStyle(KixouTheme.cyan)
+                .font(.body)
+                .foregroundStyle(KixouTheme.accent)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.displayName)
-                    .font(.kixou(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(KixouTheme.text)
+                    .font(.body)
                     .lineLimit(1)
                 Text("\(file.displaySize) · \(file.displayDate)")
-                    .font(.kixou(size: 8.5, weight: .medium, design: .rounded))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Button {
-                Task { await api.downloadDropzoneFile(name) }
-            } label: {
-                Image(systemName: "arrow.down.circle")
-                    .font(.kixou(size: 15, weight: .semibold))
-                    .foregroundStyle(KixouTheme.green)
-            }
-            .buttonStyle(.plain)
             Menu {
                 Button {
                     Task { previewURL = await api.previewDropzoneFile(name) }
                 } label: {
                     Label("Aperçu QuickLook", systemImage: "eye")
+                }
+                Button {
+                    Task { await api.downloadDropzoneFile(name) }
+                } label: {
+                    Label("Télécharger sur l'iPhone", systemImage: "arrow.down.circle")
                 }
                 Button {
                     Task { await api.openDropzoneFile(name) }
@@ -273,14 +251,25 @@ struct FilesView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.kixou(size: 15, weight: .semibold))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Actions pour \(file.displayName)")
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                fileToDelete = nameToDelete
+                showDeleteConfirm = true
+            } label: {
+                Label("Supprimer", systemImage: "trash")
+            }
+            Button {
+                Task { await api.downloadDropzoneFile(name) }
+            } label: {
+                Label("Télécharger", systemImage: "arrow.down.circle")
+            }
+        }
     }
 
     private func fileIcon(_ name: String) -> String {
@@ -299,38 +288,58 @@ struct FilesView: View {
 
     // MARK: - Clipboard
 
-    private var clipboardCard: some View {
-        KixouCard(title: "Presse-papiers partagé", icon: "doc.on.clipboard.fill",
-                  badge: "SYNC", badgeTone: .purple) {
+    private var clipboardSection: some View {
+        Section {
             TextEditor(text: $api.clipboardText)
-                .font(.kixou(size: 11, weight: .medium, design: .monospaced))
-                .scrollContentBackground(.hidden)
-                .frame(height: 110)
-                .padding(10)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(KixouTheme.cardRaised.opacity(0.85)))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
-                .foregroundStyle(KixouTheme.text)
+                .font(.system(.footnote, design: .monospaced))
+                .frame(minHeight: 110)
+                .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
 
             HStack(spacing: 8) {
-                ActionButton(title: "Lire le PC", icon: "arrow.down.doc.fill", tone: .cyan, filled: false) {
+                Button {
                     Task { await api.fetchClipboard() }
+                } label: {
+                    Label("Lire le PC", systemImage: "arrow.down.doc")
+                        .frame(maxWidth: .infinity)
                 }
-                ActionButton(title: "Copier dans Windows", icon: "arrow.up.doc.fill", tone: .purple) {
+                .buttonStyle(.bordered)
+                Button {
                     Task { await api.pushClipboard(api.clipboardText) }
+                } label: {
+                    Label("Copier dans Windows", systemImage: "arrow.up.doc")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.borderedProminent)
             }
 
             HStack(spacing: 8) {
-                MiniButton(title: "Coller", icon: "doc.on.clipboard", tone: .neutral) {
+                Button {
                     if let text = UIPasteboard.general.string {
                         api.clipboardText = text
                         api.showToast("Collé depuis l'iPhone", tone: .info)
                     }
+                } label: {
+                    Label("Coller", systemImage: "doc.on.clipboard")
                 }
-                MiniButton(title: "Copier", icon: "doc.on.doc", tone: .neutral) {
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Button {
                     UIPasteboard.general.string = api.clipboardText
                     api.showToast("Copié sur l'iPhone", tone: .info)
+                } label: {
+                    Label("Copier", systemImage: "doc.on.doc")
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+
+                Spacer(minLength: 0)
+            }
+        } header: {
+            HStack {
+                Text("Presse-papiers partagé")
+                Spacer()
+                TechBadge(text: "SYNC", tone: .purple)
             }
         }
     }

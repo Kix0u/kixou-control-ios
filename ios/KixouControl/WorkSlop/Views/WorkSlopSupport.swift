@@ -130,7 +130,7 @@ enum WorkSlopText {
         }
     }
 
-    /// French wording for the engine errors shown in the Résultat card
+    /// French wording for the engine errors shown in the Résultat section
     /// (engine details such as device replies stay verbatim).
     static func restoreError(_ error: RestoreError) -> String {
         switch error {
@@ -166,7 +166,7 @@ enum WorkSlopText {
     }
 
     /// French wording for a refused pairing file (same checks and order as
-    /// `PairingStore.format(of:)`), shown in the device card note.
+    /// `PairingStore.format(of:)`), shown in the device section note.
     static func pairingDiagnosis(_ data: Data) -> String {
         guard let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
             return "Fichier refusé : ce n'est pas une liste de propriétés (plist). Exporte un nouveau fichier d'appairage et réessaie."
@@ -206,46 +206,53 @@ enum WorkSlopText {
 
 // MARK: - Shared small views
 
-/// Hairline used between rows inside a card.
+/// Native divider used between rows.
 struct WorkSlopDivider: View {
     var body: some View {
-        Rectangle()
-            .fill(KixouTheme.stroke)
-            .frame(height: 1)
-            .padding(.vertical, 2)
+        Divider()
     }
 }
 
-/// Check / cross line used by the Apply preflight and the device card.
+/// Check / cross line used by the Apply preflight and the device section.
 struct WorkSlopCheckRow: View {
     let title: String
     let ok: Bool
     var detail: String? = nil
     var info: Bool = false
 
+    private var tint: Color {
+        if info { return KixouTheme.accent }
+        return ok ? KixouTheme.green : KixouTheme.red
+    }
+
+    private var symbol: String {
+        if info { return "info.circle.fill" }
+        return ok ? "checkmark.circle.fill" : "xmark.circle.fill"
+    }
+
     var body: some View {
-        HStack(spacing: KixouSpace.m) {
-            Image(systemName: info ? "info.circle.fill" : (ok ? "checkmark.circle.fill" : "xmark.circle.fill"))
-                .font(.system(size: 15))
-                .foregroundStyle(info ? KixouTheme.accent : (ok ? KixouTheme.green : KixouTheme.red))
-                .frame(width: 18)
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline)
+                .foregroundStyle(tint)
+                .frame(width: 20)
             Text(title)
-                .font(.system(size: 14))
+                .font(.body)
                 .foregroundStyle(KixouTheme.text)
             Spacer(minLength: 8)
             if let detail {
                 Text(detail)
-                    .font(KixouType.mono(11))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(KixouTheme.secondary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(2)
             }
         }
-        .frame(minHeight: 28)
+        .frame(minHeight: 32)
     }
 }
 
-/// Labelled text field in the console style.
+/// Native labelled text field.
 struct WorkSlopField: View {
     let title: String
     @Binding var text: String
@@ -253,33 +260,24 @@ struct WorkSlopField: View {
     var mono: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title.uppercased())
-                .font(KixouType.micro)
-                .tracking(1.1)
-                .foregroundStyle(KixouTheme.muted)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(KixouTheme.secondary)
             TextField(placeholder, text: $text)
-                .font(mono ? .system(size: 13, design: .monospaced) : .system(size: 14))
-                .foregroundStyle(KixouTheme.text)
+                .font(mono ? .body.monospaced() : .body)
                 .textInputAutocapitalization(mono ? .never : .words)
                 .autocorrectionDisabled(mono)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 42)
-                .background(KixouTheme.cardRaised,
-                            in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                        .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                }
+                .textFieldStyle(.roundedBorder)
         }
     }
 }
 
 // MARK: - Feature row (toggle + details sheet)
 
-/// One tweak of the WorkSlop catalog, in the Kixou console style: a toggle
-/// that only unlocks when the device gate is open and the iOS version is in
-/// the feature's window, plus a Détails sheet that names what is written.
+/// One tweak of the WorkSlop catalog: a native toggle that only unlocks when
+/// the device gate is open and the iOS version is in the feature's window,
+/// plus a Détails sheet that names what is written.
 struct WorkSlopFeatureRow: View {
     let feature: Feature
     @EnvironmentObject private var selection: SelectionStore
@@ -317,25 +315,25 @@ struct WorkSlopFeatureRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: KixouSpace.xs) {
+        HStack(alignment: .center, spacing: 8) {
             Toggle(isOn: Binding(
                 get: { selection.isOn(feature.id) },
                 set: { on in
                     selection.set(feature.id, on)
                     KixouHaptics.tap()
                 })) {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(feature.title)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.body)
                         .foregroundStyle(KixouTheme.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(feature.subtitle)
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.caption)
+                        .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !availability.isEnabled {
                         Text("Requiert \(feature.window.label)")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption2)
                             .foregroundStyle(KixouTheme.orange)
                     }
                 }
@@ -343,50 +341,34 @@ struct WorkSlopFeatureRow: View {
             .tint(KixouTheme.accent)
             .disabled(!toggleEnabled)
 
-            HStack(spacing: 6) {
-                Text("Route : \(feature.route == .partialRestore ? "partielle" : "complète")")
-                    .font(.system(size: 10))
-                    .foregroundStyle(KixouTheme.muted)
-                Spacer(minLength: 0)
-                Button {
-                    KixouHaptics.tap()
-                    showInfo = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "info.circle")
-                            .font(.system(size: 11, weight: .medium))
-                        Text("Détails")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .foregroundStyle(KixouTheme.accent)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 28)
-                    .background(KixouTheme.cardRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
-                }
-                .buttonStyle(KixouPressStyle())
+            Button {
+                KixouHaptics.tap()
+                showInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.body)
             }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Détails de \(feature.title)")
         }
-        .opacity(availability.isEnabled ? 1 : 0.6)
-        .padding(.vertical, 6)
+        .opacity(availability.isEnabled ? 1 : 0.55)
+        .padding(.vertical, 2)
         .sheet(isPresented: $showInfo) {
             NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: KixouSpace.m) {
-                        Text(feature.title)
-                            .font(KixouType.headline)
-                            .foregroundStyle(KixouTheme.text)
+                List {
+                    Section("Tweak") {
+                        Text(feature.subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                    Section("Ce qui est écrit") {
                         Text(explanation)
-                            .font(.system(size: 13))
+                            .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(KixouTheme.gutter)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .scrollIndicators(.hidden)
-                .background(KixouBackground())
-                .navigationTitle("Détails du tweak")
+                .navigationTitle(feature.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {

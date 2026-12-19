@@ -11,9 +11,9 @@ enum TweakRoute: Hashable {
     case apply, group(String), icons, airFlit, guide, about
 }
 
-/// Hub fusionné « Tweaks » : réunit WorkSlop, Erosion et GestaltX dans un seul
-/// module — accès à l'appareil (pairing, tunnel VPN, MobileGestalt), presets
-/// MobileGestalt, thèmes et fichiers, tweaks iPhone WorkSlop et aide.
+/// Hub fusionné « Tweaks » en liste native : appareil et accès (pairing,
+/// tunnel VPN, MobileGestalt), MobileGestalt, thèmes et système, WorkSlop
+/// (appliquer, groupes de tweaks), conteneurs et aide.
 struct IOSTweaksHomeView: View {
     @StateObject private var gestalt = GestaltTweaksStore()
     @StateObject private var locator = ContainerLocator()
@@ -58,30 +58,32 @@ struct IOSTweaksHomeView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                ConsoleHeader(
-                    eyebrow: "Kixou · Tweaks iPhone",
-                    title: "Tweaks",
-                    subtitle: "WorkSlop · Erosion · GestaltX — MobileGestalt, thèmes, tweaks iPhone et fichiers.",
-                    trailing: AnyView(
-                        StatusPill(text: KITRuntime.supportLabel, active: KITRuntime.isSupported())
-                    )
-                )
-                deviceAccessCard
-                mobileGestaltCard
-                themingCard
-                applyCard
-                tweaksCard
-                helpCard
-                containerCard
-            }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 36)
+        List {
+            deviceAccessSection
+            mobileGestaltSection
+            themingSection
+            applySection
+            tweaksSection
+            containersSection
+            helpSection
         }
-        .background(KixouBackground())
-        .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.insetGrouped)
+        .navigationTitle("Tweaks")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ConnectionStatusButton()
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    KixouHaptics.tap()
+                    showRespring = true
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .accessibilityLabel("Respring")
+            }
+        }
         .navigationDestination(for: TweakRoute.self) { route in
             tweakDestination(route)
         }
@@ -119,6 +121,10 @@ struct IOSTweaksHomeView: View {
                     pairingNote = nil
                 }
             }
+        }
+        .refreshable {
+            status.refresh()
+            await refreshStores()
         }
         .task {
             if !gestalt.hasDocument && KITRuntime.wqSupported() {
@@ -180,234 +186,239 @@ struct IOSTweaksHomeView: View {
 
     // MARK: - Appareil & accès
 
-    private var deviceAccessCard: some View {
-        KixouCard(title: "Appareil & accès",
-                  icon: "iphone",
-                  badge: status.unlocked ? "PRÊT" : "VERROUILLÉ",
-                  badgeTone: status.unlocked ? .green : .orange) {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                HStack(spacing: KixouSpace.s) {
-                    StatusDot(active: status.pairingImported)
-                    Text("Fichier d'appairage")
-                        .font(.system(size: 14))
-                        .foregroundStyle(KixouTheme.text)
-                    Spacer(minLength: 8)
-                    Text(status.pairingImported ? "Importé" : "Absent")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(status.pairingImported ? KixouTheme.green : KixouTheme.muted)
-                }
-                HStack(spacing: KixouSpace.s) {
-                    StatusDot(active: status.vpnDetected)
-                    Text("Tunnel VPN")
-                        .font(.system(size: 14))
-                        .foregroundStyle(KixouTheme.text)
-                    Spacer(minLength: 8)
-                    Text(status.vpnDetected ? "Détecté" : "Absent")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(status.vpnDetected ? KixouTheme.green : KixouTheme.muted)
-                }
+    private var deviceAccessSection: some View {
+        Section {
+            HStack(spacing: 8) {
+                StatusDot(active: status.pairingImported)
+                Text("Fichier d'appairage")
+                Spacer(minLength: 8)
+                Text(status.pairingImported ? "Importé" : "Absent")
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            HStack(spacing: 8) {
+                StatusDot(active: status.vpnDetected)
+                Text("Tunnel VPN")
+                Spacer(minLength: 8)
+                Text(status.vpnDetected ? "Détecté" : "Absent")
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            MetricRow(label: "Modèle", value: KITRuntime.machine, monospaced: true)
+            MetricRow(label: "iOS", value: KITRuntime.versionLabel, monospaced: true)
+            MetricRow(label: "MobileGestalt",
+                      value: gestalt.hasDocument ? (gestalt.sourceIsDevice ? "appareil prêt" : "fichier local") : "non chargé",
+                      tone: gestalt.hasDocument ? .green : .neutral)
+            MetricRow(label: "Sauvegardes", value: "\(gestalt.backups.count)")
 
-                Hairline()
+            if gestalt.needsRespring {
+                KITNotice(text: "Des changements attendent un respring ou un redémarrage pour apparaître.")
+            }
+            Text(KITRuntime.supportHint)
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+            if !status.unlocked {
+                Text(WorkSlopText.lockedGate)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.orange)
+            }
+            if let pairingNote {
+                Text(pairingNote)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
 
-                MetricRow(label: "Modèle", value: KITRuntime.machine, monospaced: true)
-                MetricRow(label: "iOS", value: KITRuntime.versionLabel, monospaced: true)
-                MetricRow(label: "MobileGestalt",
-                          value: gestalt.hasDocument ? (gestalt.sourceIsDevice ? "appareil prêt" : "fichier local") : "non chargé",
-                          tone: gestalt.hasDocument ? .green : .neutral)
-                MetricRow(label: "Sauvegardes", value: "\(gestalt.backups.count)")
-
-                if gestalt.needsRespring {
-                    KITNotice(text: "Des changements attendent un respring ou un redémarrage pour apparaître.")
+            Button {
+                KixouHaptics.tap()
+                importingPairing = true
+            } label: {
+                Label(status.pairingImported ? "Réimporter le pairing" : "Importer le pairing",
+                      systemImage: "key.fill")
+            }
+            if status.pairingImported {
+                Button(role: .destructive) {
+                    deletePairing()
+                } label: {
+                    Label("Supprimer le pairing", systemImage: "trash")
                 }
-                Text(KITRuntime.supportHint)
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !status.unlocked {
-                    Text(WorkSlopText.lockedGate)
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let pairingNote {
-                    Text(pairingNote)
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                HStack(spacing: KixouSpace.s) {
-                    MiniButton(title: status.pairingImported ? "Réimporter" : "Importer",
-                               icon: "key.fill",
-                               tone: .cyan) {
-                        KixouHaptics.tap()
-                        importingPairing = true
-                    }
-                    if status.pairingImported {
-                        MiniButton(title: "Supprimer", icon: "trash", tone: .red) {
-                            deletePairing()
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    MiniButton(title: "Tunnel VPN ?", icon: "info.circle", tone: .neutral) {
-                        showTunnelInfo = true
-                    }
-                }
-
-                HStack(spacing: KixouSpace.s) {
-                    MiniButton(title: status.probing ? "Vérification…" : "Rafraîchir",
-                               icon: "arrow.triangle.2.circlepath",
-                               tone: .neutral) {
-                        KixouHaptics.tap()
-                        status.refresh()
-                        refreshAll()
-                    }
-                    Spacer(minLength: 0)
-                    MiniButton(title: "Respring", icon: "arrow.clockwise", tone: .cyan) {
-                        KixouHaptics.tap()
-                        showRespring = true
-                    }
-                }
+            }
+            Button {
+                showTunnelInfo = true
+            } label: {
+                Label("Tunnel VPN ?", systemImage: "info.circle")
+            }
+            Button {
+                KixouHaptics.tap()
+                refreshAll()
+            } label: {
+                Label(status.probing ? "Vérification…" : "Rafraîchir",
+                      systemImage: "arrow.clockwise")
+            }
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Appareil & accès")
+                Spacer()
+                TechBadge(text: status.unlocked ? "PRÊT" : "VERROUILLÉ",
+                          tone: status.unlocked ? .green : .orange)
             }
         }
     }
 
     private func refreshAll() {
-        Task {
-            if gestalt.hasDocument && KITRuntime.wqSupported() {
-                await gestalt.connect(showErrorAlert: true)
-            }
-            locator.quickLookup()
-            if KITRuntime.wqSupported() { await config.load() }
+        status.refresh()
+        Task { await refreshStores() }
+    }
+
+    private func refreshStores() async {
+        if gestalt.hasDocument && KITRuntime.wqSupported() {
+            await gestalt.connect(showErrorAlert: true)
         }
+        locator.quickLookup()
+        if KITRuntime.wqSupported() { await config.load() }
     }
 
     // MARK: - MobileGestalt (Erosion / GestaltX)
 
-    private var mobileGestaltCard: some View {
-        KixouCard(title: "MobileGestalt", icon: "slider.horizontal.3",
-                  badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount) modif." : nil,
-                  badgeTone: .cyan) {
-            VStack(spacing: 4) {
-                navRow("Préréglages", "Affichage, appareil, iPad, Intelligence, avancé. Région, WAPI et cache.",
-                       icon: "wand.and.stars", route: .presets,
-                       badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount)" : nil, tone: .cyan)
-                Hairline()
-                navRow("Modifications", "Avant / après des champs et des options de cache avant d'appliquer.",
-                       icon: "list.bullet.clipboard", route: .changes,
-                       badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount)" : nil, tone: .orange)
-                Hairline()
-                navRow("MG Control", "Éditeur de champs CacheExtra typés, ajout, renommage, suppression.",
-                       icon: "square.and.pencil", route: .fields, tone: .purple)
-                Hairline()
-                navRow("Sauvegardes", "Sauvegardes automatiques avant écriture, restauration, export.",
-                       icon: "externaldrive.badge.timemachine", route: .backups,
-                       badge: "\(gestalt.backups.count)", tone: .green)
-                Hairline()
-                navRow("Journal", "Lecture, différences, écritures vérifiées et journal worse_query.",
-                       icon: "text.alignleft", route: .logs,
-                       badge: "\(gestalt.logs.count)", tone: .neutral)
+    private var mobileGestaltSection: some View {
+        Section {
+            NavigationLink(value: TweakRoute.presets) {
+                KixouLinkRow(title: "Préréglages",
+                             subtitle: "Affichage, appareil, iPad, Intelligence, avancé. Région, WAPI et cache.",
+                             icon: "wand.and.stars",
+                             badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount)" : nil,
+                             tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.changes) {
+                KixouLinkRow(title: "Modifications",
+                             subtitle: "Avant / après des champs et des options de cache avant d'appliquer.",
+                             icon: "list.bullet.clipboard",
+                             badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount)" : nil,
+                             tone: .orange)
+            }
+            NavigationLink(value: TweakRoute.fields) {
+                KixouLinkRow(title: "MG Control",
+                             subtitle: "Éditeur de champs CacheExtra typés, ajout, renommage, suppression.",
+                             icon: "square.and.pencil", tone: .purple)
+            }
+            NavigationLink(value: TweakRoute.backups) {
+                KixouLinkRow(title: "Sauvegardes",
+                             subtitle: "Sauvegardes automatiques avant écriture, restauration, export.",
+                             icon: "externaldrive.badge.timemachine",
+                             badge: "\(gestalt.backups.count)", tone: .green)
+            }
+            NavigationLink(value: TweakRoute.logs) {
+                KixouLinkRow(title: "Journal",
+                             subtitle: "Lecture, différences, écritures vérifiées et journal worse_query.",
+                             icon: "text.alignleft",
+                             badge: "\(gestalt.logs.count)", tone: .neutral)
+            }
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("MobileGestalt")
+                Spacer()
+                if gestalt.changeCount > 0 {
+                    TechBadge(text: "\(gestalt.changeCount) modif.", tone: .cyan)
+                }
             }
         }
     }
 
     // MARK: - Thèmes & système (Erosion / GestaltX)
 
-    private var themingCard: some View {
-        KixouCard(title: "Thèmes & système", icon: "paintbrush.pointed") {
-            VStack(spacing: 4) {
-                navRow("Wallpapers PosterBoard", "Paquets .tendies, apply, reset et Clear Collections.",
-                       icon: "photo.on.rectangle.angled", route: .poster,
-                       badge: poster.packs.isEmpty ? nil : "\(poster.packs.count)", tone: .purple)
-                Hairline()
-                navRow("Wallpapers vidéo", "Transforme jusqu'à 5 vidéos courtes en wallpapers animés (VideoCAML).",
-                       icon: "video.badge.plus", route: .videos, tone: .purple)
-                Hairline()
-                navRow("Images de lancement", "Remplace l'écran de lancement des apps (SplashBoard).",
-                       icon: "app.badge", route: .launchImages, tone: .cyan)
-                Hairline()
-                navRow("Audio des apps", "Remplace les sons de notification des apps.",
-                       icon: "speaker.wave.2", route: .appAudio, tone: .orange)
-                Hairline()
-                navRow("Dialer Themer", "Thèmes ZIP pour le clavier de l'app Téléphone.",
-                       icon: "phone.dialpad", route: .dialer,
-                       badge: dialer.hasTheme ? "\(dialer.themedCount) touches" : nil, tone: .green)
-                Hairline()
-                navRow("Écran verrouillé et supervision", "Footnote sous l'heure et profil de supervision (MDM).",
-                       icon: "text.below.photo", route: .config, tone: .orange)
-                Hairline()
-                navRow("Fichiers système", "Groupes, conteneurs, plists et texte, import / export.",
-                       icon: "folder.badge.gearshape", route: .files, tone: .cyan)
+    private var themingSection: some View {
+        Section("Thèmes & système") {
+            NavigationLink(value: TweakRoute.poster) {
+                KixouLinkRow(title: "Wallpapers PosterBoard",
+                             subtitle: "Paquets .tendies, apply, reset et Clear Collections.",
+                             icon: "photo.on.rectangle.angled",
+                             badge: poster.packs.isEmpty ? nil : "\(poster.packs.count)",
+                             tone: .purple)
+            }
+            NavigationLink(value: TweakRoute.videos) {
+                KixouLinkRow(title: "Wallpapers vidéo",
+                             subtitle: "Transforme jusqu'à 5 vidéos courtes en wallpapers animés (VideoCAML).",
+                             icon: "video.badge.plus", tone: .purple)
+            }
+            NavigationLink(value: TweakRoute.launchImages) {
+                KixouLinkRow(title: "Images de lancement",
+                             subtitle: "Remplace l'écran de lancement des apps (SplashBoard).",
+                             icon: "app.badge", tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.appAudio) {
+                KixouLinkRow(title: "Audio des apps",
+                             subtitle: "Remplace les sons de notification des apps.",
+                             icon: "speaker.wave.2", tone: .orange)
+            }
+            NavigationLink(value: TweakRoute.dialer) {
+                KixouLinkRow(title: "Dialer Themer",
+                             subtitle: "Thèmes ZIP pour le clavier de l'app Téléphone.",
+                             icon: "phone.dialpad",
+                             badge: dialer.hasTheme ? "\(dialer.themedCount) touches" : nil,
+                             tone: .green)
+            }
+            NavigationLink(value: TweakRoute.config) {
+                KixouLinkRow(title: "Écran verrouillé et supervision",
+                             subtitle: "Footnote sous l'heure et profil de supervision (MDM).",
+                             icon: "text.below.photo", tone: .orange)
+            }
+            NavigationLink(value: TweakRoute.files) {
+                KixouLinkRow(title: "Fichiers système",
+                             subtitle: "Groupes, conteneurs, plists et texte, import / export.",
+                             icon: "folder.badge.gearshape", tone: .cyan)
             }
         }
     }
 
     // MARK: - WorkSlop · Appliquer
 
-    private var applyCard: some View {
-        KixouCard(title: "Appliquer",
-                  icon: "play.circle",
-                  badge: stagedCount > 0 ? "\(stagedCount) PRÉPARÉ(S)" : nil,
-                  badgeTone: .cyan) {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                if selection.staged.isEmpty && !hasStagedIcons {
-                    Text("Choisis des tweaks dans les catégories ci-dessous. Rien n'est envoyé avant « Appliquer ».")
-                        .font(.system(size: 13))
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    if !stagedTweaks.isEmpty {
-                        VStack(alignment: .leading, spacing: KixouSpace.xs) {
-                            ForEach(stagedTweaks) { feature in
-                                HStack(spacing: KixouSpace.s) {
-                                    Circle()
-                                        .fill(KixouTheme.accent)
-                                        .frame(width: 5, height: 5)
-                                    Text(feature.title)
-                                        .font(.system(size: 13))
-                                        .foregroundStyle(KixouTheme.text)
-                                        .lineLimit(1)
-                                    Spacer(minLength: 4)
-                                    Button {
-                                        selection.set(feature.id, false)
-                                        KixouHaptics.tap()
-                                    } label: {
-                                        Image(systemName: "xmark")
-                                            .font(.system(size: 10, weight: .semibold))
-                                            .foregroundStyle(KixouTheme.muted)
-                                            .frame(width: 26, height: 26)
-                                    }
-                                    .buttonStyle(KixouPressStyle())
-                                }
-                            }
+    private var applySection: some View {
+        Section {
+            if selection.staged.isEmpty && !hasStagedIcons {
+                Text("Choisis des tweaks dans les catégories ci-dessous. Rien n'est envoyé avant « Appliquer ».")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+            } else {
+                ForEach(stagedTweaks) { feature in
+                    HStack(spacing: 8) {
+                        Text(feature.title)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Button {
+                            selection.set(feature.id, false)
+                            KixouHaptics.tap()
+                        } label: {
+                            Image(systemName: "minus.circle.fill")
+                                .foregroundStyle(KixouTheme.secondary)
                         }
-                    }
-                    if hasStagedIcons {
-                        Text("Icônes personnalisées : \(iconStage.entries.count) — à gérer dans « Icônes personnalisées → Mes icônes ».")
-                            .font(.system(size: 13))
-                            .foregroundStyle(KixouTheme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: KixouSpace.s) {
-                        MiniButton(title: hasStagedIcons ? "Désélectionner les tweaks" : "Tout désélectionner",
-                                   icon: "xmark.circle",
-                                   tone: .neutral) {
-                            selection.clear()
-                            KixouHaptics.warning()
-                        }
-                        Spacer(minLength: 0)
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Retirer \(feature.title)")
                     }
                 }
-
-                KixouNavValueButton(title: applyTitle, icon: "play.fill", value: TweakRoute.apply)
-                    .disabled(!canApply)
-                    .opacity(canApply ? 1 : 0.5)
-
-                Text(applyHint)
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                if hasStagedIcons {
+                    Text("Icônes personnalisées : \(iconStage.entries.count) — à gérer dans « Icônes personnalisées → Mes icônes ».")
+                        .font(.footnote)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
+                Button {
+                    selection.clear()
+                    KixouHaptics.warning()
+                } label: {
+                    Label(hasStagedIcons ? "Désélectionner les tweaks" : "Tout désélectionner",
+                          systemImage: "xmark.circle")
+                }
             }
+            NavigationLink(value: TweakRoute.apply) {
+                Label(applyTitle, systemImage: "play.fill")
+            }
+            .disabled(!canApply)
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Appliquer")
+                Spacer()
+                if stagedCount > 0 {
+                    TechBadge(text: "\(stagedCount) préparé(s)", tone: .cyan)
+                }
+            }
+        } footer: {
+            Text(applyHint)
         }
     }
 
@@ -429,14 +440,15 @@ struct IOSTweaksHomeView: View {
 
     // MARK: - WorkSlop · Tweaks iPhone
 
-    private var tweaksCard: some View {
-        KixouCard(title: "Tweaks iPhone", icon: "wand.and.stars") {
-            VStack(spacing: 4) {
-                ForEach(Array(WorkSlopCatalog.groups.enumerated()), id: \.element.id) { index, group in
-                    if index > 0 { Hairline() }
-                    navRow(group.title, group.blurb, icon: group.icon,
-                           route: workSlopRoute(for: group),
-                           badge: groupBadge(group), tone: .purple)
+    private var tweaksSection: some View {
+        Section("Tweaks iPhone") {
+            ForEach(WorkSlopCatalog.groups) { group in
+                NavigationLink(value: workSlopRoute(for: group)) {
+                    KixouLinkRow(title: group.title,
+                                 subtitle: group.blurb,
+                                 icon: group.icon,
+                                 badge: groupBadge(group),
+                                 tone: .purple)
                 }
             }
         }
@@ -455,82 +467,82 @@ struct IOSTweaksHomeView: View {
         return count > 0 ? "\(count)" : nil
     }
 
-    // MARK: - WorkSlop · Aide
-
-    private var helpCard: some View {
-        KixouCard(title: "Aide & sécurité", icon: "book") {
-            VStack(spacing: 4) {
-                navRow("Guide de configuration", "Tunnel VPN (LocalDevVPN) + fichier d'appairage",
-                       icon: "book.fill", route: .guide)
-                Hairline()
-                navRow("À propos et risques", "Méthode iOS 26 / iOS 27, crédits et licence",
-                       icon: "info.circle", route: .about)
-            }
-        }
-    }
-
     // MARK: - Conteneurs (Erosion / GestaltX)
 
-    private var containerCard: some View {
-        KixouCard(title: "Conteneurs", icon: "shippingbox",
-                  badge: locator.isFetching ? "recherche…" : nil, badgeTone: .orange) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Hashes des conteneurs de données PosterBoard et Téléphone. La recherche lit d'abord leurs attributs, puis énumère les inodes avec pathleak si nécessaire.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                KITTextField(placeholder: "Hash conteneur PosterBoard", text: $locator.pbHash)
-                KITTextField(placeholder: "Hash conteneur Téléphone", text: $locator.mpHash)
-                Stepper(value: $locator.maxInode, in: 100_000...15_000_000, step: 500_000) {
-                    HStack {
-                        Text("Intensité pathleak (inode max)")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(KixouTheme.secondary)
-                        Spacer()
-                        Text("\(locator.maxInode)")
-                            .font(.system(size: 12.5, weight: .bold, design: .monospaced))
-                            .foregroundStyle(KixouTheme.accent)
-                    }
-                }
-                HStack(spacing: 8) {
-                    ActionButton(title: locator.isFetching ? "Recherche…" : "Rechercher",
-                                 icon: "magnifyingglass", tone: .cyan, compact: true) {
-                        Task {
-                            await locator.refresh()
-                            if !locator.phoneContainerPath.isEmpty {
-                                await dialer.prepare(phoneContainerPath: locator.phoneContainerPath)
-                            }
-                        }
-                    }
-                    .disabled(locator.isFetching)
-                    MiniButton(title: "Effacer", icon: "xmark", tone: .orange) {
-                        locator.pbHash = ""
-                        locator.mpHash = ""
-                    }
-                }
-                if let note = locator.note {
-                    Text(note)
-                        .font(.system(size: 12, weight: .medium))
+    private var containersSection: some View {
+        Section {
+            Text("Hashes des conteneurs de données PosterBoard et Téléphone. La recherche lit d'abord leurs attributs, puis énumère les inodes avec pathleak si nécessaire.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+            TextField("Hash conteneur PosterBoard", text: $locator.pbHash)
+                .font(.subheadline.monospaced())
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            TextField("Hash conteneur Téléphone", text: $locator.mpHash)
+                .font(.subheadline.monospaced())
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Stepper(value: $locator.maxInode, in: 100_000...15_000_000, step: 500_000) {
+                LabeledContent("Intensité pathleak") {
+                    Text("\(locator.maxInode)")
+                        .monospacedDigit()
                         .foregroundStyle(KixouTheme.secondary)
                 }
-                if let last = tweakLog.lines.last {
-                    Text(last)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
-                        .lineLimit(2)
+            }
+            Button {
+                Task {
+                    await locator.refresh()
+                    if !locator.phoneContainerPath.isEmpty {
+                        await dialer.prepare(phoneContainerPath: locator.phoneContainerPath)
+                    }
+                }
+            } label: {
+                Label(locator.isFetching ? "Recherche…" : "Rechercher les conteneurs",
+                      systemImage: "magnifyingglass")
+            }
+            .disabled(locator.isFetching)
+            Button(role: .destructive) {
+                locator.pbHash = ""
+                locator.mpHash = ""
+            } label: {
+                Label("Effacer les hashes", systemImage: "xmark")
+            }
+            if locator.isFetching {
+                ProgressView()
+            }
+            if let note = locator.note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            if let last = tweakLog.lines.last {
+                Text(last)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(KixouTheme.secondary)
+                    .lineLimit(2)
+            }
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Conteneurs")
+                Spacer()
+                if locator.isFetching {
+                    TechBadge(text: "recherche…", tone: .orange)
                 }
             }
         }
     }
 
-    // MARK: - Ligne de navigation
+    // MARK: - Aide
 
-    private func navRow(_ title: String, _ subtitle: String, icon: String, route: TweakRoute,
-                        badge: String? = nil, tone: KixouTone = .neutral) -> some View {
-        NavigationLink(value: route) {
-            KixouLinkRow(title: title, subtitle: subtitle, icon: icon, badge: badge, tone: tone)
+    private var helpSection: some View {
+        Section("Aide & sécurité") {
+            NavigationLink(value: TweakRoute.guide) {
+                Label("Guide de configuration", systemImage: "book")
+            }
+            NavigationLink(value: TweakRoute.about) {
+                Label("À propos et risques", systemImage: "info.circle")
+            }
         }
-        .buttonStyle(KixouPressStyle())
     }
 
     // MARK: - Pairing WorkSlop

@@ -13,42 +13,32 @@ struct SceneChip: View {
             KixouHaptics.tap()
             Task { await api.applyScene(scene) }
         } label: {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    KixouIconTile(icon: scene.symbol, tone: scene.tone, size: 32)
+                    Image(systemName: scene.symbol)
+                        .font(.title3)
+                        .foregroundStyle(scene.tone.color)
                     Spacer(minLength: 0)
                     if scene.builtin == true {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(KixouTheme.muted.opacity(0.8))
+                            .font(.caption2)
+                            .foregroundStyle(KixouTheme.secondary)
                     }
                 }
                 Text(scene.name)
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(1)
                 Text(scene.actions.summary)
-                    .font(.system(size: 10))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.caption)
+                    .foregroundStyle(KixouTheme.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(width: 132, alignment: .leading)
-            .padding(13)
-            .background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(KixouTheme.tileGradient)
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(RadialGradient(colors: [scene.tone.color.opacity(0.18), .clear],
-                                             center: .topLeading, startRadius: 2, endRadius: 120))
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(KixouTheme.cardStroke, lineWidth: 1)
-            }
-            .shadow(color: Color.black.opacity(0.20), radius: 10, y: 6)
+            .frame(width: 138, alignment: .leading)
+            .padding(12)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(KixouPressStyle())
         .contextMenu {
@@ -134,40 +124,52 @@ struct SceneEditorView: View {
                     TextField("Nom de la scène", text: $name)
                         .textInputAutocapitalization(.words)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Icône").font(.caption).foregroundStyle(.secondary)
+                        Text("Icône")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
                             ForEach(icons, id: \.self) { symbol in
                                 Button {
                                     icon = symbol
                                 } label: {
                                     Image(systemName: symbol)
-                                        .font(.system(size: 15))
+                                        .font(.body)
                                         .frame(width: 34, height: 34)
+                                        .foregroundStyle(icon == symbol ? Color.white : KixouTheme.secondary)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .fill(icon == symbol ? tone.color.opacity(0.22) : KixouTheme.cardRaised)
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .fill(icon == symbol ? tone.color : Color(.tertiarySystemFill))
                                         )
-                                        .foregroundStyle(icon == symbol ? tone.color : KixouTheme.secondary)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(symbol)
+                                .accessibilityAddTraits(icon == symbol ? .isSelected : AccessibilityTraits())
                             }
                         }
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Couleur").font(.caption).foregroundStyle(.secondary)
+                        Text("Couleur")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         HStack(spacing: 10) {
                             ForEach(colors, id: \.self) { key in
                                 Button {
                                     color = key
                                 } label: {
-                                    Circle()
-                                        .fill(sceneTone(key).color)
-                                        .frame(width: 24, height: 24)
-                                        .overlay {
-                                            Circle().strokeBorder(KixouTheme.text, lineWidth: color == key ? 2 : 0)
+                                    ZStack {
+                                        Circle()
+                                            .fill(sceneTone(key).color)
+                                            .frame(width: 26, height: 26)
+                                        if color == key {
+                                            Image(systemName: "checkmark")
+                                                .font(.caption2.weight(.bold))
+                                                .foregroundStyle(.white)
                                         }
+                                    }
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityLabel(key)
+                                .accessibilityAddTraits(color == key ? .isSelected : AccessibilityTraits())
                             }
                         }
                     }
@@ -238,7 +240,6 @@ struct SceneEditorView: View {
             .tint(KixouTheme.accent)
             .navigationTitle(existing == nil ? "Nouvelle scène" : "Modifier la scène")
             .navigationBarTitleDisplayMode(.inline)
-            .kixouFormStyle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") { dismiss() }
@@ -281,15 +282,13 @@ struct SceneEditorView: View {
     private func addButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: "plus.circle")
-                .font(.system(size: 13))
-                .foregroundStyle(KixouTheme.accent)
         }
     }
 
     private func triState(_ title: String, value: Binding<Bool?>) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 14))
+                .font(.body)
             Spacer()
             Picker(title, selection: value) {
                 Text("Ignorer").tag(Bool?.none)
@@ -297,7 +296,7 @@ struct SceneEditorView: View {
                 Text("Non").tag(Bool?.some(false))
             }
             .pickerStyle(.segmented)
-            .frame(width: 180)
+            .frame(width: 190)
             .labelsHidden()
         }
     }

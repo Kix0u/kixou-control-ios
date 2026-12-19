@@ -13,46 +13,46 @@ sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
 `AppIcon-1024.png` est un PNG 1024 RGB sans alpha ; `ControlCenterLogo.imageset`
 contient le sceau transparent (128/256/384).
 
-## Navigation (refonte 4.0 « Kixou Nova »)
+## Navigation (refonte native 4.2)
 
-L'app utilise une barre d'onglets flottante en verre (`KixouDock`, dans
-`KixouShell.swift`) à cinq destinations : **Console**, **Apps**, **Puissance**,
-**Tweaks** et **Autre**, identiques sur iPhone et sur iPad. Chaque onglet
-visité reste monté dans la coque (`KixouRouter` garde la liste des onglets
-ouverts) : sa position et son état survivent aux changements d'onglet. Un
-onglet racine se compose d'une `NavigationStack` fournie par la coque (barre
-masquée à la racine seulement), puis d'un en-tête Console (eyebrow, titre,
-état) et de cartes à filet fin ; les écrans secondaires sont poussés dans
-cette pile avec le bouton retour iOS standard.
+L'app utilise un `TabView` système à cinq onglets : **Console**, **Apps**,
+**Puissance**, **Tweaks** et **Autre**, identiques sur iPhone et sur iPad.
+Chaque onglet porte sa propre `NavigationStack` avec grands titres, barre
+d'outils native et bouton retour système ; le thème suit le mode clair/sombre
+de l'appareil (couleurs sémantiques iOS, accent `systemBlue`, aucun halo ni
+dégradé). Tous les écrans racine sont des `List` groupées (`insetGrouped`) :
+profil, valeurs mesurées, liens de navigation et actions sont des lignes
+natives. `KixouRouter` garde l'onglet actif pour les raccourcis internes.
 
-- **Console** (`HomeView`) : cadran de consommation, rail de profils, grille
-  « Pilotage » (Mode nuit, Écran distant, Fichiers, Système), grille
-  « Explorer » (Énergie, Réseau, Tweaks iPhone, Autre), puis
-  tuiles live, mesure, scènes, protection thermique et énergie.
-- **Apps** (`AppsView`) : applications, carte graphique, énergie par app,
-  renvoi vers l'annuaire Autre.
-- **Puissance** (`PowerView`) : profils, limites, graphes, watchdog et encart
-  « Énergie & mesures » (Énergie, Prise connectée, Cible de puissance, Énergie
-  par app, Rapport mensuel).
+- **Console** (`HomeView`) : consommation murale et profil, chiffres live,
+  mesure, pilotage (Mode nuit, Écran distant, Fichiers, Système, Énergie,
+  Réseau), scènes, protection thermique et énergie.
+- **Apps** (`AppsView`) : totaux système, carte graphique, énergie par app et
+  liste des applications avec recherche `.searchable`, tri dans un `Menu` et
+  fermeture de processus.
+- **Puissance** (`PowerView`) : profil, raccourcis énergie et mesures, relevé,
+  limites matérielles (curseurs et interrupteurs natifs), trois graphes
+  `Charts`, matrice silicon et protection thermique.
 - **Tweaks** (`IOSTweaksHomeView`) : module unique fusionnant **WorkSlop**,
-  **Erosion** et **GestaltX** — Appareil & accès (pairing `.plist`, tunnel VPN,
-  rafraîchir, respring), MobileGestalt (Préréglages, Modifications, MG Control,
-  Sauvegardes, Journal), Thèmes & système (PosterBoard, wallpapers vidéo,
-  images de lancement, audio des apps, Dialer Themer, configuration, fichiers
-  système), Appliquer (tweaks préparés + icônes), Tweaks iPhone (huit groupes
-  WorkSlop), Aide & sécurité (guide, à propos) et Conteneurs.
-- **Autre** (`AutreView`) : annuaire universel contenant **absolument toutes
-  les catégories, tous les onglets et tous les écrans** (Pilotage, Tweaks,
-  Outils, Mesures & énergie, Système & application), avec recherche, carte de
+  **Erosion** et **GestaltX** en sections natives — Appareil & accès (pairing
+  `.plist`, tunnel VPN, rafraîchir, respring), MobileGestalt (Préréglages,
+  Modifications, MG Control, Sauvegardes, Journal), Thèmes & système
+  (PosterBoard, wallpapers vidéo, images de lancement, audio des apps, Dialer
+  Themer, configuration, fichiers système), Appliquer (tweaks préparés +
+  icônes), Tweaks iPhone (huit groupes WorkSlop), Conteneurs et Aide.
+- **Autre** (`AutreView`) : annuaire universel en sections avec recherche
+  `.searchable` — toutes les catégories, tous les onglets et tous les écrans
+  (Pilotage, Tweaks, Outils, Mesures & énergie, Système & application),
   connexion et version.
 
-Tous les écrans poussés (Puissance, Énergie, Réseau, écrans Tweaks) se
-poussent dans la pile de l'onglet ou de l'annuaire. Le hub Tweaks accepte
-`initialRoute` pour ouvrir directement un sous-écran (`TweakRoute` couvre les
-écrans Erosion / GestaltX et WorkSlop) et réapplique tous ses objets
-d'environnement (`GestaltTweaksStore`, `ContainerLocator`, `PosterBoardTweaksStore`,
-`DialerThemeStore`, `ConfigTweaksStore`, `FileBrowserStore`, `SelectionStore`,
-`StatusStore`, `IconStage`) sur chaque destination.
+Tous les écrans secondaires (Énergie, Réseau, Mode nuit, Écran distant,
+Fichiers, Scènes, Lean 4, Système, Audit, Rapport, Prise connectée, Cible de
+puissance, Énergie par app, et toutes les vues Tweaks / WorkSlop) sont en
+`List`/`Form` natives avec contrôles SwiftUI standards (`NavigationLink`,
+`Button`, `Toggle`, `Picker`, `Stepper`, `Slider`, `TextField`). Le hub Tweaks
+accepte `initialRoute` (`TweakRoute` couvre les écrans Erosion / GestaltX et
+WorkSlop) et réapplique tous ses objets d'environnement sur chaque
+destination.
 
 Ce qui suit (refontes 2.0 à 4.0) garde la trace des étapes précédentes :
 
@@ -657,8 +657,8 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `KixouShell.swift` | Coque Kixou 4 : `KixouRouter` (onglet actif + onglets montés), `KixouDock` (barre flottante en verre à cinq onglets), `KixouActionFace` (visage partagé), `KixouNavButton` (bouton de navigation vers une vue) et `KixouNavValueButton` (bouton poussant une valeur Hashable). |
-| `ContentView.swift` | Coque de l'app : barre flottante `KixouDock` (Console, Apps, Puissance, Tweaks, Autre) pilotée par `KixouRouter`, piles de navigation des onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `KixouShell.swift` | Coque Kixou : `KixouRouter` (onglet actif), `KixouActionFace`, `KixouNavButton` et `KixouNavValueButton`. |
+| `ContentView.swift` | Coque native : `TabView` système à cinq onglets (Console, Apps, Puissance, Tweaks, Autre) avec `NavigationStack` par onglet, bannières hors-ligne / appairage natives, bouton de connexion en barre d'outils, écran de réglages. |
 | `WorkSlop/Views/WorkSlopTweaksView.swift` | Un groupe de tweaks (interrupteurs + fiche Détails) et l'accès aux fichiers PosterBoard. |
 | `WorkSlop/Views/WorkSlopIconsView.swift` | Icônes personnalisées : éditeur et galeries iOS 18 (Clair, Sombre, Teinté, 7 teintes). |
 | `WorkSlop/Views/WorkSlopPosterBoardView.swift` | Fichiers PosterBoard : import / suppression `.tendies` et `.batter`. |
@@ -668,7 +668,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `WorkSlop/Views/WorkSlopSupport.swift` | Catalogue des groupes FR, textes d'aide et lignes partagées du thème Console. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
-| `Theme.swift` | Design system Aurora 4 « Polaire » : palette nuit polaire / cyan électrique (`accent #62E4FF`, ambre partenaire), fond à quatre halos, échelle typographique, `ConsoleHeader` en dégradé cyan, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
+| `Theme.swift` | Design system natif iOS : couleurs sémantiques clair/sombre (`systemGroupedBackground`, `label`, `separator`, `systemBlue`), cartes = sections groupées, boutons SwiftUI `.borderedProminent`/`.bordered`, `ProgressView`, `Picker` segmenté, `Toggle`/`Slider` natifs, toasts en matériau système, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
 | `Notifications.swift` | Notifications locales natives catégorisées (watchdog thermique, intrusion Wi-Fi), deep links vers les écrans, affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
 | `OnboardingView.swift` | Parcours de premier lancement : connexion, appairage, fonctions principales. |
@@ -682,10 +682,10 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
-| `HomeView.swift` | Console 4.0 : cadran de consommation murale, rail de profils, grilles « Pilotage » et « Explorer » (tous les onglets et catégories), tuiles live (dont VRAM et RAM), scènes, protection thermique et énergie. |
-| `AppsView.swift` | Onglet Apps : CPU / RAM / GPU / VRAM par application, tri, recherche, filtre fenêtres, fin de tâche, carte détaillée de la carte graphique et renvoi vers l'annuaire Autre. |
-| `AutreView.swift` | Onglet Autre (ex-`MoreView`) : annuaire universel contenant toutes les catégories, tous les onglets et tous les écrans (recherche, catégorie fusionnée Tweaks avec accès directs à chaque écran), carte de connexion, version. |
-| `PowerView.swift` | Rail de profils, cadran de relevé, limites GPU/CPU, trois graphes, matrice 24 threads, watchdog. |
+| `HomeView.swift` | Console native en `List` groupée : consommation murale et profil, live, mesure, pilotage, scènes, protection thermique et énergie. |
+| `AppsView.swift` | Onglet Applications natif : totaux système, carte graphique, énergie par app, liste avec `.searchable`, tri et actions dans un `Menu`, fermeture de processus. |
+| `AutreView.swift` | Onglet Autre (ex-`MoreView`) : annuaire universel en sections natives avec `.searchable` (toutes les catégories, tous les onglets et tous les écrans), connexion et version. |
+| `PowerView.swift` | Onglet Puissance natif : profil segmenté, relevé, limites GPU/CPU, graphes `Charts`, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |
 | `ScreenView.swift` | Flux d'écran temps réel (`/ws/screen`) + clic tactile, trackpad 1/2 doigts, clavier logiciel et matériel, zoom plein écran, qualité adaptative, lanceur d'apps, terminal PowerShell avec historique et favoris. |

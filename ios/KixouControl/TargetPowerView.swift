@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Target wall power: the user picks a watt ceiling and the regulator walks the
-/// profile ladder until the measurement passes under it.
+/// profile ladder until the measurement passes under it. Native grouped `List`.
 struct TargetPowerView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -15,19 +15,12 @@ struct TargetPowerView: View {
     private var measured: Bool { api.telemetry.power?.isMeasured == true || api.powerMeter.isLive }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                statusCard
-                settingsCard
-                if !measured { meterHint }
-                explanationCard
-            }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+        List {
+            statusSection
+            settingsSection
+            if !measured { meterSection }
+            explanationSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Cible de puissance")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
@@ -53,75 +46,63 @@ struct TargetPowerView: View {
 
     // MARK: - Status
 
-    private var statusCard: some View {
-        KixouCard(title: "Régulation",
-                  icon: "target",
-                  badge: enabled ? "ACTIVE" : "ARRÊTÉE",
-                  badgeTone: enabled ? .green : .neutral) {
-            HStack(alignment: .firstTextBaseline, spacing: KixouSpace.xs) {
+    private var statusSection: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Fmt.number(status.currentW ?? api.telemetry.power?.totalWallWatts, digits: 1))
-                    .font(KixouType.mono(38, weight: .semibold))
+                    .font(.system(size: 38, weight: .semibold, design: .rounded))
                     .foregroundStyle(KixouTheme.text)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Text("W")
-                    .font(KixouType.mono(14))
-                    .foregroundStyle(KixouTheme.muted)
-                Spacer(minLength: KixouSpace.s)
+                    .font(.title3)
+                    .foregroundStyle(KixouTheme.secondary)
+                Spacer(minLength: 8)
                 MeasurementBadge(source: api.telemetry.power?.source)
             }
 
             Text("Cible \(Fmt.number(targetWatts, digits: 0)) W · marge ± \(Fmt.number(hysteresisWatts, digits: 0)) W")
-                .font(KixouType.note)
+                .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
 
             if !status.ladder.isEmpty {
-                Hairline()
                 LadderRail(ladder: status.ladder, rung: status.rung ?? 0)
-                HStack {
-                    Text("Profil courant")
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.muted)
-                    Spacer()
-                    Text(status.profile ?? "—")
-                        .font(KixouType.mono(12))
-                        .foregroundStyle(KixouTheme.text)
-                }
+                    .padding(.vertical, 2)
+                MetricRow(label: "Profil courant",
+                          value: status.profile ?? "—",
+                          monospaced: true)
             }
 
             if let blocked = status.blockedLabel {
-                Hairline()
-                hint(blocked, tone: KixouTheme.orange)
+                Label(blocked, systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.orange)
             } else if let reason = status.reasonLabel {
-                Hairline()
-                hint(reason, tone: KixouTheme.yellow)
+                Label(reason, systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.yellow)
             } else if let step = status.lastStep, step != "none" {
-                Hairline()
-                hint(step == "down" ? "Dernier mouvement : un cran plus économe."
-                                    : "Dernier mouvement : un cran plus puissant.",
-                     tone: KixouTheme.muted)
+                Label(step == "down" ? "Dernier mouvement : un cran plus économe."
+                                     : "Dernier mouvement : un cran plus puissant.",
+                      systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
             }
-        }
-    }
-
-    private func hint(_ text: String, tone: Color) -> some View {
-        HStack(alignment: .top, spacing: KixouSpace.s) {
-            Image(systemName: "info.circle")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(tone)
-            Text(text)
-                .font(KixouType.note)
-                .foregroundStyle(tone)
-                .fixedSize(horizontal: false, vertical: true)
+        } header: {
+            HStack {
+                Text("Régulation")
+                Spacer()
+                TechBadge(text: enabled ? "ACTIVE" : "ARRÊTÉE", tone: enabled ? .green : .neutral)
+            }
         }
     }
 
     // MARK: - Settings
 
-    private var settingsCard: some View {
-        KixouCard(title: "Plafond", icon: "slider.horizontal.3") {
+    private var settingsSection: some View {
+        Section {
             ToggleRow(title: "Réguler automatiquement",
                       subtitle: "Descend d'un cran au-dessus de la cible, remonte après 60 s sous la cible.",
                       isOn: $enabled)
@@ -151,6 +132,8 @@ struct TargetPowerView: View {
                 Task { await save() }
             }
             .disabled(saving)
+        } header: {
+            Text("Plafond")
         }
     }
 
@@ -163,31 +146,36 @@ struct TargetPowerView: View {
         saving = false
     }
 
-    private var meterHint: some View {
-        KixouCard(title: "Mesure", badge: "ESTIMÉ", badgeTone: .neutral) {
+    private var meterSection: some View {
+        Section {
             Text("La régulation suit la puissance murale. Sans prise connectée elle suit l'estimation, qui ignore l'écran et les périphériques.")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
             NavigationLink {
                 PowerMeterView()
             } label: {
-                KixouLinkRow(title: "Configurer une prise",
-                             subtitle: "Tasmota ou Shelly, sur le réseau local",
-                             icon: "power",
-                             badge: "Conseillé",
-                             tone: .green)
+                Label("Configurer une prise", systemImage: "power")
             }
-            .buttonStyle(KixouPressStyle())
+        } header: {
+            HStack {
+                Text("Mesure")
+                Spacer()
+                TechBadge(text: "ESTIMÉ", tone: .neutral)
+            }
         }
     }
 
-    private var explanationCard: some View {
-        KixouCard(title: "Comment ça marche", icon: "info.circle") {
-            Text("1. La puissance murale est comparée à la cible plus la marge.\n2. Deux cycles au-dessus (20 s) font descendre d'un cran : STOCK → LIGHT → ULTRA → SUPRÊME.\n3. Six cycles sous la cible (60 s) font remonter d'un cran, pour ne pas rester bridé sans raison.\n4. Le régulateur s'arrête pendant le mode nuit ou une alerte thermique.")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
+    private var explanationSection: some View {
+        Section("Comment ça marche") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("1. La puissance murale est comparée à la cible plus la marge.")
+                Text("2. Deux cycles au-dessus (20 s) font descendre d'un cran : STOCK → LIGHT → ULTRA → SUPRÊME.")
+                Text("3. Six cycles sous la cible (60 s) font remonter d'un cran, pour ne pas rester bridé sans raison.")
+                Text("4. Le régulateur s'arrête pendant le mode nuit ou une alerte thermique.")
+            }
+            .font(.footnote)
+            .foregroundStyle(KixouTheme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

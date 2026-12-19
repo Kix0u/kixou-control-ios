@@ -1,9 +1,6 @@
 import SwiftUI
 
-/// Ranked watt-hours per application for the current day.
-///
-/// Every 10 s the PC splits its CPU package power and GPU board power across the
-/// running processes, then accumulates the result per application name.
+/// Ranked watt-hours per application for the current day. Native grouped `List`.
 struct AppEnergyView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -15,17 +12,58 @@ struct AppEnergyView: View {
     private var peak: Double { max(rows.first?.wh ?? 0, 0.0001) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                totalsSection
-                rankingCard
+        List {
+            Section {
+                MetricRow(label: "Total CPU + GPU",
+                          value: "\(Fmt.number(report?.totalWh, digits: 1)) Wh",
+                          tone: .green)
+                MetricRow(label: "Applications",
+                          value: "\(rows.count)",
+                          monospaced: true)
+                MetricRow(label: "Échantillons",
+                          value: "\(report?.samples ?? 0)",
+                          monospaced: true)
+            } header: {
+                HStack {
+                    Text("Aujourd'hui")
+                    Spacer()
+                    if !analysedLabel.isEmpty {
+                        Text(analysedLabel)
+                            .font(.caption)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+
+            Section {
+                if rows.isEmpty {
+                    EmptyStateRow(text: "Pas encore de mesure. Le collecteur échantillonne toutes les 10 s quand le PC tourne.")
+                } else {
+                    ForEach(rows) { row in
+                        rowView(row)
+                    }
+                }
+                HStack(spacing: 8) {
+                    ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral,
+                                 filled: false, compact: true) {
+                        Task { await loadAll() }
+                    }
+                    .disabled(reloading)
+                    ActionButton(title: "Remettre à zéro", icon: "arrow.counterclockwise", tone: .orange,
+                                 filled: false, compact: true) {
+                        Task { await api.resetAppEnergy() }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Classement")
+                    Spacer()
+                    TechBadge(text: "Wh", tone: .green)
+                }
+            } footer: {
+                Text("Répartition : part CPU et part GPU de chaque application, sommées en watt-heures. Les services système sans usage CPU n'apparaissent pas.")
+            }
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Énergie par app")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
@@ -43,91 +81,36 @@ struct AppEnergyView: View {
         reloading = false
     }
 
-    private var totalsSection: some View {
-        VStack(alignment: .leading, spacing: KixouSpace.s) {
-            ConsoleSectionHeader(title: "Aujourd'hui", trailing: analysedLabel)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: KixouSpace.s),
-                                GridItem(.flexible(), spacing: KixouSpace.s)],
-                      spacing: KixouSpace.s) {
-                MetricTile(label: "Total CPU + GPU",
-                           value: Fmt.number(report?.totalWh, digits: 1),
-                           unit: "Wh",
-                           detail: "aujourd'hui",
-                           tone: .green)
-                MetricTile(label: "Applications",
-                           value: "\(rows.count)",
-                           unit: nil,
-                           detail: "\(report?.samples ?? 0) échantillons")
-            }
-        }
-    }
-
     private var analysedLabel: String {
         guard let hours = report.flatMap({ $0.windowHours }) else { return "" }
         return "\(Fmt.number(hours, digits: 1)) h analysées"
     }
 
-    private var rankingCard: some View {
-        KixouCard(title: "Classement", icon: "chart.bar.fill",
-                  badge: "Wh", badgeTone: .green) {
-            if rows.isEmpty {
-                EmptyStateRow(text: "Pas encore de mesure. Le collecteur échantillonne toutes les 10 s quand le PC tourne.")
-            } else {
-                VStack(spacing: KixouSpace.m) {
-                    ForEach(rows) { row in
-                        rowView(row)
-                    }
-                }
-            }
-
-            Hairline()
-
-            Text("Répartition : part CPU et part GPU de chaque application, sommées en watt-heures. Les services système sans usage CPU n'apparaissent pas.")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: KixouSpace.s) {
-                ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral,
-                             filled: false, compact: true) {
-                    Task { await loadAll() }
-                }
-                .disabled(reloading)
-                ActionButton(title: "Remettre à zéro", icon: "arrow.counterclockwise", tone: .orange,
-                             filled: false, compact: true) {
-                    Task { await api.resetAppEnergy() }
-                }
-            }
-        }
-    }
-
     private func rowView(_ row: AppEnergyRow) -> some View {
-        VStack(alignment: .leading, spacing: KixouSpace.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: KixouSpace.s) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(row.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(KixouTheme.text)
+                    .font(.body)
                     .lineLimit(1)
-                Spacer(minLength: KixouSpace.xs)
+                Spacer(minLength: 4)
                 Text("\(Fmt.number(row.wh, digits: 2)) Wh")
-                    .font(KixouType.mono(12))
-                    .foregroundStyle(KixouTheme.text)
-                    .monospacedDigit()
+                    .font(.subheadline.monospacedDigit())
                 Text("\(Fmt.number(row.sharePct, digits: 0)) %")
-                    .font(KixouType.mono(11))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(KixouTheme.secondary)
                     .frame(width: 38, alignment: .trailing)
             }
 
             ShareBar(fraction: (row.wh ?? 0) / peak)
 
-            HStack(spacing: KixouSpace.m) {
+            HStack(spacing: 12) {
                 Text("CPU \(Fmt.number(row.cpuW, digits: 2)) W")
                 Text("GPU \(Fmt.number(row.gpuW, digits: 2)) W")
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 10, design: .monospaced))
-            .foregroundStyle(KixouTheme.muted)
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(KixouTheme.secondary)
         }
+        .padding(.vertical, 2)
     }
 }

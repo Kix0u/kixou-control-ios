@@ -217,8 +217,10 @@ Deux clients sont disponibles :
    catégories, tous les onglets et tous les écrans. La version **4.1** fusionne
    **WorkSlop**, **Erosion** et **GestaltX** dans un seul onglet **Tweaks** :
    appareil et accès, MobileGestalt, thèmes et système, tweaks iPhone WorkSlop,
-   aide et conteneurs. Les tweaks Windows ont été retirés du dashboard web et
-   du backend.
+   aide et conteneurs. La version **4.2** refait toute l'interface en SwiftUI
+   natif : `TabView` système, `List`/`Form` groupées, contrôles iOS standards
+   (boutons, interrupteurs, sélecteurs, curseurs), thème clair/sombre système.
+   Les tweaks Windows ont été retirés du dashboard web et du backend.
 
 ---
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// First-launch walkthrough in the Aurora style: a glowing orb per page, the
-/// copy on one glass card, and an amber gradient call to action.
+/// First-launch walkthrough: a native paged `TabView` with one symbol per
+/// page, a title, a short body and a single prominent call to action.
 struct OnboardingView: View {
     @EnvironmentObject var api: KixouAPI
     let onFinish: () -> Void
@@ -27,143 +27,75 @@ struct OnboardingView: View {
     ]
 
     var body: some View {
-        ZStack {
-            KixouBackground()
-            VStack(spacing: 0) {
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(KixouTheme.accent)
-                        .frame(width: 6, height: 6)
-                        .shadow(color: KixouTheme.accent.opacity(0.8), radius: 4)
-                    Text("KIXOU CONTROL")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .tracking(2.2)
-                        .foregroundStyle(KixouTheme.secondary)
-                    Spacer()
-                    Button {
-                        KixouHaptics.tap()
-                        onFinish()
-                    } label: {
-                        Text("Passer")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(KixouTheme.secondary)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 34)
-                            .background(Capsule().fill(Color.white.opacity(0.06)))
-                            .overlay(Capsule().strokeBorder(KixouTheme.stroke, lineWidth: 1))
-                    }
-                    .buttonStyle(KixouPressStyle())
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-
-                TabView(selection: $page) {
-                    ForEach(pages.indices, id: \.self) { index in
-                        pageView(pages[index])
-                            .tag(index)
-                    }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-
-                HStack(spacing: 7) {
-                    ForEach(pages.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(index == page ? AnyShapeStyle(KixouTheme.accentGradient) : AnyShapeStyle(Color.white.opacity(0.14)))
-                            .frame(width: index == page ? 24 : 7, height: 7)
-                            .animation(.snappy, value: page)
-                    }
-                }
-                .padding(.bottom, 18)
-
-                Button {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Passer") {
                     KixouHaptics.tap()
-                    if page < pages.count - 1 {
-                        withAnimation(.snappy) { page += 1 }
-                    } else {
-                        onFinish()
-                    }
-                } label: {
-                    HStack(spacing: 8) {
-                        Text(page < pages.count - 1 ? "Continuer" : "Ouvrir Control Center")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                        Image(systemName: page < pages.count - 1 ? "arrow.right" : "checkmark")
-                            .font(.system(size: 13, weight: .heavy))
-                    }
-                    .foregroundStyle(KixouTheme.onAccent)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(KixouTheme.accentGradient)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                            }
-                            .shadow(color: KixouTheme.accent.opacity(0.35), radius: 14, y: 7)
-                    }
+                    onFinish()
                 }
-                .buttonStyle(KixouPressStyle())
-                .padding(.horizontal, 24)
-                .padding(.bottom, 24)
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+
+            TabView(selection: $page) {
+                ForEach(pages.indices, id: \.self) { index in
+                    pageView(pages[index], index: index)
+                        .tag(index)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .indexViewStyle(.page(backgroundDisplayMode: .always))
+
+            Button {
+                KixouHaptics.tap()
+                if page < pages.count - 1 {
+                    withAnimation(.snappy) { page += 1 }
+                } else {
+                    onFinish()
+                }
+            } label: {
+                Text(page < pages.count - 1 ? "Continuer" : "Ouvrir Control Center")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 20)
         }
+        .background(KixouBackground())
     }
 
-    private func pageView(_ item: OnboardingPage) -> some View {
-        VStack(spacing: 24) {
+    private func pageView(_ item: OnboardingPage, index: Int) -> some View {
+        VStack(spacing: 20) {
             Spacer(minLength: 8)
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [KixouTheme.accent.opacity(0.34), KixouTheme.accent.opacity(0.02)],
-                                         center: .center, startRadius: 4, endRadius: 96))
-                    .frame(width: 190, height: 190)
-                Circle()
-                    .fill(KixouTheme.cardGradient)
-                    .frame(width: 112, height: 112)
-                    .overlay(Circle().strokeBorder(KixouTheme.cardStroke, lineWidth: 1))
-                    .shadow(color: KixouTheme.accent.opacity(0.25), radius: 18, y: 8)
-                Image(systemName: item.icon)
-                    .font(.system(size: 44, weight: .medium))
-                    .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE0A8), KixouTheme.accent],
-                                                    startPoint: .top, endPoint: .bottom))
-            }
-            VStack(spacing: 10) {
+            Image(systemName: item.icon)
+                .font(.system(size: 48, weight: .regular))
+                .foregroundStyle(KixouTheme.accent)
+                .frame(width: 112, height: 112)
+                .background(Color(.secondarySystemGroupedBackground),
+                            in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            VStack(spacing: 8) {
                 Text(item.title)
-                    .font(.system(size: 27, weight: .heavy, design: .rounded))
+                    .font(.title.weight(.bold))
                     .foregroundStyle(KixouTheme.text)
                     .multilineTextAlignment(.center)
                 Text(item.body)
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                    .font(.body)
                     .foregroundStyle(KixouTheme.secondary)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(22)
-            .frame(maxWidth: .infinity)
-            .background {
-                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                    .fill(KixouTheme.cardGradient)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                    .strokeBorder(KixouTheme.cardStroke, lineWidth: 1)
-            }
-            .padding(.horizontal, 6)
-            if page == 1 {
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)
-                        .frame(width: 7, height: 7)
-                    Text(api.apiToken.isEmpty ? "Jeton non configuré" : "Jeton enregistré")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)
-                }
-                .padding(.horizontal, 11)
-                .frame(minHeight: 28)
-                .background(Capsule().fill((api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green).opacity(0.12)))
-                .overlay(Capsule().strokeBorder((api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green).opacity(0.28), lineWidth: 1))
+            .padding(.horizontal, 12)
+            if index == 1 {
+                Label(api.apiToken.isEmpty ? "Jeton non configuré" : "Jeton enregistré",
+                      systemImage: api.apiToken.isEmpty ? "key.slash" : "checkmark.circle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)
             }
             Spacer()
-            Spacer()
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
     }

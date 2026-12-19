@@ -17,39 +17,34 @@ struct PosterBoardTweaksView: View {
     private var enabledCount: Int { poster.enabledDescriptorCount }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                containerCard
-                if poster.packs.isEmpty {
-                    KixouCard {
-                        VStack(spacing: 12) {
-                            EmptyStateRow(text: "Aucun paquet .tendies importé.\nImporte un paquet pour appliquer des wallpapers personnalisés.")
-                            ActionButton(title: "Importer un .tendies", icon: "square.and.arrow.down", tone: .purple) {
-                                showImporter = true
-                            }
-                        }
+        List {
+            containerSection
+            if poster.packs.isEmpty {
+                Section {
+                    EmptyStateRow(text: "Aucun paquet .tendies importé. Importe un paquet pour appliquer des wallpapers personnalisés.")
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("Importer un .tendies", systemImage: "square.and.arrow.down")
+                            .frame(maxWidth: .infinity)
                     }
-                } else {
-                    KixouCard(title: "Paquets importés", icon: "photo.stack",
-                              badge: "\(poster.packs.count) PAQUET\(poster.packs.count > 1 ? "S" : "")", badgeTone: .purple) {
-                        VStack(spacing: 10) {
-                            ForEach($poster.packs) { $pack in
-                                packRow(pack: $pack)
-                            }
-                        }
+                    .buttonStyle(.borderedProminent)
+                }
+            } else {
+                Section("Paquets importés (\(poster.packs.count))") {
+                    ForEach($poster.packs) { $pack in
+                        packRow(pack: $pack)
                     }
                 }
-                actionsCard
+            }
+            actionsSection
+            Section {
                 Text("Clear Collections réapplique la langue système actuelle via IPSettingsUtilities pour que PosterBoard reconstruise ses collections. Si un wallpaper n'apparaît pas, fais Clear Collections puis réapplique. Réinitialiser supprime les descriptors des trois dossiers (Collections, Mercury, Photos).")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Wallpapers")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
@@ -100,33 +95,44 @@ struct PosterBoardTweaksView: View {
         }
     }
 
-    private var containerCard: some View {
-        KixouCard(title: "Conteneur PosterBoard", icon: "shippingbox",
-                  badge: locator.pbHash.isEmpty ? "INTROUVABLE" : "PRÊT",
-                  badgeTone: locator.pbHash.isEmpty ? .red : .green) {
-            VStack(alignment: .leading, spacing: 10) {
-                KITInfoRow(label: "Hash", value: locator.pbHash.isEmpty ? "—" : locator.pbHash)
-                if let note = locator.note {
-                    Text(note)
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(KixouTheme.muted)
+    private var containerSection: some View {
+        Section {
+            KITInfoRow(label: "Hash", value: locator.pbHash.isEmpty ? "—" : locator.pbHash)
+            if let note = locator.note {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            Button {
+                Task {
+                    await locator.refresh()
+                    if let last = locator.note {
+                        poster.message = last
+                    }
                 }
+            } label: {
+                Label(locator.isFetching ? "Recherche…" : "Rechercher le conteneur", systemImage: "magnifyingglass")
+            }
+            .disabled(locator.isFetching)
+            Button {
+                poster.openPosterBoard()
+            } label: {
+                Label("Ouvrir PosterBoard", systemImage: "arrow.up.right.square")
+            }
+            if locator.isFetching {
                 HStack(spacing: 8) {
-                    ActionButton(title: locator.isFetching ? "Recherche…" : "Rechercher", icon: "magnifyingglass",
-                                 tone: .cyan, compact: true) {
-                        Task {
-                            await locator.refresh()
-                            if let last = locator.note {
-                                poster.message = last
-                            }
-                        }
-                    }
-                    .disabled(locator.isFetching)
-                    MiniButton(title: "Ouvrir PosterBoard", icon: "arrow.up.right.square", tone: .purple) {
-                        poster.openPosterBoard()
-                    }
+                    ProgressView()
+                    Text("Recherche…")
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
                 }
-                if locator.isFetching { ProgressView().tint(KixouTheme.accent) }
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Conteneur PosterBoard")
+                Spacer(minLength: 4)
+                TechBadge(text: locator.pbHash.isEmpty ? "INTROUVABLE" : "PRÊT",
+                          tone: locator.pbHash.isEmpty ? .red : .green)
             }
         }
     }
@@ -151,97 +157,108 @@ struct PosterBoardTweaksView: View {
         pack.wrappedValue = value
     }
 
+    @ViewBuilder
     private func packRow(pack: Binding<TendiesPack>) -> some View {
         let value = pack.wrappedValue
-        return HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 8) {
             Button {
                 KixouHaptics.tap()
                 toggle(pack)
             } label: {
                 HStack(spacing: 12) {
                     KixouIconTile(icon: value.target == .photos ? "play.rectangle" : (value.target == .mercury ? "sparkles" : "photo"),
-                                  tone: value.isOn ? .purple : .neutral, size: 34)
-                    VStack(alignment: .leading, spacing: 3) {
+                                  tone: value.isOn ? .purple : .neutral, size: 30)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(value.name)
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            .font(.body)
                             .foregroundStyle(KixouTheme.text)
                             .lineLimit(1)
                         Text("\(value.descrNames.count) wallpaper\(value.descrNames.count > 1 ? "s" : "") · \(value.target.title)")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(KixouTheme.muted)
+                            .font(.caption)
+                            .foregroundStyle(KixouTheme.secondary)
                     }
                     Spacer(minLength: 6)
                     Image(systemName: value.isOn ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(value.isOn ? KixouTheme.accent : KixouTheme.muted.opacity(0.6))
+                        .font(.title3)
+                        .foregroundStyle(value.isOn ? KixouTheme.accent : KixouTheme.secondary)
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(KixouPressStyle())
+            .buttonStyle(.plain)
             Menu {
                 Button(role: .destructive) {
                     pendingDelete = value
                 } label: { Label("Supprimer le paquet", systemImage: "trash") }
             } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(KixouTheme.secondary)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(Color.white.opacity(0.06)))
+                Image(systemName: "ellipsis.circle")
+                    .font(.body)
+                    .foregroundStyle(KixouTheme.accent)
             }
+            .accessibilityLabel("Actions du paquet \(value.name)")
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(value.isOn ? KixouTheme.purple.opacity(0.10) : KixouTheme.cardRaised.opacity(0.55))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(value.isOn ? KixouTheme.purple.opacity(0.4) : KixouTheme.stroke, lineWidth: 1)
-        )
     }
 
-    private var actionsCard: some View {
-        KixouCard(title: "Actions", icon: "play.circle",
-                  badge: enabledCount > 0 ? "\(enabledCount) / 15" : nil,
-                  badgeTone: enabledCount > 5 ? .orange : .purple) {
-            VStack(alignment: .leading, spacing: 10) {
-                if enabledCount > 0 {
-                    Text("\(enabledCount) wallpaper\(enabledCount > 1 ? "s" : "") sélectionné\(enabledCount > 1 ? "s" : ""). L'application copie les descriptors dans le conteneur PosterBoard.")
-                        .font(.system(size: 12))
+    private var actionsSection: some View {
+        Section {
+            if enabledCount > 0 {
+                Text("\(enabledCount) wallpaper\(enabledCount > 1 ? "s" : "") sélectionné\(enabledCount > 1 ? "s" : ""). L'application copie les descriptors dans le conteneur PosterBoard.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            Button {
+                KixouHaptics.tap()
+                Task {
+                    let ok = await poster.apply(poster.packs.filter(\.isOn),
+                                                pbContainerPath: locator.posterContainerPath)
+                    if ok { showAppliedAlert = true }
+                }
+            } label: {
+                Label(poster.isBusy ? "Traitement…" : "Appliquer les wallpapers", systemImage: "checkmark.circle.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(KixouTheme.green)
+            .disabled(enabledCount == 0 || poster.isBusy || locator.pbHash.isEmpty)
+            if locator.pbHash.isEmpty {
+                KITNotice(text: "Lance la recherche du conteneur avant d'appliquer.", tone: .yellow, icon: "info.circle.fill")
+            }
+            Button {
+                showImporter = true
+            } label: {
+                Label("Importer un paquet", systemImage: "square.and.arrow.down")
+            }
+            Button {
+                pendingClearCollections = true
+            } label: {
+                Label("Clear Collections", systemImage: "arrow.clockwise")
+            }
+            Button(role: .destructive) {
+                pendingResetAll = true
+            } label: {
+                Label("Réinitialiser les wallpapers", systemImage: "trash")
+            }
+            .disabled(locator.pbHash.isEmpty || poster.isBusy)
+            Button(role: .destructive) {
+                pendingClearImports = true
+            } label: {
+                Label("Vider les imports", systemImage: "xmark.bin")
+            }
+            .disabled(poster.packs.isEmpty)
+            if poster.isBusy {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Traitement…")
+                        .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
-                ActionButton(title: poster.isBusy ? "Traitement…" : "Appliquer les wallpapers", icon: "checkmark.circle.fill",
-                             tone: .green) {
-                    KixouHaptics.tap()
-                    Task {
-                        let ok = await poster.apply(poster.packs.filter(\.isOn),
-                                                    pbContainerPath: locator.posterContainerPath)
-                        if ok { showAppliedAlert = true }
-                    }
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Actions")
+                if enabledCount > 0 {
+                    Spacer(minLength: 4)
+                    TechBadge(text: "\(enabledCount) / 15", tone: enabledCount > 5 ? .orange : .purple)
                 }
-                .disabled(enabledCount == 0 || poster.isBusy || locator.pbHash.isEmpty)
-                if locator.pbHash.isEmpty {
-                    KITNotice(text: "Lance la recherche du conteneur avant d'appliquer.", tone: .yellow, icon: "info.circle.fill")
-                }
-                HStack(spacing: 8) {
-                    MiniButton(title: "Importer", icon: "square.and.arrow.down", tone: .purple) { showImporter = true }
-                    MiniButton(title: "Clear Collections", icon: "arrow.clockwise.circle", tone: .orange) {
-                        pendingClearCollections = true
-                    }
-                    MiniButton(title: "Réinitialiser", icon: "trash", tone: .red) {
-                        pendingResetAll = true
-                    }
-                    .disabled(locator.pbHash.isEmpty || poster.isBusy)
-                }
-                HStack(spacing: 8) {
-                    MiniButton(title: "Vider les imports", icon: "xmark.bin", tone: .red) {
-                        pendingClearImports = true
-                    }
-                    .disabled(poster.packs.isEmpty)
-                    Spacer(minLength: 0)
-                }
-                if poster.isBusy { ProgressView().tint(KixouTheme.accent) }
             }
         }
     }

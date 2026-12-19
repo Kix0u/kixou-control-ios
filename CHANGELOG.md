@@ -6,6 +6,37 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Refonte native iOS (4.2)
+
+- **Coque native** : la barre flottante en verre (`KixouDock`) et les onglets
+  montés à la main sont remplacés par un `TabView` système à cinq onglets
+  (Console, Apps, Puissance, Tweaks, Autre), chacun avec sa `NavigationStack`
+  native, ses grands titres et sa barre d'outils. Le mode clair/sombre suit
+  le système (plus de forçage sombre).
+- **Design system natif** (`Theme.swift`) : palette de couleurs sémantiques
+  iOS (`systemGroupedBackground`, `label`, `separator`, `systemBlue`…),
+  suppression des halos, dégradés néon, ombres et capsules en verre. Cartes =
+  sections groupées ; `ActionButton`/`MiniButton` = boutons SwiftUI
+  `.borderedProminent`/`.bordered` ; `ProfileRail`, `KixouSegmented` =
+  `Picker` segmenté natif ; `PowerDial`, `BaselineRail`, `ShareBar` =
+  `ProgressView` ; `ToggleRow`/`SliderRow` = `Toggle`/`Slider` natifs ;
+  `KixouLinkRow` = ligne style Réglages iOS ; `ConsoleHeader` = titre simple.
+- **Écrans principaux réécrits en `List`/`Form` natives** : Console (profil,
+  consommation, live, mesure, pilotage, scènes, protection, énergie), Apps
+  (recherche `.searchable`, tri et actions dans un `Menu`, fermeture de
+  processus), Puissance (profil, mesures, limites, graphes, matrice silicon,
+  watchdog), Tweaks (hub en sections : appareil et accès, MobileGestalt,
+  thèmes et système, appliquer, groupes WorkSlop, conteneurs, aide) et Autre
+  (annuaire en sections avec recherche native).
+- **Tous les écrans secondaires refaits en SwiftUI natif** : Énergie, Réseau,
+  Mode nuit, Écran distant, Fichiers, Scènes, Lean 4, Onboarding, Système et
+  réglages, Journal d'audit, Rapport mensuel, Prise connectée, Cible de
+  puissance, Énergie par app, QR et partage, et toutes les vues Tweaks
+  (MobileGestalt, PosterBoard, wallpapers vidéo, images de lancement, audio
+  des apps, Dialer, Configuration, Fichiers système) et WorkSlop (tweaks,
+  icônes, AirFlit, appliquer, aide).
+- **Version** : app + widget **4.2** (build 18).
+
 ### Fusion Tweaks (4.1) — WorkSlop + Erosion + GestaltX
 
 - **Un seul module Tweaks** : l'onglet **Modules** est renommé **Tweaks**

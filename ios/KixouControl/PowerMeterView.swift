@@ -1,10 +1,6 @@
 import SwiftUI
 
-/// Local smart-plug configuration and live reading.
-///
-/// The PC estimates its wall power from the CPU and GPU dies. A plug turns that
-/// estimate into a measurement, and every figure built on it (savings, eco
-/// score, target regulator) becomes true instead of modelled.
+/// Local smart-plug configuration and live reading. Native grouped `List`.
 struct PowerMeterView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -20,18 +16,11 @@ struct PowerMeterView: View {
     private var meter: PowerMeterStatus { api.powerMeter }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                readingCard
-                configCard
-                referenceCard
-            }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+        List {
+            readingSection
+            configSection
+            referenceSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Prise connectée")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
@@ -57,100 +46,74 @@ struct PowerMeterView: View {
 
     // MARK: - Live reading
 
-    private var readingCard: some View {
-        KixouCard(title: "Mesure murale",
-                  icon: "power",
-                  badge: meter.stateLabel,
-                  badgeTone: meter.tone) {
-            HStack(alignment: .firstTextBaseline, spacing: KixouSpace.xs) {
+    private var readingSection: some View {
+        Section {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Fmt.number(meter.watts, digits: 1))
-                    .font(KixouType.mono(40, weight: .semibold))
-                    .foregroundStyle(meter.isLive ? KixouTheme.text : KixouTheme.muted)
+                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                    .foregroundStyle(meter.isLive ? KixouTheme.text : KixouTheme.secondary)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Text("W")
-                    .font(KixouType.mono(14))
-                    .foregroundStyle(KixouTheme.muted)
-                Spacer(minLength: KixouSpace.s)
+                    .font(.title3)
+                    .foregroundStyle(KixouTheme.secondary)
+                Spacer(minLength: 8)
                 MeasurementBadge(source: meter.isLive ? "meter" : "estimate",
                                  age: meter.ageSeconds)
             }
-
-            Hairline()
-
             MetricRow(label: "Tension", value: meter.voltage.map { "\(Fmt.number($0, digits: 0)) V" } ?? "—")
             MetricRow(label: "Compteur de la prise",
                       value: meter.totalKwh.map { "\(Fmt.number($0, digits: 2)) kWh" } ?? "—")
             MetricRow(label: "Type", value: meter.driverLabel)
 
             if let error = meter.error, !error.isEmpty {
-                Hairline()
-                HStack(alignment: .top, spacing: KixouSpace.s) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(KixouTheme.orange)
-                    Text(error)
-                        .font(KixouType.note)
-                        .foregroundStyle(KixouTheme.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.orange)
             }
-
+        } header: {
+            HStack {
+                Text("Mesure murale")
+                Spacer()
+                TechBadge(text: meter.stateLabel, tone: meter.tone)
+            }
+        } footer: {
             Text("Une valeur fraîche remplace l'estimation dans le dashboard, l'historique, les économies et la régulation de puissance.")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     // MARK: - Configuration
 
-    private var configCard: some View {
-        KixouCard(title: "Configuration", icon: "slider.horizontal.3") {
-            HStack {
-                Text("Prise")
-                    .font(KixouType.body)
-                    .foregroundStyle(KixouTheme.text)
-                Spacer()
-            }
+    private var configSection: some View {
+        Section {
             Picker("Prise", selection: $driver) {
                 Text("Tasmota").tag("tasmota")
                 Text("Shelly").tag("shelly")
             }
             .pickerStyle(.segmented)
 
-            field(title: "Adresse (IP ou nom)", text: $host, placeholder: "192.168.1.50 ou prise.local")
-            field(title: "Utilisateur (facultatif)", text: $username, placeholder: "admin")
+            TextField("192.168.1.50 ou prise.local", text: $host)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .font(.body.monospaced())
+            TextField("Utilisateur (facultatif)", text: $username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            SecureField(meter.hasPassword == true ? "Conservé — laisser vide" : "Mot de passe de la prise",
+                        text: $password)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
 
-            VStack(alignment: .leading, spacing: KixouSpace.xs) {
-                Text("Mot de passe")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                SecureField(meter.hasPassword == true ? "Conservé — laisser vide" : "Mot de passe de la prise",
-                            text: $password)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(KixouType.mono(14))
-                    .padding(.horizontal, KixouSpace.m)
-                    .frame(minHeight: 46)
-                    .background(KixouTheme.cardRaised,
-                                in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                            .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                    }
-            }
+            Toggle("Activer la prise", isOn: $enabled)
+                .tint(KixouTheme.green)
 
-            ToggleRow(title: "Activer la prise",
-                      subtitle: "Lecture toutes les 5 s sur le réseau local, sans cloud.",
-                      isOn: $enabled)
-
-            HStack(spacing: KixouSpace.s) {
+            HStack(spacing: 8) {
                 ActionButton(title: saving ? "Enregistrement…" : "Enregistrer",
                              icon: "checkmark",
-                             tone: .cyan) {
+                             tone: .cyan, compact: true) {
                     Task { await save() }
                 }
                 .disabled(saving)
@@ -158,37 +121,15 @@ struct PowerMeterView: View {
                 ActionButton(title: testing ? "Test…" : "Tester",
                              icon: "bolt",
                              tone: .neutral,
-                             filled: false) {
+                             filled: false, compact: true) {
                     Task { await test() }
                 }
                 .disabled(testing)
             }
-
-            Text("Tasmota : commande Status 8. Shelly : API RPC du firmware gen2, avec repli sur /status (gen1).")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func field(title: String, text: Binding<String>, placeholder: String) -> some View {
-        VStack(alignment: .leading, spacing: KixouSpace.xs) {
-            Text(title)
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-            TextField(placeholder, text: text)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
-                .font(KixouType.mono(14))
-                .padding(.horizontal, KixouSpace.m)
-                .frame(minHeight: 46)
-                .background(KixouTheme.cardRaised,
-                            in: RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: KixouTheme.controlRadius, style: .continuous)
-                        .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-                }
+        } header: {
+            Text("Configuration")
+        } footer: {
+            Text("Lecture toutes les 5 s sur le réseau local, sans cloud. Tasmota : commande Status 8. Shelly : API RPC du firmware gen2, avec repli sur /status (gen1).")
         }
     }
 
@@ -212,18 +153,16 @@ struct PowerMeterView: View {
 
     // MARK: - Reference
 
-    private var referenceCard: some View {
-        KixouCard(title: "Pourquoi une prise", icon: "info.circle") {
+    private var referenceSection: some View {
+        Section {
             Text("Sans prise, la puissance murale est calculée : puissance CPU + puissance GPU + 12 à 20 W de plateforme. L'estimation suffit pour comparer deux profils, pas pour annoncer une consommation exacte.")
-                .font(KixouType.note)
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Hairline()
-
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
             MetricRow(label: "Baseline stock comparée", value: "115 W")
             MetricRow(label: "Fréquence de lecture", value: "5 s")
             MetricRow(label: "Réseau", value: "LAN uniquement")
+        } header: {
+            Text("Pourquoi une prise")
         }
     }
 }

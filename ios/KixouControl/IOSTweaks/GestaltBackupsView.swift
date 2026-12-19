@@ -21,35 +21,20 @@ struct GestaltBackupsView: View {
         }
     }
 
-    private func reasonIcon(_ reason: String) -> String {
-        switch reason {
-        case "Before applying", "Before restoring": return "clock.arrow.circlepath"
-        case "Manual backup": return "hand.tap"
-        case "Initial backup", "Original values snapshot": return "archivebox"
-        default: return "doc"
-        }
-    }
-
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                topCard
-                if gestalt.isLocalDocument { localHardwareCard }
-                if gestalt.backups.isEmpty {
-                    KixouCard { EmptyStateRow(text: "Aucune sauvegarde.\nUne sauvegarde est créée automatiquement avant chaque écriture.") }
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(gestalt.backups) { record in
-                            backupCard(record)
-                        }
-                    }
+        List {
+            topSection
+            if gestalt.isLocalDocument { localHardwareSection }
+            if gestalt.backups.isEmpty {
+                Section {
+                    EmptyStateRow(text: "Aucune sauvegarde. Une sauvegarde est créée automatiquement avant chaque écriture.")
+                }
+            } else {
+                ForEach(gestalt.backups) { record in
+                    backupSection(record)
                 }
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Sauvegardes")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $exportItem) { item in
@@ -100,93 +85,108 @@ struct GestaltBackupsView: View {
         }
     }
 
-    private var topCard: some View {
-        KixouCard(title: "Sauvegardes MobileGestalt", icon: "externaldrive.badge.timemachine",
-                  badge: "\(gestalt.backups.count)", badgeTone: .green) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Chaque écriture crée une sauvegarde complète vérifiée (Before applying / Before restoring) dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    ActionButton(title: "Créer une sauvegarde", icon: "plus.circle.fill", tone: .green, compact: true) {
-                        Task { await gestalt.backup() }
-                    }
-                    .disabled(!gestalt.hasDocument || gestalt.isBusy)
-                    MiniButton(title: "Rafraîchir", icon: "arrow.clockwise") {
-                        Task { await gestalt.reloadBackups() }
-                    }
-                }
-                if gestalt.changeCount > 0 {
-                    KITNotice(text: "Des modifications sont en attente. Applique-les ou annule-les avant de restaurer.", tone: .orange)
-                }
-                if !gestalt.hasDocument {
-                    KITNotice(text: "Lis d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil.", tone: .yellow, icon: "info.circle.fill")
-                }
+    private var topSection: some View {
+        Section {
+            Text("Chaque écriture crée une sauvegarde complète vérifiée (Before applying / Before restoring) dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await gestalt.backup() }
+            } label: {
+                Label("Créer une sauvegarde", systemImage: "plus.circle")
+            }
+            .disabled(!gestalt.hasDocument || gestalt.isBusy)
+            Button {
+                Task { await gestalt.reloadBackups() }
+            } label: {
+                Label("Rafraîchir", systemImage: "arrow.clockwise")
+            }
+            if gestalt.changeCount > 0 {
+                KITNotice(text: "Des modifications sont en attente. Applique-les ou annule-les avant de restaurer.", tone: .orange)
+            }
+            if !gestalt.hasDocument {
+                KITNotice(text: "Lis d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil.", tone: .yellow, icon: "info.circle.fill")
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Sauvegardes MobileGestalt")
+                Text("\(gestalt.backups.count)")
+                    .foregroundStyle(KixouTheme.secondary)
             }
         }
     }
 
-    private var localHardwareCard: some View {
-        KixouCard(title: "Identité matérielle (plist local)", icon: "cpu", badge: "LOCAL", badgeTone: .yellow) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Ce plist local peut servir de sauvegarde d'identité matérielle d'origine s'il correspond au matériel réel de cet appareil.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                MiniButton(title: "Restaurer l'identité matérielle", icon: "arrow.uturn.backward", tone: .orange) {
-                    showLocalHardwareConfirm = true
-                }
-                .disabled(gestalt.changeCount > 0 || gestalt.isBusy || !gestalt.deviceAccessible)
+    private var localHardwareSection: some View {
+        Section {
+            Text("Ce plist local peut servir de sauvegarde d'identité matérielle d'origine s'il correspond au matériel réel de cet appareil.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                showLocalHardwareConfirm = true
+            } label: {
+                Label("Restaurer l'identité matérielle", systemImage: "arrow.uturn.backward")
             }
+            .disabled(gestalt.changeCount > 0 || gestalt.isBusy || !gestalt.deviceAccessible)
+        } header: {
+            Text("Identité matérielle (plist local)")
         }
     }
 
-    private func backupCard(_ record: BackupRecord) -> some View {
-        KixouCard(title: reasonLabel(record.reason), icon: reasonIcon(record.reason),
-                  badge: record.source == .device ? "APPAREIL" : "LOCAL",
-                  badgeTone: record.source == .device ? .green : .yellow) {
-            VStack(alignment: .leading, spacing: 10) {
-                KITInfoRow(label: "Date", value: KITFormat.date(record.date))
-                KITInfoRow(label: "Taille", value: KITFormat.bytes(record.byteCount))
-                KITInfoRow(label: "Intégrité", value: record.sha256 != nil ? "SHA-256 vérifiée" : "ancienne sauvegarde")
-                Text(record.filename)
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(KixouTheme.muted)
-                    .textSelection(.enabled)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Restaurer", icon: "arrow.uturn.backward", tone: .green) {
-                        pendingRestore = record
-                    }
-                    .disabled(gestalt.changeCount > 0 || !gestalt.hasDocument || gestalt.isBusy
-                              || (gestalt.sourceIsDevice && record.source != .device))
-                    MiniButton(title: "Ouvrir en local", icon: "doc") {
-                        Task { await gestalt.openBackup(record) }
-                    }
-                    .disabled(gestalt.changeCount > 0 || gestalt.isBusy)
-                    MiniButton(title: "Exporter", icon: "square.and.arrow.up", tone: .cyan) {
-                        Task {
-                            if let item = await gestalt.exportBackup(record) { exportItem = item }
-                        }
-                    }
+    private func backupSection(_ record: BackupRecord) -> some View {
+        Section {
+            KITInfoRow(label: "Date", value: KITFormat.date(record.date))
+            KITInfoRow(label: "Taille", value: KITFormat.bytes(record.byteCount))
+            KITInfoRow(label: "Intégrité", value: record.sha256 != nil ? "SHA-256 vérifiée" : "ancienne sauvegarde")
+            Text(record.filename)
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(KixouTheme.secondary)
+                .textSelection(.enabled)
+            Button {
+                pendingRestore = record
+            } label: {
+                Label("Restaurer", systemImage: "arrow.uturn.backward")
+            }
+            .disabled(gestalt.changeCount > 0 || !gestalt.hasDocument || gestalt.isBusy
+                      || (gestalt.sourceIsDevice && record.source != .device))
+            Button {
+                Task { await gestalt.openBackup(record) }
+            } label: {
+                Label("Ouvrir en local", systemImage: "doc")
+            }
+            .disabled(gestalt.changeCount > 0 || gestalt.isBusy)
+            Button {
+                Task {
+                    if let item = await gestalt.exportBackup(record) { exportItem = item }
                 }
-                HStack(spacing: 8) {
-                    MiniButton(title: "Supprimer", icon: "trash", tone: .red) {
-                        pendingDelete = record
-                    }
-                    Spacer(minLength: 0)
+            } label: {
+                Label("Exporter", systemImage: "square.and.arrow.up")
+            }
+            Button(role: .destructive) {
+                pendingDelete = record
+            } label: {
+                Label("Supprimer", systemImage: "trash")
+            }
+            if record.source == .device && record.sha256 != nil {
+                Divider()
+                Text("Identité matérielle : restaure uniquement le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    pendingHardware = record
+                } label: {
+                    Label("Restaurer l'identité matérielle", systemImage: "cpu")
                 }
-                if record.source == .device && record.sha256 != nil {
-                    Hairline()
-                    Text("Identité matérielle : restaure uniquement le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(KixouTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    MiniButton(title: "Restaurer l'identité matérielle", icon: "cpu", tone: .orange) {
-                        pendingHardware = record
-                    }
-                    .disabled(gestalt.changeCount > 0 || !gestalt.sourceIsDevice || gestalt.isBusy)
-                }
+                .disabled(gestalt.changeCount > 0 || !gestalt.sourceIsDevice || gestalt.isBusy)
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text(reasonLabel(record.reason))
+                Spacer(minLength: 4)
+                TechBadge(text: record.source == .device ? "APPAREIL" : "LOCAL",
+                          tone: record.source == .device ? .green : .yellow)
             }
         }
     }

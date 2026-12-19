@@ -45,13 +45,13 @@ private enum AutreCatalog {
             // MARK: Pilotage (onglets + écrans majeurs)
             AutreItem(id: "tab-console", category: "Pilotage", title: "Console",
                       subtitle: "Tableau de bord, jauge murale, scènes et protection",
-                      icon: "rectangle.grid.2x2.fill", tone: .cyan, target: .tab(.home)),
+                      icon: "gauge.with.dots.needle.50percent", tone: .cyan, target: .tab(.home)),
             AutreItem(id: "tab-apps", category: "Pilotage", title: "Applications",
                       subtitle: "Processus, CPU, RAM, GPU et VRAM",
-                      icon: "square.grid.2x2.fill", tone: .cyan, target: .tab(.apps)),
+                      icon: "square.grid.2x2", tone: .cyan, target: .tab(.apps)),
             AutreItem(id: "tab-power", category: "Pilotage", title: "Puissance",
                       subtitle: "Profils, limites, courbes et thermiques",
-                      icon: "bolt.fill", tone: .cyan, target: .tab(.power)),
+                      icon: "bolt", tone: .cyan, target: .tab(.power)),
             AutreItem(id: "tab-tweaks", category: "Pilotage", title: "Tweaks",
                       subtitle: "Module fusionné WorkSlop · Erosion · GestaltX",
                       icon: "wrench.and.screwdriver", tone: .cyan, target: .tab(.modules)),
@@ -135,7 +135,7 @@ private enum AutreCatalog {
                       icon: "doc.text", tone: .green, target: .report),
             AutreItem(id: "power-meter", category: "Mesures & énergie", title: "Prise connectée",
                       subtitle: "Mesurer la puissance réelle du PC",
-                      icon: "power", tone: .green, target: .powerMeter),
+                      icon: "powerplug", tone: .green, target: .powerMeter),
             AutreItem(id: "target-power", category: "Mesures & énergie", title: "Cible de puissance",
                       subtitle: "Plafond en watts appliqué par paliers",
                       icon: "target", tone: .cyan, target: .targetPower),
@@ -170,9 +170,8 @@ private enum AutreCatalog {
 
 // MARK: - Écran « Autre »
 
-/// Annuaire universel de l'application : la catégorie « Autre » rassemble
-/// absolument toutes les catégories, tous les onglets et tous les écrans,
-/// avec une recherche, la connexion et les informations de l'app.
+/// Annuaire universel : liste native avec recherche, sections par catégorie,
+/// accès à tous les onglets et à tous les écrans, connexion et version.
 struct AutreView: View {
     @EnvironmentObject var api: KixouAPI
     @EnvironmentObject var router: KixouRouter
@@ -201,33 +200,32 @@ struct AutreView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                ConsoleHeader(eyebrow: "Kixou · Annuaire",
-                              title: "Autre",
-                              subtitle: "Toutes les catégories, tous les onglets et tous les écrans.",
-                              trailing: AnyView(ConnectionStatusButton()))
-                summaryCard
-                searchField
-                if visibleCategories.isEmpty {
-                    KixouCard {
-                        EmptyStateRow(text: "Aucun écran ne correspond à « \(query) ».")
-                    }
-                } else {
-                    ForEach(visibleCategories, id: \.self) { category in
-                        categoryCard(category)
+        List {
+            if visibleCategories.isEmpty {
+                Section {
+                    EmptyStateRow(text: "Aucun écran ne correspond à « \(query) ».")
+                }
+            } else {
+                ForEach(visibleCategories, id: \.self) { category in
+                    Section(category) {
+                        ForEach(filteredItems.filter { $0.category == category }) { item in
+                            row(item)
+                        }
                     }
                 }
-                connectionCard
-                aboutCard
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+            connectionSection
+            aboutSection
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
-        .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.insetGrouped)
+        .searchable(text: $query, prompt: "Rechercher un écran, une catégorie")
+        .navigationTitle("Autre")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ConnectionStatusButton()
+            }
+        }
         .sheet(isPresented: $showSettings) {
             ConnectionSettingsView()
                 .environmentObject(api)
@@ -239,76 +237,7 @@ struct AutreView: View {
         }
     }
 
-    // MARK: - En-tête
-
-    private var summaryCard: some View {
-        KixouCard(accent: KixouTheme.accent) {
-            HStack(spacing: 12) {
-                KixouIconTile(icon: "square.grid.2x2", tone: .cyan, size: 40)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Tout l'app, au même endroit")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .foregroundStyle(KixouTheme.text)
-                    Text("\(AutreCatalog.categories.count) catégories · \(AutreCatalog.items.count) écrans et onglets")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                Spacer(minLength: 0)
-            }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(KixouTheme.muted)
-            TextField("Rechercher un écran, une catégorie…", text: $query)
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(KixouTheme.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Effacer la recherche")
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 46)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(KixouTheme.card.opacity(0.92)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(KixouTheme.strokeStrong, lineWidth: 1))
-    }
-
-    // MARK: - Catégories
-
-    private func categoryMeta(_ category: String) -> (icon: String, tone: KixouTone) {
-        switch category {
-        case "Pilotage": return ("rectangle.grid.2x2.fill", .cyan)
-        case "Tweaks": return ("wrench.and.screwdriver", .cyan)
-        case "Outils": return ("hammer", .orange)
-        case "Mesures & énergie": return ("chart.xyaxis.line", .green)
-        default: return ("gearshape", .neutral)
-        }
-    }
-
-    private func categoryCard(_ category: String) -> some View {
-        let entries = filteredItems.filter { $0.category == category }
-        let meta = categoryMeta(category)
-        return KixouCard(title: category, icon: meta.icon, badge: "\(entries.count)", badgeTone: meta.tone) {
-            VStack(spacing: 4) {
-                ForEach(Array(entries.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { Hairline() }
-                    row(item)
-                }
-            }
-        }
-    }
+    // MARK: - Lignes
 
     @ViewBuilder
     private func row(_ item: AutreItem) -> some View {
@@ -320,7 +249,6 @@ struct AutreView: View {
             } label: {
                 rowLabel(item)
             }
-            .buttonStyle(KixouPressStyle())
         case .settings:
             Button {
                 KixouHaptics.tap()
@@ -328,14 +256,12 @@ struct AutreView: View {
             } label: {
                 rowLabel(item)
             }
-            .buttonStyle(KixouPressStyle())
         default:
             NavigationLink {
                 destination(for: item.target)
             } label: {
                 rowLabel(item)
             }
-            .buttonStyle(KixouPressStyle())
         }
     }
 
@@ -394,54 +320,37 @@ struct AutreView: View {
 
     // MARK: - Connexion & application
 
-    private var connectionCard: some View {
-        KixouCard(title: "Connexion", icon: "network",
-                  badge: api.isConnected ? "En ligne" : "Hors ligne",
-                  badgeTone: api.isConnected ? .green : .red) {
+    private var connectionSection: some View {
+        Section {
             Button {
                 KixouHaptics.tap()
                 showSettings = true
             } label: {
-                KixouLinkRow(title: "Serveur et sécurité",
-                             subtitle: api.baseURL,
-                             icon: "lock.shield",
-                             tone: .cyan)
+                Label("Serveur et sécurité", systemImage: "lock.shield")
             }
-            .buttonStyle(KixouPressStyle())
-
-            Hairline()
-
-            HStack(spacing: 8) {
-                Image(systemName: api.useHTTPS ? "lock.fill" : "exclamationmark.triangle")
-                    .font(.system(size: 11))
-                    .foregroundStyle(api.useHTTPS ? KixouTheme.green : KixouTheme.orange)
-                Text(api.useHTTPS ? "Transport chiffré (HTTPS)" : "Transport HTTP : le jeton circule en clair sur le LAN.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(api.useHTTPS ? KixouTheme.muted : KixouTheme.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+            LabeledContent("Adresse", value: api.baseURL)
+            LabeledContent("État") {
+                Label(api.isConnected ? "En ligne" : "Hors ligne",
+                      systemImage: api.isConnected ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(api.isConnected ? KixouTheme.green : KixouTheme.red)
             }
+        } header: {
+            Text("Connexion")
+        } footer: {
+            Text(api.useHTTPS ? "Transport chiffré (HTTPS)."
+                              : "Transport HTTP : le jeton circule en clair sur le LAN.")
         }
     }
 
-    private var aboutCard: some View {
-        KixouCard(title: "Application", icon: "info.circle") {
-            HStack {
-                Text("Version")
-                    .font(.system(size: 13))
-                    .foregroundStyle(KixouTheme.secondary)
-                Spacer()
-                Text("v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.1")
-                     + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")")
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundStyle(KixouTheme.accent)
-                    .padding(.horizontal, 9)
-                    .frame(minHeight: 24)
-                    .background(Capsule().fill(KixouTheme.accent.opacity(0.12)))
-            }
+    private var aboutSection: some View {
+        Section {
+            LabeledContent("Version",
+                           value: "v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.2")
+                                + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")")
+        } header: {
+            Text("Application")
+        } footer: {
             Text("Kixou Control Center · pilotage local du PC et de l'iPhone depuis l'iPhone et l'iPad.")
-                .font(.system(size: 11))
-                .foregroundStyle(KixouTheme.muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

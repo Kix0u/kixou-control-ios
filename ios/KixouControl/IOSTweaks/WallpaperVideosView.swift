@@ -141,22 +141,104 @@ struct WallpaperVideosView: View {
     private var limitSeconds: Int { Int(ignoreDurationLimit ? WallpaperVideos.extendedDuration : WallpaperVideos.maximumDuration) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                introCard
-                videosCard
-                optionsCard
-                actionsCard
+        List {
+            Section {
+                Text("Choisis jusqu'à \(WallpaperVideos.maximumVideos) vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.")
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    showPicker = true
+                } label: {
+                    Label("Choisir des vidéos", systemImage: "video.badge.plus")
+                }
+                .disabled(remaining == 0 || loading || model.busy)
+                if loading {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Chargement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+            } header: {
+                HStack(spacing: 6) {
+                    Text("Vidéos")
+                    Spacer(minLength: 4)
+                    TechBadge(text: "\(model.videos.count) / \(WallpaperVideos.maximumVideos)", tone: .purple)
+                }
+            }
+
+            if model.videos.isEmpty {
+                Section {
+                    EmptyStateRow(text: "Aucune vidéo choisie. Ajoute une vidéo pour créer un wallpaper animé.")
+                }
+            } else {
+                Section("Vidéos sélectionnées (\(model.videos.count) / \(WallpaperVideos.maximumVideos))") {
+                    ForEach($model.videos) { $video in
+                        videoRow(video: $video)
+                    }
+                }
+            }
+
+            Section {
+                Toggle(isOn: $ignoreDurationLimit) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ignorer la limite de 12 secondes")
+                        Text("Autorise des vidéos jusqu'à \(Int(WallpaperVideos.extendedDuration)) secondes. Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard.")
+                            .font(.caption)
+                            .foregroundStyle(KixouTheme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            } header: {
+                Text("Options")
+            } footer: {
+                Text("Limite actuelle : \(limitSeconds) secondes par vidéo.")
+            }
+
+            Section("Créer") {
+                if let progress = model.progress {
+                    KITNotice(text: progress, tone: .purple, icon: "hourglass")
+                }
+                Button {
+                    KixouHaptics.tap()
+                    confirmApply = true
+                } label: {
+                    Label(model.busy ? "Traitement…" : "Créer et appliquer", systemImage: "checkmark.circle.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(KixouTheme.green)
+                .disabled(model.videos.isEmpty || model.busy || loading)
+                Button {
+                    Task {
+                        _ = await model.createVideoWallpaper(apply: false, poster: poster, pbContainerPath: locator.posterContainerPath)
+                    }
+                } label: {
+                    Label("Enregistrer dans la liste", systemImage: "tray.and.arrow.down")
+                }
+                .disabled(model.videos.isEmpty || model.busy || loading)
+                if locator.pbHash.isEmpty {
+                    KITNotice(text: "Conteneur PosterBoard introuvable. Tu peux créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur.", tone: .yellow, icon: "info.circle.fill")
+                }
+                if model.busy || poster.isBusy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Traitement…")
+                            .font(.subheadline)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+            }
+
+            Section {
                 Text("Chaque vidéo devient un wallpaper image par image (30 i/s maximum, 2796 px maximum) dans un paquet CollectionsPoster. Le paquet est ajouté à la liste Wallpapers PosterBoard sans remplacer les wallpapers existants. Si un wallpaper n'apparaît pas, fais Clear Collections puis réapplique.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Wallpapers vidéo")
         .navigationBarTitleDisplayMode(.inline)
         .photosPicker(isPresented: $showPicker, selection: $pickerItems, maxSelectionCount: max(1, remaining), matching: .videos)
@@ -190,129 +272,33 @@ struct WallpaperVideosView: View {
         }
     }
 
-    private var introCard: some View {
-        KixouCard(title: "Vidéos", icon: "video.badge.plus",
-                  badge: "\(model.videos.count) / \(WallpaperVideos.maximumVideos)", badgeTone: .purple) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Choisis jusqu'à \(WallpaperVideos.maximumVideos) vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(KixouTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    MiniButton(title: "Choisir des vidéos", icon: "video.badge.plus", tone: .purple) {
-                        showPicker = true
-                    }
-                    .disabled(remaining == 0 || loading || model.busy)
-                    if loading { ProgressView().tint(KixouTheme.accent) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var videosCard: some View {
-        if model.videos.isEmpty {
-            KixouCard {
-                EmptyStateRow(text: "Aucune vidéo choisie.\nAjoute une vidéo pour créer un wallpaper animé.")
-            }
-        } else {
-            KixouCard(title: "Vidéos sélectionnées", icon: "film",
-                      badge: "\(model.videos.count) / \(WallpaperVideos.maximumVideos)", badgeTone: .purple) {
-                VStack(spacing: 10) {
-                    ForEach($model.videos) { $video in
-                        videoRow(video: $video)
-                    }
-                }
-            }
-        }
-    }
-
     private func videoRow(video: Binding<WallpaperVideo>) -> some View {
         let value = video.wrappedValue
         return HStack(alignment: .center, spacing: 12) {
             LoopingVideoPlayer(url: value.url)
-                .frame(width: 62, height: 104)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 58, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .allowsHitTesting(false)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(String(format: "%.1f s", value.duration))
-                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(KixouTheme.secondary)
                 Toggle(isOn: video.autoReverses) {
                     Text("Aller-retour")
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                        .foregroundStyle(KixouTheme.text)
+                        .font(.subheadline)
                 }
-                .tint(KixouTheme.accent)
             }
             Spacer(minLength: 4)
-            Button {
+            Button(role: .destructive) {
                 KixouHaptics.tap()
                 model.remove(value)
             } label: {
                 Image(systemName: "trash")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(KixouTheme.red)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(KixouTheme.cardRaised.opacity(0.7)))
+                    .font(.footnote.weight(.semibold))
             }
+            .buttonStyle(.borderless)
             .disabled(model.busy)
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(KixouTheme.cardRaised.opacity(0.55))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(KixouTheme.stroke, lineWidth: 1)
-        )
-    }
-
-    private var optionsCard: some View {
-        KixouCard(title: "Options", icon: "slider.horizontal.3") {
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle(isOn: $ignoreDurationLimit) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ignorer la limite de 12 secondes")
-                            .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                            .foregroundStyle(KixouTheme.text)
-                        Text("Autorise des vidéos jusqu'à \(Int(WallpaperVideos.extendedDuration)) secondes. Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard.")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(KixouTheme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .tint(KixouTheme.accent)
-                Text("Limite actuelle : \(limitSeconds) secondes par vidéo.")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(KixouTheme.secondary)
-            }
-        }
-    }
-
-    private var actionsCard: some View {
-        KixouCard(title: "Créer", icon: "checkmark.seal") {
-            VStack(alignment: .leading, spacing: 10) {
-                if let progress = model.progress {
-                    KITNotice(text: progress, tone: .purple, icon: "hourglass")
-                }
-                ActionButton(title: model.busy ? "Traitement…" : "Créer et appliquer", icon: "checkmark.circle.fill", tone: .green) {
-                    KixouHaptics.tap()
-                    confirmApply = true
-                }
-                .disabled(model.videos.isEmpty || model.busy || loading)
-                ActionButton(title: "Enregistrer dans la liste", icon: "tray.and.arrow.down", tone: .purple, filled: false) {
-                    Task {
-                        _ = await model.createVideoWallpaper(apply: false, poster: poster, pbContainerPath: locator.posterContainerPath)
-                    }
-                }
-                .disabled(model.videos.isEmpty || model.busy || loading)
-                if locator.pbHash.isEmpty {
-                    KITNotice(text: "Conteneur PosterBoard introuvable. Tu peux créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur.", tone: .yellow, icon: "info.circle.fill")
-                }
-                if model.busy || poster.isBusy { ProgressView().tint(KixouTheme.accent) }
-            }
+            .accessibilityLabel("Retirer la vidéo")
         }
     }
 

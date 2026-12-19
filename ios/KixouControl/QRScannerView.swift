@@ -140,12 +140,13 @@ struct QRScannerSheet: View {
                 .ignoresSafeArea()
 
                 Text(error ?? "Vise le QR code affiché par le PC (TUI ou terminal).")
-                    .font(.footnote.weight(.semibold))
+                    .font(.footnote)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(error == nil ? Color.white : KixouTheme.orange)
+                    .foregroundStyle(error == nil ? KixouTheme.text : KixouTheme.orange)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
             }

@@ -18,36 +18,32 @@ struct HotspotShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    if let payload = info.payload {
-                        QRCodeView(payload: payload, size: 230)
-                    }
-
-                    VStack(spacing: 3) {
-                        Text(info.ssid)
-                            .font(.kixou(size: 17, weight: .medium, design: .monospaced))
-                            .foregroundStyle(KixouTheme.text)
-                        Text("Bande \(info.band ?? "--") · \(info.security == "nopass" ? "réseau ouvert" : "WPA2")")
-                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(KixouTheme.muted)
-                    }
-
-                    VStack(spacing: 8) {
-                        shareRow(label: "SSID", value: info.ssid)
-                        if !info.passphrase.isEmpty {
-                            shareRow(label: "Mot de passe", value: info.passphrase, secret: true)
+            Form {
+                if let payload = info.payload {
+                    Section {
+                        HStack {
+                            Spacer()
+                            QRCodeView(payload: payload, size: 220)
+                            Spacer()
                         }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
-
-                    Text("Scanne ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans taper le mot de passe.")
-                        .font(.kixou(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                        .multilineTextAlignment(.center)
                 }
-                .padding(18)
+
+                Section {
+                    shareRow(label: "SSID", value: info.ssid)
+                    if !info.passphrase.isEmpty {
+                        shareRow(label: "Mot de passe", value: info.passphrase, secret: true)
+                    }
+                    LabeledContent("Bande", value: info.band ?? "--")
+                    LabeledContent("Sécurité", value: info.security == "nopass" ? "Réseau ouvert" : "WPA2")
+                } header: {
+                    Text("Réseau")
+                } footer: {
+                    Text("Scanne ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans taper le mot de passe.")
+                }
             }
-            .background(KixouBackground())
             .navigationTitle("Partager le Wi-Fi")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -61,13 +57,12 @@ struct HotspotShareSheet: View {
 
     private func shareRow(label: String, value: String, secret: Bool = false) -> some View {
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.system(size: 12))
+                    .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
                 Text(value)
-                    .font(.kixou(size: secret ? 13 : 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(KixouTheme.text)
+                    .font(secret ? .body.monospaced() : .subheadline.monospaced())
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -78,13 +73,10 @@ struct HotspotShareSheet: View {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             } label: {
                 Image(systemName: copied == label ? "checkmark" : "doc.on.doc")
-                    .font(.kixou(size: 13, weight: .semibold))
-                    .foregroundStyle(copied == label ? KixouTheme.green : KixouTheme.cyan)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Copier \(label)")
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
     }
 }
 
@@ -104,56 +96,56 @@ struct FileShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    QRCodeView(payload: link.url.absoluteString, size: 220)
+            Form {
+                Section {
+                    HStack {
+                        Spacer()
+                        QRCodeView(payload: link.url.absoluteString, size: 220)
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
 
-                    VStack(spacing: 3) {
+                Section {
+                    LabeledContent("Fichier") {
                         Text(link.filename)
-                            .font(.kixou(size: 13, weight: .medium, design: .rounded))
-                            .foregroundStyle(KixouTheme.text)
                             .lineLimit(1)
-                        Text("Lien valable jusqu'à \(expiresText)")
-                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Valable jusqu'à") {
+                        Text(expiresText)
                             .foregroundStyle(KixouTheme.orange)
                     }
+                }
 
+                Section {
                     Text(link.url.absoluteString)
-                        .font(.kixou(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(KixouTheme.muted)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(KixouTheme.secondary)
                         .textSelection(.enabled)
                         .multilineTextAlignment(.center)
-                        .padding(10)
                         .frame(maxWidth: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
-
-                    HStack(spacing: 10) {
-                        ActionButton(title: copied ? "Copié" : "Copier",
-                                     icon: copied ? "checkmark" : "doc.on.doc",
-                                     tone: copied ? .green : .cyan,
-                                     filled: false) {
-                            UIPasteboard.general.string = link.url.absoluteString
-                            copied = true
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        }
-                        ShareLink(item: link.url) {
-                            Label("Partager", systemImage: "square.and.arrow.up")
-                                .font(.kixou(size: 12, weight: .medium, design: .rounded))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.orange.opacity(0.15)))
-                                .foregroundStyle(KixouTheme.orange)
-                        }
+                    Button {
+                        UIPasteboard.general.string = link.url.absoluteString
+                        copied = true
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    } label: {
+                        Label(copied ? "Copié" : "Copier le lien",
+                              systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
-
+                } header: {
+                    Text("Lien")
+                } footer: {
                     Text("Toute personne sur le même réseau (LAN ou hotspot) peut télécharger le fichier avec ce lien, jusqu'à expiration. Il devient invalide si le jeton d'accès change.")
-                        .font(.kixou(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(KixouTheme.muted)
-                        .multilineTextAlignment(.center)
                 }
-                .padding(18)
+
+                Section {
+                    ShareLink(item: link.url) {
+                        Label("Partager", systemImage: "square.and.arrow.up")
+                    }
+                }
             }
-            .background(KixouBackground())
             .navigationTitle("Partager le fichier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

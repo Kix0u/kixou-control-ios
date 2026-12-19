@@ -12,27 +12,62 @@ struct WorkSlopPosterBoardView: View {
     @State private var importKind = "Tendies"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                tendiesCard
-                templatesCard
-                if let note {
-                    KixouCard(title: "Note", icon: "text.bubble") {
-                        Text(note)
-                            .font(.system(size: 13))
-                            .foregroundStyle(KixouTheme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+        List {
+            Section {
+                if files.isEmpty {
+                    Text("Rien d'importé. PosterBoard ne reçoit rien tant qu'aucun .tendies n'est ici.")
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
+                } else {
+                    ForEach(files, id: \.self) { name in
+                        fileRow(name: name, kind: "Tendies")
                     }
                 }
+                Button {
+                    importKind = "Tendies"
+                    importing = true
+                } label: {
+                    Label("Importer un .tendies", systemImage: "square.and.arrow.down")
+                }
+            } header: {
+                Text("PosterBoard (.tendies) · \(files.count)")
+            } footer: {
+                Text("Jusqu'à 5 fichiers par application (limite du bureau).")
             }
-            .padding(.horizontal, KixouTheme.gutter)
-            .padding(.top, KixouSpace.xs)
-            .padding(.bottom, KixouSpace.xxl)
+
+            Section {
+                if templateFiles.isEmpty {
+                    Text("Rien d'importé. Les modèles installent et gèrent le contenu PosterBoard livré.")
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
+                } else {
+                    ForEach(templateFiles, id: \.self) { name in
+                        fileRow(name: name, kind: "Templates")
+                    }
+                }
+                Button {
+                    importKind = "Templates"
+                    importing = true
+                } label: {
+                    Label("Importer un .batter", systemImage: "square.and.arrow.down")
+                }
+            } header: {
+                Text("Modèles (.batter) · \(templateFiles.count)")
+            } footer: {
+                Text("Les paquets de modèles gèrent le contenu PosterBoard livré. (Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile.)")
+            }
+
+            if let note {
+                Section("Note") {
+                    Text(note)
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
-        .scrollIndicators(.hidden)
-        .background(KixouBackground())
         .navigationTitle("Fichiers PosterBoard")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .fileImporter(isPresented: $importing,
                       allowedContentTypes: [importKind == "Tendies" ? .tendiesFile : .batterFile],
                       allowsMultipleSelection: true) { result in
@@ -63,95 +98,25 @@ struct WorkSlopPosterBoardView: View {
         templateFiles = TendiesStore.list(kind: "Templates")
     }
 
-    // MARK: - Tendies
-
-    private var tendiesCard: some View {
-        KixouCard(title: "PosterBoard (.tendies)",
-                  icon: "rectangle.on.rectangle",
-                  badge: "\(files.count)") {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                if files.isEmpty {
-                    Text("Rien d'importé. PosterBoard ne reçoit rien tant qu'aucun .tendies n'est ici.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(files, id: \.self) { name in
-                        fileRow(name: name, kind: "Tendies")
-                    }
-                }
-                ActionButton(title: "Importer un .tendies",
-                             icon: "square.and.arrow.down",
-                             tone: .cyan,
-                             filled: false,
-                             compact: true) {
-                    importKind = "Tendies"
-                    importing = true
-                }
-                Text("Jusqu'à 5 fichiers par application (limite du bureau).")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-            }
-        }
-    }
-
-    // MARK: - Templates
-
-    private var templatesCard: some View {
-        KixouCard(title: "Modèles (.batter)",
-                  icon: "doc.on.doc",
-                  badge: "\(templateFiles.count)") {
-            VStack(alignment: .leading, spacing: KixouSpace.m) {
-                if templateFiles.isEmpty {
-                    Text("Rien d'importé. Les modèles installent et gèrent le contenu PosterBoard livré.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ForEach(templateFiles, id: \.self) { name in
-                        fileRow(name: name, kind: "Templates")
-                    }
-                }
-                ActionButton(title: "Importer un .batter",
-                             icon: "square.and.arrow.down",
-                             tone: .cyan,
-                             filled: false,
-                             compact: true) {
-                    importKind = "Templates"
-                    importing = true
-                }
-                Text("Les paquets de modèles gèrent le contenu PosterBoard livré. (Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile.)")
-                    .font(KixouType.note)
-                    .foregroundStyle(KixouTheme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     // MARK: - Row
 
     private func fileRow(name: String, kind: String) -> some View {
-        HStack(spacing: KixouSpace.s) {
-            Image(systemName: "doc.fill")
-                .font(.system(size: 13))
+        HStack(spacing: 10) {
+            Image(systemName: "doc")
                 .foregroundStyle(KixouTheme.secondary)
             Text(name)
-                .font(KixouType.mono(11))
+                .font(.callout.monospaced())
                 .foregroundStyle(KixouTheme.text)
                 .lineLimit(1)
-            Spacer(minLength: 4)
-            Button {
+        }
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) {
                 TendiesStore.delete(named: name, kind: kind)
                 reload()
                 KixouHaptics.warning()
             } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 13))
-                    .foregroundStyle(KixouTheme.red)
-                    .frame(width: 30, height: 30)
+                Label("Supprimer", systemImage: "trash")
             }
-            .buttonStyle(KixouPressStyle())
-            .accessibilityLabel("Supprimer \(name)")
         }
     }
 }

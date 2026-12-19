@@ -832,11 +832,11 @@ enum KixouTab: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .home: return "rectangle.grid.2x2.fill"
-        case .apps: return "square.grid.2x2.fill"
-        case .power: return "bolt.fill"
+        case .home: return "gauge.with.dots.needle.50percent"
+        case .apps: return "square.grid.2x2"
+        case .power: return "bolt"
         case .modules: return "wrench.and.screwdriver"
-        case .autre: return "ellipsis.circle.fill"
+        case .autre: return "ellipsis.circle"
         }
     }
 }

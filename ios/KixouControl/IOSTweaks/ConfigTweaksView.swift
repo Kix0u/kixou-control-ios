@@ -9,25 +9,21 @@ struct ConfigTweaksView: View {
     @State private var pendingReset = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: KixouSpace.section) {
-                previewCard
-                if config.accessDenied {
-                    accessCard
-                } else {
-                    formCard
-                    actionsCard
-                }
+        List {
+            previewSection
+            if config.accessDenied {
+                accessSection
+            } else {
+                formSection
+                actionsSection
+            }
+            Section {
                 Text("Les réglages sont écrits dans SharedDeviceConfiguration.plist (LockScreenFootnote) et CloudConfigurationDetails.plist (IsSupervised, OrganizationName) du groupe système configurationprofiles. Si l'appareil est déjà configuré MDM, n'utilise pas la supervision : un écran de configuration peut apparaître après un respring.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(KixouTheme.muted)
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, KixouSpace.page)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
         }
-        .background(KixouBackground())
         .navigationTitle("Configuration")
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
@@ -51,138 +47,155 @@ struct ConfigTweaksView: View {
         }
     }
 
-    private var previewCard: some View {
-        KixouCard(title: "Aperçu écran verrouillé", icon: "lock.display") {
+    private var previewSection: some View {
+        Section {
             VStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(
-                            LinearGradient(colors: [Color(hex: 0x1C2547), Color(hex: 0x0B1020)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                    RadialGradient(colors: [KixouTheme.accent.opacity(0.25), .clear],
-                                   center: .topTrailing, startRadius: 2, endRadius: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    VStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(Color.black)
+                    VStack(spacing: 6) {
                         Text("9:41")
                             .font(.system(size: 46, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                         Text(config.footnote.isEmpty ? " " : config.footnote)
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.78))
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.7))
                             .lineLimit(2)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 20)
                         Capsule()
-                            .fill(.white.opacity(0.55))
-                            .frame(width: 130, height: 4)
-                            .padding(.top, 12)
+                            .fill(.white.opacity(0.5))
+                            .frame(width: 120, height: 4)
+                            .padding(.top, 10)
                     }
-                    .padding(.vertical, 18)
+                    .padding(.vertical, 16)
                 }
-                .frame(height: 168)
-                if config.supervised {
-                    TechBadge(text: config.organizationName.isEmpty ? "SUPERVISÉ" : "SUPERVISÉ · \(config.organizationName)", tone: .orange)
-                } else {
-                    TechBadge(text: "NON SUPERVISÉ", tone: .neutral)
-                }
+                .frame(height: 160)
+                TechBadge(text: config.supervised
+                          ? (config.organizationName.isEmpty ? "SUPERVISÉ" : "SUPERVISÉ · \(config.organizationName)")
+                          : "NON SUPERVISÉ",
+                          tone: config.supervised ? .orange : .neutral)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+        } header: {
+            Text("Aperçu écran verrouillé")
+        }
+    }
+
+    private var accessSection: some View {
+        Section {
+            Text(config.message ?? "Accès refusé au dossier ConfigurationProfiles.")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task { await config.load() }
+            } label: {
+                Label("Réessayer la lecture", systemImage: "arrow.clockwise")
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Accès refusé")
+                Spacer(minLength: 4)
+                TechBadge(text: "ERREUR", tone: .red)
             }
         }
     }
 
-    private var accessCard: some View {
-        KixouCard(title: "Accès refusé", icon: "lock.slash", badge: "ERREUR", badgeTone: .red) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(config.message ?? "Accès refusé au dossier ConfigurationProfiles.")
-                    .font(.system(size: 12.5))
+    private var formSection: some View {
+        Section {
+            TextField("Ex. Ton nom ou un message court", text: $config.footnote)
+            HStack {
+                Text("Une seule ligne, 256 caractères maximum.")
+                    .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ActionButton(title: "Réessayer la lecture", icon: "arrow.clockwise", tone: .cyan, compact: true) {
-                    Task { await config.load() }
+                Spacer()
+                Text("\(config.footnote.count) / 256")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(config.footnote.count > 256 ? KixouTheme.red : KixouTheme.secondary)
+            }
+            ToggleRow(
+                title: "Activer la supervision",
+                subtitle: "Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilise pas cette option si l'appareil est déjà configuré MDM.",
+                badge: "PRUDENCE",
+                badgeTone: .red,
+                isOn: $config.supervised,
+                danger: true
+            )
+            if config.supervised {
+                KITNotice(text: "Un écran de configuration peut apparaître après le respring. Utilise cette option à tes risques.", tone: .red, icon: "exclamationmark.octagon.fill")
+                TextField("Nom de l'organisation", text: $config.organizationName)
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Personnalisation")
+                if config.loaded {
+                    Spacer(minLength: 4)
+                    TechBadge(text: "CHARGÉ", tone: .green)
                 }
             }
+        } footer: {
+            Text("Note sous l'heure (Footnote) et supervision.")
         }
     }
 
-    private var formCard: some View {
-        KixouCard(title: "Personnalisation", icon: "text.below.photo",
-                  badge: config.loaded ? "CHARGÉ" : nil, badgeTone: .green) {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("NOTE SOUS L'HEURE (FOOTNOTE)")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .tracking(1.2)
-                        .foregroundStyle(KixouTheme.muted)
-                    KITTextField(placeholder: "Ex. Ton nom ou un message court", text: $config.footnote, monospaced: false)
-                    HStack {
-                        Text("Une seule ligne, 256 caractères maximum.")
-                            .font(.system(size: 11))
-                            .foregroundStyle(KixouTheme.muted)
-                        Spacer()
-                        Text("\(config.footnote.count) / 256")
-                            .font(.system(size: 11, weight: .bold, design: .monospaced))
-                            .foregroundStyle(config.footnote.count > 256 ? KixouTheme.red : KixouTheme.muted)
-                    }
-                }
-                Hairline()
-                ToggleRow(
-                    title: "Activer la supervision",
-                    subtitle: "Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilise pas cette option si l'appareil est déjà configuré MDM.",
-                    badge: "PRUDENCE",
-                    badgeTone: .red,
-                    isOn: $config.supervised,
-                    danger: true
-                )
-                if config.supervised {
-                    KITNotice(text: "Un écran de configuration peut apparaître après le respring. Utilise cette option à tes risques.", tone: .red, icon: "exclamationmark.octagon.fill")
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("NOM DE L'ORGANISATION")
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundStyle(KixouTheme.muted)
-                        KITTextField(placeholder: "Organisation", text: $config.organizationName, monospaced: false)
-                    }
-                }
-            }
-        }
-    }
-
-    private var actionsCard: some View {
-        KixouCard(title: "Appliquer", icon: "checkmark.seal",
-                  badge: config.shouldRespring ? "RESPRING CONSEILLÉ" : nil, badgeTone: .orange) {
-            VStack(alignment: .leading, spacing: 12) {
-                ToggleRow(title: "Respring automatique après application",
-                          subtitle: "Ouvre NeoSpring dès que l'écriture réussit.",
-                          isOn: $autoRespring)
-                ActionButton(title: config.isBusy ? "Traitement…" : "Appliquer la configuration", icon: "checkmark.circle.fill",
-                             tone: .green) {
-                    KixouHaptics.tap()
-                    Task {
-                        await config.apply()
-                        if config.shouldRespring && autoRespring {
-                            config.shouldRespring = false
-                            showRespring = true
-                        }
-                    }
-                }
-                .disabled(config.isBusy || !config.loaded)
-                if config.shouldRespring {
-                    ActionButton(title: "Respring maintenant", icon: "arrow.clockwise", tone: .cyan, compact: true) {
+    private var actionsSection: some View {
+        Section {
+            ToggleRow(title: "Respring automatique après application",
+                      subtitle: "Ouvre NeoSpring dès que l'écriture réussit.",
+                      isOn: $autoRespring)
+            Button {
+                KixouHaptics.tap()
+                Task {
+                    await config.apply()
+                    if config.shouldRespring && autoRespring {
                         config.shouldRespring = false
                         showRespring = true
                     }
                 }
-                HStack(spacing: 8) {
-                    MiniButton(title: "Relire", icon: "arrow.clockwise") {
-                        Task { await config.load() }
-                    }
-                    .disabled(config.isBusy)
-                    MiniButton(title: "Réinitialiser", icon: "arrow.uturn.backward", tone: .red) {
-                        pendingReset = true
-                    }
-                    .disabled(config.isBusy || !config.loaded)
+            } label: {
+                Label(config.isBusy ? "Traitement…" : "Appliquer la configuration", systemImage: "checkmark.circle.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(KixouTheme.green)
+            .disabled(config.isBusy || !config.loaded)
+            if config.shouldRespring {
+                Button {
+                    config.shouldRespring = false
+                    showRespring = true
+                } label: {
+                    Label("Respring maintenant", systemImage: "arrow.clockwise")
                 }
-                if config.isBusy { ProgressView().tint(KixouTheme.accent) }
+            }
+            Button {
+                Task { await config.load() }
+            } label: {
+                Label("Relire", systemImage: "arrow.clockwise")
+            }
+            .disabled(config.isBusy)
+            Button(role: .destructive) {
+                pendingReset = true
+            } label: {
+                Label("Réinitialiser la configuration", systemImage: "arrow.uturn.backward")
+            }
+            .disabled(config.isBusy || !config.loaded)
+            if config.isBusy {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Traitement…")
+                        .font(.subheadline)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
+            }
+        } header: {
+            HStack(spacing: 6) {
+                Text("Appliquer")
+                if config.shouldRespring {
+                    Spacer(minLength: 4)
+                    TechBadge(text: "RESPRING CONSEILLÉ", tone: .orange)
+                }
             }
         }
     }
