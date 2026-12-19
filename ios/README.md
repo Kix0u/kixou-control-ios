@@ -158,7 +158,13 @@ route `/api/tweaks*` n'existe plus.
 - **Projet** : bridging header `IOSTweaks/Engine/KixouTweaks-Bridging-Header.h`
   et `HEADER_SEARCH_PATHS` vers `IOSTweaks/Engine` dans `project.yml` ; sources
   incluses automatiquement par `path: .` ; modèle `IOSTweaks/Resources/VideoCAML`
-  ajouté comme référence de dossier. Version app + widget **3.2** (build 13).
+  ajouté comme référence de dossier. Version app + widget **3.2** (build 14).
+- **Correctif (build 14)** : les six objets d'environnement (`GestaltTweaksStore`,
+  `ContainerLocator`, `PosterBoardTweaksStore`, `DialerThemeStore`,
+  `ConfigTweaksStore`, `FileBrowserStore`) sont réappliqués dans
+  `IOSTweaksHomeView` sur chaque vue poussée par `navigationDestination` ; sans
+  cela, ouvrir Préréglages ou un autre écran du menu arrêtait l'app
+  (`EnvironmentObject.error()`, SIGTRAP).
 - **Licences** : code repris de GestaltX (huamidev), Erosion (lunginspector) et
   Pocket Poster (leminlimez), GNU GPL v3, en-têtes SPDX conservés ; notices dans
   `IOSTweaks/ThirdPartyNotices.txt` et textes dans `IOSTweaks/Licenses/`.

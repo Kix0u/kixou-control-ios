@@ -44,20 +44,13 @@ struct IOSTweaksHomeView: View {
             .background(KixouBackground())
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: TweakRoute.self) { route in
-                switch route {
-                case .presets: GestaltPresetsView()
-                case .changes: GestaltChangesView()
-                case .fields: GestaltFieldsView()
-                case .backups: GestaltBackupsView()
-                case .logs: GestaltLogsView()
-                case .poster: PosterBoardTweaksView()
-                case .videos: WallpaperVideosView()
-                case .launchImages: LaunchArtworkView()
-                case .appAudio: AppAudioLibraryView()
-                case .dialer: DialerThemerView()
-                case .config: ConfigTweaksView()
-                case .files: FileBrowserTweaksView()
-                }
+                routeView(route)
+                    .environmentObject(gestalt)
+                    .environmentObject(locator)
+                    .environmentObject(poster)
+                    .environmentObject(dialer)
+                    .environmentObject(config)
+                    .environmentObject(files)
             }
         }
         .environmentObject(gestalt)
@@ -78,6 +71,28 @@ struct IOSTweaksHomeView: View {
                     await dialer.prepare(phoneContainerPath: locator.phoneContainerPath)
                 }
             }
+        }
+    }
+
+    /// Écran d'une route Tweaks iOS. Les objets d'environnement sont réappliqués
+    /// par-dessus : une vue poussée par `navigationDestination` ne reçoit pas
+    /// toujours ceux posés sur la `NavigationStack` englobante (crash
+    /// `EnvironmentObject.error()` dans Préréglages, build 12).
+    @ViewBuilder
+    private func routeView(_ route: TweakRoute) -> some View {
+        switch route {
+        case .presets: GestaltPresetsView()
+        case .changes: GestaltChangesView()
+        case .fields: GestaltFieldsView()
+        case .backups: GestaltBackupsView()
+        case .logs: GestaltLogsView()
+        case .poster: PosterBoardTweaksView()
+        case .videos: WallpaperVideosView()
+        case .launchImages: LaunchArtworkView()
+        case .appAudio: AppAudioLibraryView()
+        case .dialer: DialerThemerView()
+        case .config: ConfigTweaksView()
+        case .files: FileBrowserTweaksView()
         }
     }
 

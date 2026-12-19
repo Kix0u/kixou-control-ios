@@ -33,7 +33,13 @@ encore de version numérotée, les sections sont datées.
   `appAudio`) dans la carte Thèmes ; `PosterBoardTweaksStore` accepte les
   paquets générés localement ; `KITDevice` (identifiant d'installation et
   dossier `KixouTweaks/` dans Application Support).
-- **Version** : app + widget **3.2** (build 13).
+- **Correctif (build 14)** : ouvrir un écran du menu Tweaks iOS (Préréglages,
+  Champs, Sauvegardes, Journal, PosterBoard, Wallpapers vidéo, Images de
+  lancement, Audio des apps, Dialer, Configuration, Fichiers) ne plante plus.
+  `IOSTweaksHomeView` réapplique les six objets d'environnement sur chaque vue
+  poussée par `navigationDestination` ; sans eux, `EnvironmentObject.error()`
+  arrêtait l'app dans `GestaltPresetsView` (SIGTRAP).
+- **Version** : app + widget **3.2** (build 14).
 
 ### Tweaks iOS (3.1) — remplacement des Tweaks PC
 
