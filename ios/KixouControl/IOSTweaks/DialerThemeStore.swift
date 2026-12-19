@@ -83,6 +83,7 @@ enum KPSize: Int, CaseIterable, Identifiable {
 }
 
 struct KeypadItem: Identifiable, Equatable {
+    let id = UUID()
     let kpID: KeypadID
     var imgData = Data()
     var ogImgData = Data()
