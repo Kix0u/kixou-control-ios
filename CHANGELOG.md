@@ -6,6 +6,18 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks — import .tendies et conteneur PosterBoard (4.2, build 19)
+
+- **Import .tendies** : `KITZip.extract` valide désormais les chemins de
+  l'archive de façon lexicale (chemin relatif, sans « .. », sans lien
+  symbolique) au lieu de comparer des chemins normalisés qui échouaient sur
+  iOS (« Archive refusée. »). Les métadonnées macOS (`__MACOSX`, `._*`,
+  `.DS_Store`) sont ignorées.
+- **Conteneur PosterBoard** : en secours de l'accès au dossier des
+  conteneurs, la recherche pathleak accorde l'accès ciblé à chaque conteneur
+  candidat avant de relire son identité (attributs ou plist de métadonnées).
+- **Version** : app + widget **4.2** (build 19).
+
 ### Refonte native iOS (4.2)
 
 - **Coque native** : la barre flottante en verre (`KixouDock`) et les onglets

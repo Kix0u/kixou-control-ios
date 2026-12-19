@@ -279,22 +279,27 @@ enum KITZip {
         }
         let fm = FileManager.default
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        let root = destination.standardizedFileURL.path
         var count = 0
         for entry in archive {
             count += 1
             guard count <= 4000 else { throw KITFailure("Archive trop volumineuse (plus de 4000 fichiers).") }
             let relative = entry.path
-            guard !relative.hasPrefix("/"), !relative.contains(".."), entry.type != .symlink else {
+            // Validation lexicale du chemin relatif : pas de chemin absolu,
+            // pas de remontée « .. », pas de lien symbolique.
+            let parts = relative.split(separator: "/", omittingEmptySubsequences: true)
+            guard !relative.hasPrefix("/"), !parts.contains(".."), entry.type != .symlink else {
                 throw KITFailure("Archive refusée : chemins dangereux ou liens symboliques.")
             }
+            // Ignore les métadonnées macOS (resource forks, .DS_Store).
+            if let first = parts.first, first == "__MACOSX" || first == ".DS_Store" { continue }
+            if let last = parts.last, last.hasPrefix("._") { continue }
             guard entry.uncompressedSize <= 256 * 1024 * 1024 else {
                 throw KITFailure("Fichier trop volumineux dans l'archive.")
             }
+            // Le chemin est relatif et sans « .. » : la cible reste dans le
+            // dossier d'extraction (la comparaison de chemins normalisés
+            // pouvait échouer sur iOS selon le préfixe /private/var).
             let target = destination.appendingPathComponent(relative)
-            guard target.standardizedFileURL.path.hasPrefix(root) else {
-                throw KITFailure("Archive refusée.")
-            }
             if entry.type == .directory {
                 try fm.createDirectory(at: target, withIntermediateDirectories: true)
                 continue
@@ -374,11 +379,10 @@ final class ContainerLocator: ObservableObject {
     func quickLookup() {
         guard pbHash.isEmpty || mpHash.isEmpty else { return }
         let fm = FileManager.default
-        let granted = KITAccess.shared.grant(Self.appContainers)
+        if !KITAccess.shared.grant(Self.appContainers) {
+            _ = KITAccess.shared.grantChain(Self.appContainers)
+        }
         guard let names = try? fm.contentsOfDirectory(atPath: Self.appContainers) else {
-            if !granted {
-                TweakLogStore.shared.log("[conteneurs] accès refusé à \(Self.appContainers)")
-            }
             return
         }
         for name in names {
@@ -395,9 +399,8 @@ final class ContainerLocator: ObservableObject {
         let fm = FileManager.default
         // Sans cette extension worse_query, la liste et les attributs des
         // conteneurs sont refusés et PosterBoard reste introuvable.
-        let granted = KITAccess.shared.grant(appContainers)
-        if !granted {
-            TweakLogStore.shared.log("[conteneurs] accès refusé à \(appContainers)")
+        if !KITAccess.shared.grant(appContainers) {
+            _ = KITAccess.shared.grantChain(appContainers)
         }
         func inspect(_ full: String) -> String? {
             guard let bundle = KITBundleIDForPath(full) else { return nil }
@@ -411,16 +414,26 @@ final class ContainerLocator: ObservableObject {
                 guard let match = inspect(full) else { continue }
                 if match == posterBundle && poster.isEmpty { poster = name }
                 if match == phoneBundle && phone.isEmpty { phone = name }
+                if !poster.isEmpty && !phone.isEmpty { break }
             }
+        } else {
+            TweakLogStore.shared.log("[conteneurs] liste directe impossible, essai pathleak…")
         }
         if poster.isEmpty || phone.isEmpty {
             let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
             TweakLogStore.shared.log("[conteneurs] pathleak : \(leaked.count) entrées (inode max \(limit))")
             for full in leaked {
-                guard let match = inspect(full) else { continue }
                 let hash = URL(fileURLWithPath: full).lastPathComponent
+                var match = inspect(full)
+                if match == nil {
+                    // Accès ciblé au conteneur (worse_query), puis relecture.
+                    _ = KITAccess.shared.grant(full)
+                    match = inspect(full)
+                }
+                guard let match else { continue }
                 if match == posterBundle && poster.isEmpty { poster = hash }
                 if match == phoneBundle && phone.isEmpty { phone = hash }
+                if !poster.isEmpty && !phone.isEmpty { break }
             }
         }
         return (poster, phone)
