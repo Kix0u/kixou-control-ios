@@ -5,7 +5,7 @@ import Combine
 struct ContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selectedTab: KixouTab = .home
+    @StateObject private var router = KixouRouter()
     @State private var showAuthSheet = false
     @State private var deepLink: KixouNotificationRoute?
     @State private var showOnboarding = false
@@ -20,32 +20,29 @@ struct ContentView: View {
     @StateObject private var workSlopIconStage = IconStage()
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Console", systemImage: "rectangle.grid.2x2.fill", value: KixouTab.home) {
-                HomeView()
-            }
-            Tab("Apps", systemImage: "square.grid.2x2.fill", value: KixouTab.apps) {
-                AppsView()
-            }
-            Tab("Puissance", systemImage: "bolt.fill", value: KixouTab.power) {
-                PowerView()
-            }
-            Tab("WorkSlop", systemImage: "wand.and.stars", value: KixouTab.workslop) {
-                WorkSlopHomeView()
-                    .environmentObject(workSlopSelection)
-                    .environmentObject(workSlopStatus)
-                    .environmentObject(workSlopIconStage)
-            }
-            Tab("Réseau", systemImage: "wifi", value: KixouTab.network) {
-                NetworkView()
-            }
-            Tab("Énergie", systemImage: "chart.bar.fill", value: KixouTab.energy) {
-                EnergyView()
+        ZStack {
+            ForEach(KixouTab.allCases) { tab in
+                if router.mounted.contains(tab) {
+                    tabRoot(tab)
+                        .opacity(router.tab == tab ? 1 : 0)
+                        .allowsHitTesting(router.tab == tab)
+                        .accessibilityHidden(router.tab != tab)
+                        .zIndex(router.tab == tab ? 1 : 0)
+                }
             }
         }
-        .tint(KixouTheme.accent)
-        .toolbarBackground(KixouTheme.background, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
+        .environmentObject(router)
+        .environmentObject(workSlopSelection)
+        .environmentObject(workSlopStatus)
+        .environmentObject(workSlopIconStage)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            KixouDock(selection: router.tab) { tab in
+                KixouHaptics.tap()
+                withAnimation(.snappy(duration: 0.24)) {
+                    router.select(tab)
+                }
+            }
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if api.authRequired {
@@ -117,11 +114,39 @@ struct ContentView: View {
     }
 
     private func open(_ route: KixouNotificationRoute) {
-        switch route {
-        case .energy:
-            selectedTab = .energy
-        case .screen, .files, .system, .night:
-            deepLink = route
+        deepLink = route
+    }
+
+    /// Root of each tab: its own navigation stack, with the bar hidden on the
+    /// root screen only so pushed screens keep the back button.
+    @ViewBuilder
+    private func tabRoot(_ tab: KixouTab) -> some View {
+        switch tab {
+        case .home:
+            NavigationStack {
+                HomeView()
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        case .apps:
+            NavigationStack {
+                AppsView()
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        case .power:
+            NavigationStack {
+                PowerView()
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        case .modules:
+            NavigationStack {
+                ModulesView()
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        case .autre:
+            NavigationStack {
+                AutreView()
+                    .toolbar(.hidden, for: .navigationBar)
+            }
         }
     }
 
@@ -599,7 +624,7 @@ struct ConnectionSettingsView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0")
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.0")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
                     }

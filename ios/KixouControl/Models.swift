@@ -808,14 +808,14 @@ struct ToastMessage: Identifiable, Equatable {
     let tone: Tone
 }
 
+/// Cinq onglets de la coque Kixou 4.0. « Autre » est l'annuaire universel :
+/// il contient toutes les catégories, tous les onglets et tous les écrans.
 enum KixouTab: String, CaseIterable, Identifiable {
     case home
     case apps
     case power
-    case workslop
-    case network
-    case energy
-    case more
+    case modules
+    case autre
 
     var id: String { rawValue }
 
@@ -824,10 +824,8 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .home: return "Console"
         case .apps: return "Apps"
         case .power: return "Puissance"
-        case .workslop: return "WorkSlop"
-        case .network: return "Réseau"
-        case .energy: return "Énergie"
-        case .more: return "Plus"
+        case .modules: return "Modules"
+        case .autre: return "Autre"
         }
     }
 
@@ -836,10 +834,8 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .home: return "rectangle.grid.2x2.fill"
         case .apps: return "square.grid.2x2.fill"
         case .power: return "bolt.fill"
-        case .workslop: return "wand.and.stars"
-        case .network: return "wifi"
-        case .energy: return "chart.bar.fill"
-        case .more: return "ellipsis.circle.fill"
+        case .modules: return "square.stack.3d.up.fill"
+        case .autre: return "ellipsis.circle.fill"
         }
     }
 }

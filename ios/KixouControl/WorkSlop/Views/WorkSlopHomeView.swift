@@ -19,8 +19,17 @@ struct WorkSlopHomeView: View {
     @EnvironmentObject private var status: StatusStore
     @EnvironmentObject private var iconStage: IconStage
 
-    @State private var path: [WorkSlopRoute] = []
+    @State private var route: WorkSlopRoute?
     @State private var importingPairing = false
+
+    /// Écran d'arrivée optionnel : permet d'ouvrir directement un sous-écran
+    /// (Appliquer, Icônes, AirFlit, un groupe…) depuis le hub Modules ou Autre.
+    let initialRoute: WorkSlopRoute?
+
+    init(initialRoute: WorkSlopRoute? = nil) {
+        self.initialRoute = initialRoute
+        _route = State(initialValue: initialRoute)
+    }
     @State private var pairingNote: String?
     @State private var showTunnelInfo = false
     @State private var didAppear = false
@@ -42,43 +51,30 @@ struct WorkSlopHomeView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · iPhone",
-                                  title: "WorkSlop",
-                                  subtitle: "Tweaks iOS, icônes, PosterBoard et AirFlit",
-                                  trailing: AnyView(StatusPill(text: status.unlocked ? "PRÊT" : "VERROUILLÉ",
-                                                               active: status.unlocked)))
-                    deviceCard
-                    applyCard
-                    tweaksCard
-                    helpCard
-                }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · iPhone",
+                              title: "WorkSlop",
+                              subtitle: "Tweaks iOS, icônes, PosterBoard et AirFlit",
+                              trailing: AnyView(StatusPill(text: status.unlocked ? "PRÊT" : "VERROUILLÉ",
+                                                           active: status.unlocked)))
+                deviceCard
+                applyCard
+                tweaksCard
+                helpCard
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: WorkSlopRoute.self) { route in
-                switch route {
-                case .apply:
-                    WorkSlopApplyView()
-                case .group(let id):
-                    WorkSlopTweaksView(group: WorkSlopCatalog.group(id))
-                case .icons:
-                    WorkSlopIconsView()
-                case .airFlit:
-                    WorkSlopAirFlitView()
-                case .guide:
-                    WorkSlopSetupGuideView()
-                case .about:
-                    WorkSlopAboutView()
-                }
-            }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $route) { target in
+            workSlopScreen(target)
+                .environmentObject(selection)
+                .environmentObject(status)
+                .environmentObject(iconStage)
         }
         .fileImporter(isPresented: $importingPairing,
                       allowedContentTypes: [.propertyList]) { result in
@@ -109,6 +105,26 @@ struct WorkSlopHomeView: View {
                     pairingNote = nil
                 }
             }
+        }
+    }
+
+    /// Écran poussé pour une route WorkSlop. Les trois stores sont réappliqués
+    /// explicitement pour ne pas dépendre de l'héritage d'environnement.
+    @ViewBuilder
+    private func workSlopScreen(_ target: WorkSlopRoute) -> some View {
+        switch target {
+        case .apply:
+            WorkSlopApplyView()
+        case .group(let id):
+            WorkSlopTweaksView(group: WorkSlopCatalog.group(id))
+        case .icons:
+            WorkSlopIconsView()
+        case .airFlit:
+            WorkSlopAirFlitView()
+        case .guide:
+            WorkSlopSetupGuideView()
+        case .about:
+            WorkSlopAboutView()
         }
     }
 
@@ -250,7 +266,7 @@ struct WorkSlopHomeView: View {
 
                 ActionButton(title: applyTitle, icon: "play.fill", tone: .cyan) {
                     KixouHaptics.tap()
-                    path.append(.apply)
+                    route = .apply
                 }
                 .disabled(!canApply)
                 .opacity(canApply ? 1 : 0.5)
@@ -309,11 +325,11 @@ struct WorkSlopHomeView: View {
     private func open(_ group: WorkSlopGroup) {
         switch group.id {
         case "custom-icons":
-            path.append(.icons)
+            route = .icons
         case "airflit":
-            path.append(.airFlit)
+            route = .airFlit
         default:
-            path.append(.group(group.id))
+            route = .group(group.id)
         }
     }
 
@@ -324,7 +340,7 @@ struct WorkSlopHomeView: View {
             VStack(spacing: 0) {
                 Button {
                     KixouHaptics.tap()
-                    path.append(.guide)
+                    route = .guide
                 } label: {
                     KixouLinkRow(title: "Guide de configuration",
                                  subtitle: "Tunnel VPN (LocalDevVPN) + fichier d'appairage",
@@ -334,7 +350,7 @@ struct WorkSlopHomeView: View {
                 WorkSlopDivider()
                 Button {
                     KixouHaptics.tap()
-                    path.append(.about)
+                    route = .about
                 } label: {
                     KixouLinkRow(title: "À propos et risques",
                                  subtitle: "Méthode iOS 26 / iOS 27, crédits et licence",

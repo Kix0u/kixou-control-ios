@@ -13,18 +13,41 @@ sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
 `AppIcon-1024.png` est un PNG 1024 RGB sans alpha ; `ControlCenterLogo.imageset`
 contient le sceau transparent (128/256/384).
 
-## Navigation
+## Navigation (refonte 4.0 « Kixou Nova »)
 
-L'app utilise une `TabView` native à six onglets : **Console**, **Apps**,
-**Puissance**, **WorkSlop**, **Réseau** et **Énergie**. La barre d'iPhone ne
-montre que cinq onglets : **Réseau** et **Énergie** passent dans le menu
-« Plus » système sur iPhone, les six restent visibles sur iPad. Les outils et
-réglages du hub Plus s'ouvrent depuis le bas de l'onglet Apps. Chaque onglet racine ouvre sur un en-tête
-Console (eyebrow, titre, état) puis des cartes à filet fin. La Console regroupe
-le cadran de consommation, le rail de profils, les commandes rapides, les
-tuiles live, les scènes, la protection thermique et l'énergie. Les écrans
-secondaires sont poussés dans la pile de navigation, avec le bouton retour iOS
-standard.
+L'app utilise une barre d'onglets flottante en verre (`KixouDock`, dans
+`KixouShell.swift`) à cinq destinations : **Console**, **Apps**, **Puissance**,
+**Modules** et **Autre**, identiques sur iPhone et sur iPad. Chaque onglet
+visité reste monté dans la coque (`KixouRouter` garde la liste des onglets
+ouverts) : sa position et son état survivent aux changements d'onglet. Un
+onglet racine se compose d'une `NavigationStack` fournie par la coque (barre
+masquée à la racine seulement), puis d'un en-tête Console (eyebrow, titre,
+état) et de cartes à filet fin ; les écrans secondaires sont poussés dans
+cette pile avec le bouton retour iOS standard.
+
+- **Console** (`HomeView`) : cadran de consommation, rail de profils, grille
+  « Pilotage » (Mode nuit, Écran distant, Fichiers, Système), grille
+  « Explorer » (Énergie, Réseau, Tweaks iOS, Modules), accès à Autre, puis
+  tuiles live, mesure, scènes, protection thermique et énergie.
+- **Apps** (`AppsView`) : applications, carte graphique, énergie par app,
+  renvoi vers l'annuaire Autre.
+- **Puissance** (`PowerView`) : profils, limites, graphes, watchdog et encart
+  « Énergie & mesures » (Énergie, Prise connectée, Cible de puissance, Énergie
+  par app, Rapport mensuel).
+- **Modules** (`ModulesView`) : hub des deux modules iPhone, **Tweaks iOS** et
+  **WorkSlop**, avec état, aperçu et accès direct à tous leurs écrans.
+- **Autre** (`AutreView`) : annuaire universel contenant **absolument toutes
+  les catégories, tous les onglets et tous les écrans** (Pilotage, Tweaks iOS,
+  WorkSlop, Outils, Mesures & énergie, Système & application), avec recherche,
+  carte de connexion et version.
+
+Les écrans Puissance, Énergie, Réseau, WorkSlop et Tweaks iOS ne portent plus
+leur propre `NavigationStack` : ils se poussent dans la pile de l'onglet ou de
+l'annuaire. Les hubs Tweaks iOS et WorkSlop acceptent `initialRoute` pour
+ouvrir directement un sous-écran ; WorkSlop réapplique ses trois stores
+(`SelectionStore`, `StatusStore`, `IconStage`) sur chaque écran poussé.
+
+Ce qui suit (refontes 2.0 à 4.0) garde la trace des étapes précédentes :
 
 La refonte 2.0 remplace la direction « instrument » par une **Console** : fond
 graphite, un seul accent ambre, titres de section en micro-capitales, chiffres
@@ -51,10 +74,11 @@ Cinq écrans s'ajoutent au hub **Plus**, onglet par onglet :
 | **Rapport mensuel** (`ReportView`) | kWh, coût, CO₂, barres journalières, moyenne par profil, partage de l'image PNG du PC. | `GET /api/report/month`, `GET /api/report/month.png` |
 | **Journal d'audit** (`AuditView`) | Qui a changé quel réglage, avec l'ancienne et la nouvelle valeur. | `GET /api/audit`, `POST /api/audit/clear` |
 
-Le hub Plus affiche l'état de la prise et la cible active sur les lignes. La
-Console porte un badge MESURÉ/ESTIMÉ sur le cadran et une carte **Mesure**
-(prise, cible, Wh par app). L'onglet Énergie indique la source des chiffres et
-ajoute la carte **Rapport mensuel**. L'onglet Apps ouvre le classement en Wh.
+L'encart « Énergie & mesures » de l'onglet **Puissance** et l'annuaire
+**Autre** donnent accès à ces écrans. La Console porte un badge MESURÉ/ESTIMÉ
+sur le cadran et une carte **Mesure** (prise, cible, Wh par app). L'écran
+Énergie indique la source des chiffres et ajoute la carte **Rapport mensuel**.
+L'onglet Apps ouvre le classement en Wh.
 
 Une mesure par prise remplace l'estimation partout : télémétrie, historique,
 économies, score éco et régulation. Sans prise, la valeur reste calculée
@@ -62,8 +86,8 @@ Une mesure par prise remplace l'estimation partout : télémétrie, historique,
 
 ## Atelier Lean 4 (2.2)
 
-L'écran **Lean 4** (`LeanView.swift`), accessible depuis *Apps → Outils et
-réglages → Lean 4* (hub `MoreView`), envoie le code au PC qui l'exécute avec le
+L'écran **Lean 4** (`LeanView.swift`), accessible depuis *Autre → Outils →
+Lean 4* (annuaire `AutreView`), envoie le code au PC qui l'exécute avec le
 Lean 4 installé localement :
 
 - éditeur monospace avec brouillon conservé sur l'iPhone (`kixou_lean_draft`
@@ -86,8 +110,8 @@ l'app et le widget en version **2.2** (build 8).
 
 Le module `ios/KixouControl/IOSTweaks/` remplace les anciens Tweaks PC
 (supprimés du backend, du dashboard web et de l'app). Il est accessible depuis
-la Console et depuis *Apps → Outils et réglages → Tweaks iOS*, dans la DA
-Aurora et en français. Toutes les fonctions sont locales à l'iPhone : aucune
+l'onglet **Modules**, la Console, l'onglet **Autre** et l'onglet Apps, dans la
+DA Aurora 4 et en français. Toutes les fonctions sont locales à l'iPhone : aucune
 route `/api/tweaks*` n'existe plus.
 
 - **Compatibilité** : carte d'état (version, build, modèle, support). Le moteur
@@ -173,9 +197,10 @@ route `/api/tweaks*` n'existe plus.
 
 ## WorkSlop (2.4)
 
-L'onglet **WorkSlop** (4e onglet, `WorkSlopHomeView.swift`) regroupe toutes
-les fonctions de WorkSlop Mobile, réécrites dans la DA Console (graphite,
-accent ambre, libellés en français) au-dessus du moteur WorkSlop copié dans
+Le module **WorkSlop** (`WorkSlopHomeView.swift`, poussé depuis l'onglet
+**Modules**, l'annuaire **Autre** ou la Console) regroupe toutes
+les fonctions de WorkSlop Mobile, réécrites dans la DA Aurora 4 (nuit
+polaire, accent cyan, libellés en français) au-dessus du moteur WorkSlop copié dans
 `ios/KixouControl/WorkSlop/` :
 
 - **Appareil** : import / suppression du fichier d'appairage `.plist` (formats
@@ -621,8 +646,9 @@ et signalent un jeton manquant par un dialogue explicite.
 | Fichier | Rôle |
 | --- | --- |
 | `KixouControlApp.swift` | Point d'entrée SwiftUI, injection de `KixouAPI`. |
-| `ContentView.swift` | `TabView` native à six onglets (Console, Apps, Puissance, WorkSlop, Réseau, Énergie), barre d'onglets opaque, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
-| `WorkSlop/Views/WorkSlopHomeView.swift` | Onglet WorkSlop : appareil (appairage, tunnel), tweaks préparés, menu des huit groupes, aide, routes. |
+| `KixouShell.swift` | Coque Kixou 4 : `KixouRouter` (onglet actif + onglets montés), `KixouDock` (barre flottante en verre à cinq onglets), `KixouNavButton` (bouton de navigation plein). |
+| `ContentView.swift` | Coque de l'app : barre flottante `KixouDock` (Console, Apps, Puissance, Modules, Autre) pilotée par `KixouRouter`, piles de navigation des onglets, bannières hors-ligne / appairage, bouton de connexion, écran de réglages. |
+| `WorkSlop/Views/WorkSlopHomeView.swift` | Hub WorkSlop (poussé depuis Modules, Autre ou la Console) : appareil (appairage, tunnel), tweaks préparés, menu des huit groupes, aide, routes ; accepte `initialRoute`. |
 | `WorkSlop/Views/WorkSlopTweaksView.swift` | Un groupe de tweaks (interrupteurs + fiche Détails) et l'accès aux fichiers PosterBoard. |
 | `WorkSlop/Views/WorkSlopIconsView.swift` | Icônes personnalisées : éditeur et galeries iOS 18 (Clair, Sombre, Teinté, 7 teintes). |
 | `WorkSlop/Views/WorkSlopPosterBoardView.swift` | Fichiers PosterBoard : import / suppression `.tendies` et `.batter`. |
@@ -632,7 +658,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `WorkSlop/Views/WorkSlopSupport.swift` | Catalogue des groupes FR, textes d'aide et lignes partagées du thème Console. |
 | `KixouAPI.swift` | Client HTTP complet (URLSession) avec jeton, profils de serveurs, file hors ligne, flux WebSocket `/ws/telemetry` (+ `?token=`) avec repli polling 2,5 s, flux d'écran `/ws/screen`, qualité adaptative, scènes (tri/duplication), enregistrement APNs, gestion `401`/`4401`, historique des graphes, upload multipart, test de débit, terminal (ANSI/historique/favoris), toasts. |
 | `Models.swift` | Modèles `Codable` alignés sur les réponses réelles de `ui/web_dashboard.py`. |
-| `Theme.swift` | Design system Console v2 : palette graphite / ambre, échelle typographique, `ConsoleHeader`, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
+| `Theme.swift` | Design system Aurora 4 « Polaire » : palette nuit polaire / cyan électrique (`accent #62E4FF`, ambre partenaire), fond à quatre halos, échelle typographique, `ConsoleHeader` en dégradé cyan, `PowerDial`, `ProfileRail`, `MetricTile`, `CommandTile`, `ScoreRing`, cartes, badges, boutons, sliders, toasts, retour haptique, feuille de partage, police `Font.kixou` (Dynamic Type). |
 | `Formatters.swift` | Formatage watts / °C / % / Mbps / € / kWh / octets. |
 | `Notifications.swift` | Notifications locales natives catégorisées (watchdog thermique, intrusion Wi-Fi), deep links vers les écrans, affichage en premier plan et pont du jeton APNs vers `KixouAPI`. |
 | `OnboardingView.swift` | Parcours de premier lancement : connexion, appairage, fonctions principales. |
@@ -646,9 +672,10 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
-| `HomeView.swift` | Console : cadran de consommation murale, rail de profils, grille de commandes, tuiles live (dont VRAM et RAM), scènes, protection thermique et énergie. |
-| `AppsView.swift` | Onglet Apps : CPU / RAM / GPU / VRAM par application, tri, recherche, filtre fenêtres, fin de tâche, carte détaillée de la carte graphique et accès aux outils. |
-| `MoreView.swift` | Hub d'outils et réglages (contrôle, système, connexion, application), ouvert depuis le bas de l'onglet Apps. |
+| `HomeView.swift` | Console 4.0 : cadran de consommation murale, rail de profils, grilles « Pilotage » et « Explorer » (tous les onglets et catégories), tuiles live (dont VRAM et RAM), scènes, protection thermique et énergie. |
+| `AppsView.swift` | Onglet Apps : CPU / RAM / GPU / VRAM par application, tri, recherche, filtre fenêtres, fin de tâche, carte détaillée de la carte graphique et renvoi vers l'annuaire Autre. |
+| `ModulesView.swift` | Onglet Modules : hub Tweaks iOS et WorkSlop (état, aperçu, accès direct à tous leurs écrans, renvoi vers Autre). |
+| `AutreView.swift` | Onglet Autre (ex-`MoreView`) : annuaire universel contenant toutes les catégories, tous les onglets et tous les écrans (recherche, accès directs Tweaks iOS et WorkSlop), carte de connexion, version. |
 | `PowerView.swift` | Rail de profils, cadran de relevé, limites GPU/CPU, trois graphes, matrice 24 threads, watchdog. |
 | `NightView.swift` | Mode nuit, planificateur, écran, cutoffs clavier/souris, sous-systèmes, média, automatisation. |
 | `NetworkView.swift` | Double réseau, catégorie, endpoints, WOL, hotspot, SSID Bbox, sécurité Wi-Fi, whitelist, QoS, ping, test de débit, journal. |
@@ -657,7 +684,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
 | `LeanView.swift` | Atelier Lean 4 : éditeur monospace, exemples, symboles, Exécuter / Arrêter et résultat détaillé. |
 | `LeanSupport.swift` | Modèles `Decodable` de l'API Lean (`LeanStatus`, `LeanRunResult`, `LeanStopResult`) et catalogue d'exemples / symboles. |
-| `IOSTweaks/IOSTweaksHomeView.swift` | Hub Tweaks iOS : compatibilité, conteneurs, routes, respring NeoSpring. |
+| `IOSTweaks/IOSTweaksHomeView.swift` | Hub Tweaks iOS (poussé depuis Modules, la Console ou Autre) : compatibilité, conteneurs, routes, respring NeoSpring ; accepte `initialRoute`. |
 | `IOSTweaks/GestaltPresetsView.swift` | Préréglages MobileGestalt : catégories, Dynamic Island, nom, région / modèle, WAPI / cache, apply, import / export. |
 | `IOSTweaks/GestaltChangesView.swift` | Revue avant / après des champs et des indicateurs CacheData. |
 | `IOSTweaks/GestaltFieldsView.swift` | MG Control : liste, recherche et éditeur typé des champs CacheExtra. |

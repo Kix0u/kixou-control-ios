@@ -15,53 +15,52 @@ extension Font {
     }
 }
 
-// MARK: - Palette (Aurora 3.0)
+// MARK: - Palette (Aurora 4 — Polaire)
 
-/// Aurora: deep ink bench, layered light, one warm signal.
-/// Amber stays the only action colour; iris, mint and coral are data colours
-/// and never paint a whole surface. Glass cards carry a gradient hairline and
-/// a soft top light instead of flat grey boxes.
+/// Aurora 4 "Polaire": deep polar night, layered ice light, one electric
+/// cyan signal. Amber stays as the warm partner colour. Glass cards carry a
+/// gradient hairline and a soft top light instead of flat grey boxes.
 enum KixouTheme {
-    static let background = Color(hex: 0x05060D)
-    static let backgroundLift = Color(hex: 0x0B0E19)
-    static let card = Color(hex: 0x0F1222)
-    static let cardRaised = Color(hex: 0x181D33)
+    static let background = Color(hex: 0x040711)
+    static let backgroundLift = Color(hex: 0x0A1226)
+    static let card = Color(hex: 0x0D1730)
+    static let cardRaised = Color(hex: 0x172645)
     static let stroke = Color.white.opacity(0.08)
     static let strokeStrong = Color.white.opacity(0.16)
 
-    /// The one action accent: luminous amber.
-    static let accent = Color(hex: 0xFFB454)
-    /// Deep end of the amber gradient, for glows and chart fills.
-    static let accentDeep = Color(hex: 0xFF8A3D)
-    /// Quiet partner: iris blue for a second data series.
-    static let accentSecondary = Color(hex: 0x7C83FF)
+    /// The one action accent: electric polar cyan.
+    static let accent = Color(hex: 0x62E4FF)
+    /// Deep end of the cyan gradient, for glows and chart fills.
+    static let accentDeep = Color(hex: 0x2BA8FF)
+    /// Quiet partner: warm amber for a second data series.
+    static let accentSecondary = Color(hex: 0xFFB454)
 
     static let blue = Color(hex: 0x6EA8FF)
     static let cyan = accent
-    static let green = Color(hex: 0x3DDC97)
-    static let orange = Color(hex: 0xFF8A4C)
-    static let purple = Color(hex: 0xA78BFA)
-    static let red = Color(hex: 0xFF5C7A)
-    static let yellow = Color(hex: 0xFFD166)
+    static let green = Color(hex: 0x4FE3A1)
+    static let orange = Color(hex: 0xFF9A5A)
+    static let purple = Color(hex: 0xB79CFF)
+    static let red = Color(hex: 0xFF6B8B)
+    static let yellow = Color(hex: 0xFFD86B)
 
-    static let text = Color(hex: 0xF5F7FF)
-    static let secondary = Color(hex: 0xA8B0CC)
+    static let text = Color(hex: 0xF4F8FF)
+    static let secondary = Color(hex: 0xA9B6D4)
     /// Light enough to read on the tile gradient (≈ 4.6:1 at 10–11 pt).
-    static let muted = Color(hex: 0x8A93B2)
-    /// Ink used on every warm fill (amber, mint, iris, yellow buttons).
-    static let onAccent = Color(hex: 0x1B1305)
+    static let muted = Color(hex: 0x8492B4)
+    /// Ink used on every bright fill (cyan, mint, amber buttons).
+    static let onAccent = Color(hex: 0x04161F)
 
-    /// Warm fill for primary buttons and selected segments (dark text on it).
-    static let accentGradient = LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF9F43)],
+    /// Bright fill for primary buttons and selected segments (dark text on it).
+    static let accentGradient = LinearGradient(colors: [Color(hex: 0xA8F3FF), Color(hex: 0x33B4FF)],
                                                startPoint: .topLeading, endPoint: .bottomTrailing)
     /// Card body: raised top fading into the deep base.
-    static let cardGradient = LinearGradient(colors: [Color(hex: 0x1A2038), Color(hex: 0x0F1324)],
+    static let cardGradient = LinearGradient(colors: [Color(hex: 0x16264A), Color(hex: 0x0B1429)],
                                              startPoint: .top, endPoint: .bottom)
     /// Bento tile body, slightly lighter than the card.
-    static let tileGradient = LinearGradient(colors: [Color(hex: 0x1D2440), Color(hex: 0x11152A)],
+    static let tileGradient = LinearGradient(colors: [Color(hex: 0x1A2D55), Color(hex: 0x0D1A35)],
                                              startPoint: .top, endPoint: .bottom)
     /// Glass hairline: bright top edge, quiet bottom edge.
-    static let cardStroke = LinearGradient(colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+    static let cardStroke = LinearGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0.04)],
                                            startPoint: .topLeading, endPoint: .bottomTrailing)
 
     /// Stock draw of the PC before any eco tuning. The rail measures against it.
@@ -208,23 +207,26 @@ enum KixouAppearance {
 
 // MARK: - Background
 
-/// Aurora backdrop: deep ink with three soft light pools (amber top-left,
-/// iris right, mint bottom) and a quiet vignette. Static on purpose: no
-/// running animation, so the bench stays low-power.
+/// Aurora 4 backdrop: polar night with four soft light pools (cyan top-left,
+/// indigo right, mint bottom, amber breath bottom-right) and a quiet vignette.
+/// Static on purpose: no running animation, so the bench stays low-power.
 struct KixouBackground: View {
     var body: some View {
         ZStack {
             KixouTheme.background
-            RadialGradient(colors: [KixouTheme.accent.opacity(0.16), .clear],
-                           center: UnitPoint(x: 0.08, y: 0.0),
-                           startRadius: 0, endRadius: 430)
-            RadialGradient(colors: [Color(hex: 0x7C83FF).opacity(0.15), .clear],
-                           center: UnitPoint(x: 1.0, y: 0.26),
-                           startRadius: 0, endRadius: 470)
-            RadialGradient(colors: [KixouTheme.green.opacity(0.07), .clear],
-                           center: UnitPoint(x: 0.18, y: 0.96),
-                           startRadius: 0, endRadius: 430)
-            LinearGradient(colors: [.clear, Color.black.opacity(0.32)],
+            RadialGradient(colors: [KixouTheme.accent.opacity(0.18), .clear],
+                           center: UnitPoint(x: 0.06, y: 0.0),
+                           startRadius: 0, endRadius: 460)
+            RadialGradient(colors: [Color(hex: 0x6C7BFF).opacity(0.17), .clear],
+                           center: UnitPoint(x: 1.0, y: 0.24),
+                           startRadius: 0, endRadius: 490)
+            RadialGradient(colors: [KixouTheme.green.opacity(0.08), .clear],
+                           center: UnitPoint(x: 0.16, y: 0.97),
+                           startRadius: 0, endRadius: 440)
+            RadialGradient(colors: [KixouTheme.accentSecondary.opacity(0.06), .clear],
+                           center: UnitPoint(x: 0.95, y: 1.0),
+                           startRadius: 0, endRadius: 380)
+            LinearGradient(colors: [.clear, Color.black.opacity(0.34)],
                            startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
@@ -288,12 +290,12 @@ struct ConsoleHeader: View {
                 .overlay(Capsule().strokeBorder(KixouTheme.accent.opacity(0.24), lineWidth: 1))
 
                 Text(title)
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
-                    .foregroundStyle(LinearGradient(colors: [KixouTheme.text, KixouTheme.text.opacity(0.72)],
+                    .font(.system(size: 36, weight: .heavy, design: .rounded))
+                    .foregroundStyle(LinearGradient(colors: [KixouTheme.text, KixouTheme.accent.opacity(0.85)],
                                                     startPoint: .top, endPoint: .bottom))
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
-                    .shadow(color: KixouTheme.accent.opacity(0.18), radius: 10, y: 4)
+                    .shadow(color: KixouTheme.accent.opacity(0.25), radius: 12, y: 4)
                 if let subtitle {
                     Text(subtitle)
                         .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -454,11 +456,11 @@ struct KixouCard<Content: View>: View {
                     .fill(KixouTheme.cardGradient)
                 if let accent {
                     RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                        .fill(RadialGradient(colors: [accent.opacity(0.16), .clear],
+                        .fill(RadialGradient(colors: [accent.opacity(0.18), .clear],
                                              center: .topTrailing, startRadius: 4, endRadius: 300))
                 } else {
                     RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.05), .clear],
+                        .fill(LinearGradient(colors: [Color.white.opacity(0.06), .clear],
                                              startPoint: .top, endPoint: .center))
                 }
             }
@@ -467,7 +469,7 @@ struct KixouCard<Content: View>: View {
             RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous)
                 .strokeBorder(edge, lineWidth: 1)
         }
-        .shadow(color: Color.black.opacity(0.22), radius: 14, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(0.28), radius: 18, x: 0, y: 10)
     }
 }
 
@@ -761,7 +763,7 @@ struct PowerDial: View {
             Circle()
                 .trim(from: 0.125, to: CGFloat(0.125 + 0.75 * ratio))
                 .stroke(
-                    AngularGradient(colors: [tint.opacity(0.30), tint, Color(hex: 0xFFE3B0), tint],
+                    AngularGradient(colors: [tint.opacity(0.30), tint, Color(hex: 0xE8FBFF), tint],
                                     center: .center,
                                     startAngle: .degrees(135),
                                     endAngle: .degrees(405)),
@@ -1062,19 +1064,19 @@ struct ActionButton: View {
     private var toneGradient: LinearGradient {
         switch tone {
         case .red:
-            return LinearGradient(colors: [Color(hex: 0xFF8FA3), Color(hex: 0xFF4D6D)],
+            return LinearGradient(colors: [Color(hex: 0xFFA3B4), Color(hex: 0xFF5C7A)],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
         case .orange:
-            return LinearGradient(colors: [Color(hex: 0xFFB07A), KixouTheme.orange],
+            return LinearGradient(colors: [Color(hex: 0xFFC59B), KixouTheme.orange],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
         case .green:
-            return LinearGradient(colors: [Color(hex: 0x8CF2CE), Color(hex: 0x22C68C)],
+            return LinearGradient(colors: [Color(hex: 0x9AF6D2), Color(hex: 0x27CF95)],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
         case .purple:
-            return LinearGradient(colors: [Color(hex: 0xCDBBFF), Color(hex: 0x8F70F5)],
+            return LinearGradient(colors: [Color(hex: 0xDACBFF), Color(hex: 0x9A7BFF)],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
         case .yellow:
-            return LinearGradient(colors: [Color(hex: 0xFFE7A0), Color(hex: 0xFFC94D)],
+            return LinearGradient(colors: [Color(hex: 0xFFEDB0), Color(hex: 0xFFCE55)],
                                   startPoint: .topLeading, endPoint: .bottomTrailing)
         default:
             return KixouTheme.accentGradient

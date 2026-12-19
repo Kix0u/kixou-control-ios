@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Console v2 home: one dial, one profile rail, four commands, four live
-/// figures, then the supporting cards. Everything else lives one level down.
+/// Console 4.0 : l'accueil repensé. Une jauge, un rail de profils, la grille
+/// de pilotage, la grille « Explorer » qui ouvre toutes les autres catégories,
+/// puis les chiffres live, les scènes, la protection et l'énergie.
 struct HomeView: View {
     @EnvironmentObject var api: KixouAPI
+    @EnvironmentObject var router: KixouRouter
 
     @State private var didLoad = false
     @State private var showEmergency = false
@@ -18,53 +20,51 @@ struct HomeView: View {
     private var network: NetworkMetrics? { snapshot.network }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · Station 01",
-                                  title: "Console",
-                                  subtitle: profileTitle,
-                                  trailing: AnyView(ConnectionStatusButton()))
-                    heroCard
-                    ProfileRail(current: api.profile) { profile in
-                        Task { await api.setProfile(profile) }
-                    }
-                    commandsSection
-                    liveSection
-                    measurementSection
-                    scenesSection
-                    protectionSection
-                    energySection
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · Station 01",
+                              title: "Console",
+                              subtitle: profileTitle,
+                              trailing: AnyView(ConnectionStatusButton()))
+                heroCard
+                ProfileRail(current: api.profile) { profile in
+                    Task { await api.setProfile(profile) }
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+                commandsSection
+                exploreSection
+                liveSection
+                measurementSection
+                scenesSection
+                protectionSection
+                energySection
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
             }
-            .confirmationDialog("Éteindre le PC instantanément ?",
-                                isPresented: $showEmergency,
-                                titleVisibility: .visible) {
-                Button("Éteindre maintenant", role: .destructive) {
-                    Task { await api.emergencyShutdown() }
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
+        }
+        .confirmationDialog("Éteindre le PC instantanément ?",
+                            isPresented: $showEmergency,
+                            titleVisibility: .visible) {
+            Button("Éteindre maintenant", role: .destructive) {
+                Task { await api.emergencyShutdown() }
             }
-            .sheet(isPresented: $showSceneEditor) {
-                SceneEditorView(existing: editingScene, prefill: prefillScene)
-                    .environmentObject(api)
-            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
+        }
+        .sheet(isPresented: $showSceneEditor) {
+            SceneEditorView(existing: editingScene, prefill: prefillScene)
+                .environmentObject(api)
         }
     }
 
@@ -170,11 +170,11 @@ struct HomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(KixouTheme.stroke, lineWidth: 1))
     }
 
-    // MARK: - Commands
+    // MARK: - Commandes
 
     private var commandsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ConsoleSectionHeader(title: "Commandes")
+            ConsoleSectionHeader(title: "Pilotage", trailing: "actions directes")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
                                 GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 NavigationLink { NightView() } label: {
@@ -209,13 +209,63 @@ struct HomeView: View {
                 }
                 .buttonStyle(KixouPressStyle())
             }
+        }
+    }
 
-            NavigationLink { IOSTweaksHomeView() } label: {
+    // MARK: - Explorer toutes les catégories
+
+    private var exploreSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "Explorer", trailing: "toutes les catégories")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                NavigationLink { EnergyView() } label: {
+                    CommandTile(title: "Énergie",
+                                detail: "Consommation, coût, rapport",
+                                icon: "chart.bar",
+                                tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                NavigationLink { NetworkView() } label: {
+                    CommandTile(title: "Réseau",
+                                detail: "Hotspot, double réseau, diagnostic",
+                                icon: "wifi",
+                                tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                NavigationLink { IOSTweaksHomeView() } label: {
+                    CommandTile(title: "Tweaks iOS",
+                                detail: "MobileGestalt, thèmes, fichiers",
+                                icon: "wrench.and.screwdriver",
+                                badge: "iOS",
+                                tone: .purple)
+                }
+                .buttonStyle(KixouPressStyle())
+
+                Button {
+                    KixouHaptics.tap()
+                    router.select(.modules)
+                } label: {
+                    CommandTile(title: "Modules",
+                                detail: "Tweaks iOS et WorkSlop",
+                                icon: "square.stack.3d.up.fill",
+                                badge: "Hub",
+                                tone: .orange)
+                }
+                .buttonStyle(KixouPressStyle())
+            }
+
+            Button {
+                KixouHaptics.tap()
+                router.select(.autre)
+            } label: {
                 KixouCard {
-                    KixouLinkRow(title: "Tweaks iOS",
-                                 subtitle: "MobileGestalt, wallpapers, Dialer, config et fichiers",
-                                 icon: "wrench.and.screwdriver",
-                                 badge: "iOS",
+                    KixouLinkRow(title: "Autre · toutes les catégories",
+                                 subtitle: "Annuaire complet des onglets et des écrans",
+                                 icon: "square.grid.2x2",
+                                 badge: "Tout",
                                  tone: .cyan)
                 }
             }

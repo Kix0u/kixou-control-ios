@@ -23,53 +23,50 @@ struct NetworkView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · Réseau",
-                                  title: "Réseau",
-                                  subtitle: "Hotspot, double réseau et diagnostic",
-                                  trailing: AnyView(ConnectionStatusButton()))
-                    modeCard
-                    wakeCard
-                    hotspotCard
-                    hotspotConfigCard
-                    securityCard
-                    whitelistCard
-                    qosCard
-                    speedCard
-                    toolsCard
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · Réseau",
+                              title: "Réseau",
+                              subtitle: "Hotspot, double réseau et diagnostic",
+                              trailing: AnyView(ConnectionStatusButton()))
+                modeCard
+                wakeCard
+                hotspotCard
+                hotspotConfigCard
+                securityCard
+                whitelistCard
+                qosCard
+                speedCard
+                toolsCard
+            }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
+            }
+        }
+        .confirmationDialog("Couper le hotspot ?",
+                            isPresented: $showForceMode,
+                            titleVisibility: .visible) {
+            Button("Forcer le mode LAN uniquement", role: .destructive) {
+                if let target = pendingMode {
+                    Task { _ = await api.setNetworkMode(target, force: true) }
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
-            }
-            .confirmationDialog("Couper le hotspot ?",
-                                isPresented: $showForceMode,
-                                titleVisibility: .visible) {
-                Button("Forcer le mode LAN uniquement", role: .destructive) {
-                    if let target = pendingMode {
-                        Task { _ = await api.setNetworkMode(target, force: true) }
-                    }
-                }
-                Button("Annuler", role: .cancel) {}
-            } message: {
-                Text("Vous êtes connecté via le hotspot Wi-Fi. Forcer ce mode coupera la liaison actuelle avec l'iPhone.")
-            }
-            .sheet(item: $hotspotShare) { info in
-                HotspotShareSheet(info: info)
-            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Vous êtes connecté via le hotspot Wi-Fi. Forcer ce mode coupera la liaison actuelle avec l'iPhone.")
+        }
+        .sheet(item: $hotspotShare) { info in
+            HotspotShareSheet(info: info)
         }
     }
 

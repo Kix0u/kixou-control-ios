@@ -16,42 +16,47 @@ struct IOSTweaksHomeView: View {
     @StateObject private var config = ConfigTweaksStore()
     @StateObject private var files = FileBrowserStore()
     @State private var showRespring = false
+    @State private var deepLink: TweakRoute?
     @ObservedObject private var tweakLog = TweakLogStore.shared
 
+    /// Route d'arrivée optionnelle : le hub s'ouvre directement sur l'écran
+    /// demandé (Préréglages, Wallpapers vidéo…) depuis Modules ou Autre.
+    let initialRoute: TweakRoute?
+
+    init(initialRoute: TweakRoute? = nil) {
+        self.initialRoute = initialRoute
+        _deepLink = State(initialValue: initialRoute)
+    }
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(
-                        eyebrow: "Tweaks iOS",
-                        title: "Tweaks iOS",
-                        subtitle: "MobileGestalt, wallpapers, vidéos, images de lancement, audio, clavier, configuration et fichiers.",
-                        trailing: AnyView(
-                            StatusPill(text: KITRuntime.supportLabel, active: KITRuntime.isSupported())
-                        )
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(
+                    eyebrow: "Tweaks iOS",
+                    title: "Tweaks iOS",
+                    subtitle: "MobileGestalt, wallpapers, vidéos, images de lancement, audio, clavier, configuration et fichiers.",
+                    trailing: AnyView(
+                        StatusPill(text: KITRuntime.supportLabel, active: KITRuntime.isSupported())
                     )
-                    compatibilityCard
-                    mobileGestaltCard
-                    themingCard
-                    configCard
-                    filesCard
-                    containerCard
-                }
-                .padding(.horizontal, KixouSpace.page)
-                .padding(.top, 8)
-                .padding(.bottom, 36)
+                )
+                compatibilityCard
+                mobileGestaltCard
+                themingCard
+                configCard
+                filesCard
+                containerCard
             }
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: TweakRoute.self) { route in
-                routeView(route)
-                    .environmentObject(gestalt)
-                    .environmentObject(locator)
-                    .environmentObject(poster)
-                    .environmentObject(dialer)
-                    .environmentObject(config)
-                    .environmentObject(files)
-            }
+            .padding(.horizontal, KixouSpace.page)
+            .padding(.top, 8)
+            .padding(.bottom, 36)
+        }
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: TweakRoute.self) { route in
+            tweakDestination(route)
+        }
+        .navigationDestination(item: $deepLink) { route in
+            tweakDestination(route)
         }
         .environmentObject(gestalt)
         .environmentObject(locator)
@@ -74,10 +79,20 @@ struct IOSTweaksHomeView: View {
         }
     }
 
-    /// Écran d'une route Tweaks iOS. Les objets d'environnement sont réappliqués
-    /// par-dessus : une vue poussée par `navigationDestination` ne reçoit pas
-    /// toujours ceux posés sur la `NavigationStack` englobante (crash
-    /// `EnvironmentObject.error()` dans Préréglages, build 12).
+    /// Écran poussé pour une route Tweaks iOS. Les objets d'environnement sont
+    /// réappliqués par-dessus : une vue poussée par `navigationDestination` ne
+    /// reçoit pas toujours ceux posés sur la `NavigationStack` englobante
+    /// (crash `EnvironmentObject.error()` dans Préréglages, build 12).
+    private func tweakDestination(_ route: TweakRoute) -> some View {
+        routeView(route)
+            .environmentObject(gestalt)
+            .environmentObject(locator)
+            .environmentObject(poster)
+            .environmentObject(dialer)
+            .environmentObject(config)
+            .environmentObject(files)
+    }
+
     @ViewBuilder
     private func routeView(_ route: TweakRoute) -> some View {
         switch route {

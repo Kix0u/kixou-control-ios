@@ -6,6 +6,39 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Refonte totale de l'app iOS (4.0) — Kixou Nova
+
+- **Nouvelle coque** (`ContentView`, `KixouShell`) : barre d'onglets flottante en
+  verre (`KixouDock`) à cinq destinations — **Console**, **Apps**, **Puissance**,
+  **Modules**, **Autre** — à la place de la barre système à six onglets. Chaque
+  onglet visité reste monté (état et position conservés) ; un routeur
+  (`KixouRouter`) permet aux écrans de basculer d'onglet.
+- **Nouvel onglet Modules** (`ModulesView`) : hub des deux modules iPhone,
+  **Tweaks iOS** et **WorkSlop**, avec état, aperçu et accès direct à chacun de
+  leurs écrans (Préréglages, MG Control, sauvegardes, wallpapers, vidéo, images
+  de lancement, audio, Dialer, configuration, fichiers ; Appliquer, groupes de
+  tweaks, icônes, AirFlit, guide, à propos).
+- **Nouvel onglet Autre** (`AutreView`, ex-`MoreView`) : annuaire universel
+  contenant **absolument toutes les catégories, tous les onglets et tous les
+  écrans** de l'app (Pilotage, Tweaks iOS, WorkSlop, Outils, Mesures & énergie,
+  Système & application), avec recherche instantanée, connexion et version.
+- **Console 4.0** (`HomeView`) : accueil repensé avec la grille « Pilotage »
+  (Mode nuit, Écran distant, Fichiers, Système), la grille « Explorer »
+  (Énergie, Réseau, Tweaks iOS, Modules) et l'accès à Autre.
+- **Puissance** (`PowerView`) : nouvel encart « Énergie & mesures » (Énergie,
+  Prise connectée, Cible de puissance, Énergie par app, Rapport mensuel).
+  L'onglet Apps renvoie vers Autre à la place du bouton « Outils et réglages ».
+- **Écrans poussables** : Puissance, Énergie, Réseau, WorkSlop et Tweaks iOS ne
+  portent plus leur propre `NavigationStack` ; ils se poussent dans la pile de
+  l'onglet ou de l'annuaire (retour natif). Les hubs Tweaks iOS et WorkSlop
+  acceptent une route d'arrivée (`initialRoute`) pour ouvrir un écran direct.
+  WorkSlop réapplique ses trois stores sur chaque écran poussé.
+- **Thème Aurora 4 « Polaire »** (`Theme.swift`) : nouvelle palette cyan
+  électrique sur nuit polaire (accent `#62E4FF`, ambre en partenaire), fond à
+  quatre halos, titres Console en dégradé cyan, cartes et boutons réaccordés.
+  Tous les écrans héritent du nouveau thème par les jetons partagés.
+- **Version** : app + widget **4.0** (build 15).
+
 ### Tweaks iOS (3.2) — App Audio Library, App Launch Images et wallpapers vidéo
 
 - **Wallpapers vidéo** (`WallpaperVideosView`, `WallpaperVideosStore`,

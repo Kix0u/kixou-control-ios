@@ -23,38 +23,36 @@ struct PowerView: View {
     private var network: NetworkMetrics? { snapshot.network }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · Silicon",
-                                  title: "Puissance",
-                                  subtitle: "Profils, limites et thermiques",
-                                  trailing: AnyView(ConnectionStatusButton()))
-                    ProfileRail(current: api.profile) { profile in
-                        Task { await api.setProfile(profile) }
-                    }
-                    metricsCard
-                    limitsCard
-                    consumptionChart
-                    temperaturesChart
-                    hotspotChart
-                    siliconCard
-                    watchdogCard
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · Silicon",
+                              title: "Puissance",
+                              subtitle: "Profils, limites, thermiques et énergie",
+                              trailing: AnyView(ConnectionStatusButton()))
+                ProfileRail(current: api.profile) { profile in
+                    Task { await api.setProfile(profile) }
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+                energyLinksCard
+                metricsCard
+                limitsCard
+                consumptionChart
+                temperaturesChart
+                hotspotChart
+                siliconCard
+                watchdogCard
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
             }
         }
     }
@@ -83,6 +81,56 @@ struct PowerView: View {
         critTemp = config.critCpuC ?? 80
         shutdownTemp = config.shutdownCpuC ?? 90
         autoKill = config.autoKillRunaway ?? false
+    }
+
+    // MARK: - Énergie & mesures
+
+    /// Raccourcis vers toutes les mesures et l'énergie : l'onglet Puissance
+    /// devient aussi le point d'entrée de l'ancien onglet Énergie.
+    private var energyLinksCard: some View {
+        KixouCard(title: "Énergie & mesures", icon: "chart.xyaxis.line") {
+            VStack(spacing: 4) {
+                NavigationLink {
+                    EnergyView()
+                } label: {
+                    KixouLinkRow(title: "Énergie", subtitle: "Consommation, coût et économies",
+                                 icon: "chart.bar.fill", tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+                Hairline()
+                NavigationLink {
+                    PowerMeterView()
+                } label: {
+                    KixouLinkRow(title: "Prise connectée", subtitle: "Mesurer la puissance réelle du PC",
+                                 icon: "power", tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+                Hairline()
+                NavigationLink {
+                    TargetPowerView()
+                } label: {
+                    KixouLinkRow(title: "Cible de puissance", subtitle: "Plafond en watts appliqué par paliers",
+                                 icon: "target", tone: .cyan)
+                }
+                .buttonStyle(KixouPressStyle())
+                Hairline()
+                NavigationLink {
+                    AppEnergyView()
+                } label: {
+                    KixouLinkRow(title: "Énergie par app", subtitle: "Quelles applications coûtent des Wh",
+                                 icon: "chart.bar.fill", tone: .orange)
+                }
+                .buttonStyle(KixouPressStyle())
+                Hairline()
+                NavigationLink {
+                    ReportView()
+                } label: {
+                    KixouLinkRow(title: "Rapport mensuel", subtitle: "kWh, coût, CO₂ et image à partager",
+                                 icon: "doc.text", tone: .green)
+                }
+                .buttonStyle(KixouPressStyle())
+            }
+        }
     }
 
     // MARK: - Metrics

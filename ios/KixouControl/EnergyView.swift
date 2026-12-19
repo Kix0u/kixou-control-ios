@@ -16,36 +16,33 @@ struct EnergyView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · Énergie",
-                                  title: "Énergie",
-                                  subtitle: "Consommation, coût et économies",
-                                  trailing: AnyView(ConnectionStatusButton()))
-                    scoreCard
-                    rangeCard
-                    chartCard
-                    totalsCard
-                    windowCard
-                    tariffCard
-                    savingsCard
-                    reportCard
-                }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · Énergie",
+                              title: "Énergie",
+                              subtitle: "Consommation, coût et économies",
+                              trailing: AnyView(ConnectionStatusButton()))
+                scoreCard
+                rangeCard
+                chartCard
+                totalsCard
+                windowCard
+                tariffCard
+                savingsCard
+                reportCard
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await loadAll() }
-            .task {
-                if !didLoad {
-                    didLoad = true
-                    await loadAll()
-                }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await loadAll() }
+        .task {
+            if !didLoad {
+                didLoad = true
+                await loadAll()
             }
         }
     }

@@ -4,54 +4,56 @@ import SwiftUI
 /// process list with per-app CPU, RAM, GPU and VRAM.
 struct AppsView: View {
     @EnvironmentObject var api: KixouAPI
+    @EnvironmentObject var router: KixouRouter
 
     @State private var query = ""
     @State private var sort = "load"
     @State private var windowsOnly = false
-    @State private var showTools = false
 
     private var summary: ProcessUsageSummary? { api.processSummary }
     private var gpu: GPUMetrics? { summary?.gpu ?? api.telemetry.gpu }
     private var memory: MemoryMetrics? { summary?.memory ?? api.telemetry.memory }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: KixouSpace.section) {
-                    ConsoleHeader(eyebrow: "Kixou · Applications",
-                                  title: "Apps",
-                                  subtitle: "CPU · RAM · GPU · VRAM",
-                                  trailing: AnyView(ConnectionStatusButton()))
-                    summarySection
-                    gpuCard
-                    energyCard
-                    appsCard
-                    ActionButton(title: "Outils et réglages", icon: "gearshape", tone: .neutral,
-                                 filled: false) {
-                        showTools = true
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "Kixou · Applications",
+                              title: "Apps",
+                              subtitle: "CPU · RAM · GPU · VRAM",
+                              trailing: AnyView(ConnectionStatusButton()))
+                summarySection
+                gpuCard
+                energyCard
+                appsCard
+                Button {
+                    KixouHaptics.tap()
+                    router.select(.autre)
+                } label: {
+                    KixouCard {
+                        KixouLinkRow(title: "Autre · toutes les catégories",
+                                     subtitle: "Annuaire complet des onglets et des écrans",
+                                     icon: "square.grid.2x2",
+                                     badge: "Tout",
+                                     tone: .cyan)
                     }
                 }
-                .padding(.horizontal, KixouTheme.gutter)
-                .padding(.top, KixouSpace.xs)
-                .padding(.bottom, KixouSpace.xxl)
+                .buttonStyle(KixouPressStyle())
             }
-            .scrollIndicators(.hidden)
-            .background(KixouBackground())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable {
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            await api.fetchProcesses()
+            await api.fetchAppEnergy()
+        }
+        .onAppear {
+            Task {
                 await api.fetchProcesses()
                 await api.fetchAppEnergy()
-            }
-            .onAppear {
-                Task {
-                    await api.fetchProcesses()
-                    await api.fetchAppEnergy()
-                }
-            }
-            .sheet(isPresented: $showTools) {
-                MoreView()
-                    .environmentObject(api)
             }
         }
     }

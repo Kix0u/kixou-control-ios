@@ -202,17 +202,21 @@ Deux clients sont disponibles :
    mensuel (kWh, coût, CO₂, partage du PNG) et journal d'audit. L'accueil
    affiche un badge `MESURÉ` / `ESTIMÉ` sur le cadran de puissance murale.
 
-   Depuis la version **2.2**, l'écran **Lean 4** (*Apps → Outils et réglages →
+   Depuis la version **2.2**, l'écran **Lean 4** (*Autre → Outils →
    Lean 4*) permet d'écrire et de lancer du code Lean 4 sur le PC depuis
    l'iPhone : exemples, symboles, brouillon local, Exécuter / Arrêter et
    résultat détaillé.
 
-   Depuis la version **3.1**, l'écran **Tweaks iOS** (*Console → Tweaks iOS*
-   ou *Apps → Outils et réglages → Tweaks iOS*) regroupe MobileGestalt, les
+   Depuis la version **3.1**, l'écran **Tweaks iOS** (*Modules → Tweaks iOS*,
+   *Console → Tweaks iOS* ou *Autre → Tweaks iOS*) regroupe MobileGestalt, les
    wallpapers PosterBoard, le clavier du Téléphone, la configuration de
    l'écran verrouillé et un explorateur de fichiers. La version **3.2** ajoute
    les wallpapers vidéo, les images de lancement des apps et la bibliothèque
-   audio des apps. Les tweaks Windows ont été retirés du dashboard web et du
+   audio des apps. La version **4.0** refond toute l'app : barre d'onglets
+   flottante à cinq destinations (**Console**, **Apps**, **Puissance**,
+   **Modules**, **Autre**), hub Modules pour Tweaks iOS et WorkSlop, et
+   annuaire **Autre** qui rassemble toutes les catégories, tous les onglets et
+   tous les écrans. Les tweaks Windows ont été retirés du dashboard web et du
    backend.
 
 ---
@@ -220,7 +224,7 @@ Deux clients sont disponibles :
 ## Exécuter du code Lean depuis le téléphone
 
 L'onglet **Lean** du dashboard web / PWA, comme l'écran **Lean 4** de l'app iOS
-native (*Apps → Outils et réglages → Lean 4*), transforme le téléphone en éditeur Lean 4.
+native (*Autre → Outils → Lean 4*), transforme le téléphone en éditeur Lean 4.
 
 Dans le dashboard / PWA :
 
@@ -286,8 +290,8 @@ l'écran d'accueil.
 ## Tweaks iOS (application iOS)
 
 Le module **Tweaks iOS** vit uniquement dans l'app iOS native (dossier
-`ios/KixouControl/IOSTweaks/`, écran *Tweaks iOS* depuis la Console et le hub
-Plus). Le dashboard web et le backend Python n'exposent plus aucun tweak
+`ios/KixouControl/IOSTweaks/`, écran *Tweaks iOS* depuis l'onglet Modules, la
+Console et l'annuaire Autre). Le dashboard web et le backend Python n'exposent plus aucun tweak
 Windows.
 
 - **MobileGestalt** : lecture du cache système via `worse_query` et l'App Group
