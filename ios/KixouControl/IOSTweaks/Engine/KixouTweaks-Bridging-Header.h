@@ -1,0 +1,23 @@
+//
+//  KixouTweaks-Bridging-Header.h
+//  KixouControl · Tweaks iOS
+//
+//  Exposes the worse_query sandbox escape, pathleak container enumeration and
+//  the GestaltX GPL-3.0 helpers (App Groups, MobileGestalt cache layout,
+//  device identity) to the Swift iOS tweaks module.
+//
+
+#ifndef KixouTweaks_Bridging_Header_h
+#define KixouTweaks_Bridging_Header_h
+
+#import <Foundation/Foundation.h>
+
+#include "worse_query.h"
+#include "pathleak.h"
+
+#import "GXEntitlementsReader.h"
+#import "GXMobileGestaltImage.h"
+#import "GXDeviceIdentity.h"
+#import "KITHelpers.h"
+
+#endif /* KixouTweaks_Bridging_Header_h */

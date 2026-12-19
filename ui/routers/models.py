@@ -139,29 +139,6 @@ class LeanRunRequest(BaseModel):
     timeout_sec: Optional[int] = None
 
 
-class TweakApplyRequest(BaseModel):
-    id: str
-    value: Any
-
-
-class TweakIdRequest(BaseModel):
-    id: str
-
-
-class TweakServiceRequest(BaseModel):
-    action: str  # start, stop
-
-
-class TweakCacheCleanRequest(BaseModel):
-    targets: Optional[List[str]] = None
-
-
-class TweakDisplayRequest(BaseModel):
-    width: int
-    height: int
-    refresh: Optional[int] = None
-
-
 class WifiTrustRequest(BaseModel):
     mac: str
     name: Optional[str] = None

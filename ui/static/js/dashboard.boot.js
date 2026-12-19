@@ -207,7 +207,6 @@
     setupApps();
     setupTerminal();
     setupLean();
-    setupTweaks();
     setupDropzone();
     setupAppsManager();
     setupPower();

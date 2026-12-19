@@ -4,6 +4,46 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-19
+
+### Tweaks iOS (3.1) — remplacement des Tweaks PC
+
+- **Suppression des Tweaks PC** : `core/pc_tweaks.py`, `ui/routers/tweaks.py`,
+  `ui/static/js/dashboard.tweaks.js`, `tests/test_pc_tweaks.py`, la section
+  `#tab-tweaks` du dashboard, l'onglet et les commandes JS associées, les
+  routes `/api/tweaks*` et les vues Swift `TweaksView.swift`,
+  `TweaksToolsView.swift`, `TweaksSupport.swift`, ainsi que les méthodes
+  `fetchTweaks*` de `KixouAPI.swift`, sont supprimés. Le Service Worker passe en
+  `kixou-v3`.
+- **Nouveau module iOS `ios/KixouControl/IOSTweaks/`** (écran *Tweaks iOS*
+  depuis la Console et le hub Plus) :
+  - **MobileGestalt** : préréglages Affichage / Appareil / iPad / Intelligence
+    / Avancé (catalogue GestaltX traduit), Dynamic Island (capacité + mise en
+    page), nom du modèle, région / région de vente / numéro de modèle, WAPI et
+    options de cache `CacheData`, revue avant / après, apply avec sauvegarde
+    vérifiée + relecture + rollback, restauration par préréglage.
+  - **MG Control** : éditeur de champs `CacheExtra` typés, recherche, ajout,
+    renommage, suppression.
+  - **Sauvegardes** : liste, restauration, ouverture locale, export,
+    suppression, restauration de l'identité matérielle, import / export de plist
+    local.
+  - **PosterBoard** : import `.tendies`, sélection (15 max), apply, reset des
+    descriptors, Clear Collections, ouverture.
+  - **Dialer Themer** : import ZIP, aperçu, tailles, apply dans
+    `TelephonyUI-10`, reset.
+  - **Configuration** : footnote d'écran verrouillé et supervision.
+  - **Fichiers** : racines, conteneurs (recherche par attributs puis
+    pathleak), favoris, aller à un dossier, import / export, renommage,
+    suppression, édition texte / plist XML, extraction ZIP.
+  - **Journal et respring** : journal MobileGestalt / général, NeoSpring.
+- **Moteur** : reprise de GestaltX (huamidev) et Erosion (lunginspector), GNU
+  GPL v3 — `worse_query`, `pathleak`, helpers ObjC, `GestaltDocument`,
+  `Capabilities`, intégration via bridging header dans `project.yml`. Notices
+  et licences dans `IOSTweaks/ThirdPartyNotices.txt` et `IOSTweaks/Licenses/`.
+- **Non inclus** : App Audio Library, App Launch Images et wallpapers vidéo
+  (extensions GestaltX v1.0.6–1.1.1).
+- **Version** : app + widget **3.1** (build 12).
+
 ## 2026-12-17
 
 ### Refonte visuelle Aurora de l'app iOS (3.0)

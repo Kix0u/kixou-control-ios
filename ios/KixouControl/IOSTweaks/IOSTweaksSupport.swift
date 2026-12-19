@@ -1,0 +1,450 @@
+import Foundation
+import SwiftUI
+import UIKit
+import ZIPFoundation
+
+// MARK: - Messages (français)
+
+/// Traduit les messages du moteur MobileGestalt (issus de GestaltX, GPL-3.0)
+/// et fournit les erreurs communes du module Tweaks iOS.
+enum KITMessage {
+    private static let french: [String: String] = [
+        "Choose a MobileGestalt plist with a CacheExtra dictionary.": "Choisis un plist MobileGestalt contenant un dictionnaire CacheExtra.",
+        "Enter a valid whole number.": "Saisis un nombre entier valide.",
+        "Enter a finite decimal number.": "Saisis un nombre décimal fini.",
+        "Use true or false for a Boolean value.": "Utilise true ou false pour une valeur booléenne.",
+        "Enter an ISO 8601 date, such as 2026-11-09T12:00:00Z.": "Saisis une date ISO 8601, par exemple 2026-11-09T12:00:00Z.",
+        "Enter valid Base64 data.": "Saisis des données Base64 valides.",
+        "Enter an XML plist array or dictionary fragment.": "Saisis un fragment de plist XML (tableau ou dictionnaire).",
+        "The edited document is not a valid property list.": "Le document modifié n'est pas une liste de propriétés valide.",
+        "Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.": "Les champs d'identité de l'appareil ne peuvent pas être modifiés dans le plist système. Ouvre un fichier local pour les modifier.",
+        "The selected added fields must be removed before applying.": "Les champs ajoutés sélectionnés doivent être retirés avant d'appliquer.",
+        "This backup does not belong to this device. Open it as a local file instead.": "Cette sauvegarde n'appartient pas à cet appareil. Ouvre-la comme fichier local.",
+        "The write did not match the readback.": "L'écriture ne correspond pas à la relecture.",
+        "The write failed. The previous file was restored and verified.": "L'écriture a échoué. Le fichier précédent a été restauré et vérifié.",
+        "The original file could not be restored.": "Le fichier d'origine n'a pas pu être restauré.",
+        "Write verification and recovery failed. Keep the backup and recover the device file before trying again.": "La vérification et la récupération ont échoué. Garde la sauvegarde et récupère le fichier de l'appareil avant de réessayer.",
+        "MobileGestalt changed since it was loaded. Refresh before applying your edits.": "MobileGestalt a changé depuis sa lecture. Relis-le avant d'appliquer tes modifications.",
+        "The backup could not be verified. No system write was started.": "La sauvegarde n'a pas pu être vérifiée. Aucune écriture système n'a été lancée.",
+        "The backup could not be verified.": "La sauvegarde n'a pas pu être vérifiée.",
+        "This plist uses a different system cache layout and cannot be restored.": "Ce plist utilise une autre disposition du cache système et ne peut pas être restauré.",
+        "This plist's device proof could not be verified on this device.": "Ce plist n'appartient pas à cet appareil.",
+        "This plist belongs to another device and cannot be imported.": "Ce plist appartient à un autre appareil et ne peut pas être importé.",
+        "A verified original hardware backup matching this device and cache is required.": "Une sauvegarde matérielle d'origine vérifiée, correspondant à cet appareil et à ce cache, est requise.",
+        "The signed app has no usable App Group. Enable its App Group capability and sign it again.": "L'app signée n'a aucun groupe d'apps utilisable. Active la capacité App Group et signe-la à nouveau.",
+        "MobileGestalt access was denied. Check the OS version and App Group signing.": "Accès à MobileGestalt refusé. Vérifie la version d'iOS et la signature de l'App Group.",
+        "Unable to resolve this device's MobileGestalt cache layout.": "Impossible de résoudre la disposition du cache MobileGestalt de cet appareil.",
+        "The cache layout or values do not match this preset.": "La disposition du cache ou les valeurs ne correspondent pas à ce préréglage.",
+        "This preset changes unrelated cache bytes.": "Ce préréglage modifie des octets du cache sans rapport.",
+        "The original value belongs to a different cache layout. A matching backup is needed to restore it.": "La valeur d'origine appartient à une autre disposition de cache. Une sauvegarde correspondante est requise pour la restaurer.",
+        "Original values could not be read. No system changes were made.": "Les valeurs d'origine n'ont pas pu être lues. Aucune modification système n'a été faite.",
+        "The original-value record belongs to a different device.": "Le registre des valeurs d'origine appartient à un autre appareil.",
+        "Original values could not be saved and verified. No system write was started.": "Les valeurs d'origine n'ont pas pu être enregistrées et vérifiées. Aucune écriture système n'a été lancée.",
+        "Read the device MobileGestalt before restoring a plist.": "Lis le MobileGestalt de l'appareil avant de restaurer un plist.",
+        "The artwork field is not a dictionary. Edit it in MG Control before using these presets.": "Le champ Artwork n'est pas un dictionnaire. Modifie-le dans MG Control avant d'utiliser ces préréglages.",
+        "Enter a field key.": "Saisis une clé de champ.",
+        "That key already exists. Edit the existing field instead.": "Cette clé existe déjà. Modifie le champ existant.",
+        "Load a document first.": "Charge d'abord un document.",
+        "Enter a model name before applying.": "Saisis un nom de modèle avant d'appliquer.",
+        "Save or discard your current changes before opening another plist.": "Enregistre ou annule tes modifications en cours avant d'ouvrir un autre plist.",
+        "This backup already matches the device. No changes were made.": "Cette sauvegarde correspond déjà à l'appareil. Aucune modification n'a été faite.",
+        "The system settings file is not a valid dictionary.": "Le fichier de réglages système n'est pas un dictionnaire valide."
+    ]
+
+    static func localized(_ key: String) -> String {
+        french[key] ?? key
+    }
+}
+
+struct KITFailure: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+// MARK: - Runtime
+
+/// Constantes d'appareil et fenêtres de support de worse_query.
+enum KITRuntime {
+    static let version = ProcessInfo.processInfo.operatingSystemVersion
+
+    static let build: String = {
+        var size = 0
+        sysctlbyname("kern.osversion", nil, &size, nil, 0)
+        guard size > 0 else { return "?" }
+        var buffer = [CChar](repeating: 0, count: size)
+        sysctlbyname("kern.osversion", &buffer, &size, nil, 0)
+        let value = String(cString: buffer)
+        return value.isEmpty ? "?" : value
+    }()
+
+    static let machine: String = {
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: system.machine) { raw in
+            let bytes = raw.prefix { $0 != 0 }
+            return String(decoding: bytes, as: UTF8.self)
+        }
+    }()
+
+    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    static var majorMinor: Double {
+        Double("\(version.majorVersion).\(version.minorVersion)") ?? 0
+    }
+
+    static var versionLabel: String {
+        "iOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) (\(build))"
+    }
+
+    /// MobileGestalt et le cache système demandent iOS 27.x (worse_query).
+    static func wqSupported() -> Bool {
+        switch version.majorVersion {
+        case 27:
+            if version.minorVersion > 2 { return build == "24C5037i" }
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Fenêtre globale d'Erosion : 26.0–26.7.3, 27.0–27.2.x, 27.3 bêta 1.
+    static func isSupported() -> Bool {
+        switch version.majorVersion {
+        case 26:
+            if version.minorVersion == 7 && version.patchVersion > 3 { return false }
+            if version.minorVersion > 7 { return false }
+            return true
+        case 27:
+            if version.minorVersion > 2 { return build == "24C5037i" }
+            return true
+        default:
+            return false
+        }
+    }
+
+    static var supportLabel: String {
+        if !isSupported() { return "NON PRIS EN CHARGE" }
+        if wqSupported() { return "COMPLET" }
+        return "PARTIEL (iOS 26)"
+    }
+
+    static var supportHint: String {
+        if isSupported() && wqSupported() {
+            return "MobileGestalt, wallpapers, Dialer, config et fichiers disponibles."
+        }
+        if isSupported() {
+            return "iOS 26 : wallpapers, Dialer, config et fichiers via worse_query. MobileGestalt demande iOS 27."
+        }
+        return "worse_query est corrigé sur cette version d'iOS (27.3 bêta 2 ou plus récent, ou avant iOS 26). Les modifications système ne fonctionneront pas."
+    }
+}
+
+// MARK: - Journal
+
+/// Journal partagé du module (exploit, écritures, erreurs) affiché dans l'écran Journal.
+final class TweakLogStore: ObservableObject {
+    static let shared = TweakLogStore()
+    @Published private(set) var lines: [String] = []
+
+    private init() {
+        NotificationCenter.default.addObserver(forName: Notification.Name("KixouTweaks.worse_query.log"),
+                                               object: nil, queue: .main) { [weak self] note in
+            guard let message = note.userInfo?["message"] as? String else { return }
+            self?.log("[wq] " + message)
+        }
+    }
+
+    func log(_ text: String) {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        let line = "[\(formatter.string(from: Date()))] \(text)"
+        if Thread.isMainThread {
+            append(line)
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.append(line) }
+        }
+    }
+
+    private func append(_ line: String) {
+        lines.append(line)
+        if lines.count > 1200 { lines.removeFirst(lines.count - 1200) }
+    }
+
+    func clear() { lines = [] }
+}
+
+// MARK: - Accès sandbox (worse_query)
+
+/// Obtient et conserve les extensions de sandbox worse_query par chemin.
+final class KITAccess {
+    static let shared = KITAccess()
+
+    private let lock = NSLock()
+    private var handles: [String: Int64] = [:]
+
+    private init() {}
+
+    func usableGroups() -> [String] {
+        let signed = GXEntitlementsReader.usableAppGroups()
+        if !signed.isEmpty { return signed }
+        return ["group.com.kixou.control"]
+    }
+
+    static func reason(_ code: Int64) -> String {
+        switch code {
+        case -1: return "groupe d'apps inaccessible"
+        case -2: return "fonctions privées introuvables"
+        case -3: return "création de requête impossible"
+        case -4: return "lien vers Caches impossible à mettre en place"
+        case -5: return "requête refusée par containermanagerd"
+        case -6: return "extension refusée par le noyau"
+        case -255: return "chemin introuvable"
+        default: return "code \(code)"
+        }
+    }
+
+    /// Appelle worse_query en essayant chaque App Group signé.
+    func acquire(_ path: String) -> Int64 {
+        var rejection: Int64 = -1
+        for group in usableGroups() {
+            var handle = worse_query(path, group, false, false)
+            if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
+                                                         withIntermediateDirectories: true)
+                handle = worse_query(path, group, false, false)
+            }
+            if handle >= 0 { return handle }
+            rejection = handle
+        }
+        TweakLogStore.shared.log("[wq] accès refusé : \(path) (\(Self.reason(rejection)))")
+        return rejection
+    }
+
+    /// Accorde (et garde) l'accès en lecture/écriture à un dossier ou fichier.
+    @discardableResult
+    func grant(_ path: String) -> Bool {
+        guard !path.isEmpty else { return false }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: path) {
+            if fm.isWritableFile(atPath: path) && fm.isReadableFile(atPath: path) { return true }
+        }
+        lock.lock()
+        if let existing = handles[path], existing >= 0 {
+            lock.unlock()
+            return true
+        }
+        lock.unlock()
+        let handle = acquire(path)
+        guard handle >= 0 else { return false }
+        lock.lock()
+        handles[path] = handle
+        lock.unlock()
+        TweakLogStore.shared.log("[wq] accès accordé : \(path)")
+        return true
+    }
+
+    /// Libère toutes les extensions (à la fermeture de l'app ou après une erreur).
+    func releaseAll() {
+        lock.lock()
+        let values = handles.values
+        handles.removeAll()
+        lock.unlock()
+        for handle in values { worse_query_release(handle) }
+    }
+}
+
+// MARK: - Archive ZIP
+
+enum KITZip {
+    /// Extrait une archive ZIP dans un dossier neuf, en refusant les chemins
+    /// absolus, les remontées « .. » et les liens symboliques.
+    static func extract(_ source: URL, to destination: URL) throws {
+        guard let archive = Archive(url: source, accessMode: .read) else {
+            throw KITFailure("Archive illisible ou corrompue.")
+        }
+        let fm = FileManager.default
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        let root = destination.standardizedFileURL.path
+        var count = 0
+        for entry in archive {
+            count += 1
+            guard count <= 4000 else { throw KITFailure("Archive trop volumineuse (plus de 4000 fichiers).") }
+            let relative = entry.path
+            guard !relative.hasPrefix("/"), !relative.contains(".."), entry.type != .symlink else {
+                throw KITFailure("Archive refusée : chemins dangereux ou liens symboliques.")
+            }
+            guard entry.uncompressedSize <= 256 * 1024 * 1024 else {
+                throw KITFailure("Fichier trop volumineux dans l'archive.")
+            }
+            let target = destination.appendingPathComponent(relative)
+            guard target.standardizedFileURL.path.hasPrefix(root) else {
+                throw KITFailure("Archive refusée.")
+            }
+            if entry.type == .directory {
+                try fm.createDirectory(at: target, withIntermediateDirectories: true)
+                continue
+            }
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fm.fileExists(atPath: target.path) { try? fm.removeItem(at: target) }
+            _ = fm.createFile(atPath: target.path, contents: nil)
+            let handle = try FileHandle(forWritingTo: target)
+            do {
+                let crc = try archive.extract(entry, bufferSize: 64 * 1024) { data in
+                    try handle.write(contentsOf: data)
+                }
+                try handle.close()
+                guard crc == entry.checksum else { throw KITFailure("Archive corrompue : somme de contrôle invalide.") }
+            } catch {
+                try? handle.close()
+                throw error
+            }
+        }
+    }
+}
+
+// MARK: - Export temporaire
+
+/// Fichier temporaire prêt à être partagé par la feuille de partage iOS.
+struct KITExport: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+enum KITTemp {
+    static func write(_ data: Data, name: String) throws -> KITExport {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("KixouTweaksExport", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name)
+        try data.write(to: url, options: .atomic)
+        return KITExport(url: url)
+    }
+}
+
+// MARK: - Conteneurs PosterBoard / Téléphone
+
+/// Retrouve les conteneurs de données de PosterBoard et du Téléphone, soit par
+/// lecture directe des attributs étendus, soit par énumération pathleak des
+/// inodes (réglage « intensité »).
+@MainActor
+final class ContainerLocator: ObservableObject {
+    nonisolated static let appContainers = "/var/mobile/Containers/Data/Application"
+    nonisolated static let posterBundle = "com.apple.PosterBoard"
+    nonisolated static let phoneBundle = "com.apple.mobilephone"
+
+    @Published var pbHash: String { didSet { defaults.set(pbHash, forKey: "kit_pbContainerHash") } }
+    @Published var mpHash: String { didSet { defaults.set(mpHash, forKey: "kit_mpContainerHash") } }
+    @Published var maxInode: Int { didSet { defaults.set(maxInode, forKey: "kit_containerMaxInode") } }
+    @Published var isFetching = false
+    @Published var note: String?
+
+    private let defaults = UserDefaults.standard
+
+    init() {
+        pbHash = defaults.string(forKey: "kit_pbContainerHash") ?? ""
+        mpHash = defaults.string(forKey: "kit_mpContainerHash") ?? ""
+        let saved = defaults.integer(forKey: "kit_containerMaxInode")
+        maxInode = saved > 0 ? saved : 7_500_000
+        quickLookup()
+    }
+
+    func path(for hash: String) -> String {
+        hash.isEmpty ? "" : "\(Self.appContainers)/\(hash)"
+    }
+
+    var posterContainerPath: String { path(for: pbHash) }
+    var phoneContainerPath: String { path(for: mpHash) }
+
+    /// Lecture rapide sans pathleak : parcourt les attributs des conteneurs.
+    func quickLookup() {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: Self.appContainers) else { return }
+        for name in names {
+            let full = Self.appContainers + "/" + name
+            guard let bundle = KITBundleIDForPath(full) else { continue }
+            if bundle == Self.posterBundle && pbHash.isEmpty { pbHash = name }
+            if bundle == Self.phoneBundle && mpHash.isEmpty { mpHash = name }
+        }
+    }
+
+    private nonisolated static func scan(limit: Int) -> (poster: String, phone: String) {
+        var poster = ""
+        var phone = ""
+        let fm = FileManager.default
+        func inspect(_ full: String) -> String? {
+            guard let bundle = KITBundleIDForPath(full) else { return nil }
+            if bundle == posterBundle { return posterBundle }
+            if bundle == phoneBundle { return phoneBundle }
+            return nil
+        }
+        if let names = try? fm.contentsOfDirectory(atPath: appContainers) {
+            for name in names {
+                let full = appContainers + "/" + name
+                guard let match = inspect(full) else { continue }
+                if match == posterBundle && poster.isEmpty { poster = name }
+                if match == phoneBundle && phone.isEmpty { phone = name }
+            }
+        }
+        if poster.isEmpty || phone.isEmpty {
+            let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
+            for full in leaked {
+                guard let match = inspect(full) else { continue }
+                let hash = URL(fileURLWithPath: full).lastPathComponent
+                if match == posterBundle && poster.isEmpty { poster = hash }
+                if match == phoneBundle && phone.isEmpty { phone = hash }
+            }
+        }
+        return (poster, phone)
+    }
+
+    /// Recherche complète (attributs puis pathleak jusqu'à l'inode maximale).
+    func refresh() async {
+        guard !isFetching else { return }
+        isFetching = true
+        note = nil
+        TweakLogStore.shared.log("[conteneurs] recherche (inode max \(maxInode))…")
+        let limit = maxInode
+        let found = await Task.detached(priority: .userInitiated) { Self.scan(limit: limit) }.value
+        if !found.poster.isEmpty { pbHash = found.poster }
+        if !found.phone.isEmpty { mpHash = found.phone }
+        isFetching = false
+        if pbHash.isEmpty && mpHash.isEmpty {
+            note = "Conteneurs introuvables. Augmente l'intensité de recherche ci-dessous puis relance."
+        } else if pbHash.isEmpty {
+            note = "PosterBoard introuvable. Augmente l'intensité puis relance."
+        } else if mpHash.isEmpty {
+            note = "Conteneur du Téléphone introuvable. Augmente l'intensité puis relance."
+        } else {
+            note = "Conteneurs PosterBoard et Téléphone trouvés."
+        }
+        TweakLogStore.shared.log("[conteneurs] \(note ?? "")")
+    }
+
+    /// Recherche ciblée si un seul conteneur manque.
+    func refreshIfNeeded() async {
+        if pbHash.isEmpty || mpHash.isEmpty { await refresh() }
+    }
+}
+
+// MARK: - Formatage
+
+enum KITFormat {
+    static func bytes(_ count: Int) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .file)
+    }
+
+    static func date(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+
+    static func shortDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.dateFormat = "dd/MM HH:mm"
+        return formatter.string(from: date)
+    }
+}

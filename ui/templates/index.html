@@ -1494,108 +1494,6 @@
         </div>
       </section>
 
-      <!-- ============ TAB 8 : TWEAKS PC ============ -->
-      <section class="tab-pane" id="tab-tweaks">
-        <div class="card-section highlight-cyan">
-          <div class="card-title-row">
-            <div class="title-with-icon">
-              <svg viewBox="0 0 24 24" class="icon-sm accent-cyan" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
-              <span class="card-title">Tweaks du PC</span>
-            </div>
-            <span class="tech-badge" id="tweaks-status-badge">—</span>
-          </div>
-          <div class="tweaks-hero">
-            <div>
-              <div class="tweaks-hero-count"><span id="tweaks-modified-count">0</span><span class="tweaks-hero-total">réglage(s) modifié(s)</span></div>
-              <div class="card-sub-hint" id="tweaks-backup-hint">Sauvegarde automatique avant la première modification.</div>
-            </div>
-            <span class="tech-badge cyan" id="tweaks-backup-badge">0 valeur sauvegardée</span>
-          </div>
-          <div class="btn-grid-2 spaced">
-            <button type="button" class="action-btn danger btn-compact" id="btn-tweaks-restore">Restaurer tout</button>
-            <button type="button" class="action-btn secondary btn-compact" id="btn-tweaks-explorer">Relancer l'explorateur</button>
-          </div>
-          <div class="card-sub-hint" id="tweaks-explorer-hint">L'explorateur Windows n'a pas besoin d'être relancé pour l'instant.</div>
-        </div>
-
-        <div class="card-section">
-          <div class="card-title-row">
-            <span class="card-title">Catalogue</span>
-            <span class="tech-badge" id="tweaks-catalog-count">—</span>
-          </div>
-          <div class="input-with-action">
-            <input type="search" class="ios-input" id="input-tweaks-search" placeholder="Rechercher un réglage…" autocomplete="off" spellcheck="false">
-          </div>
-          <div class="chips-scroll-shelf spaced-sm" id="tweaks-section-chips"></div>
-          <div id="tweaks-list" class="tweaks-list">
-            <div class="log-placeholder">Chargement…</div>
-          </div>
-        </div>
-
-        <div class="card-section">
-          <div class="card-title-row">
-            <span class="card-title">Résolution d'écran</span>
-            <span class="tech-badge" id="tweaks-display-badge">—</span>
-          </div>
-          <div class="kv-card">
-            <div class="kv-row"><span class="kv-key">Résolution actuelle</span><span class="kv-val font-mono" id="tweaks-display-current">—</span></div>
-            <div class="kv-row"><span class="kv-key">Résolution d'origine</span><span class="kv-val font-mono" id="tweaks-display-original">—</span></div>
-          </div>
-          <div class="form-label spaced">Modes pris en charge</div>
-          <div class="tweak-res-grid" id="tweaks-display-presets"></div>
-          <div class="input-grid-2 spaced">
-            <div class="form-group">
-              <label class="form-label" for="input-tweaks-width">Largeur</label>
-              <input type="number" class="ios-input font-mono" id="input-tweaks-width" min="640" max="7680" step="1" inputmode="numeric" placeholder="1920">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="input-tweaks-height">Hauteur</label>
-              <input type="number" class="ios-input font-mono" id="input-tweaks-height" min="480" max="4320" step="1" inputmode="numeric" placeholder="1080">
-            </div>
-          </div>
-          <div class="btn-grid-2 spaced">
-            <button type="button" class="action-btn primary btn-compact" id="btn-tweaks-display-apply">Appliquer</button>
-            <button type="button" class="action-btn secondary btn-compact" id="btn-tweaks-display-restore">Restaurer l'écran</button>
-          </div>
-          <div class="card-sub-hint">Un mauvais mode peut rendre l'affichage illisible ; « Restaurer l'écran » remet la résolution d'origine enregistrée.</div>
-        </div>
-
-        <div class="card-section">
-          <div class="card-title-row">
-            <span class="card-title">Services (daemons)</span>
-            <span class="tech-badge" id="tweaks-services-badge">—</span>
-          </div>
-          <div class="card-sub-hint">34 services sélectionnés : arrêt ou démarrage immédiat, sans changer le type de démarrage Windows.</div>
-          <div class="chips-scroll-shelf spaced-sm" id="tweaks-service-groups"></div>
-          <div id="tweaks-services-list" class="tweaks-services-list">
-            <div class="log-placeholder">Chargement…</div>
-          </div>
-        </div>
-
-        <div class="card-section">
-          <div class="card-title-row">
-            <span class="card-title">Entretien</span>
-            <span class="tech-badge" id="tweaks-cache-badge">—</span>
-          </div>
-          <div class="card-sub-hint">Caches temporaires, vidages de plantage et rapports d'erreurs. Les fichiers utilisés ou refusés sont ignorés.</div>
-          <div id="tweaks-cache-list" class="tweaks-cache-list">
-            <div class="log-placeholder">Analyse…</div>
-          </div>
-          <div class="btn-grid-2 spaced">
-            <button type="button" class="action-btn secondary btn-compact" id="btn-tweaks-cache-scan">Analyser</button>
-            <button type="button" class="action-btn primary btn-compact" id="btn-tweaks-cache-clean">Nettoyer</button>
-          </div>
-          <div class="card-title-row spaced">
-            <span class="card-title">Plantages récents</span>
-            <span class="tech-badge" id="tweaks-crashes-badge">—</span>
-          </div>
-          <div id="tweaks-crashes-list" class="audit-list">
-            <div class="log-placeholder">Chargement…</div>
-          </div>
-          <div class="card-sub-hint">Catalogue réversible : sauvegarde automatique avant la première modification.</div>
-        </div>
-      </section>
-
       <!-- ============ TAB 7 : SYSTEM ============ -->
       <section class="tab-pane" id="tab-power-boot">
         <div class="card-section">
@@ -1835,10 +1733,6 @@
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></span>
         <span class="tab-title">Énergie</span>
       </button>
-      <button type="button" class="tab-item" data-target="tab-tweaks">
-        <span class="tab-glyph"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></span>
-        <span class="tab-title">Tweaks</span>
-      </button>
       <button type="button" class="tab-item" data-target="tab-power-boot">
         <span class="tab-glyph"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>
         <span class="tab-title">Système</span>
@@ -1874,7 +1768,6 @@
   <script src="/static/js/dashboard.apps.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.insights.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.devices.js?v={{ asset_version }}" defer></script>
-  <script src="/static/js/dashboard.tweaks.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/dashboard.boot.js?v={{ asset_version }}" defer></script>
 </body>
 </html>

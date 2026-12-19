@@ -2,7 +2,7 @@
 
 Application SwiftUI (iOS 27+) qui pilote le Kixou Control Center depuis l'iPhone
 et l'iPad, avec les mêmes fonctions que le dashboard web : puissance, mode nuit, réseau/hotspot,
-écran distant, fichiers, énergie, système, atelier Lean 4 et tweaks du PC.
+écran distant, fichiers, énergie, système, atelier Lean 4 et tweaks iOS (MobileGestalt, wallpapers, clavier, configuration, fichiers).
 
 Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
@@ -82,28 +82,67 @@ Un seul calcul tourne à la fois sur le PC. Les actions Lean ne passent pas par
 la file hors ligne : elles ont besoin du PC en direct. `project.yml` passe
 l'app et le widget en version **2.2** (build 8).
 
-## Tweaks PC (2.3)
+## Tweaks iOS (3.1)
 
-L'écran **Tweaks** (`TweaksView.swift`, `TweaksToolsView.swift`,
-`TweaksSupport.swift`) est accessible depuis la Console (commande rapide) et
-depuis *Apps → Outils et réglages → Tweaks*. Il propose un catalogue de
-réglages réversibles du PC dans la DA Console :
+Le module `ios/KixouControl/IOSTweaks/` remplace les anciens Tweaks PC
+(supprimés du backend, du dashboard web et de l'app). Il est accessible depuis
+la Console et depuis *Apps → Outils et réglages → Tweaks iOS*, dans la DA
+Aurora et en français. Toutes les fonctions sont locales à l'iPhone : aucune
+route `/api/tweaks*` n'existe plus.
 
-- carte **État** : réglages modifiés, valeurs d'origine sauvegardées,
-  **Restaurer tout** et **Explorer** (relance de l'explorateur Windows), avec
-  confirmation puis Face ID ;
-- **Catalogue** : recherche, filtres par section, interrupteurs, choix
-  (vitesse des animations) et texte (note d'écran de verrouillage), badges
-  `MODIFIÉ` / `ADMIN` / `EXPLORATEUR`, bouton **Restaurer l'original** ;
-- **Résolution d'écran** : mode courant, modes pris en charge, résolution
-  personnalisée, retour à l'original ;
-- **Services** : 34 daemons Windows en liste blanche, filtres par groupe,
-  interrupteur actif / arrêté ;
-- **Entretien** : taille des caches, nettoyage, plantages récents (WER).
-
-Les modifications sont optimistes côté iPhone et annulées si le PC refuse.
-Les routes `/api/tweaks*` ne passent jamais par la file hors ligne.
-`project.yml` passe l'app et le widget en version **2.3** (build 9).
+- **Compatibilité** : carte d'état (version, build, modèle, support). Le moteur
+  `worse_query` couvre iOS 27.0–27.2.x et 27.3 bêta 1 (`24C5037i`) ; iOS 26
+  reste partiel. La fenêtre globale est 26.0–26.7.3, 27.0–27.2.x, 27.3 bêta 1.
+- **MobileGestalt** (`GestaltPresetsView`, `GestaltChangesView`,
+  `GestaltFieldsView`, `GestaltBackupsView`, `GestaltLogsView`,
+  `GestaltTweaksStore`) : lecture du plist système via `worse_query` et l'App
+  Group signé (`group.com.kixou.control` à défaut), préréglages classés
+  Affichage / Appareil / iPad / Intelligence / Avancé (mêmes clés et mêmes ids
+  que GestaltX), région + région de vente + numéro de modèle, nom du modèle,
+  mise en page Dynamic Island, WAPI et options de cache `CacheData`, revue
+  avant / après, application avec sauvegarde préalable, relecture vérifiée et
+  rollback, restauration par préréglage, sauvegardes (créer, restaurer, ouvrir
+  en local, exporter, supprimer), restauration de l'identité matérielle, import
+  / export de plist local, écriture d'un plist local vérifié sur l'appareil,
+  journal détaillé.
+- **MG Control** : éditeur de champs `CacheExtra` typés avec recherche, ajout,
+  renommage, suppression et validation avant écriture.
+- **Wallpapers PosterBoard** (`PosterBoardTweaksView`,
+  `PosterBoardTweaksStore`) : import `.tendies` (extraction ZIPFoundation),
+  paquets persistés, sélection (15 wallpapers max), application dans
+  `PRBPosterExtensionDataStore/61/Extensions/...`, réinitialisation des trois
+  dossiers de descriptors (Collections, Mercury, Photos), Clear Collections
+  (réapplication de la langue via `IPSettingsUtilities`), ouverture de
+  PosterBoard.
+- **Dialer Themer** (`DialerThemerView`, `DialerThemeStore`) : import ZIP,
+  détection `regcode`, aperçu des 12 touches, tailles prédéfinies ou
+  personnalisée (50–2500 px), écriture des six variantes par touche dans
+  `TelephonyUI-10`, réinitialisation, ouverture du Téléphone.
+- **Configuration** (`ConfigTweaksView`, `ConfigTweaksStore`) : footnote
+  d'écran verrouillé (`SharedDeviceConfiguration.plist`) et supervision
+  (`CloudConfigurationDetails.plist`), aperçu, respring automatique optionnel,
+  réinitialisation.
+- **Fichiers** (`FileBrowserTweaksView`, `FileBrowserSupport`) : racines,
+  favoris, aller à un dossier, intensité pathleak (inode max), import, export,
+  renommage, suppression, nouveau dossier, extraction ZIP, édition de texte et
+  de plist XML avec validation.
+- **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
+  `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
+  `GXEntitlementsReader`, `GXDeviceIdentity`), `GestaltDocument.swift`
+  (adapté : groupe `group.com.kixou.control`, messages français,
+  `restoreLocalDocument`, `restoreHardwareIdentityFromOriginal`),
+  `DeviceCacheOptions.swift`, `MobileGestaltCacheLayout.swift`,
+  `Capabilities.swift` (traduit), `KITHelpers.h/.m` (bundle ID par xattr,
+  ouverture d'app), `NeoSpringView.swift` (respring).
+- **Projet** : bridging header `IOSTweaks/Engine/KixouTweaks-Bridging-Header.h`
+  et `HEADER_SEARCH_PATHS` vers `IOSTweaks/Engine` dans `project.yml` ; sources
+  incluses automatiquement par `path: .`. Version app + widget **3.1**
+  (build 12).
+- **Licences** : code repris de GestaltX (huamidev) et Erosion (lunginspector),
+  GNU GPL v3, en-têtes SPDX conservés ; notices dans
+  `IOSTweaks/ThirdPartyNotices.txt` et textes dans `IOSTweaks/Licenses/`.
+- **Non inclus** (extensions GestaltX v1.0.6–1.1.1) : App Audio Library, App
+  Launch Images et wallpapers vidéo.
 
 ## WorkSlop (2.4)
 
@@ -177,13 +216,13 @@ l'écran (six onglets, écrans secondaires, formulaires, onboarding, widgets) :
   éditeur de scènes (`SceneChip` en verre, formulaire), réglages de connexion
   (fond aurore), feuille d'ajout d'app (`.kixouFormStyle()`), bannières,
   bouton de connexion, et widgets / Live Activity aux couleurs Aurora.
-- **Écrans secondaires** (Système, Fichiers, Tweaks, Lean, Rapports, Audit,
+- **Écrans secondaires** (Système, Fichiers, Tweaks iOS, Lean, Rapports, Audit,
   etc.) : ils héritent de la palette, des cartes, des boutons et des champs
   Aurora, et le titre de navigation passe en mode compact ; leurs petits
   contrôles faits main gardent leur mise en page d'origine.
 - **Inchangés** : l'icône de l'app, le logo et la structure des six onglets.
 
-`project.yml` passe l'app et le widget en version **3.0** (build 11).
+`project.yml` passe l'app et le widget en version **3.1** (build 12).
 
 ## Compatibilité
 
@@ -591,9 +630,19 @@ et signalent un jeton manquant par un dialogue explicite.
 | `FilesView.swift` | Dropzone (garde disque, upload multiple, téléchargement, QuickLook, renommage, exécution, ouverture PC, suppression) et presse-papiers partagé. |
 | `LeanView.swift` | Atelier Lean 4 : éditeur monospace, exemples, symboles, Exécuter / Arrêter et résultat détaillé. |
 | `LeanSupport.swift` | Modèles `Decodable` de l'API Lean (`LeanStatus`, `LeanRunResult`, `LeanStopResult`) et catalogue d'exemples / symboles. |
-| `TweaksView.swift` | Hub Tweaks : état, sauvegarde, catalogue réversible (interrupteurs, choix, texte), restauration et accès aux outils. |
-| `TweaksToolsView.swift` | Résolution d'écran, services (daemons) et entretien (caches, plantages récents). |
-| `TweaksSupport.swift` | Modèles `Decodable` des tweaks (`TweakValue`, `TweaksSnapshot`, `TweakDisplayStatus`, `TweakServiceItem`, `TweakCacheStatus`, `TweakCrashItem`). |
+| `IOSTweaks/IOSTweaksHomeView.swift` | Hub Tweaks iOS : compatibilité, conteneurs, routes, respring NeoSpring. |
+| `IOSTweaks/GestaltPresetsView.swift` | Préréglages MobileGestalt : catégories, Dynamic Island, nom, région / modèle, WAPI / cache, apply, import / export. |
+| `IOSTweaks/GestaltChangesView.swift` | Revue avant / après des champs et des indicateurs CacheData. |
+| `IOSTweaks/GestaltFieldsView.swift` | MG Control : liste, recherche et éditeur typé des champs CacheExtra. |
+| `IOSTweaks/GestaltBackupsView.swift` | Sauvegardes : créer, restaurer, ouvrir, exporter, supprimer, identité matérielle. |
+| `IOSTweaks/GestaltLogsView.swift` | Journal MobileGestalt et journal général. |
+| `IOSTweaks/GestaltTweaksStore.swift` | Magasin MobileGestalt (lecture, apply, restauration, sauvegardes). |
+| `IOSTweaks/PosterBoardTweaksView.swift`, `PosterBoardTweaksStore.swift` | Wallpapers PosterBoard : import `.tendies`, apply, reset, Clear Collections. |
+| `IOSTweaks/DialerThemerView.swift`, `DialerThemeStore.swift` | Dialer Themer : thèmes ZIP, aperçu, tailles, apply, reset. |
+| `IOSTweaks/ConfigTweaksView.swift`, `ConfigTweaksStore.swift` | Footnote écran verrouillé et supervision. |
+| `IOSTweaks/FileBrowserTweaksView.swift`, `FileBrowserSupport.swift` | Explorateur de fichiers, favoris, édition texte / plist, import / export. |
+| `IOSTweaks/IOSTweaksComponents.swift`, `IOSTweaksSupport.swift`, `NeoSpringView.swift` | Composants UI, journal, accès worse_query, ZIP, conteneurs, respring. |
+| `IOSTweaks/Engine/` | Moteur : worse_query, pathleak, helpers GestaltX, GestaltDocument, Capabilities, bridging header, KITHelpers, licences. |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |
@@ -644,9 +693,9 @@ renommage, exécution, suppression, ouverture), presse-papiers, énergie
 configuration (texte ou fichier), rotation du jeton, réordonnancement et
 duplication de scènes, processus (top, recherche/tri, kill, shed/restore bloat)
 et alimentation système (reboot, shutdown, cancel, sleep, hibernate, lock,
-emergency shutdown), Lean 4 (status, run, stop) et Tweaks PC (catalogue,
-apply / revert / restore, explorateur, résolution, services, caches,
-plantages).
+emergency shutdown) et Lean 4 (status, run, stop). Les écrans Tweaks iOS
+(MobileGestalt, PosterBoard, Dialer, Configuration, Fichiers) fonctionnent
+localement sur l'iPhone, sans appel au backend.
 
 Les alertes thermiques du watchdog et les intrusions Wi-Fi sont aussi relayées en
 notifications locales iOS lorsque l'app est active. Le backend n'expose pas

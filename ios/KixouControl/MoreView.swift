@@ -34,7 +34,6 @@ struct MoreView: View {
                 await api.fetchPowerMeter()
                 await api.fetchPowerTarget()
                 await api.fetchLeanStatus()
-                await api.fetchTweaks()
             }
         }
     }
@@ -164,22 +163,17 @@ struct MoreView: View {
                 rowDivider
 
                 NavigationLink {
-                    TweaksView()
+                    IOSTweaksHomeView()
                 } label: {
-                    row(title: "Tweaks",
-                        subtitle: "Réglages réversibles du PC",
+                    row(title: "Tweaks iOS",
+                        subtitle: "MobileGestalt, wallpapers, Dialer, config et fichiers",
                         icon: "wrench.and.screwdriver",
-                        badge: tweaksBadge,
+                        badge: "iOS",
                         tone: .cyan)
                 }
                 .buttonStyle(KixouPressStyle())
             }
         }
-    }
-
-    private var tweaksBadge: String? {
-        let changed = api.tweaks?.changed ?? 0
-        return changed > 0 ? "\(changed) mod." : nil
     }
 
     private var systemCard: some View {

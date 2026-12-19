@@ -76,8 +76,7 @@ struct HomeView: View {
         async let limits: Void = api.fetchLimits()
         async let energy: Void = api.fetchEnergy(days: 1)
         async let scenes: Void = api.fetchScenes()
-        async let tweaks: Void = api.fetchTweaks()
-        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes, tweaks)
+        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes)
     }
 
     private var profileTitle: String {
@@ -211,22 +210,17 @@ struct HomeView: View {
                 .buttonStyle(KixouPressStyle())
             }
 
-            NavigationLink { TweaksView() } label: {
+            NavigationLink { IOSTweaksHomeView() } label: {
                 KixouCard {
-                    KixouLinkRow(title: "Tweaks",
-                                 subtitle: "Réglages réversibles du PC, services et entretien",
+                    KixouLinkRow(title: "Tweaks iOS",
+                                 subtitle: "MobileGestalt, wallpapers, Dialer, config et fichiers",
                                  icon: "wrench.and.screwdriver",
-                                 badge: tweaksBadge,
+                                 badge: "iOS",
                                  tone: .cyan)
                 }
             }
             .buttonStyle(KixouPressStyle())
         }
-    }
-
-    private var tweaksBadge: String? {
-        let changed = api.tweaks?.changed ?? 0
-        return changed > 0 ? "\(changed) mod." : nil
     }
 
     // MARK: - Live

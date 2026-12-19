@@ -1,0 +1,48 @@
+Kixou Tweaks iOS — Third-party notices
+======================================
+
+The "Tweaks iOS" module of KixouControl reuses code from the following
+GNU GPL v3 projects. The original copyright and SPDX headers are kept in each
+file. Full license texts are in the Licenses folder.
+
+1. GestaltX — Copyright (C) 2026 huamidev
+   https://github.com/huami1314/GestaltX — GNU GPL v3
+   Files reused or adapted (Engine/ and IOSTweaks/):
+   - GestaltDocument.swift (MobileGestalt plist parsing, cache layout checks,
+     original values journal, verified commit, backups)
+   - DeviceCacheOptions.swift, MobileGestaltCacheLayout.swift
+   - worse_query.h / worse_query.m — Copyright (C) 2026 Taj C (forcequit)
+   - GXCacheDirectory.h/.m, GXMobileGestaltImage.h/.m,
+     GXEntitlementsReader.h/.m, GXDeviceIdentity.h/.m
+   - Capabilities.swift (catalogue translated to French, same keys)
+   - NeoSpringView.swift (respring; Nouvborne/Ketamine GPL-3.0, original
+     WebKit technique neonmodder123, Swift implementation skadz108,
+     NeoSpring https://github.com/rooootdev/neospring)
+   - SystemSettingsStore.swift (configuration profiles read/write logic)
+   - Clear Collections logic (Pocket Poster by leminlimez, GNU GPL v3)
+
+2. Erosion — lunginspector / jailbreak.party
+   https://github.com/jailbreakdotparty/Erosion — GNU GPL v3
+   Files reused or adapted:
+   - pathleak.h / pathleak.m — Copyright (C) 2026 Taj C (forcequit)
+   - PBHandler.swift (PosterBoard .tendies import) → PosterBoardTweaksStore.swift
+   - KeypadManager.swift (Dialer Themer, TelephonyUI-10) → DialerThemeStore.swift
+   - ConfigView.swift (Lock Screen footnote + supervision) → ConfigTweaksStore.swift
+   - File browser helpers (container lookup, text/plist handling) →
+     FileBrowserSupport.swift
+   - KITHelpers.h/.m (container bundle ID from xattrs, app opening)
+
+3. ZIPFoundation — Copyright (c) 2017-2025 Thomas Zoechling
+   https://github.com/weichsel/ZIPFoundation — MIT (already used by WorkSlop).
+
+Changes made for KixouControl:
+- French messages and labels, Aurora UI built with the existing Kixou Theme.
+- App Group default changed to group.com.kixou.control.
+- worse_query log notification renamed to KixouTweaks.worse_query.log and
+  cache backup folder prefix renamed to .KixouTweaks-Caches-.
+- Local plist import/export, local restore to device, and hardware identity
+  restore from a local plist.
+- Share Extension inbox / device-bound proof paths are not included.
+
+This module is distributed under the GNU GPL v3. See the repository's GNU GPL
+v3 license text in Licenses/GestaltX-GPL-3.0.txt and Erosion-GPL-3.0.txt.

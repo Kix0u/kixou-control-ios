@@ -50,10 +50,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
-        MARKETING_VERSION: "3.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "3.1"
+        CURRENT_PROJECT_VERSION: "12"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
+        # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
+        SWIFT_OBJC_BRIDGING_HEADER: IOSTweaks/Engine/KixouTweaks-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/IOSTweaks/Engine"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -87,8 +90,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
-        MARKETING_VERSION: "3.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "3.1"
+        CURRENT_PROJECT_VERSION: "12"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

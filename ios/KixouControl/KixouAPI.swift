@@ -221,16 +221,6 @@ final class KixouAPI: ObservableObject {
     @Published var leanRunError: String?
     @Published var leanStatusError: String?
 
-    // MARK: - Tweaks PC
-    @Published var tweaks: TweaksSnapshot?
-    @Published var tweaksError: String?
-    @Published var tweaksBusy = false
-    @Published var tweaksDisplay: TweakDisplayStatus?
-    @Published var tweaksServices: [TweakServiceItem] = []
-    @Published var tweaksCache: TweakCacheStatus?
-    @Published var tweaksCrashes: [TweakCrashItem] = []
-    @Published var tweaksCrashesAvailable = true
-
     // MARK: - iOS extras
     @Published var serverProfiles: [ServerProfile] = []
     @Published var activeProfileID: String?
@@ -735,7 +725,7 @@ final class KixouAPI: ObservableObject {
             "/api/terminal", "/api/screen/", "/api/apps/launch", "/api/apps/kill",
             "/api/dropzone/execute", "/api/config/import", "/api/auth/rotate",
             "/api/processes/kill", "/api/system/shed", "/api/system/restore",
-            "/api/power/", "/api/tweaks"
+            "/api/power/"
         ]
         return !blocked.contains { path.hasPrefix($0) }
     }
@@ -2476,186 +2466,6 @@ final class KixouAPI: ObservableObject {
             await fetchLeanStatus()
         } catch {
             fail(error)
-        }
-    }
-
-    // MARK: - Tweaks PC
-
-    func fetchTweaks() async {
-        do {
-            let value: TweaksSnapshot = try await get("/api/tweaks")
-            tweaks = value
-            tweaksError = nil
-        } catch {
-            tweaksError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        }
-    }
-
-    private func replaceTweak(id: String, value: TweakValue) {
-        guard var snapshot = tweaks else { return }
-        var items = snapshot.tweaks ?? []
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].value = value
-        snapshot.tweaks = items
-        tweaks = snapshot
-    }
-
-    func applyTweak(id: String, value: TweakValue) async {
-        guard !tweaksBusy else { return }
-        let previous = tweaks
-        replaceTweak(id: id, value: value)
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let snapshot: TweaksSnapshot = try await post("/api/tweaks/apply", ["id": id, "value": value.payload])
-            tweaks = snapshot
-            tweaksError = nil
-            if let item = snapshot.items.first(where: { $0.id == id }) {
-                showToast("« \(item.title) » appliqué", tone: .success)
-            }
-        } catch {
-            tweaks = previous
-            fail(error)
-        }
-    }
-
-    func revertTweak(id: String) async {
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let snapshot: TweaksSnapshot = try await post("/api/tweaks/revert", ["id": id])
-            tweaks = snapshot
-            tweaksError = nil
-            showToast("Valeur d'origine restaurée", tone: .success)
-        } catch {
-            fail(error)
-            await fetchTweaks()
-        }
-    }
-
-    func restoreTweaks() async {
-        guard await confirmSensitive("Confirmer la restauration de tous les tweaks") else { return }
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let snapshot: TweaksSnapshot = try await post("/api/tweaks/restore", [:])
-            tweaks = snapshot
-            tweaksError = nil
-            showToast("PC remis dans son état d'origine", tone: .success)
-            await fetchTweaksDisplay()
-        } catch {
-            fail(error)
-            await fetchTweaks()
-        }
-    }
-
-    func restartExplorer() async {
-        guard await confirmSensitive("Confirmer le redémarrage de l'explorateur Windows") else { return }
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let snapshot: TweaksSnapshot = try await post("/api/tweaks/restart-explorer", [:])
-            tweaks = snapshot
-            tweaksError = nil
-            showToast("Explorateur Windows relancé", tone: .success)
-        } catch {
-            fail(error)
-            await fetchTweaks()
-        }
-    }
-
-    func fetchTweaksDisplay() async {
-        if let value: TweakDisplayStatus = try? await get("/api/tweaks/display") {
-            tweaksDisplay = value
-        }
-    }
-
-    func applyTweaksDisplay(width: Int, height: Int, refresh: Int? = nil) async {
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        var body: [String: Any] = ["width": width, "height": height]
-        if let refresh { body["refresh"] = refresh }
-        do {
-            let value: TweakDisplayStatus = try await post("/api/tweaks/display", body)
-            tweaksDisplay = value
-            showToast("Résolution \(width) × \(height) appliquée", tone: .success)
-        } catch {
-            fail(error)
-            await fetchTweaksDisplay()
-        }
-    }
-
-    func restoreTweaksDisplay() async {
-        guard await confirmSensitive("Confirmer le retour à la résolution d'origine") else { return }
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let value: TweakDisplayStatus = try await post("/api/tweaks/display/restore", [:])
-            tweaksDisplay = value
-            showToast("Résolution d'origine restaurée", tone: .success)
-            await fetchTweaks()
-        } catch {
-            fail(error)
-            await fetchTweaksDisplay()
-        }
-    }
-
-    func fetchTweakServices() async {
-        if let value: TweakServicesStatus = try? await get("/api/tweaks/services") {
-            tweaksServices = value.services ?? []
-        }
-    }
-
-    func controlTweakService(name: String, action: String) async {
-        guard !tweaksBusy else { return }
-        let previous = tweaksServices
-        if let index = tweaksServices.firstIndex(where: { $0.name == name }) {
-            tweaksServices[index].running = action == "start"
-        }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let value: TweakServicesStatus = try await post("/api/tweaks/services/\(name)", ["action": action])
-            if let services = value.services { tweaksServices = services }
-            showToast(action == "start" ? "Service démarré" : "Service arrêté", tone: .success)
-        } catch {
-            tweaksServices = previous
-            fail(error)
-            await fetchTweakServices()
-        }
-    }
-
-    func fetchTweaksCache() async {
-        if let value: TweakCacheStatus = try? await get("/api/tweaks/cache") {
-            tweaksCache = value
-        }
-    }
-
-    func cleanTweaksCache() async {
-        guard await confirmSensitive("Confirmer le nettoyage des caches du PC") else { return }
-        guard !tweaksBusy else { return }
-        tweaksBusy = true
-        defer { tweaksBusy = false }
-        do {
-            let value: TweakCacheStatus = try await post("/api/tweaks/cache/clean", [:])
-            tweaksCache = value
-            showToast("\(Fmt.bytes(value.freedBytes)) libérés", tone: .success)
-            await fetchTweaksCrashes()
-        } catch {
-            fail(error)
-            await fetchTweaksCache()
-        }
-    }
-
-    func fetchTweaksCrashes() async {
-        if let value: TweakCrashStatus = try? await get("/api/tweaks/crashes?limit=12") {
-            tweaksCrashes = value.items ?? []
-            tweaksCrashesAvailable = value.available != false
         }
     }
 
