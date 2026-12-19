@@ -244,6 +244,20 @@ final class KITAccess {
         return true
     }
 
+    /// Accorde l'accès au chemin ou, s'il n'existe pas encore, au plus proche
+    /// dossier parent existant.
+    @discardableResult
+    func grantChain(_ path: String) -> Bool {
+        var current = path
+        while current.count > 1 {
+            if grant(current) { return true }
+            let parent = (current as NSString).deletingLastPathComponent
+            if parent == current { break }
+            current = parent
+        }
+        return false
+    }
+
     /// Libère toutes les extensions (à la fermeture de l'app ou après une erreur).
     func releaseAll() {
         lock.lock()
@@ -355,10 +369,18 @@ final class ContainerLocator: ObservableObject {
     var posterContainerPath: String { path(for: pbHash) }
     var phoneContainerPath: String { path(for: mpHash) }
 
-    /// Lecture rapide sans pathleak : parcourt les attributs des conteneurs.
+    /// Lecture rapide sans pathleak : accorde l'accès au dossier des
+    /// conteneurs (worse_query), puis parcourt les attributs des conteneurs.
     func quickLookup() {
+        guard pbHash.isEmpty || mpHash.isEmpty else { return }
         let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: Self.appContainers) else { return }
+        let granted = KITAccess.shared.grant(Self.appContainers)
+        guard let names = try? fm.contentsOfDirectory(atPath: Self.appContainers) else {
+            if !granted {
+                TweakLogStore.shared.log("[conteneurs] accès refusé à \(Self.appContainers)")
+            }
+            return
+        }
         for name in names {
             let full = Self.appContainers + "/" + name
             guard let bundle = KITBundleIDForPath(full) else { continue }
@@ -371,6 +393,12 @@ final class ContainerLocator: ObservableObject {
         var poster = ""
         var phone = ""
         let fm = FileManager.default
+        // Sans cette extension worse_query, la liste et les attributs des
+        // conteneurs sont refusés et PosterBoard reste introuvable.
+        let granted = KITAccess.shared.grant(appContainers)
+        if !granted {
+            TweakLogStore.shared.log("[conteneurs] accès refusé à \(appContainers)")
+        }
         func inspect(_ full: String) -> String? {
             guard let bundle = KITBundleIDForPath(full) else { return nil }
             if bundle == posterBundle { return posterBundle }
@@ -387,6 +415,7 @@ final class ContainerLocator: ObservableObject {
         }
         if poster.isEmpty || phone.isEmpty {
             let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
+            TweakLogStore.shared.log("[conteneurs] pathleak : \(leaked.count) entrées (inode max \(limit))")
             for full in leaked {
                 guard let match = inspect(full) else { continue }
                 let hash = URL(fileURLWithPath: full).lastPathComponent
@@ -409,11 +438,11 @@ final class ContainerLocator: ObservableObject {
         if !found.phone.isEmpty { mpHash = found.phone }
         isFetching = false
         if pbHash.isEmpty && mpHash.isEmpty {
-            note = "Conteneurs introuvables. Augmente l'intensité de recherche ci-dessous puis relance."
+            note = "Conteneurs introuvables. Vérifie l'accès worse_query dans le Journal ou augmente l'intensité puis relance."
         } else if pbHash.isEmpty {
-            note = "PosterBoard introuvable. Augmente l'intensité puis relance."
+            note = "PosterBoard introuvable. Vérifie l'accès worse_query dans le Journal ou augmente l'intensité puis relance."
         } else if mpHash.isEmpty {
-            note = "Conteneur du Téléphone introuvable. Augmente l'intensité puis relance."
+            note = "Conteneur du Téléphone introuvable. Vérifie l'accès worse_query ou augmente l'intensité puis relance."
         } else {
             note = "Conteneurs PosterBoard et Téléphone trouvés."
         }

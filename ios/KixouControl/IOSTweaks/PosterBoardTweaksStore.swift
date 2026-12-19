@@ -282,7 +282,7 @@ final class PosterBoardTweaksStore: ObservableObject {
     func apply(_ enabled: [TendiesPack], pbContainerPath: String) async -> Bool {
         guard !isBusy else { return false }
         guard !pbContainerPath.isEmpty else {
-            message = "Conteneur PosterBoard introuvable. Lance la recherche dans Réglages ci-dessous."
+            message = "Conteneur PosterBoard introuvable. Lance la recherche du conteneur puis réessaie."
             return false
         }
         guard !enabled.isEmpty else { return false }
@@ -311,8 +311,8 @@ final class PosterBoardTweaksStore: ObservableObject {
 
     private nonisolated static func install(_ packs: [TendiesPack], container: String, packsRoot: URL) throws -> Int {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: container) else { throw KITFailure("conteneur PosterBoard absent") }
         _ = KITAccess.shared.grant(container)
+        guard fm.fileExists(atPath: container) else { throw KITFailure("conteneur PosterBoard absent ou accès refusé") }
         var installed = 0
         for pack in packs {
             let targetDir = URL(fileURLWithPath: container).appendingPathComponent(pack.target.relativePath, isDirectory: true)
@@ -320,7 +320,10 @@ final class PosterBoardTweaksStore: ObservableObject {
             if !fm.fileExists(atPath: targetDir.path) {
                 try? fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
             }
-            guard KITAccess.shared.grant(targetDir.path) else {
+            if !KITAccess.shared.grant(targetDir.path) {
+                _ = KITAccess.shared.grantChain(targetDir.path)
+            }
+            guard fm.fileExists(atPath: targetDir.path) else {
                 throw KITFailure("accès refusé à \(pack.target.title)")
             }
             let sourceDir = packsRoot.appendingPathComponent(pack.folderName, isDirectory: true)
@@ -352,8 +355,13 @@ final class PosterBoardTweaksStore: ObservableObject {
             let fm = FileManager.default
             let target = URL(fileURLWithPath: container).appendingPathComponent(kind.relativePath, isDirectory: true)
             _ = KITAccess.shared.grant(container)
-            guard KITAccess.shared.grant(target.path) else { return false }
-            guard let contents = try? fm.contentsOfDirectory(at: target, includingPropertiesForKeys: nil) else { return false }
+            if !KITAccess.shared.grant(target.path) {
+                _ = KITAccess.shared.grantChain(target.path)
+            }
+            guard let contents = try? fm.contentsOfDirectory(at: target, includingPropertiesForKeys: nil) else {
+                // Dossier déjà absent : il n'y a rien à réinitialiser.
+                return !fm.fileExists(atPath: target.path)
+            }
             for url in contents { try? fm.removeItem(at: url) }
             return true
         }.value

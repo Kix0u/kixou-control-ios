@@ -43,6 +43,20 @@ encore de version numérotée, les sections sont datées.
   `KixouShell.swift`.
 - **Version** : app + widget **4.1** (build 16).
 
+### Tweaks iOS — correctif conteneur PosterBoard (4.1, build 17)
+
+- **Conteneur PosterBoard introuvable** : `ContainerLocator` lit désormais
+  l'accès au dossier des conteneurs via `worse_query` (`KITAccess.grant`)
+  avant de lister les conteneurs ou de lire leurs attributs. Sans cette
+  extension, la liste et les attributs étaient refusés et le hash restait
+  vide. `KITBundleIDForPath` accepte aussi le plist de métadonnées
+  `.com.apple.mobile_container_manager.metadata.plist` en repli.
+- **Écriture PosterBoard / Téléphone** : `KITAccess.grantChain` accorde
+  l'accès au plus proche dossier parent existant ; l'application des
+  wallpapers vérifie l'accès réel au dossier cible avant de copier et
+  n'annonce plus « accès refusé » sur un dossier absent.
+- **Version** : app + widget **4.1** (build 17).
+
 ### Refonte totale de l'app iOS (4.0) — Kixou Nova
 
 - **Nouvelle coque** (`ContentView`, `KixouShell`) : barre d'onglets flottante en

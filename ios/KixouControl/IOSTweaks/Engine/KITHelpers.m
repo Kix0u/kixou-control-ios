@@ -44,12 +44,24 @@ NSString *KITBundleIDForPath(NSString *path) {
             for (NSString *line in [lines reverseObjectEnumerator]) {
                 NSString *trimmed = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
                 if ([trimmed hasPrefix:@"identifier: "]) {
-                    return [trimmed substringFromIndex:[@"identifier: " length]];
+                    NSString *identifier = [trimmed substringFromIndex:[@"identifier: " length]];
+                    if (identifier.length > 0) return identifier;
                 }
+            }
+            if (![value containsString:@"\n"]) {
+                NSString *plain = [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+                if (plain.length > 0) return plain;
             }
         } else {
             return value;
         }
+    }
+    // Fallback: the metadata plist stored at the root of every data container.
+    NSString *metadata = [path stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"];
+    NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:metadata];
+    id identifier = plist[@"MCMMetadataIdentifier"];
+    if ([identifier isKindOfClass:NSString.class] && ((NSString *)identifier).length > 0) {
+        return identifier;
     }
     return nil;
 }

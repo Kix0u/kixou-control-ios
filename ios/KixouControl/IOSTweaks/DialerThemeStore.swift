@@ -151,7 +151,7 @@ final class DialerThemeStore: ObservableObject {
             let url = URL(fileURLWithPath: path).appendingPathComponent("Library/Caches/TelephonyUI-10", isDirectory: true)
             _ = KITAccess.shared.grant(URL(fileURLWithPath: path).appendingPathComponent("Library/Caches", isDirectory: true).path)
             if !KITAccess.shared.grant(url.path) {
-                _ = KITAccess.shared.grant(url.deletingLastPathComponent().path)
+                _ = KITAccess.shared.grantChain(url.path)
             }
             guard let files = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles),
                   let first = files.first(where: { !$0.hasDirectoryPath }) else {
@@ -289,7 +289,7 @@ final class DialerThemeStore: ObservableObject {
             return false
         }
         guard containerReady, !phoneContainerPath.isEmpty else {
-            message = "Conteneur du Téléphone introuvable. Lance la recherche dans Réglages."
+            message = "Conteneur du Téléphone introuvable. Lance la recherche du conteneur puis réessaie."
             return false
         }
         isBusy = true
