@@ -348,6 +348,7 @@ enum KITTemp {
 @MainActor
 final class ContainerLocator: ObservableObject {
     nonisolated static let appContainers = "/var/mobile/Containers/Data/Application"
+    nonisolated static let containersRoot = "/var/mobile/Containers"
     nonisolated static let posterBundle = "com.apple.PosterBoard"
     nonisolated static let phoneBundle = "com.apple.mobilephone"
 
@@ -374,68 +375,120 @@ final class ContainerLocator: ObservableObject {
     var posterContainerPath: String { path(for: pbHash) }
     var phoneContainerPath: String { path(for: mpHash) }
 
+    private nonisolated static func grant(_ path: String, _ label: String) {
+        let ok = KITAccess.shared.grant(path)
+        TweakLogStore.shared.log("[conteneurs] \(label) : accès \(path) → \(ok ? "accordé" : "refusé")")
+    }
+
+    private nonisolated static func listNames(_ label: String) -> [String] {
+        do {
+            let names = try FileManager.default.contentsOfDirectory(atPath: appContainers)
+            TweakLogStore.shared.log("[conteneurs] \(label) : liste → \(names.count) conteneurs")
+            return names
+        } catch {
+            TweakLogStore.shared.log("[conteneurs] \(label) : liste refusée (\(error.localizedDescription))")
+            return []
+        }
+    }
+
+    /// Lit l'identité de chaque conteneur et retient PosterBoard et Téléphone.
+    private nonisolated static func match(names: [String], poster: String, phone: String,
+                                          label: String) -> (poster: String, phone: String) {
+        var posterHash = poster
+        var phoneHash = phone
+        var readable = 0
+        for name in names {
+            let full = appContainers + "/" + name
+            guard let bundle = KITBundleIDForPath(full) else { continue }
+            readable += 1
+            if bundle == posterBundle && posterHash.isEmpty { posterHash = name }
+            if bundle == phoneBundle && phoneHash.isEmpty { phoneHash = name }
+        }
+        TweakLogStore.shared.log("[conteneurs] \(label) : identité lisible \(readable)/\(names.count), PosterBoard \(posterHash.isEmpty ? "absent" : posterHash), Téléphone \(phoneHash.isEmpty ? "absent" : phoneHash)")
+        return (posterHash, phoneHash)
+    }
+
     /// Lecture rapide sans pathleak : accorde l'accès au dossier des
     /// conteneurs (worse_query), puis parcourt les attributs des conteneurs.
+    /// Si rien n'est trouvé, accorde aussi l'accès à /var/mobile/Containers.
     func quickLookup() {
         guard pbHash.isEmpty || mpHash.isEmpty else { return }
-        let fm = FileManager.default
-        if !KITAccess.shared.grant(Self.appContainers) {
-            _ = KITAccess.shared.grantChain(Self.appContainers)
+        Self.grant(Self.appContainers, "rapide 1/3")
+        var names = Self.listNames("rapide 1/3")
+        var found = Self.match(names: names, poster: pbHash, phone: mpHash, label: "rapide 1/3")
+        let missing = (pbHash.isEmpty && found.poster.isEmpty) || (mpHash.isEmpty && found.phone.isEmpty)
+        if missing {
+            Self.grant(Self.containersRoot, "rapide 2/3")
+            let more = Self.listNames("rapide 2/3")
+            if !more.isEmpty {
+                names = more
+                found = Self.match(names: names, poster: pbHash, phone: mpHash, label: "rapide 2/3")
+            }
         }
-        guard let names = try? fm.contentsOfDirectory(atPath: Self.appContainers) else {
-            return
-        }
-        for name in names {
-            let full = Self.appContainers + "/" + name
-            guard let bundle = KITBundleIDForPath(full) else { continue }
-            if bundle == Self.posterBundle && pbHash.isEmpty { pbHash = name }
-            if bundle == Self.phoneBundle && mpHash.isEmpty { mpHash = name }
-        }
+        if pbHash.isEmpty && !found.poster.isEmpty { pbHash = found.poster }
+        if mpHash.isEmpty && !found.phone.isEmpty { mpHash = found.phone }
+        TweakLogStore.shared.log("[conteneurs] rapide 3/3 : PosterBoard \(pbHash.isEmpty ? "introuvable" : pbHash), Téléphone \(mpHash.isEmpty ? "introuvable" : mpHash)")
     }
 
     private nonisolated static func scan(limit: Int) -> (poster: String, phone: String) {
         var poster = ""
         var phone = ""
-        let fm = FileManager.default
-        // Sans cette extension worse_query, la liste et les attributs des
-        // conteneurs sont refusés et PosterBoard reste introuvable.
-        if !KITAccess.shared.grant(appContainers) {
-            _ = KITAccess.shared.grantChain(appContainers)
+        // 1-2. Accès worse_query au dossier des conteneurs, puis liste.
+        grant(appContainers, "1/6")
+        var names = listNames("2/6")
+        // 3. Liste refusée ou vide : accès à /var/mobile/Containers, qui
+        //    couvre le dossier et tous les conteneurs qu'il contient.
+        var rootTried = false
+        if names.isEmpty {
+            rootTried = true
+            grant(containersRoot, "3/6")
+            names = listNames("3/6")
         }
-        func inspect(_ full: String) -> String? {
-            guard let bundle = KITBundleIDForPath(full) else { return nil }
-            if bundle == posterBundle { return posterBundle }
-            if bundle == phoneBundle { return phoneBundle }
-            return nil
+        // 4. Lecture de l'identité de chaque conteneur.
+        if !names.isEmpty {
+            let m = match(names: names, poster: "", phone: "", label: "4/6")
+            poster = m.poster
+            phone = m.phone
         }
-        if let names = try? fm.contentsOfDirectory(atPath: appContainers) {
-            for name in names {
-                let full = appContainers + "/" + name
-                guard let match = inspect(full) else { continue }
-                if match == posterBundle && poster.isEmpty { poster = name }
-                if match == phoneBundle && phone.isEmpty { phone = name }
-                if !poster.isEmpty && !phone.isEmpty { break }
+        // 5. Toujours rien : accès /var/mobile/Containers s'il n'a pas encore
+        //    été demandé, puis énumération pathleak des inodes.
+        if poster.isEmpty || phone.isEmpty {
+            if !rootTried {
+                rootTried = true
+                grant(containersRoot, "5/6")
+                let more = listNames("5/6")
+                if !more.isEmpty {
+                    let m = match(names: more, poster: poster, phone: phone, label: "5/6")
+                    poster = m.poster
+                    phone = m.phone
+                }
             }
-        } else {
-            TweakLogStore.shared.log("[conteneurs] liste directe impossible, essai pathleak…")
         }
         if poster.isEmpty || phone.isEmpty {
             let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
-            TweakLogStore.shared.log("[conteneurs] pathleak : \(leaked.count) entrées (inode max \(limit))")
+            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → \(leaked.count) entrées (inode max \(limit))")
+            var examined = 0, direct = 0, targeted = 0, denied = 0
             for full in leaked {
+                examined += 1
                 let hash = URL(fileURLWithPath: full).lastPathComponent
-                var match = inspect(full)
-                if match == nil {
+                var foundBundle = KITBundleIDForPath(full)
+                if foundBundle != nil {
+                    direct += 1
+                } else if KITAccess.shared.grant(full) {
                     // Accès ciblé au conteneur (worse_query), puis relecture.
-                    _ = KITAccess.shared.grant(full)
-                    match = inspect(full)
+                    foundBundle = KITBundleIDForPath(full)
+                    if foundBundle != nil { targeted += 1 }
+                } else {
+                    denied += 1
                 }
-                guard let match else { continue }
-                if match == posterBundle && poster.isEmpty { poster = hash }
-                if match == phoneBundle && phone.isEmpty { phone = hash }
+                guard let bundle = foundBundle else { continue }
+                if bundle == posterBundle && poster.isEmpty { poster = hash }
+                if bundle == phoneBundle && phone.isEmpty { phone = hash }
                 if !poster.isEmpty && !phone.isEmpty { break }
             }
+            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → examinés \(examined)/\(leaked.count), identité directe \(direct), après accès ciblé \(targeted), accès refusés \(denied)")
         }
+        TweakLogStore.shared.log("[conteneurs] 6/6 : PosterBoard \(poster.isEmpty ? "introuvable" : poster), Téléphone \(phone.isEmpty ? "introuvable" : phone)")
         return (poster, phone)
     }
 

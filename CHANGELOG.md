@@ -6,6 +6,18 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks — diagnostic conteneur PosterBoard (4.2, build 20)
+
+- **Accès conteneurs** : la recherche accorde l'accès `worse_query` à
+  `/var/mobile/Containers` en plus de `/var/mobile/Containers/Data/Application`,
+  dès que la liste directe ou l'identité des conteneurs manque (recherche
+  rapide et recherche complète pathleak).
+- **Journal détaillé** : chaque étape est journalisée (`[conteneurs] 1/6 …
+  6/6`) — accès demandé et résultat, liste (nombre ou erreur), identité
+  lisible, pathleak (entrées, identité directe, accès ciblé, refus), résultat
+  final — avec les étapes internes `[wq]` de worse_query.
+- **Version** : app + widget **4.2** (build 20).
+
 ### Tweaks — import .tendies et conteneur PosterBoard (4.2, build 19)
 
 - **Import .tendies** : `KITZip.extract` valide désormais les chemins de
