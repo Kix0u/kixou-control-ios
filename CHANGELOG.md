@@ -6,6 +6,20 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks — diagnostic identité conteneurs (4.2, build 22)
+
+- **Repli par dossiers** : si l'attribut étendu d'identité est illisible,
+  PosterBoard est reconnu par ses dossiers (`com.apple.PosterBoard.plist`,
+  `PRBPosterExtensionDataStore`, `PosterBoard`) et le Téléphone par les siens
+  (`com.apple.mobilephone.plist`, `AddressBook`, `CallHistoryDB`), en
+  recherche rapide, liste directe et pathleak.
+- **Diagnostic** : le journal affiche `[conteneurs] … diag <hash>` avec la
+  version d'iOS, `lstat`, `access` lecture/écriture, résultat de `getxattr`
+  pour `identity` et `identifier` (longueur + valeur ou errno), lecture du
+  plist de métadonnées et résultat du repli par dossiers.
+- **Journal** : capacité portée à 3000 lignes.
+- **Version** : app + widget **4.2** (build 22).
+
 ### Tweaks — partage du journal (4.2, build 21)
 
 - **Écran Journal** : bouton « Partager » (`ShareLink` natif) à côté de

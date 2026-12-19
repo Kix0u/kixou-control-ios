@@ -168,7 +168,7 @@ final class TweakLogStore: ObservableObject {
 
     private func append(_ line: String) {
         lines.append(line)
-        if lines.count > 1200 { lines.removeFirst(lines.count - 1200) }
+        if lines.count > 3000 { lines.removeFirst(lines.count - 3000) }
     }
 
     func clear() { lines = [] }
@@ -391,21 +391,39 @@ final class ContainerLocator: ObservableObject {
         }
     }
 
-    /// Lit l'identité de chaque conteneur et retient PosterBoard et Téléphone.
+    /// Lit l'identité de chaque conteneur (attribut étendu, sinon dossiers
+    /// connus) et retient PosterBoard et Téléphone.
     private nonisolated static func match(names: [String], poster: String, phone: String,
                                           label: String) -> (poster: String, phone: String) {
         var posterHash = poster
         var phoneHash = phone
         var readable = 0
+        var probed = 0
         for name in names {
             let full = appContainers + "/" + name
-            guard let bundle = KITBundleIDForPath(full) else { continue }
-            readable += 1
+            var bundle = KITBundleIDForPath(full)
+            if bundle != nil {
+                readable += 1
+            } else if let guess = KITProbeBundleID(full) {
+                bundle = guess
+                probed += 1
+            }
+            guard let bundle else { continue }
             if bundle == posterBundle && posterHash.isEmpty { posterHash = name }
             if bundle == phoneBundle && phoneHash.isEmpty { phoneHash = name }
         }
-        TweakLogStore.shared.log("[conteneurs] \(label) : identité lisible \(readable)/\(names.count), PosterBoard \(posterHash.isEmpty ? "absent" : posterHash), Téléphone \(phoneHash.isEmpty ? "absent" : phoneHash)")
+        TweakLogStore.shared.log("[conteneurs] \(label) : identité \(readable)/\(names.count), repli dossiers \(probed), PosterBoard \(posterHash.isEmpty ? "absent" : posterHash), Téléphone \(phoneHash.isEmpty ? "absent" : phoneHash)")
         return (posterHash, phoneHash)
+    }
+
+    /// Journalise ce que l'app voit d'un conteneur (attributs, accès, plist).
+    private nonisolated static func logDiagnostics(_ names: [String], _ label: String) {
+        for name in names.prefix(2) {
+            let full = appContainers + "/" + name
+            if let diag = KITIdentityDiagnostics(full) {
+                TweakLogStore.shared.log("[conteneurs] \(label) diag \(name) : \(diag)")
+            }
+        }
     }
 
     /// Lecture rapide sans pathleak : accorde l'accès au dossier des
@@ -449,6 +467,7 @@ final class ContainerLocator: ObservableObject {
             let m = match(names: names, poster: "", phone: "", label: "4/6")
             poster = m.poster
             phone = m.phone
+            if poster.isEmpty || phone.isEmpty { logDiagnostics(names, "4/6") }
         }
         // 5. Toujours rien : accès /var/mobile/Containers s'il n'a pas encore
         //    été demandé, puis énumération pathleak des inodes.
@@ -467,11 +486,14 @@ final class ContainerLocator: ObservableObject {
         if poster.isEmpty || phone.isEmpty {
             let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
             TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → \(leaked.count) entrées (inode max \(limit))")
+            if poster.isEmpty || phone.isEmpty, !leaked.isEmpty {
+                logDiagnostics(leaked.map { URL(fileURLWithPath: $0).lastPathComponent }, "5/6")
+            }
             var examined = 0, direct = 0, targeted = 0, denied = 0
             for full in leaked {
                 examined += 1
                 let hash = URL(fileURLWithPath: full).lastPathComponent
-                var foundBundle = KITBundleIDForPath(full)
+                var foundBundle = KITBundleIDForPath(full) ?? KITProbeBundleID(full)
                 if foundBundle != nil {
                     direct += 1
                 } else if KITAccess.shared.grant(full) {

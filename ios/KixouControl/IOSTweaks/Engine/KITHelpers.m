@@ -9,6 +9,9 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <sys/xattr.h>
+#import <sys/stat.h>
+#import <unistd.h>
+#import <errno.h>
 #import <string.h>
 
 @interface LSApplicationWorkspace : NSObject
@@ -64,6 +67,69 @@ NSString *KITBundleIDForPath(NSString *path) {
         return identifier;
     }
     return nil;
+}
+
+NSString *KITProbeBundleID(NSString *path) {
+    if (path.length == 0) return nil;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSArray<NSString *> *posterPaths = @[
+        @"Library/Preferences/com.apple.PosterBoard.plist",
+        @"Library/Application Support/PRBPosterExtensionDataStore",
+        @"Library/PosterBoard"
+    ];
+    for (NSString *relative in posterPaths) {
+        if ([fm fileExistsAtPath:[path stringByAppendingPathComponent:relative]]) return @"com.apple.PosterBoard";
+    }
+    NSArray<NSString *> *phonePaths = @[
+        @"Library/Preferences/com.apple.mobilephone.plist",
+        @"Library/AddressBook",
+        @"Library/CallHistoryDB"
+    ];
+    for (NSString *relative in phonePaths) {
+        if ([fm fileExistsAtPath:[path stringByAppendingPathComponent:relative]]) return @"com.apple.mobilephone";
+    }
+    return nil;
+}
+
+NSString *KITIdentityDiagnostics(NSString *path) {
+    if (path.length == 0) return nil;
+    const char *cpath = path.fileSystemRepresentation;
+    NSOperatingSystemVersion v = NSProcessInfo.processInfo.operatingSystemVersion;
+    NSMutableString *out = [NSMutableString stringWithFormat:@"iOS %ld.%ld.%ld", (long)v.majorVersion, (long)v.minorVersion, (long)v.patchVersion];
+    struct stat st;
+    [out appendFormat:@" lstat=%d", lstat(cpath, &st) == 0 ? 1 : 0];
+    [out appendFormat:@" r=%d w=%d", access(cpath, R_OK) == 0 ? 1 : 0, access(cpath, W_OK) == 0 ? 1 : 0];
+    const char *attributes[2] = {"com.apple.containermanager.identity", "com.apple.containermanager.identifier"};
+    const char *labels[2] = {"identity", "identifier"};
+    for (int i = 0; i < 2; i++) {
+        char buffer[2049];
+        memset(buffer, 0, sizeof(buffer));
+        errno = 0;
+        ssize_t len = getxattr(cpath, attributes[i], buffer, sizeof(buffer) - 1, 0, 0);
+        int err = errno;
+        if (len > 0) {
+            buffer[len] = 0;
+            NSString *value = [[NSString alloc] initWithBytes:buffer length:(NSUInteger)len encoding:NSUTF8StringEncoding];
+            if (value.length == 0) value = [NSString stringWithUTF8String:buffer];
+            if (value == nil) value = [NSString stringWithFormat:@"<non-UTF8 %zd octets>", len];
+            value = [value stringByReplacingOccurrencesOfString:@"\n" withString:@" | "];
+            if (value.length > 240) value = [[value substringToIndex:240] stringByAppendingString:@"…"];
+            [out appendFormat:@" %s[%zd]=\"%@\"", labels[i], len, value];
+        } else {
+            [out appendFormat:@" %s[err %zd/%d %s]", labels[i], len, err, strerror(err)];
+        }
+    }
+    NSString *plistPath = [path stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"];
+    NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:plistPath];
+    id identifier = plist[@"MCMMetadataIdentifier"];
+    if ([identifier isKindOfClass:NSString.class] && ((NSString *)identifier).length > 0) {
+        [out appendFormat:@" plist=%@", identifier];
+    } else {
+        [out appendFormat:@" plist=%@", plist ? @"sans-identifiant" : @"illisible"];
+    }
+    NSString *probe = KITProbeBundleID(path);
+    [out appendFormat:@" probe=%@", probe ?: @"aucun"];
+    return out;
 }
 
 BOOL KITOpenApplication(NSString *bundleID) {
