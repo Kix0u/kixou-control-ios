@@ -6,6 +6,13 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks — partage du journal (4.2, build 21)
+
+- **Écran Journal** : bouton « Partager » (`ShareLink` natif) à côté de
+  « Copier » pour envoyer les lignes affichées (journal général dont
+  `[conteneurs]` et `[wq]`, ou journal MobileGestalt).
+- **Version** : app + widget **4.2** (build 21).
+
 ### Tweaks — diagnostic conteneur PosterBoard (4.2, build 20)
 
 - **Accès conteneurs** : la recherche accorde l'accès `worse_query` à

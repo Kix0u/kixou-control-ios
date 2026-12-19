@@ -27,6 +27,11 @@ struct GestaltLogsView: View {
                 } label: {
                     Label(copied ? "Copié" : "Copier", systemImage: "doc.on.doc")
                 }
+                if !lines.isEmpty {
+                    ShareLink(item: transcript) {
+                        Label("Partager", systemImage: "square.and.arrow.up")
+                    }
+                }
                 Button(role: .destructive) {
                     if showAll { tweakLog.clear() } else { gestalt.clearLog() }
                 } label: {
