@@ -82,7 +82,7 @@ Un seul calcul tourne à la fois sur le PC. Les actions Lean ne passent pas par
 la file hors ligne : elles ont besoin du PC en direct. `project.yml` passe
 l'app et le widget en version **2.2** (build 8).
 
-## Tweaks iOS (3.1)
+## Tweaks iOS (3.2)
 
 Le module `ios/KixouControl/IOSTweaks/` remplace les anciens Tweaks PC
 (supprimés du backend, du dashboard web et de l'app). Il est accessible depuis
@@ -114,6 +114,24 @@ route `/api/tweaks*` n'existe plus.
   dossiers de descriptors (Collections, Mercury, Photos), Clear Collections
   (réapplication de la langue via `IPSettingsUtilities`), ouverture de
   PosterBoard.
+- **Wallpapers vidéo** (`WallpaperVideosView`, `WallpaperVideosStore`,
+  `Engine/WallpaperVideos.swift`) : jusqu'à 5 vidéos choisies dans Photos
+  (12 s par défaut, 60 s avec l'option), aperçu en boucle, aller-retour,
+  conversion image par image avec le modèle `Resources/VideoCAML` (30 i/s,
+  2796 px max) en descripteurs CollectionsPoster ajoutés aux paquets
+  PosterBoard, puis application.
+- **Images de lancement** (`LaunchArtworkViews`, `Engine/LaunchArtwork*`,
+  `Engine/ContainerOriginals.swift`, `Engine/SharedApplicationInventory.swift`) :
+  inventaire des apps avec images SplashBoard lisibles (base LaunchServices
+  CSStore + conteneurs), aperçu, photo choisie dans Photos recadrée aux
+  dimensions de chaque image, sauvegarde `.bak` avec xattr propriétaire,
+  restauration, enregistrement dans Photos.
+- **Audio des apps** (`AppAudioViews`, `Engine/AppSound*`) : liste des apps
+  avec fichiers audio dans `Sound` / `Sounds` et groupes d'apps, écoute
+  (`AVAudioPlayer`), conversion au format, fréquence et canaux du son cible,
+  remplacement avec sauvegarde `.bak`, restauration, création d'un son par nom
+  exact dans `Library/Sounds`, ouverture de l'app. La capture des sons via
+  console d'appareil / appairage de GestaltX n'est pas incluse.
 - **Dialer Themer** (`DialerThemerView`, `DialerThemeStore`) : import ZIP,
   détection `regcode`, aperçu des 12 touches, tailles prédéfinies ou
   personnalisée (50–2500 px), écriture des six variantes par touche dans
@@ -128,21 +146,24 @@ route `/api/tweaks*` n'existe plus.
   de plist XML avec validation.
 - **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
   `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
-  `GXEntitlementsReader`, `GXDeviceIdentity`), `GestaltDocument.swift`
+  `GXEntitlementsReader`, `GXDeviceIdentity`, `GXCustomizationAccess`,
+  `GXLaunchServicesDatabase`, `GXLaunchServicesParser`), `GestaltDocument.swift`
   (adapté : groupe `group.com.kixou.control`, messages français,
   `restoreLocalDocument`, `restoreHardwareIdentityFromOriginal`),
   `DeviceCacheOptions.swift`, `MobileGestaltCacheLayout.swift`,
   `Capabilities.swift` (traduit), `KITHelpers.h/.m` (bundle ID par xattr,
-  ouverture d'app), `NeoSpringView.swift` (respring).
+  ouverture d'app), `CustomizationSupport.swift`, `ContainerOriginals.swift`,
+  `LaunchArtworkCatalog/Files/Images/Store.swift`, `AppSoundCodec/Files/Store.swift`,
+  `NeoSpringView.swift` (respring).
 - **Projet** : bridging header `IOSTweaks/Engine/KixouTweaks-Bridging-Header.h`
   et `HEADER_SEARCH_PATHS` vers `IOSTweaks/Engine` dans `project.yml` ; sources
-  incluses automatiquement par `path: .`. Version app + widget **3.1**
-  (build 12).
-- **Licences** : code repris de GestaltX (huamidev) et Erosion (lunginspector),
-  GNU GPL v3, en-têtes SPDX conservés ; notices dans
+  incluses automatiquement par `path: .` ; modèle `IOSTweaks/Resources/VideoCAML`
+  ajouté comme référence de dossier. Version app + widget **3.2** (build 13).
+- **Licences** : code repris de GestaltX (huamidev), Erosion (lunginspector) et
+  Pocket Poster (leminlimez), GNU GPL v3, en-têtes SPDX conservés ; notices dans
   `IOSTweaks/ThirdPartyNotices.txt` et textes dans `IOSTweaks/Licenses/`.
-- **Non inclus** (extensions GestaltX v1.0.6–1.1.1) : App Audio Library, App
-  Launch Images et wallpapers vidéo.
+- **Non inclus** : Appairage / console d'appareil et capture des sons de
+  notification de GestaltX (tunnel LocalDevVPN), extension de partage.
 
 ## WorkSlop (2.4)
 
@@ -637,12 +658,15 @@ et signalent un jeton manquant par un dialogue explicite.
 | `IOSTweaks/GestaltBackupsView.swift` | Sauvegardes : créer, restaurer, ouvrir, exporter, supprimer, identité matérielle. |
 | `IOSTweaks/GestaltLogsView.swift` | Journal MobileGestalt et journal général. |
 | `IOSTweaks/GestaltTweaksStore.swift` | Magasin MobileGestalt (lecture, apply, restauration, sauvegardes). |
-| `IOSTweaks/PosterBoardTweaksView.swift`, `PosterBoardTweaksStore.swift` | Wallpapers PosterBoard : import `.tendies`, apply, reset, Clear Collections. |
+| `IOSTweaks/PosterBoardTweaksView.swift`, `PosterBoardTweaksStore.swift` | Wallpapers PosterBoard : import `.tendies`, apply, reset, Clear Collections, paquets vidéo générés. |
+| `IOSTweaks/WallpaperVideosView.swift`, `WallpaperVideos.swift` | Wallpapers vidéo : choix Photos, aperçu en boucle, conversion VideoCAML, création du paquet. |
+| `IOSTweaks/LaunchArtworkViews.swift` | Images de lancement : liste des apps, aperçu, photo, apply, restauration, sauvegarde Photos. |
+| `IOSTweaks/AppAudioViews.swift` | Audio des apps : liste des sons, écoute, remplacement, restauration, nouveau son par nom exact. |
 | `IOSTweaks/DialerThemerView.swift`, `DialerThemeStore.swift` | Dialer Themer : thèmes ZIP, aperçu, tailles, apply, reset. |
 | `IOSTweaks/ConfigTweaksView.swift`, `ConfigTweaksStore.swift` | Footnote écran verrouillé et supervision. |
 | `IOSTweaks/FileBrowserTweaksView.swift`, `FileBrowserSupport.swift` | Explorateur de fichiers, favoris, édition texte / plist, import / export. |
 | `IOSTweaks/IOSTweaksComponents.swift`, `IOSTweaksSupport.swift`, `NeoSpringView.swift` | Composants UI, journal, accès worse_query, ZIP, conteneurs, respring. |
-| `IOSTweaks/Engine/` | Moteur : worse_query, pathleak, helpers GestaltX, GestaltDocument, Capabilities, bridging header, KITHelpers, licences. |
+| `IOSTweaks/Engine/` | Moteur : worse_query, pathleak, helpers GestaltX / LaunchServices, LaunchArtwork, AppSound, ContainerOriginals, CustomizationSupport, GestaltDocument, Capabilities, bridging header, KITHelpers ; `Resources/VideoCAML` et licences. |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
 | `../KixouWidgets/KixouStatusWidget.swift` | Widget WidgetKit (provider, configuration, vues). |

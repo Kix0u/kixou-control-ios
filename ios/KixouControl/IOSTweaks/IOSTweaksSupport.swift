@@ -426,6 +426,25 @@ final class ContainerLocator: ObservableObject {
     }
 }
 
+// MARK: - Appareil et stockage du module
+
+enum KITDevice {
+    /// Identifiant stable de l'installation (même clé que les sauvegardes MobileGestalt).
+    static var identifier: String {
+        let defaults = UserDefaults.standard
+        if let existing = defaults.string(forKey: "KixouTweaks.installationID"), !existing.isEmpty { return existing }
+        let value = UUID().uuidString
+        defaults.set(value, forKey: "KixouTweaks.installationID")
+        return value
+    }
+
+    /// Dossier privé du module : KixouTweaks/ dans Application Support.
+    static var appSupport: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("KixouTweaks", isDirectory: true)
+    }
+}
+
 // MARK: - Formatage
 
 enum KITFormat {

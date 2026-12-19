@@ -20,6 +20,26 @@ file. Full license texts are in the Licenses folder.
      NeoSpring https://github.com/rooootdev/neospring)
    - SystemSettingsStore.swift (configuration profiles read/write logic)
    - Clear Collections logic (Pocket Poster by leminlimez, GNU GPL v3)
+   - LaunchArtworkCatalog.swift, LaunchArtworkFiles.swift,
+     LaunchArtworkImages.swift, LaunchArtworkStore.swift, LaunchArtworkViews.swift
+     (App Launch Images: SplashBoard snapshots, .bak originals, Photos export)
+   - AppSoundCodec.swift, AppSoundFiles.swift, AppSoundStore.swift,
+     AppSoundViews.swift (App Audio Library: Sound/Sounds scan, audio replace,
+     restore; capture screen is not included)
+   - GXCustomizationAccess.h/.m, GXLaunchServicesDatabase.h/.m,
+     GXLaunchServicesParser.h/.m (app container discovery, LaunchServices
+     CSStore app inventory, App Groups listing)
+   - ContainerOriginals.swift, SharedApplicationInventory.swift,
+     CustomizationFiles.swift (adapted as CustomizationSupport.swift)
+   - WallpaperVideos.swift, WallpaperVideosView.swift (Pocket Poster video
+     wallpapers; see section 3)
+
+3. Pocket Poster — Copyright (C) leminlimez and contributors
+   https://github.com/leminlimez/Pocket-Poster (commit fb07aa4) — GNU GPL v3
+   - VideoHandler CAML frame generation, PlayerView / LoopingPlayerUIView
+     preview and the bundled Resources/VideoCAML descriptor template
+   - Clear Collections (IPSettingsUtilities setLanguage:) already listed above
+   Full license text: Licenses/Pocket-Poster-GPL-3.0.txt
 
 2. Erosion — lunginspector / jailbreak.party
    https://github.com/jailbreakdotparty/Erosion — GNU GPL v3
@@ -32,7 +52,7 @@ file. Full license texts are in the Licenses folder.
      FileBrowserSupport.swift
    - KITHelpers.h/.m (container bundle ID from xattrs, app opening)
 
-3. ZIPFoundation — Copyright (c) 2017-2025 Thomas Zoechling
+4. ZIPFoundation — Copyright (c) 2017-2025 Thomas Zoechling
    https://github.com/weichsel/ZIPFoundation — MIT (already used by WorkSlop).
 
 Changes made for KixouControl:
@@ -42,7 +62,11 @@ Changes made for KixouControl:
   cache backup folder prefix renamed to .KixouTweaks-Caches-.
 - Local plist import/export, local restore to device, and hardware identity
   restore from a local plist.
-- Share Extension inbox / device-bound proof paths are not included.
+- App Audio Library, App Launch Images and video wallpapers adapted to the
+  KixouTweaks storage folders; backup xattr renamed to com.kixou.control.original
+  and UserDefaults container caches renamed to KixouTweaks.*.
+- Share Extension inbox / device-bound proof paths and the GestaltX device
+  console / notification-sound capture are not included.
 
 This module is distributed under the GNU GPL v3. See the repository's GNU GPL
 v3 license text in Licenses/GestaltX-GPL-3.0.txt and Erosion-GPL-3.0.txt.

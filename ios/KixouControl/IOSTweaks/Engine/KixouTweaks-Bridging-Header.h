@@ -18,6 +18,7 @@
 #import "GXEntitlementsReader.h"
 #import "GXMobileGestaltImage.h"
 #import "GXDeviceIdentity.h"
+#import "GXCustomizationAccess.h"
 #import "KITHelpers.h"
 
 #endif /* KixouTweaks_Bridging_Header_h */

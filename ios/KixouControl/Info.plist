@@ -68,6 +68,8 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance).</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kixou enregistre l'image de lancement choisie dans ta photothèque.</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

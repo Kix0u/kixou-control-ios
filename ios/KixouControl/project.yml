@@ -34,7 +34,12 @@ targets:
           # reference, the prebuilt AirliftFFI is staged by CI (workflow).
           - WorkSlop/iOS18Icons
           - WorkSlop/Frameworks
+          # Tweaks iOS: VideoCAML template is added below as a folder reference
+          # so Bundle.main can find the "VideoCAML" directory for video wallpapers.
+          - IOSTweaks/Resources/VideoCAML
       - path: WorkSlop/iOS18Icons
+        type: folder
+      - path: IOSTweaks/Resources/VideoCAML
         type: folder
     dependencies:
       - target: KixouWidgets
@@ -50,8 +55,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
-        MARKETING_VERSION: "3.1"
-        CURRENT_PROJECT_VERSION: "12"
+        MARKETING_VERSION: "3.2"
+        CURRENT_PROJECT_VERSION: "13"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
@@ -90,8 +95,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
-        MARKETING_VERSION: "3.1"
-        CURRENT_PROJECT_VERSION: "12"
+        MARKETING_VERSION: "3.2"
+        CURRENT_PROJECT_VERSION: "13"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

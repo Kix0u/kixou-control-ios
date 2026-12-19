@@ -241,6 +241,41 @@ final class PosterBoardTweaksStore: ObservableObject {
         ensureFolders()
     }
 
+    // MARK: - Generated packs (video wallpapers)
+
+    /// Adds a pack whose descriptors were generated locally (video wallpapers).
+    func addGeneratedPack(from sourceDirectory: URL, name: String) throws -> TendiesPack {
+        ensureFolders()
+        let pack = try Self.makeGeneratedPack(from: sourceDirectory, name: name, packsRoot: packsFolder)
+        packs.append(pack)
+        lastActionSucceeded = true
+        message = "Paquet vidéo enregistré : \(pack.name) (\(pack.descrNames.count) wallpaper\(pack.descrNames.count > 1 ? "s" : ""))."
+        TweakLogStore.shared.log("[posterboard] paquet généré \(pack.name) → \(pack.target.rawValue)")
+        return pack
+    }
+
+    private nonisolated static func makeGeneratedPack(from sourceDirectory: URL, name: String, packsRoot: URL) throws -> TendiesPack {
+        let fm = FileManager.default
+        let folders = try fm.contentsOfDirectory(at: sourceDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard !folders.isEmpty else { throw KITFailure("Aucun wallpaper généré.") }
+        guard folders.count <= 50 else { throw KITFailure("Trop de wallpapers dans ce paquet (50 maximum).") }
+        let safeName = name.isEmpty ? "Video" : name
+        let folderName = "Generated_\(safeName)_\(UUID().uuidString)"
+        let destination = packsRoot.appendingPathComponent(folderName, isDirectory: true)
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        var pack = TendiesPack(name: name, folderName: folderName, descrNames: [], target: .wpKit)
+        for url in folders {
+            let descrName = UUID().uuidString
+            let destURL = destination.appendingPathComponent(descrName)
+            try fm.copyItem(at: url, to: destURL)
+            pack.descrNames.append(descrName)
+            randomizeWPIds(destURL)
+        }
+        return pack
+    }
+
     // MARK: - Apply / reset
 
     /// Installs the selected descriptor folders in the PosterBoard container.

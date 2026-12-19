@@ -6,6 +6,35 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks iOS (3.2) — App Audio Library, App Launch Images et wallpapers vidéo
+
+- **Wallpapers vidéo** (`WallpaperVideosView`, `WallpaperVideosStore`,
+  `Engine/WallpaperVideos.swift`, `Resources/VideoCAML`) : jusqu'à 5 vidéos
+  choisies dans Photos (12 s par défaut, 60 s avec l'option), aperçu en boucle,
+  lecture aller-retour, conversion image par image (30 i/s, 2796 px max) en
+  descripteurs CollectionsPoster, ajout dans les paquets PosterBoard puis
+  application. Licence Pocket Poster (GPL-3.0) ajoutée.
+- **Images de lancement** (`LaunchArtworkView`, `Engine/LaunchArtworkCatalog`,
+  `LaunchArtworkFiles`, `LaunchArtworkImages`, `LaunchArtworkStore`,
+  `Engine/ContainerOriginals.swift`, `Engine/SharedApplicationInventory.swift`,
+  `Engine/GXCustomizationAccess.h/.m`, `GXLaunchServicesDatabase`,
+  `GXLaunchServicesParser`) : liste des apps avec images SplashBoard lisibles,
+  aperçu, photo recadrée aux dimensions de chaque image, sauvegarde `.bak`
+  vérifiée avec xattr propriétaire, restauration, enregistrement dans Photos
+  (`NSPhotoLibraryAddUsageDescription`).
+- **Audio des apps** (`AppAudioLibraryView`, `AppSoundModel`,
+  `Engine/AppSoundCodec.swift`, `AppSoundFiles.swift`, `AppSoundStore.swift`) :
+  apps avec sons dans `Sound` / `Sounds` (et groupes d'apps), écoute du son
+  actuel et du remplaçant, conversion au format / fréquence / canaux du son
+  cible, remplacement avec sauvegarde `.bak`, restauration, création d'un son
+  par nom exact dans `Library/Sounds`, ouverture de l'app. La capture via
+  console d'appareil / appairage n'est pas incluse.
+- **Hub Tweaks iOS** : trois nouvelles routes (`videos`, `launchImages`,
+  `appAudio`) dans la carte Thèmes ; `PosterBoardTweaksStore` accepte les
+  paquets générés localement ; `KITDevice` (identifiant d'installation et
+  dossier `KixouTweaks/` dans Application Support).
+- **Version** : app + widget **3.2** (build 13).
+
 ### Tweaks iOS (3.1) — remplacement des Tweaks PC
 
 - **Suppression des Tweaks PC** : `core/pc_tweaks.py`, `ui/routers/tweaks.py`,

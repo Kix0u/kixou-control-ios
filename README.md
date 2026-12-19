@@ -210,8 +210,10 @@ Deux clients sont disponibles :
    Depuis la version **3.1**, l'écran **Tweaks iOS** (*Console → Tweaks iOS*
    ou *Apps → Outils et réglages → Tweaks iOS*) regroupe MobileGestalt, les
    wallpapers PosterBoard, le clavier du Téléphone, la configuration de
-   l'écran verrouillé et un explorateur de fichiers. Les tweaks Windows ont
-   été retirés du dashboard web et du backend.
+   l'écran verrouillé et un explorateur de fichiers. La version **3.2** ajoute
+   les wallpapers vidéo, les images de lancement des apps et la bibliothèque
+   audio des apps. Les tweaks Windows ont été retirés du dashboard web et du
+   backend.
 
 ---
 
@@ -308,6 +310,15 @@ Windows.
   maximum), application dans le conteneur PosterBoard, réinitialisation des
   descriptors Collections / Mercury / Photos, Clear Collections, ouverture de
   PosterBoard.
+- **Wallpapers vidéo** : jusqu'à 5 vidéos courtes (12 s par défaut, 60 s en
+  option) converties image par image (VideoCAML, 30 i/s max) en wallpapers
+  CollectionsPoster, enregistrées dans la liste PosterBoard puis appliquées.
+- **Images de lancement** : remplacement de l'image de lancement des apps
+  (`Library/SplashBoard/Snapshots`), aperçu, choix d'une photo, sauvegarde dans
+  Photos, restauration des originaux sauvegardés.
+- **Audio des apps** : remplacement des sons de notification des apps
+  (`Sound` / `Sounds`), écoute du son actuel et du remplaçant, sauvegarde
+  `.bak` avant écriture, restauration, création d'un son par nom exact.
 - **Dialer Themer** : import d'un thème ZIP, aperçu des touches, taille
   d'origine ou personnalisée, écriture dans `TelephonyUI-10`, réinitialisation.
 - **Configuration** : note sous l'heure de l'écran verrouillé

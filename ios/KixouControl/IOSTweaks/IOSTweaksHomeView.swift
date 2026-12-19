@@ -2,7 +2,7 @@ import SwiftUI
 
 enum TweakRoute: Hashable {
     case presets, changes, fields, backups, logs
-    case poster, dialer, config, files
+    case poster, videos, launchImages, appAudio, dialer, config, files
 }
 
 /// Hub of the native "Tweaks iOS" module: MobileGestalt presets, MG Control,
@@ -25,7 +25,7 @@ struct IOSTweaksHomeView: View {
                     ConsoleHeader(
                         eyebrow: "Tweaks iOS",
                         title: "Tweaks iOS",
-                        subtitle: "MobileGestalt, wallpapers, clavier, configuration et fichiers.",
+                        subtitle: "MobileGestalt, wallpapers, vidéos, images de lancement, audio, clavier, configuration et fichiers.",
                         trailing: AnyView(
                             StatusPill(text: KITRuntime.supportLabel, active: KITRuntime.isSupported())
                         )
@@ -51,6 +51,9 @@ struct IOSTweaksHomeView: View {
                 case .backups: GestaltBackupsView()
                 case .logs: GestaltLogsView()
                 case .poster: PosterBoardTweaksView()
+                case .videos: WallpaperVideosView()
+                case .launchImages: LaunchArtworkView()
+                case .appAudio: AppAudioLibraryView()
                 case .dialer: DialerThemerView()
                 case .config: ConfigTweaksView()
                 case .files: FileBrowserTweaksView()
@@ -149,6 +152,15 @@ struct IOSTweaksHomeView: View {
                 navRow("Wallpapers PosterBoard", "Paquets .tendies, apply, reset et Clear Collections.",
                        icon: "photo.on.rectangle.angled", route: .poster,
                        badge: poster.packs.isEmpty ? nil : "\(poster.packs.count)", tone: .purple)
+                Hairline()
+                navRow("Wallpapers vidéo", "Transforme jusqu'à 5 vidéos courtes en wallpapers animés (VideoCAML).",
+                       icon: "video.badge.plus", route: .videos, tone: .purple)
+                Hairline()
+                navRow("Images de lancement", "Remplace l'écran de lancement des apps (SplashBoard).",
+                       icon: "app.badge", route: .launchImages, tone: .cyan)
+                Hairline()
+                navRow("Audio des apps", "Remplace les sons de notification des apps.",
+                       icon: "speaker.wave.2", route: .appAudio, tone: .orange)
                 Hairline()
                 navRow("Dialer Themer", "Thèmes ZIP pour le clavier de l'app Téléphone.",
                        icon: "phone.dialpad", route: .dialer,
