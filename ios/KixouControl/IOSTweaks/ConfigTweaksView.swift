@@ -18,7 +18,7 @@ struct ConfigTweaksView: View {
                 actionsSection
             }
             Section {
-                Text("Les réglages sont écrits dans SharedDeviceConfiguration.plist (LockScreenFootnote) et CloudConfigurationDetails.plist (IsSupervised, OrganizationName) du groupe système configurationprofiles. Si l'appareil est déjà configuré MDM, n'utilise pas la supervision : un écran de configuration peut apparaître après un respring.")
+                Text("Les réglages sont écrits dans SharedDeviceConfiguration.plist (LockScreenFootnote) et CloudConfigurationDetails.plist (IsSupervised, OrganizationName) du groupe système configurationprofiles.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -135,8 +135,6 @@ struct ConfigTweaksView: View {
                     TechBadge(text: "CHARGÉ", tone: .green)
                 }
             }
-        } footer: {
-            Text("Note sous l'heure (Footnote) et supervision.")
         }
     }
 

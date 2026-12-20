@@ -26,8 +26,6 @@ struct GestaltChangesView: View {
             } else {
                 Section("Résumé") {
                     KITInfoRow(label: "Source", value: gestalt.sourceIsDevice ? "appareil" : "fichier local")
-                    KITInfoRow(label: "Champs CacheExtra", value: "\(gestalt.changeKeys.count)")
-                    KITInfoRow(label: "Indicateurs CacheData", value: "\(gestalt.cacheDataChanges.count)")
                     KITInfoRow(label: "Nom du modèle", value: gestalt.displayedName)
                 }
                 if !gestalt.changeKeys.isEmpty {
@@ -52,7 +50,7 @@ struct GestaltChangesView: View {
                     }
                 }
                 Section {
-                    Text("Vérifie les valeurs ci-dessus. Une sauvegarde est créée avant l'écriture, puis le plist est relu et comparé.")
+                    Text("Sauvegarde automatique avant écriture, puis relecture et comparaison du plist.")
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)

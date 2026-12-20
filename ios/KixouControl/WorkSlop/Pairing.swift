@@ -75,45 +75,6 @@ enum PairingStore {
         return nil
     }
 
-    /// Format-agnostic validation: the data must be one of the two known
-    /// pairing-record shapes. Unknown/empty/garbage plists are rejected
-    /// here — at import time — instead of failing later in the handshake.
-    static func validate(_ data: Data) -> Bool {
-        format(of: data) != nil
-    }
-
-    /// Human-readable reason why `validate` failed, for the import UI.
-    /// Never returns an empty string.
-    static func diagnose(_ data: Data) -> String {
-        guard let obj = try? PropertyListSerialization.propertyList(
-            from: data, options: [], format: nil) else {
-            return "That file is not a property list at all — export a fresh pairing file and try again."
-        }
-        guard let dict = obj as? [String: Any] else {
-            return "That file is a plist, but not a dictionary — a pairing record must be a key/value plist."
-        }
-        if dict.isEmpty {
-            return "That pairing file is empty — export a fresh one and try again."
-        }
-        let keys = dict.keys.sorted().joined(separator: ", ")
-        let hasIdentifier = (dict["identifier"] as? String)?.isEmpty == false
-        let hasHostID = (dict["HostID"] as? String)?.isEmpty == false
-        if hasIdentifier {
-            return "That looks like a RemotePairing file, but it is missing " +
-                "private_key or public_key (found keys: \(keys)). " +
-                "Re-export the pairing file and try again."
-        }
-        if hasHostID {
-            return "That looks like a lockdown pairing file, but it carries no " +
-                "certificate/key material (found keys: \(keys)). " +
-                "Re-pair the device and export a fresh file."
-        }
-        return "That plist is not a recognised pairing record " +
-            "(found keys: \(keys)). It must be either a lockdown pairing " +
-            "file (HostID + certificates) or an iOS 17+ RemotePairing file " +
-            "(identifier + private_key + public_key)."
-    }
-
     static func save(_ data: Data) throws {
         try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
     }

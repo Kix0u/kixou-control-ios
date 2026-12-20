@@ -220,10 +220,6 @@ struct FieldEditorSheet: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Annuler") { dismiss() }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Enregistrer") { save() }
-                        .fontWeight(.semibold)
-                }
             }
         }
         .presentationDetents([.large])

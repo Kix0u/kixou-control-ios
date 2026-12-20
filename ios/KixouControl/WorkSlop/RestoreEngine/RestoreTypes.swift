@@ -87,8 +87,6 @@ enum G1Support {
     /// Pre-apply warning (desktop: IOS27_WARNING_TEXT). The UI must show
     /// this and record riskWarningAccepted before the run starts; the
     /// engine fail-closes without the acceptance.
-    static let riskWarningTitle = "iOS 27 — Risk Warning"
-
     static let riskWarningText = """
         WARNING: applying tweaks on iOS 27 is experimental and risky.
 
@@ -105,10 +103,6 @@ enum G1Support {
         Only continue if you have a backup and accept the full risk.
         """
 
-    static let notSupportedMessage =
-        "Not supported: this device runs an iOS version outside the supported " +
-        "list (iOS 27.0 Developer Beta 1–9, 27.0 RC, 27.0 official, 27.0.1). " +
-        "Nothing was applied."
 }
 
 // MARK: - Prerequisites

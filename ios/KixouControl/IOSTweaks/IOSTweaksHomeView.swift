@@ -25,21 +25,11 @@ struct IOSTweaksHomeView: View {
     @EnvironmentObject private var status: StatusStore
     @EnvironmentObject private var iconStage: IconStage
     @State private var showRespring = false
-    @State private var deepLink: TweakRoute?
     @State private var importingPairing = false
     @State private var pairingNote: String?
     @State private var showTunnelInfo = false
     @State private var didAppear = false
     @ObservedObject private var tweakLog = TweakLogStore.shared
-
-    /// Route d'arrivée optionnelle : le hub s'ouvre directement sur l'écran
-    /// demandé (Préréglages, Wallpapers vidéo, Appliquer…) depuis Autre.
-    let initialRoute: TweakRoute?
-
-    init(initialRoute: TweakRoute? = nil) {
-        self.initialRoute = initialRoute
-        _deepLink = State(initialValue: initialRoute)
-    }
 
     private var hasStagedIcons: Bool {
         iconStage.entries.contains { !$0.bundleID.isEmpty }
@@ -85,9 +75,6 @@ struct IOSTweaksHomeView: View {
             }
         }
         .navigationDestination(for: TweakRoute.self) { route in
-            tweakDestination(route)
-        }
-        .navigationDestination(item: $deepLink) { route in
             tweakDestination(route)
         }
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
@@ -281,7 +268,6 @@ struct IOSTweaksHomeView: View {
                 KixouLinkRow(title: "Préréglages",
                              subtitle: "Affichage, appareil, iPad, Intelligence, avancé. Région, WAPI et cache.",
                              icon: "wand.and.stars",
-                             badge: gestalt.changeCount > 0 ? "\(gestalt.changeCount)" : nil,
                              tone: .cyan)
             }
             NavigationLink(value: TweakRoute.changes) {
@@ -312,9 +298,6 @@ struct IOSTweaksHomeView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("MobileGestalt")
                 Spacer()
-                if gestalt.changeCount > 0 {
-                    TechBadge(text: "\(gestalt.changeCount) modif.", tone: .cyan)
-                }
                 TechBadge(text: gestalt.hasDocument ? (gestalt.sourceIsDevice ? "PRÊT" : "LOCAL") : "NON CHARGÉ",
                           tone: gestalt.hasDocument ? .green : .orange)
             }
@@ -432,10 +415,7 @@ struct IOSTweaksHomeView: View {
     private var applyHint: String {
         if !status.unlocked { return "Importe le fichier d'appairage et démarre le tunnel VPN pour déverrouiller l'application." }
         if stagedCount == 0 { return "Les tweaks préparés restent sur l'iPhone jusqu'à l'application." }
-        if DeviceInfo.iosVersion.major >= 27 {
-            return "iOS 27 : sauvegarde complète → payload → modification → restauration, puis redémarrage."
-        }
-        return "iOS 26 et moins : restauration partielle (sparse), sans effacement."
+        return "Vérifie les contrôles et la méthode dans Appliquer avant de lancer."
     }
 
     // MARK: - WorkSlop · Tweaks iPhone

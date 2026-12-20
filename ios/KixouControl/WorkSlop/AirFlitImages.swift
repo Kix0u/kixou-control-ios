@@ -38,57 +38,6 @@ enum AirFlitImages {
 
     // MARK: - Passcode keypad
 
-    /// English subtexts, same as iOS TelephonyUI.
-    private static let subtexts: [String: String] = [
-        "0": "+", "1": "", "2": "A B C", "3": "D E F",
-        "4": "G H I", "5": "J K L", "6": "M N O",
-        "7": "P Q R S", "8": "T U V", "9": "W X Y Z",
-    ]
-
-    /// Stages one PNG as the artwork for every keypad digit.
-    /// English only (app is English-only): `en` + `other` locales,
-    /// regular and bold weights — the same naming AirCard uses.
-    /// Takes PNG `Data` directly (Sendable) so callers never need to
-    /// ferry a non-Sendable UIImage across concurrency boundaries.
-    /// Returns the number of files written.
-    static func stagePasscodeTheme(pngData: Data, into dir: URL) -> Int {
-        guard !pngData.isEmpty else { return 0 }
-        var count = 0
-        let langs = ["en", "other"]
-        let bolds = ["", "-bold"]
-        for digit in ["0","1","2","3","4","5","6","7","8","9"] {
-            for lang in langs {
-                for bld in bolds {
-                    let names: [String]
-                    if digit == "0" {
-                        names = ["\(lang)-0---white\(bld).png",
-                                 "\(lang)-0-+--white\(bld).png"]
-                    } else if digit == "1" {
-                        names = ["\(lang)-1---white\(bld).png"]
-                    } else {
-                        var n = ["\(lang)-\(digit)---white\(bld).png"]
-                        let sub = subtexts[digit] ?? ""
-                        if !sub.isEmpty {
-                            n.append("\(lang)-\(digit)-\(sub)--white\(bld).png")
-                            let noSpace = sub.replacingOccurrences(of: " ", with: "")
-                            if noSpace != sub {
-                                n.append("\(lang)-\(digit)-\(noSpace)--white\(bld).png")
-                            }
-                        }
-                        names = n
-                    }
-                    for name in names {
-                        try? pngData.write(to: dir.appendingPathComponent(name))
-                        count += 1
-                    }
-                }
-            }
-        }
-        // iOS TelephonyUI @3x high-res indicator marker (same as AirCard).
-        try? Data().write(to: dir.appendingPathComponent("_big"))
-        return count
-    }
-
     // MARK: - Wallet card skins
 
     /// Generates all card artwork files AirCard produces:

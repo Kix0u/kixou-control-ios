@@ -66,17 +66,17 @@ final class FileBrowserStore: ObservableObject {
     @Published var favorites: [FavoriteFolder] = []
     @Published var isBusy = false
     @Published var message: String?
-    @Published var maxInode: Int {
-        didSet { defaults.set(maxInode, forKey: "kit_containerMaxInode") }
-    }
-
     private let defaults = UserDefaults.standard
     private let favoritesKey = "kit_file_favorites"
     static let maxTextSize = 2 * 1024 * 1024
 
-    init() {
+    /// Intensité pathleak réglée dans Tweaks › Conteneurs.
+    private var containerMaxInode: Int {
         let saved = defaults.integer(forKey: "kit_containerMaxInode")
-        maxInode = saved > 0 ? saved : 7_500_000
+        return saved > 0 ? saved : 7_500_000
+    }
+
+    init() {
         if let data = defaults.data(forKey: favoritesKey),
            let decoded = try? JSONDecoder().decode([FavoriteFolder].self, from: data) {
             favorites = decoded
@@ -117,7 +117,7 @@ final class FileBrowserStore: ObservableObject {
             return p
         }()
         guard !normalized.isEmpty else { return }
-        let limit = maxInode
+        let limit = containerMaxInode
         do {
             let listed = try await Task.detached(priority: .userInitiated) {
                 try Self.list(path: normalized, limit: limit)
@@ -195,22 +195,6 @@ final class FileBrowserStore: ObservableObject {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\0") else { return nil }
         return name
-    }
-
-    private func uniquePath(in directory: String, name: String) -> String {
-        let fm = FileManager.default
-        var candidate = directory + "/" + name
-        guard fm.fileExists(atPath: candidate) else { return candidate }
-        let url = URL(fileURLWithPath: name)
-        let base = url.deletingPathExtension().lastPathComponent
-        let ext = url.pathExtension
-        var index = 2
-        while true {
-            let next = ext.isEmpty ? "\(base) (\(index))" : "\(base) (\(index)).\(ext)"
-            candidate = directory + "/" + next
-            if !fm.fileExists(atPath: candidate) { return candidate }
-            index += 1
-        }
     }
 
     func createFolder(named raw: String) async {

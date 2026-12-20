@@ -79,11 +79,6 @@ struct WorkSlopTunnelInfoView: View {
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
-                Section {
-                    Text("WorkSlop détecte seulement le tunnel : il ne voit ni ne route ton trafic Internet.")
-                        .font(.caption)
-                        .foregroundStyle(KixouTheme.secondary)
-                }
             }
             .navigationTitle("Tunnel VPN")
             .navigationBarTitleDisplayMode(.inline)

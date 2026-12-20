@@ -123,10 +123,6 @@ struct FileBrowserTweaksView: View {
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Stepper(value: $files.maxInode, in: 100_000...15_000_000, step: 500_000) {
-                Text("Intensité pathleak : \(files.maxInode)")
-                    .font(.subheadline.monospacedDigit())
-            }
             Button {
                 goToPath = ""
                 showGoTo = true

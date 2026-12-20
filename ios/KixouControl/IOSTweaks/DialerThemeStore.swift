@@ -88,7 +88,6 @@ struct KeypadItem: Identifiable, Equatable {
     var imgData = Data()
     var ogImgData = Data()
     var hasThemeImage: Bool { !imgData.isEmpty }
-    var hasOriginalImage: Bool { !ogImgData.isEmpty }
 }
 
 enum KPTweaks {

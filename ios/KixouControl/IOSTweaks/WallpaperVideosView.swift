@@ -174,7 +174,7 @@ struct WallpaperVideosView: View {
                     EmptyStateRow(text: "Aucune vidéo choisie. Ajoute une vidéo pour créer un wallpaper animé.")
                 }
             } else {
-                Section("Vidéos sélectionnées (\(model.videos.count) / \(WallpaperVideos.maximumVideos))") {
+                Section("Vidéos sélectionnées") {
                     ForEach($model.videos) { $video in
                         videoRow(video: $video)
                     }
@@ -185,7 +185,7 @@ struct WallpaperVideosView: View {
                 Toggle(isOn: $ignoreDurationLimit) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ignorer la limite de 12 secondes")
-                        Text("Autorise des vidéos jusqu'à \(Int(WallpaperVideos.extendedDuration)) secondes. Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard.")
+                        Text("Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard.")
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -205,7 +205,7 @@ struct WallpaperVideosView: View {
                     KixouHaptics.tap()
                     confirmApply = true
                 } label: {
-                    Label(model.busy ? "Traitement…" : "Créer et appliquer", systemImage: "checkmark.circle.fill")
+                    Label("Créer et appliquer", systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -233,7 +233,7 @@ struct WallpaperVideosView: View {
             }
 
             Section {
-                Text("Chaque vidéo devient un wallpaper image par image (30 i/s maximum, 2796 px maximum) dans un paquet CollectionsPoster. Le paquet est ajouté à la liste Wallpapers PosterBoard sans remplacer les wallpapers existants. Si un wallpaper n'apparaît pas, fais Clear Collections puis réapplique.")
+                Text("Chaque vidéo devient un wallpaper image par image (30 i/s maximum, 2796 px maximum) dans un paquet CollectionsPoster.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -37,7 +37,7 @@ struct WorkSlopPosterBoardView: View {
 
             Section {
                 if templateFiles.isEmpty {
-                    Text("Rien d'importé. Les modèles installent et gèrent le contenu PosterBoard livré.")
+                    Text("Rien d'importé.")
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 } else {
@@ -54,7 +54,7 @@ struct WorkSlopPosterBoardView: View {
             } header: {
                 Text("Modèles (.batter) · \(templateFiles.count)")
             } footer: {
-                Text("Les paquets de modèles gèrent le contenu PosterBoard livré. (Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile.)")
+                Text("Les paquets de modèles (.batter) gèrent le contenu PosterBoard livré. Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile.")
             }
 
             if let note {

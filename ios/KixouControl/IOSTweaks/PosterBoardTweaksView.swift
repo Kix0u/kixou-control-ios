@@ -22,13 +22,6 @@ struct PosterBoardTweaksView: View {
             if poster.packs.isEmpty {
                 Section {
                     EmptyStateRow(text: "Aucun paquet .tendies importé. Importe un paquet pour appliquer des wallpapers personnalisés.")
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Label("Importer un .tendies", systemImage: "square.and.arrow.down")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
             } else {
                 Section("Paquets importés (\(poster.packs.count))") {
@@ -39,7 +32,7 @@ struct PosterBoardTweaksView: View {
             }
             actionsSection
             Section {
-                Text("Clear Collections réapplique la langue système actuelle via IPSettingsUtilities pour que PosterBoard reconstruise ses collections. Si un wallpaper n'apparaît pas, fais Clear Collections puis réapplique. Réinitialiser supprime les descriptors des trois dossiers (Collections, Mercury, Photos).")
+                Text("Clear Collections reconstruit les collections PosterBoard ; Réinitialiser supprime les descriptors des dossiers Collections, Mercury et Photos.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -111,7 +104,7 @@ struct PosterBoardTweaksView: View {
                     }
                 }
             } label: {
-                Label(locator.isFetching ? "Recherche…" : "Rechercher le conteneur", systemImage: "magnifyingglass")
+                Label("Rechercher le conteneur", systemImage: "magnifyingglass")
             }
             .disabled(locator.isFetching)
             Button {
@@ -200,11 +193,6 @@ struct PosterBoardTweaksView: View {
 
     private var actionsSection: some View {
         Section {
-            if enabledCount > 0 {
-                Text("\(enabledCount) wallpaper\(enabledCount > 1 ? "s" : "") sélectionné\(enabledCount > 1 ? "s" : ""). L'application copie les descriptors dans le conteneur PosterBoard.")
-                    .font(.footnote)
-                    .foregroundStyle(KixouTheme.secondary)
-            }
             Button {
                 KixouHaptics.tap()
                 Task {
@@ -213,7 +201,7 @@ struct PosterBoardTweaksView: View {
                     if ok { showAppliedAlert = true }
                 }
             } label: {
-                Label(poster.isBusy ? "Traitement…" : "Appliquer les wallpapers", systemImage: "checkmark.circle.fill")
+                Label("Appliquer les wallpapers", systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -260,6 +248,8 @@ struct PosterBoardTweaksView: View {
                     TechBadge(text: "\(enabledCount) / 15", tone: enabledCount > 5 ? .orange : .purple)
                 }
             }
+        } footer: {
+            Text("L'application copie les descriptors sélectionnés dans le conteneur PosterBoard.")
         }
     }
 }

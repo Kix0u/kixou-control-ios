@@ -78,7 +78,7 @@ struct DialerThemerView: View {
                     }
                 }
             } label: {
-                Label(locator.isFetching ? "Recherche…" : "Rechercher le conteneur", systemImage: "magnifyingglass")
+                Label("Rechercher le conteneur", systemImage: "magnifyingglass")
             }
             .disabled(locator.isFetching || dialer.isBusy)
             Button {
@@ -190,7 +190,7 @@ struct DialerThemerView: View {
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("\(dialer.themedCount) touche\(dialer.themedCount > 1 ? "s" : "") prête\(dialer.themedCount > 1 ? "s" : "") à écrire dans TelephonyUI-10. Les autres touches ne sont pas modifiées.")
+                Text("Seules les touches préparées sont écrites dans TelephonyUI-10 ; les autres ne sont pas modifiées.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
             }
@@ -201,7 +201,7 @@ struct DialerThemerView: View {
                     if ok { showAppliedAlert = true }
                 }
             } label: {
-                Label(dialer.isBusy ? "Traitement…" : "Appliquer sur le Téléphone", systemImage: "checkmark.circle.fill")
+                Label("Appliquer sur le Téléphone", systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

@@ -6,6 +6,46 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Tweaks : doublons retirés et code mort nettoyé (4.4, build 38)
+
+- **Hub Tweaks** : le compteur de modifications MobileGestalt n'est plus répété
+  trois fois (gardé sur la ligne Modifications) ; le pied d'Appliquer ne
+  réexplique plus la méthode déjà détaillée dans l'écran Appliquer ; la route
+  d'arrivée `initialRoute` inutilisée est supprimée.
+- **Préréglages** : le menu de la barre d'outils qui doublonnait les boutons
+  Document (lire, importer, exporter) et les actions d'application est retiré ;
+  la ligne « Modifications en attente » en double est retirée.
+- **Modifications** : les compteurs du résumé qui répétaient les en-têtes de
+  sections sont retirés.
+- **MG Control** : le bouton Enregistrer de la barre d'outils en double du
+  bouton du formulaire est retiré.
+- **Sauvegardes** : textes d'état et d'identité matérielle raccourcis, règles
+  déjà affichées ailleurs retirées.
+- **Configuration** : l'avertissement MDM/supervision répété en bas d'écran et
+  le pied redondant sont retirés.
+- **Wallpapers PosterBoard** : bouton d'import en double à l'état vide retiré,
+  compteur de sélection en double retiré, textes Clear Collections/Réinitialiser
+  raccourcis, libellés « Traitement… »/« Recherche… » en double retirés.
+- **Wallpapers vidéo, images de lancement, audio des apps, Dialer Themer** :
+  compteurs, limites, consignes et états « Traitement… » répétés retirés.
+- **Fichiers système** : le réglage d'intensité pathleak n'existe plus qu'à un
+  endroit (Tweaks › Conteneurs) ; la boutique lit la valeur enregistrée.
+- **Appliquer / WorkSlop** : pourcentage de progression en double retiré,
+  consigne de redémarrage forcé retirée du texte de succès (déjà dans la
+  feuille de redémarrage), paragraphe tunnel en double retiré, textes
+  PosterBoard dédoublonnés.
+- **Code mort** : `ActivationGate`, `KITRuntime.supportLabel`,
+  `KITRuntime.isPad`, `KITRuntime.majorMinor`, `KITAccess.releaseAll`,
+  `ContainerLocator.refreshIfNeeded`, `KeypadItem.hasOriginalImage`,
+  `FileBrowserStore.uniquePath`, `FileBrowserStore.maxInode`,
+  `GestaltDocument.backupExportData`, `GestaltDocument.restoreVerifiedImport`,
+  `DeviceStatus.modelOrDash`, `AirFlitImages.stagePasscodeTheme`,
+  `Pairing.validate`, `Pairing.diagnose`, `PayloadSpec.byFeatureID`,
+  `RestoreTypes.riskWarningTitle`, `RestoreTypes.notSupportedMessage` et tout
+  `WorkSlop/NuggetCore` (sept fichiers sans appelant, dont `HostManifests`)
+  sont supprimés.
+- **Version** : app + widget + Live Activity **4.4** (build 38).
+
 ### Nettoyage du code mort (4.4, build 37)
 
 - **KixouAPI** : suppression de `saveEnergyTariff` (remplacé par

@@ -1856,7 +1856,4 @@ PayloadSpec(
         )
     ]
 
-    static let byFeatureID: [String: PayloadSpec] = Dictionary(
-        uniqueKeysWithValues: all.map { ($0.featureID, $0) }
-    )
 }

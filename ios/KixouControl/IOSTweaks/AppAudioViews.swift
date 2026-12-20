@@ -331,7 +331,7 @@ struct AppAudioLibraryView: View {
                 }
             }
             Section {
-                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importe un son du même format, de la même fréquence et du même nombre de canaux. Les apps absentes de la liste peuvent être ouvertes dans « Autres apps » pour ajouter un son par son nom exact.")
+                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importe un son du même format, de la même fréquence et du même nombre de canaux.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -348,9 +348,6 @@ struct AppAudioLibraryView: View {
                     Label("Relire", systemImage: "arrow.clockwise")
                 }
                 .disabled(catalog.scanning)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                if catalog.scanning { ProgressView() }
             }
         }
         .task { catalog.refresh() }
@@ -463,7 +460,7 @@ private struct AppSoundFilesView: View {
                 Text("Nouveau son")
             }
             Section {
-                Text("Un son inclus dans l'app (absent de la liste) peut être remplacé par un fichier du même nom placé dans Library/Sounds. « Restaurer » supprime ce fichier ajouté ou remet l'original sauvegardé. Ouvre l'app après modification pour entendre le nouveau son.")
+                Text("« Restaurer » supprime un fichier ajouté ou remet l'original sauvegardé. Ouvre l'app après modification pour entendre le nouveau son.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -578,7 +575,7 @@ private struct AppSoundEditorView: View {
                 .disabled(model.selection?.canRestore != true || model.busy)
             }
             Section {
-                Text("Le remplacement garde le format, la fréquence et le nombre de canaux du son d'origine. Les formats MP3, FLAC et AAC doivent être importés tels quels. L'original est copié dans un fichier .bak à côté du son avant toute écriture.")
+                Text("Le remplacement garde le format, la fréquence et le nombre de canaux du son d'origine. L'original est copié dans un fichier .bak à côté du son avant toute écriture.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -42,33 +42,6 @@ struct GestaltPresetsView: View {
         }
         .navigationTitle("Préréglages")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        Task { await gestalt.connect() }
-                    } label: { Label("Lire l'appareil", systemImage: "arrow.down.circle") }
-                    Button {
-                        showImporter = true
-                    } label: { Label("Importer un plist", systemImage: "square.and.arrow.down") }
-                    Button {
-                        if let item = gestalt.exportDocument() { exportItem = item }
-                    } label: { Label("Exporter le plist", systemImage: "square.and.arrow.up") }
-                        .disabled(!gestalt.hasDocument)
-                    if gestalt.changeCount > 0 {
-                        Button {
-                            showClearConfirm = true
-                        } label: { Label("Annuler les modifications", systemImage: "arrow.uturn.backward") }
-                    }
-                    Divider()
-                    Button {
-                        showRespring = true
-                    } label: { Label("Respring (NeoSpring)", systemImage: "arrow.clockwise") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-            }
-        }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
                 Task { await gestalt.openLocal(url) }
@@ -109,7 +82,6 @@ struct GestaltPresetsView: View {
                         ? "MobileGestalt de l'appareil"
                         : (gestalt.isLocalDocument ? (gestalt.snapshot?.name ?? "fichier local") : "—"))
             KITInfoRow(label: "État", value: gestalt.status)
-            KITInfoRow(label: "Modifications en attente", value: "\(gestalt.changeCount)")
             Button {
                 Task { await gestalt.connect() }
             } label: {

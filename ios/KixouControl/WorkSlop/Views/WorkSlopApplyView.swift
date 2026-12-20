@@ -206,15 +206,6 @@ struct WorkSlopApplyView: View {
             Text(WorkSlopText.phaseLabel(p.phase))
                 .font(.body.weight(.medium))
             ProgressView(value: min(1, max(0, p.fraction)))
-            HStack {
-                Text("Étape en cours")
-                    .font(.footnote)
-                    .foregroundStyle(KixouTheme.secondary)
-                Spacer()
-                Text("\(pct) %")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(KixouTheme.accent)
-            }
         } header: {
             Text("Progression · \(pct) %")
         }
@@ -263,7 +254,7 @@ struct WorkSlopApplyView: View {
 
     private var successText: String {
         if usesFullRoute {
-            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et tes changements seront là au retour. S'il reste sur le logo Apple, force le redémarrage (Volume +, Volume −, maintien du bouton latéral)."
+            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et tes changements seront là au retour."
         }
         return "Toutes les phases sont confirmées par l'appareil. Redémarre maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
     }

@@ -628,15 +628,6 @@ actor GestaltFileStore {
         return data
     }
 
-    func backupExportData(_ record: BackupRecord, sealingWith seal: @Sendable (Data) throws -> Data) throws -> Data {
-        let data = try backupData(record)
-        // Local or foreign backups have no ownership proof merely because they
-        // are present in this library. Only this installation's device backups
-        // receive the same proof as a live-device document export.
-        guard record.source == .device, record.deviceID == deviceID else { return data }
-        return try seal(data)
-    }
-
     private func backupDigest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
@@ -677,22 +668,6 @@ actor GestaltFileStore {
             throw GestaltFailure("This plist belongs to another device and cannot be imported.")
         }
         try validateRestoreLayout(imported.document, against: expected.document)
-        let record = try saveBackup(imported.data, source: .device, reason: "Verified import")
-        return try commit(imported.document, expected: expected, restoring: record)
-    }
-
-    func restoreVerifiedImport(_ imported: DocumentSnapshot, expected: DocumentSnapshot) throws -> DocumentSnapshot {
-        guard imported.source == .local, imported.ownershipVerified, expected.source == .device else {
-            throw GestaltFailure("This plist's device proof could not be verified on this device.")
-        }
-        try validateRestoreLayout(imported.document, against: expected.document)
-        if imported.document.matches(expected.document) {
-            return try withAccess {
-                _ = try currentData(matching: expected)
-                eventSink("Restore: the device already matches this plist")
-                return expected
-            }
-        }
         let record = try saveBackup(imported.data, source: .device, reason: "Verified import")
         return try commit(imported.document, expected: expected, restoring: record)
     }

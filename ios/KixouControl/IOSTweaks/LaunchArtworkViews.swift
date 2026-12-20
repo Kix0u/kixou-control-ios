@@ -218,7 +218,7 @@ struct LaunchArtworkView: View {
                 }
             }
             Section {
-                Text("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Ferme l'app ciblée avant d'appliquer. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées.")
+                Text("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -357,7 +357,7 @@ private struct LaunchArtworkEditorView: View {
                 .disabled(model.busy)
             }
             Section {
-                Text("L'image est affichée brièvement pendant l'ouverture de l'app. Ferme l'app ciblée avant d'appliquer. « Restaurer l'original » ne touche que les images modifiées par KixouControl.")
+                Text("L'image est affichée brièvement pendant l'ouverture de l'app. Ferme l'app ciblée avant d'appliquer.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

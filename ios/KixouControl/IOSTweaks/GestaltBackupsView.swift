@@ -27,7 +27,7 @@ struct GestaltBackupsView: View {
             if gestalt.isLocalDocument { localHardwareSection }
             if gestalt.backups.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune sauvegarde. Une sauvegarde est créée automatiquement avant chaque écriture.")
+                    EmptyStateRow(text: "Aucune sauvegarde pour le moment.")
                 }
             } else {
                 ForEach(gestalt.backups) { record in
@@ -87,7 +87,7 @@ struct GestaltBackupsView: View {
 
     private var topSection: some View {
         Section {
-            Text("Chaque écriture crée une sauvegarde complète vérifiée (Before applying / Before restoring) dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations.")
+            Text("Chaque écriture crée une sauvegarde complète vérifiée dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations.")
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,10 +119,6 @@ struct GestaltBackupsView: View {
 
     private var localHardwareSection: some View {
         Section {
-            Text("Ce plist local peut servir de sauvegarde d'identité matérielle d'origine s'il correspond au matériel réel de cet appareil.")
-                .font(.footnote)
-                .foregroundStyle(KixouTheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             Button {
                 showLocalHardwareConfirm = true
             } label: {
@@ -170,7 +166,7 @@ struct GestaltBackupsView: View {
             }
             if record.source == .device && record.sha256 != nil {
                 Divider()
-                Text("Identité matérielle : restaure uniquement le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde.")
+                Text("Identité matérielle d'origine (4 champs).")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

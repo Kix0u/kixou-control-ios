@@ -87,12 +87,6 @@ enum KITRuntime {
         }
     }()
 
-    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-
-    static var majorMinor: Double {
-        Double("\(version.majorVersion).\(version.minorVersion)") ?? 0
-    }
-
     static var versionLabel: String {
         "iOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) (\(build))"
     }
@@ -121,12 +115,6 @@ enum KITRuntime {
         default:
             return false
         }
-    }
-
-    static var supportLabel: String {
-        if !isSupported() { return "NON PRIS EN CHARGE" }
-        if wqSupported() { return "COMPLET" }
-        return "PARTIEL (iOS 26)"
     }
 
     static var supportHint: String {
@@ -303,15 +291,6 @@ final class KITAccess {
             current = parent
         }
         return false
-    }
-
-    /// Libère toutes les extensions (à la fermeture de l'app ou après une erreur).
-    func releaseAll() {
-        lock.lock()
-        let values = handles.values
-        handles.removeAll()
-        lock.unlock()
-        for handle in values { worse_query_release(handle) }
     }
 }
 
@@ -605,10 +584,6 @@ final class ContainerLocator: ObservableObject {
         TweakLogStore.shared.log("[conteneurs] \(note ?? "")")
     }
 
-    /// Recherche ciblée si un seul conteneur manque.
-    func refreshIfNeeded() async {
-        if pbHash.isEmpty || mpHash.isEmpty { await refresh() }
-    }
 }
 
 // MARK: - Appareil et stockage du module

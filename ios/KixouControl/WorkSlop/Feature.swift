@@ -120,61 +120,7 @@ enum DeviceInfoEx {
     }
 }
 
-/// Activation gate (rule set by the user): no tweak can be switched
-/// on before BOTH the pairing file is imported AND a VPN tunnel is up
-/// on this device — the engine route needs both.
-enum ActivationGate {
-    /// The probe behind the gate is two syscalls (a getifaddrs walk
-    /// plus a file stat). Feature rows used to re-run it on every
-    /// render of every row, so a short-lived snapshot is shared
-    /// instead: one probe serves a whole render pass and the next
-    /// second's. Gate state in this app only ever refreshed when a
-    /// view re-rendered anyway, so a 1s snapshot changes nothing
-    /// the user can see - it just stops the repeated probing.
-    /// (Main-thread UI use only, like the probes themselves.)
-    private struct Snapshot {
-        let pairing: Bool
-        let tunnel: Bool
-        let takenAt: Date
-    }
-
-    private static var snapshot: Snapshot?
-
-    private static func probe() -> Snapshot {
-        if let snap = snapshot, Date().timeIntervalSince(snap.takenAt) < 1 {
-            return snap
-        }
-        let snap = Snapshot(pairing: PairingStore.isImported,
-                            tunnel: DeviceStatus.vpnTunnelActive(),
-                            takenAt: Date())
-        snapshot = snap
-        return snap
-    }
-
-    static var pairingReady: Bool { probe().pairing }
-    static var tunnelReady: Bool { probe().tunnel }
-    static var unlocked: Bool { let s = probe(); return s.pairing && s.tunnel }
-
-    static var message: String {
-        if !pairingReady && !tunnelReady {
-            return "Locked: import the pairing file and start your VPN tunnel first."
-        }
-        if !pairingReady {
-            return "Locked: import the pairing file (.plist) in Settings first."
-        }
-        return "Locked: start your VPN tunnel (LocalDevVPN loopback tunnel) first."
-    }
-}
-
 enum DeviceStatus {
-    /// Hardware model identifier (e.g. "iPhone15,3") from utsname.
-    /// Returns "-" when the identifier cannot be read, so the UI shows
-    /// a dash instead of a made-up value.
-    static var modelOrDash: String {
-        let m = model
-        return m.isEmpty ? "-" : m
-    }
-
     static let model: String = {
         var sys = utsname()
         uname(&sys)
