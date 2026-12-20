@@ -425,7 +425,7 @@ struct SideInstallerLocationView: View {
                 }
             }
 
-            Section("Trajet planifié") {
+            Section {
                 Toggle("Partir de la position actuelle", isOn: Binding(get: { manager.startsFromDevice }, set: { manager.startsFromDevice = $0 }))
                 Picker("Déplacement", selection: Binding(get: { manager.travelMode }, set: { manager.travelMode = $0 })) {
                     ForEach(TravelMode.allCases) { mode in
@@ -465,7 +465,7 @@ struct SideInstallerLocationView: View {
                 }
                 .disabled(!manager.canPlanRoute)
                 if let planned = manager.plannedRoute {
-                    LabeledContent("Trajet", value: "\(Int(planned.distance)) m · \(LocationManager.formatDuration(planned.duration))")
+                    LabeledContent("Trajet", value: "\(Int(planned.distance)) m · \(LocationView.formatDuration(planned.duration))")
                     if manager.isPlayingPlannedRoute {
                         if let progress = manager.routeProgress {
                             ProgressView(value: progress.fraction)
@@ -495,6 +495,8 @@ struct SideInstallerLocationView: View {
                     }
                     .disabled(manager.isPlayingRoute)
                 }
+            } header: {
+                Text("Trajet planifié")
             } footer: {
                 Text("Le trajet planifié suit les routes (OpenStreetMap) à la vitesse autorisée de chaque portion. Ajoute au moins deux arrêts pour pouvoir le calculer.")
             }
@@ -715,7 +717,7 @@ struct SideInstallerSourcesView: View {
 
     var body: some View {
         List {
-            Section("Sources") {
+            Section {
                 ForEach(manager.urls, id: \.self) { url in
                     sourceRow(url)
                 }
@@ -736,6 +738,8 @@ struct SideInstallerSourcesView: View {
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.red)
                 }
+            } header: {
+                Text("Sources")
             } footer: {
                 Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Side Installer télécharge l'app choisie, la signe avec ton compte Apple et l'installe.")
             }
@@ -773,7 +777,7 @@ struct SideInstallerSourcesView: View {
                 .disabled(manager.isRefreshing)
             }
 
-            Section("Apps disponibles") {
+            Section {
                 if listings.isEmpty {
                     Text(manager.isRefreshing ? "Chargement des catalogues…" : "Aucune app disponible pour l'instant.")
                         .foregroundStyle(KixouTheme.secondary)
@@ -814,6 +818,8 @@ struct SideInstallerSourcesView: View {
                     }
                     .padding(.vertical, 2)
                 }
+            } header: {
+                Text("Apps disponibles")
             } footer: {
                 Text("Toucher « Installer » prépare le lien de téléchargement : accepte-le dans l'écran d'installation pour lancer l'installation.")
             }
