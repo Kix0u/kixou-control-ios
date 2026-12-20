@@ -6,6 +6,13 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Respring remis dans Préréglages (4.4, build 39)
+
+- **Préréglages** : bouton « Respring (NeoSpring) » toujours visible (devient
+  « Respring maintenant » quand des changements attendent un respring). Le
+  menu de barre d'outils retiré au build 38 l'avait fait disparaître.
+- **Version** : app + widget + Live Activity **4.4** (build 39).
+
 ### Tweaks : doublons retirés et code mort nettoyé (4.4, build 38)
 
 - **Hub Tweaks** : le compteur de modifications MobileGestalt n'est plus répété

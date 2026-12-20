@@ -331,11 +331,11 @@ struct GestaltPresetsView: View {
             }
             if gestalt.needsRespring {
                 KITNotice(text: "Un respring ou un redémarrage est nécessaire pour voir les changements.", tone: .orange)
-                Button {
-                    showRespring = true
-                } label: {
-                    Label("Respring maintenant", systemImage: "arrow.clockwise")
-                }
+            }
+            Button {
+                showRespring = true
+            } label: {
+                Label(gestalt.needsRespring ? "Respring maintenant" : "Respring (NeoSpring)", systemImage: "arrow.clockwise")
             }
         } header: {
             Text(gestalt.changeCount > 0 ? "Appliquer (\(gestalt.changeCount) modif.)" : "Appliquer")
