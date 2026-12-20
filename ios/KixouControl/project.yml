@@ -56,7 +56,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
         MARKETING_VERSION: "4.2"
-        CURRENT_PROJECT_VERSION: "22"
+        CURRENT_PROJECT_VERSION: "23"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
@@ -96,7 +96,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
         MARKETING_VERSION: "4.2"
-        CURRENT_PROJECT_VERSION: "22"
+        CURRENT_PROJECT_VERSION: "23"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

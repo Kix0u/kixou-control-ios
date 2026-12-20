@@ -6,6 +6,21 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-19
 
+### Tweaks — journal lisible pendant pathleak (4.2, build 23)
+
+- **Accès ciblé seulement si nécessaire** : en recherche pathleak, `worse_query`
+  n'est plus accordé à chaque conteneur. Si un accès parent
+  (`/var/mobile/Containers/Data/Application` ou `/var/mobile/Containers`) a
+  été accordé, la lecture d'identité (attribut étendu puis repli par dossiers)
+  se fait directement, sans appel par conteneur. Sinon, l'accès ciblé est
+  limité à 16 conteneurs.
+- **Journal** : pendant la recherche rapide et la recherche complète, les
+  lignes internes `[wq]` détaillées sont regroupées en un seul résumé
+  (`[wq] N ligne(s) worse_query masquée(s) pendant …`). Les lignes
+  `[conteneurs]` et `diag` restent lisibles. Les App Groups signés sont
+  lus une seule fois puis mis en cache.
+- **Version** : app + widget **4.2** (build 23).
+
 ### Tweaks — diagnostic identité conteneurs (4.2, build 22)
 
 - **Repli par dossiers** : si l'attribut étendu d'identité est illisible,

@@ -147,11 +147,48 @@ final class TweakLogStore: ObservableObject {
     static let shared = TweakLogStore()
     @Published private(set) var lines: [String] = []
 
+    private let quietLock = NSLock()
+    private var quietDepth = 0
+    private var quietHidden = 0
+
     private init() {
         NotificationCenter.default.addObserver(forName: Notification.Name("KixouTweaks.worse_query.log"),
                                                object: nil, queue: .main) { [weak self] note in
             guard let message = note.userInfo?["message"] as? String else { return }
-            self?.log("[wq] " + message)
+            self?.relayWQ(message)
+        }
+    }
+
+    /// Relaie une ligne interne de worse_query, sauf pendant une phase calme
+    /// où elle est seulement comptée (résumé en une ligne à la fin).
+    private func relayWQ(_ message: String) {
+        quietLock.lock()
+        let quiet = quietDepth > 0
+        if quiet { quietHidden += 1 }
+        quietLock.unlock()
+        if quiet { return }
+        log("[wq] " + message)
+    }
+
+    /// Début d'une phase où les lignes `[wq]` détaillées sont regroupées.
+    func beginQuietWQ() {
+        quietLock.lock()
+        quietDepth += 1
+        quietLock.unlock()
+    }
+
+    /// Fin de la phase calme : ajoute une seule ligne de résumé.
+    func endQuietWQ(_ context: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.quietLock.lock()
+            self.quietDepth = max(0, self.quietDepth - 1)
+            let hidden = self.quietDepth == 0 ? self.quietHidden : 0
+            if self.quietDepth == 0 { self.quietHidden = 0 }
+            self.quietLock.unlock()
+            if hidden > 0 {
+                self.log("[wq] \(hidden) ligne(s) worse_query masquée(s) pendant \(context)")
+            }
         }
     }
 
@@ -182,13 +219,23 @@ final class KITAccess {
 
     private let lock = NSLock()
     private var handles: [String: Int64] = [:]
+    private var cachedGroups: [String]?
 
     private init() {}
 
     func usableGroups() -> [String] {
+        lock.lock()
+        if let cached = cachedGroups {
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
         let signed = GXEntitlementsReader.usableAppGroups()
-        if !signed.isEmpty { return signed }
-        return ["group.com.kixou.control"]
+        let groups = signed.isEmpty ? ["group.com.kixou.control"] : signed
+        lock.lock()
+        cachedGroups = groups
+        lock.unlock()
+        return groups
     }
 
     static func reason(_ code: Int64) -> String {
@@ -375,9 +422,11 @@ final class ContainerLocator: ObservableObject {
     var posterContainerPath: String { path(for: pbHash) }
     var phoneContainerPath: String { path(for: mpHash) }
 
-    private nonisolated static func grant(_ path: String, _ label: String) {
+    @discardableResult
+    private nonisolated static func grant(_ path: String, _ label: String) -> Bool {
         let ok = KITAccess.shared.grant(path)
         TweakLogStore.shared.log("[conteneurs] \(label) : accès \(path) → \(ok ? "accordé" : "refusé")")
+        return ok
     }
 
     private nonisolated static func listNames(_ label: String) -> [String] {
@@ -431,6 +480,9 @@ final class ContainerLocator: ObservableObject {
     /// Si rien n'est trouvé, accorde aussi l'accès à /var/mobile/Containers.
     func quickLookup() {
         guard pbHash.isEmpty || mpHash.isEmpty else { return }
+        // Regroupe les lignes internes `[wq]` en un seul résumé.
+        TweakLogStore.shared.beginQuietWQ()
+        defer { TweakLogStore.shared.endQuietWQ("la recherche rapide") }
         Self.grant(Self.appContainers, "rapide 1/3")
         var names = Self.listNames("rapide 1/3")
         var found = Self.match(names: names, poster: pbHash, phone: mpHash, label: "rapide 1/3")
@@ -449,17 +501,19 @@ final class ContainerLocator: ObservableObject {
     }
 
     private nonisolated static func scan(limit: Int) -> (poster: String, phone: String) {
+        TweakLogStore.shared.beginQuietWQ()
+        defer { TweakLogStore.shared.endQuietWQ("la recherche des conteneurs") }
         var poster = ""
         var phone = ""
         // 1-2. Accès worse_query au dossier des conteneurs, puis liste.
-        grant(appContainers, "1/6")
+        var parentAccess = grant(appContainers, "1/6")
         var names = listNames("2/6")
         // 3. Liste refusée ou vide : accès à /var/mobile/Containers, qui
         //    couvre le dossier et tous les conteneurs qu'il contient.
         var rootTried = false
         if names.isEmpty {
             rootTried = true
-            grant(containersRoot, "3/6")
+            parentAccess = grant(containersRoot, "3/6") || parentAccess
             names = listNames("3/6")
         }
         // 4. Lecture de l'identité de chaque conteneur.
@@ -474,7 +528,7 @@ final class ContainerLocator: ObservableObject {
         if poster.isEmpty || phone.isEmpty {
             if !rootTried {
                 rootTried = true
-                grant(containersRoot, "5/6")
+                parentAccess = grant(containersRoot, "5/6") || parentAccess
                 let more = listNames("5/6")
                 if !more.isEmpty {
                     let m = match(names: more, poster: poster, phone: phone, label: "5/6")
@@ -485,30 +539,44 @@ final class ContainerLocator: ObservableObject {
         }
         if poster.isEmpty || phone.isEmpty {
             let leaked: [String] = pathleak(appContainers, UInt64(limit)) ?? []
-            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → \(leaked.count) entrées (inode max \(limit))")
-            if poster.isEmpty || phone.isEmpty, !leaked.isEmpty {
-                logDiagnostics(leaked.map { URL(fileURLWithPath: $0).lastPathComponent }, "5/6")
-            }
-            var examined = 0, direct = 0, targeted = 0, denied = 0
+            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → \(leaked.count) entrées (inode max \(limit)), accès parent \(parentAccess ? "oui" : "non")")
+            var examined = 0, direct = 0, targeted = 0, denied = 0, unreadable = 0
+            var diagLogged = 0
             for full in leaked {
                 examined += 1
                 let hash = URL(fileURLWithPath: full).lastPathComponent
+                // Lecture sans accès supplémentaire : attribut étendu, puis
+                // repli par dossiers connus.
                 var foundBundle = KITBundleIDForPath(full) ?? KITProbeBundleID(full)
                 if foundBundle != nil {
                     direct += 1
-                } else if KITAccess.shared.grant(full) {
-                    // Accès ciblé au conteneur (worse_query), puis relecture.
-                    foundBundle = KITBundleIDForPath(full)
-                    if foundBundle != nil { targeted += 1 }
                 } else {
-                    denied += 1
+                    // Accès ciblé au conteneur (worse_query) seulement si
+                    // aucun accès parent n'a été obtenu, et au maximum pour
+                    // 16 conteneurs : le journal reste lisible.
+                    if !parentAccess && targeted + denied < 16 {
+                        if KITAccess.shared.grant(full) {
+                            foundBundle = KITBundleIDForPath(full) ?? KITProbeBundleID(full)
+                            if foundBundle != nil { targeted += 1 }
+                        } else {
+                            denied += 1
+                        }
+                    }
+                    if foundBundle == nil {
+                        unreadable += 1
+                        if diagLogged < 2, let diag = KITIdentityDiagnostics(full) {
+                            diagLogged += 1
+                            TweakLogStore.shared.log("[conteneurs] 5/6 diag \(hash) : \(diag)")
+                        }
+                        continue
+                    }
                 }
                 guard let bundle = foundBundle else { continue }
                 if bundle == posterBundle && poster.isEmpty { poster = hash }
                 if bundle == phoneBundle && phone.isEmpty { phone = hash }
                 if !poster.isEmpty && !phone.isEmpty { break }
             }
-            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → examinés \(examined)/\(leaked.count), identité directe \(direct), après accès ciblé \(targeted), accès refusés \(denied)")
+            TweakLogStore.shared.log("[conteneurs] 5/6 : pathleak → examinés \(examined)/\(leaked.count), identité directe \(direct), accès ciblé \(targeted), refusés \(denied), illisibles \(unreadable)")
         }
         TweakLogStore.shared.log("[conteneurs] 6/6 : PosterBoard \(poster.isEmpty ? "introuvable" : poster), Téléphone \(phone.isEmpty ? "introuvable" : phone)")
         return (poster, phone)
