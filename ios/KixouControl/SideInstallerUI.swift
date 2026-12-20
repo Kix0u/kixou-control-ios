@@ -9,6 +9,7 @@ enum SideInstallerRoute: Hashable {
     case hub, install, apps, account, pairing, certs, jit, location, entitlements, sources, sideBySide, settings
 }
 
+@MainActor
 @ViewBuilder
 func sideInstallerDestination(_ route: SideInstallerRoute) -> some View {
     switch route {
