@@ -34,6 +34,8 @@ use crate::error_text::report_text;
 use crate::ffi_util::{cstr, opt_str, req_str};
 use crate::p12::cert_holds_key;
 use crate::team;
+use apple_codesign_quick::ProvisioningProfile;
+use plist::Value;
 
 /// Opaque handle owning the runtime, developer session and selected team.
 pub struct CertSession {
@@ -530,20 +532,23 @@ fn wildcard_covers(identifier: &str, bundle_id: &str) -> bool {
 /// `out_path` as a `.mobileprovision` file, for another signing app that asks
 /// for one beside the `.p12`.
 ///
-/// `bundle_id` is the app to sign: the profile is made for that App ID (reused
-/// when the team has it, or a wildcard App ID that covers it), and registered
-/// when the team doesn't have it yet. Empty `bundle_id` asks for a wildcard
-/// app (`*`) profile covering every bundle ID, which only paid accounts can
-/// have; free accounts get an error asking for the app's bundle ID instead.
-/// `device_udid`, when not empty, is registered with the team first so the
-/// profile lists this iPhone.
+/// `serial_number` is the exported certificate: the profile is checked to list
+/// it before the file is written. `bundle_id` is the app to sign: the profile
+/// is made for that App ID (reused when the team has it, or a wildcard App ID
+/// that covers it), and registered when the team doesn't have it yet. Empty
+/// `bundle_id` asks for a wildcard app (`*`) profile covering every bundle ID,
+/// which only paid accounts can have; free accounts get an error asking for
+/// the app's bundle ID instead. `device_udid` must be this iPhone's UDID: it
+/// is registered with the team first, and the profile is checked to list it
+/// before the file is written.
 ///
 /// # Safety
-/// `session` must be a valid pointer from `cert_signin`; `device_udid`,
-/// `device_name`, `bundle_id` and `out_path` null or valid C strings;
-/// `out_error` valid and writable.
+/// `session` must be a valid pointer from `cert_signin`; `serial_number`,
+/// `device_udid`, `device_name`, `bundle_id` and `out_path` null or valid C
+/// strings; `out_error` valid and writable.
 pub unsafe fn cert_export_profile(
     session: *mut CertSession,
+    serial_number: *const c_char,
     device_udid: *const c_char,
     device_name: *const c_char,
     bundle_id: *const c_char,
@@ -559,7 +564,16 @@ pub unsafe fn cert_export_profile(
         *out_error = cstr("missing destination");
         return 2;
     };
+    let serial = opt_str(serial_number, "");
+    if serial.is_empty() {
+        *out_error = cstr("empty serial number");
+        return 2;
+    }
     let udid = opt_str(device_udid, "");
+    if udid.is_empty() {
+        *out_error = cstr("this iPhone's UDID isn't known yet, so the profile can't be checked for it");
+        return 2;
+    }
     let name = opt_str(device_name, "");
     let device_name = if name.is_empty() { "iPhone".to_string() } else { name };
     let bundle_id = opt_str(bundle_id, "").trim().to_string();
@@ -575,13 +589,35 @@ pub unsafe fn cert_export_profile(
         session.rt.block_on(async {
             let dev = &mut session.dev;
             let team = &session.team;
-            if !udid.is_empty() {
-                dev.ensure_device_registered(team, &device_name, &udid, None)
-                    .await
-                    .map_err(|e| {
-                        format!("device registration failed for UDID {udid}: {}", report_text(&e))
-                    })?;
-            }
+            let certs = dev
+                .list_ios_certs(team)
+                .await
+                .map_err(|e| format!("list certs failed: {}", report_text(&e)))?;
+            let cert = certs
+                .iter()
+                .find(|c| c.serial_number.as_deref() == Some(serial.as_str()))
+                .ok_or_else(|| {
+                    format!("certificate {serial} isn't on team {} anymore", team.team_id)
+                })?;
+            let cert_der: Vec<u8> = cert
+                .cert_content
+                .as_ref()
+                .map(|d| {
+                    let bytes: &[u8] = d.as_ref();
+                    bytes.to_vec()
+                })
+                .ok_or_else(|| "Apple sent the certificate without its content".to_string())?;
+            let app_label = if bundle_id.is_empty() {
+                "a wildcard app".to_string()
+            } else {
+                bundle_id.clone()
+            };
+
+            dev.ensure_device_registered(team, &device_name, &udid, None)
+                .await
+                .map_err(|e| {
+                    format!("device registration failed for UDID {udid}: {}", report_text(&e))
+                })?;
             let listing = dev
                 .list_app_ids(team, DeveloperDeviceType::Ios)
                 .await
@@ -617,7 +653,7 @@ pub unsafe fn cert_export_profile(
                     dev.add_app_id(team, name, identifier, None).await.map_err(|e| {
                         if bundle_id.is_empty() {
                             format!(
-                                "no wildcard App ID on this team and Apple refused a new one ({}) \n                                 — enter the bundle ID of the app to sign",
+                                "no wildcard App ID on this team and Apple refused a new one ({}); enter the bundle ID of the app to sign",
                                 report_text(&e)
                             )
                         } else {
@@ -636,10 +672,53 @@ pub unsafe fn cert_export_profile(
             if bytes.is_empty() {
                 return Err("Apple sent an empty provisioning profile".to_string());
             }
+
+            // Check what Apple made before sharing it: the exported certificate
+            // and this iPhone must be in it.
+            let parsed = ProvisioningProfile::parse(bytes)
+                .map_err(|e| format!("the profile Apple made can't be read: {e}"))?;
+            let plist = parsed.plist();
+            let lists_cert = plist
+                .get("DeveloperCertificates")
+                .and_then(Value::as_array)
+                .is_some_and(|values| {
+                    values
+                        .iter()
+                        .filter_map(Value::as_data)
+                        .any(|d| {
+                            let bytes: &[u8] = d.as_ref();
+                            bytes == cert_der.as_slice()
+                        })
+                });
+            if !lists_cert {
+                return Err(format!(
+                    "the profile Apple made for {app_label} doesn't list the exported certificate"
+                ));
+            }
+            let all_devices = plist
+                .get("ProvisionsAllDevices")
+                .and_then(Value::as_boolean)
+                .unwrap_or(false);
+            let lists_device = all_devices
+                || plist
+                    .get("ProvisionedDevices")
+                    .and_then(Value::as_array)
+                    .is_some_and(|values| {
+                        values
+                            .iter()
+                            .filter_map(Value::as_string)
+                            .any(|d| d.eq_ignore_ascii_case(&udid))
+                    });
+            if !lists_device {
+                return Err(format!(
+                    "the profile Apple made for {app_label} doesn't list this iPhone ({udid}); check that the device is registered on the team"
+                ));
+            }
+
             std::fs::write(&out_path, bytes)
                 .map_err(|e| format!("couldn't write the provisioning profile: {e}"))?;
             tracing::info!(
-                "Certs: exported a provisioning profile for {} ({} bytes)",
+                "Certs: exported a provisioning profile for {} ({} bytes), certificate {serial} and device listed",
                 app_id.identifier,
                 bytes.len()
             );

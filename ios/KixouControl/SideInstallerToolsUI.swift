@@ -10,8 +10,6 @@ struct SideInstallerCertsView: View {
     @StateObject private var manager = CertManager()
     @State private var revoking: DevCert?
     @State private var exporting: DevCert?
-    @State private var exportPassword = ""
-    @State private var exportBundleID = ""
     @State private var shareURLs: [URL] = []
 
     var body: some View {
@@ -88,31 +86,12 @@ struct SideInstallerCertsView: View {
         } message: {
             Text("Les apps déjà signées avec ce certificat ne se lanceront plus, sur tous les appareils. Cette action est irréversible.")
         }
-        .alert("Exporter le certificat", isPresented: Binding(get: { exporting != nil },
-                                                              set: { if !$0 { exporting = nil; exportPassword = ""; exportBundleID = "" } })) {
-            SecureField("Mot de passe du fichier .p12", text: $exportPassword)
-            TextField("Bundle ID de l'app à signer (ex. com.exemple.app)", text: $exportBundleID)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Exporter") {
-                if let cert = exporting {
-                    let password = exportPassword
-                    let bundleID = exportBundleID
-                    manager.export(cert, password: password, bundleID: bundleID) { urls in
-                        shareURLs = urls
-                    }
+        .sheet(item: $exporting) { cert in
+            CertExportSheet(cert: cert) { password, bundleID in
+                manager.export(cert, password: password, bundleID: bundleID) { urls in
+                    shareURLs = urls
                 }
-                exporting = nil
-                exportPassword = ""
-                exportBundleID = ""
             }
-            Button("Annuler", role: .cancel) {
-                exporting = nil
-                exportPassword = ""
-                exportBundleID = ""
-            }
-        } message: {
-            Text("Choisis un mot de passe pour protéger le fichier .p12. Le profil .mobileprovision est créé pour le Bundle ID de l'app à signer, ou pour un App ID wildcard qui le couvre. Laisse le Bundle ID vide pour un profil wildcard * (compte Apple payant).")
         }
         .sheet(item: Binding(get: { shareURLs.isEmpty ? nil : SideShareItem(urls: shareURLs) },
                              set: { if $0 == nil { shareURLs = [] } })) { item in
@@ -144,8 +123,6 @@ struct SideInstallerCertsView: View {
             HStack(spacing: 8) {
                 Button("Exporter") {
                     exporting = cert
-                    exportPassword = ""
-                    exportBundleID = ""
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -160,6 +137,141 @@ struct SideInstallerCertsView: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Export sheet
+
+/// Sheet behind "Exporter": the .p12 password, the app to sign (picked from
+/// the apps installed on this iPhone, or typed by hand) and what the
+/// .mobileprovision is made for.
+private struct CertExportSheet: View {
+    let cert: DevCert
+    let onExport: (String, String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var bundleID = ""
+    @State private var apps: [InstalledAppChoice] = []
+    @State private var isLoading = true
+    @State private var loadError: String?
+
+    struct InstalledAppChoice: Identifiable {
+        let bundleID: String
+        let name: String?
+        var id: String { bundleID }
+        var title: String { (name?.isEmpty == false) ? name! : bundleID }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField("Mot de passe du fichier .p12", text: $password)
+                } header: {
+                    Text(cert.displayName)
+                } footer: {
+                    Text("Choisis un mot de passe pour protéger le fichier .p12 (laisse vide pour un fichier sans mot de passe).")
+                }
+
+                Section {
+                    TextField("Bundle ID (ex. com.exemple.app)", text: $bundleID)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    if !bundleID.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Button("Effacer") { bundleID = "" }
+                            .foregroundStyle(KixouTheme.red)
+                    }
+                } header: {
+                    Text("App à signer")
+                } footer: {
+                    Text("Le profil .mobileprovision est créé pour ce Bundle ID, ou pour un App ID wildcard qui le couvre. Laisse vide pour un profil wildcard * (compte Apple payant).")
+                }
+
+                Section {
+                    if isLoading {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Lecture des apps installées…").foregroundStyle(KixouTheme.secondary)
+                        }
+                    } else if let loadError {
+                        Text("Apps installées illisibles : \(loadError)")
+                            .font(.footnote)
+                            .foregroundStyle(KixouTheme.secondary)
+                    } else if apps.isEmpty {
+                        Text("Aucune app installée trouvée. Saisis le Bundle ID à la main.")
+                            .font(.footnote)
+                            .foregroundStyle(KixouTheme.secondary)
+                    } else {
+                        ForEach(apps) { app in
+                            Button {
+                                bundleID = app.bundleID
+                            } label: {
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(app.title)
+                                            .foregroundStyle(KixouTheme.text)
+                                            .lineLimit(1)
+                                        Text(app.bundleID)
+                                            .font(.caption)
+                                            .foregroundStyle(KixouTheme.secondary)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 4)
+                                    if bundleID == app.bundleID {
+                                        Image(systemName: "checkmark")
+                                            .font(.body.weight(.semibold))
+                                            .foregroundStyle(KixouTheme.accent)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Apps installées")
+                } footer: {
+                    Text("Touche une app pour utiliser son Bundle ID.")
+                }
+            }
+            .navigationTitle("Exporter le certificat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Exporter") {
+                        onExport(password, bundleID.trimmingCharacters(in: .whitespacesAndNewlines))
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+            .tint(KixouTheme.accent)
+            .task { await loadApps() }
+        }
+    }
+
+    @MainActor
+    private func loadApps() async {
+        isLoading = true
+        do {
+            let inventory = try await Engine.shared.sideloadedAppInventory()
+            var choices: [InstalledAppChoice] = []
+            for dict in inventory.apps {
+                guard let bid = dict["CFBundleIdentifier"] as? String, !bid.isEmpty,
+                      !choices.contains(where: { $0.bundleID == bid }) else { continue }
+                let name = (dict["CFBundleDisplayName"] as? String) ?? (dict["CFBundleName"] as? String)
+                choices.append(InstalledAppChoice(bundleID: bid, name: name))
+            }
+            apps = choices.sorted {
+                $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+            }
+        } catch {
+            loadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+        isLoading = false
     }
 }
 

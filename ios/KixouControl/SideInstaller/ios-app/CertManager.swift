@@ -248,7 +248,7 @@ final class CertManager: ObservableObject {
                 let profile = file.deletingPathExtension().appendingPathExtension("mobileprovision")
                 do {
                     try await onQueue {
-                        try self.performProfile(udid: udid, deviceName: deviceName,
+                        try self.performProfile(serial: serial, udid: udid, deviceName: deviceName,
                                                 bundleID: bundle, to: profile)
                     }
                     engine.log("Certificates: exported a .mobileprovision for \(bundle.isEmpty ? "a wildcard app" : bundle).")
@@ -754,11 +754,12 @@ final class CertManager: ObservableObject {
         throw EngineError.message(L("Couldn't export the certificate: %@", msg))
     }
 
-    private func performProfile(udid: String, deviceName: String, bundleID: String,
-                                to file: URL) throws {
+    private func performProfile(serial: String, udid: String, deviceName: String,
+                                bundleID: String, to file: URL) throws {
         guard let session = self.session else { throw EngineError.message("Not signed in.") }
         var error: UnsafeMutablePointer<CChar>?
-        let rc = si_cert_export_profile(session, udid, deviceName, bundleID, file.path, &error)
+        let rc = si_cert_export_profile(session, serial, udid, deviceName, bundleID,
+                                        file.path, &error)
         if rc == 0 { return }
         let msg = error.map { String(cString: $0) } ?? "rc=\(rc)"
         error.map { si_string_free($0) }

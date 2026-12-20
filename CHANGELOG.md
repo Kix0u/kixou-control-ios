@@ -6,6 +6,18 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Export des certificats — profil vérifié et feuille avec les apps installées (4.4, build 31)
+
+- **Profil vérifié avant partage** : le `.mobileprovision` généré est lu et
+  contrôlé avant d'être écrit puis partagé : il doit contenir le certificat
+  exporté et l'UDID de cet iPhone. Sinon il n'est pas partagé et la raison est
+  affichée (le `.p12` reste proposé).
+- **Feuille d'export** : la saisie du Bundle ID quitte l'alerte pour une
+  feuille dédiée : mot de passe du `.p12`, champ Bundle ID libre, et la liste
+  des apps installées sur l'iPhone (lue via la connexion à l'appareil) ; un
+  appui sur une app remplit son Bundle ID.
+- **Version** : app + widget + Live Activity **4.4** (build 31).
+
 ### Export des certificats — .mobileprovision pour le bon App ID (4.4, build 30)
 
 - **App ID de l'app à signer** : le champ « Exporter le certificat » demande

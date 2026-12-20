@@ -469,13 +469,15 @@ int32_t si_cert_export(CertSession *session,
 
 // Write a development provisioning profile for the session's team to out_path
 // as a .mobileprovision file, for another signing app that asks for one beside
-// the .p12. bundle_id is the app to sign: the profile uses its App ID (reused
-// when the team has it, or a wildcard covering it) and registers it when the
-// team has none. Empty bundle_id asks for a full wildcard (*) profile, which
-// only paid accounts can have. device_udid, when not empty, is registered with
-// the team first so the profile lists this iPhone. BLOCKS. Returns 0 on
-// success, non-zero on error (*out_error set).
+// the .p12. serial_number is the exported certificate. bundle_id is the app to
+// sign: the profile uses its App ID (reused when the team has it, or a wildcard
+// covering it) and registers it when the team has none. Empty bundle_id asks
+// for a full wildcard (*) profile, which only paid accounts can have.
+// device_udid (required) is registered with the team first. The profile is only
+// written once it is checked to list serial_number's certificate and
+// device_udid. BLOCKS. Returns 0 on success, non-zero on error (*out_error set).
 int32_t si_cert_export_profile(CertSession *session,
+                               const char *serial_number,
                                const char *device_udid,
                                const char *device_name,
                                const char *bundle_id,
