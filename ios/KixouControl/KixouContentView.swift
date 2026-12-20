@@ -20,46 +20,45 @@ struct KixouContentView: View {
     @StateObject private var workSlopIconStage = IconStage()
 
     var body: some View {
-        TabView(selection: $router.tab) {
-            Tab(KixouTab.home.title, systemImage: KixouTab.home.icon, value: KixouTab.home) {
-                NavigationStack { HomeView() }
+        // Five tabs only (Console, Apps, Puissance, Tweaks, Autre): iPhone
+        // collapses a sixth one into a system « Plus » list, which pushed
+        // Autre behind a second tap. Side Installer lives in the Autre
+        // directory, every feature one tap away.
+        VStack(spacing: 0) {
+            // The PC banners sit above the tabs, not over them: they push the
+            // screen down instead of covering the top of the current tab.
+            if api.authRequired {
+                AuthBanner { showAuthSheet = true }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if let error = api.lastError, !api.isConnected {
+                OfflineBanner(message: error)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
-            Tab(KixouTab.apps.title, systemImage: KixouTab.apps.icon, value: KixouTab.apps) {
-                NavigationStack { KixouAppsView() }
+            TabView(selection: $router.tab) {
+                Tab(KixouTab.home.title, systemImage: KixouTab.home.icon, value: KixouTab.home) {
+                    NavigationStack { HomeView() }
+                }
+                Tab(KixouTab.apps.title, systemImage: KixouTab.apps.icon, value: KixouTab.apps) {
+                    NavigationStack { KixouAppsView() }
+                }
+                Tab(KixouTab.power.title, systemImage: KixouTab.power.icon, value: KixouTab.power) {
+                    NavigationStack { PowerView() }
+                }
+                Tab(KixouTab.modules.title, systemImage: KixouTab.modules.icon, value: KixouTab.modules) {
+                    NavigationStack { IOSTweaksHomeView() }
+                }
+                Tab(KixouTab.autre.title, systemImage: KixouTab.autre.icon, value: KixouTab.autre) {
+                    NavigationStack { AutreView() }
+                }
             }
-            Tab(KixouTab.power.title, systemImage: KixouTab.power.icon, value: KixouTab.power) {
-                NavigationStack { PowerView() }
-            }
-            Tab(KixouTab.modules.title, systemImage: KixouTab.modules.icon, value: KixouTab.modules) {
-                NavigationStack { IOSTweaksHomeView() }
-            }
-            // Side Installer: the copied SideInstaller app, its own setup gate
-            // and its own tabs (Install, My apps, Tools, About).
-            Tab(KixouTab.sideInstaller.title, systemImage: KixouTab.sideInstaller.icon, value: KixouTab.sideInstaller) {
-                SideInstallerRootView()
-            }
-            Tab(KixouTab.autre.title, systemImage: KixouTab.autre.icon, value: KixouTab.autre) {
-                NavigationStack { AutreView() }
-            }
+            .tint(KixouTheme.accent)
         }
-        .tint(KixouTheme.accent)
+        .animation(.snappy, value: api.authRequired)
+        .animation(.snappy, value: api.isConnected)
         .environmentObject(router)
         .environmentObject(workSlopSelection)
         .environmentObject(workSlopStatus)
         .environmentObject(workSlopIconStage)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                if api.authRequired {
-                    AuthBanner { showAuthSheet = true }
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                } else if let error = api.lastError, !api.isConnected {
-                    OfflineBanner(message: error)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.snappy, value: api.authRequired)
-            .animation(.snappy, value: api.isConnected)
-        }
         .overlay(alignment: .top) { ToastOverlay() }
         .task {
             api.start()

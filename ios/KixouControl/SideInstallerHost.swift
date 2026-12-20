@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Side Installer tab: the app copied verbatim from FrizzleM/SideInstaller
-/// (`SideInstaller/ios-app`, `SideInstaller/rust-core`), run inside Kixou.
+/// Side Installer side of Kixou: the backend copied verbatim from
+/// FrizzleM/SideInstaller (`SideInstaller/ios-app`, `SideInstaller/rust-core`)
+/// with Kixou's own screens on top (`SideInstallerUI.swift`,
+/// `SideInstallerToolsUI.swift`).
 ///
 /// `SideInstallerApp.swift` stays in the repo as the exact upstream copy but
 /// is left out of the build because it declares the app's `@main`. This file
-/// does the same launch work and gives the app root to the Side Installer tab.
+/// does the same launch work and handles the links and files Side Installer
+/// opens.
 @MainActor
 enum SideInstallerRuntime {
     /// SideInstaller's launch work, run once when Kixou starts.
@@ -21,7 +24,7 @@ enum SideInstallerRuntime {
         SoundEffects.prepare()
     }()
 
-    /// Handles `sideinstaller://` links and the files SideInstaller opens.
+    /// Handles `sideinstaller://` links and the files Side Installer opens.
     /// Kixou's own documents (.tendies, .batter, .passthm) are left alone.
     static func handle(_ url: URL) {
         guard url.isFileURL else {
@@ -36,52 +39,5 @@ enum SideInstallerRuntime {
             Engine.shared.installSource = .custom
             Task { await Engine.shared.importCustomIPA(from: url) }
         }
-    }
-}
-
-/// The Side Installer tab: SideInstaller's setup gate (terms, source, Apple
-/// ID) and its `RootView`, with the same environment `SideInstallerApp` gives
-/// them.
-@MainActor
-struct SideInstallerRootView: View {
-    @State private var engine = Engine.shared
-    // Checks GitHub for a newer release and drives the update banner.
-    @StateObject private var updateChecker = UpdateChecker()
-    // Held here so every screen redraws when the language setting changes.
-    @StateObject private var localizer = Localizer.shared
-    // The saved Apple IDs, shared by every screen that signs in.
-    @StateObject private var accounts = AccountStore.shared
-    /// False until the TOS is accepted on the first setup page.
-    @AppStorage(SetupView.acceptedTermsKey) private var hasAcceptedTOS = false
-    /// False until account setup is completed or skipped. Never reset, even if
-    /// all accounts are removed later.
-    @AppStorage("hasCompletedAccountSetup") private var hasCompletedAccountSetup = false
-
-    var body: some View {
-        ZStack {
-            if hasAcceptedTOS && hasCompletedAccountSetup {
-                RootView()
-                    .environment(engine)
-                    .environmentObject(updateChecker)
-                    .environmentObject(localizer)
-                    .environmentObject(accounts)
-                    .task { await updateChecker.check() }
-                    .transition(.opacity)
-            } else {
-                // The terms, the sideinstaller.net question and the Apple ID,
-                // a page each; the pages move among themselves.
-                SetupView()
-                    .environmentObject(localizer)
-                    .environmentObject(accounts)
-                    // Zoom past the camera while the app fades in beneath.
-                    .transition(.asymmetric(
-                        insertion: .identity,
-                        removal: .opacity.combined(with: .scale(scale: 1.06))))
-                    .zIndex(1)
-            }
-        }
-        .animation(.smooth(duration: 0.5), value: hasCompletedAccountSetup)
-        // Every switch in the app clicks on and off.
-        .toggleStyle(SoundingToggleStyle())
     }
 }

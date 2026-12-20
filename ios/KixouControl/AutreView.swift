@@ -30,6 +30,7 @@ private enum AutreTarget {
     case appEnergy
     case system
     case settings
+    case sideInstaller(SideInstallerRoute)
 }
 
 /// Toutes les catégories de l'application, dans l'ordre d'affichage. Chaque
@@ -37,11 +38,49 @@ private enum AutreTarget {
 /// (WorkSlop · Erosion · GestaltX) y figure : rien n'est laissé de côté.
 private enum AutreCatalog {
     static let categories: [String] = [
-        "Pilotage", "Tweaks", "Outils", "Mesures & énergie", "Système & application"
+        "Side Installer", "Pilotage", "Tweaks", "Outils", "Mesures & énergie", "Système & application"
     ]
 
     static let items: [AutreItem] = {
         var list: [AutreItem] = [
+            // MARK: Side Installer (toutes les fonctions, un toucher chacune)
+            AutreItem(id: "side-hub", category: "Side Installer", title: "Side Installer",
+                      subtitle: "Installer, signer et gérer des apps sur l'iPhone",
+                      icon: "square.and.arrow.down.on.square", tone: .cyan, target: .sideInstaller(.hub)),
+            AutreItem(id: "side-install", category: "Side Installer", title: "Installer une app",
+                      subtitle: "SideStore, LiveContainer, Madeira, AltStore ou un IPA",
+                      icon: "square.and.arrow.down", tone: .cyan, target: .sideInstaller(.install)),
+            AutreItem(id: "side-apps", category: "Side Installer", title: "Mes apps",
+                      subtitle: "Apps installées, expiration et actualisation",
+                      icon: "square.grid.2x2", tone: .purple, target: .sideInstaller(.apps)),
+            AutreItem(id: "side-account", category: "Side Installer", title: "Compte Apple",
+                      subtitle: "Comptes enregistrés et équipe de signature",
+                      icon: "person.crop.circle", tone: .cyan, target: .sideInstaller(.account)),
+            AutreItem(id: "side-pairing", category: "Side Installer", title: "Pairage",
+                      subtitle: "Fichier de pairage, génération et apps compatibles",
+                      icon: "lock.doc", tone: .orange, target: .sideInstaller(.pairing)),
+            AutreItem(id: "side-certs", category: "Side Installer", title: "Certificats",
+                      subtitle: "Certificats de développement, révocation et export",
+                      icon: "checkmark.seal", tone: .green, target: .sideInstaller(.certs)),
+            AutreItem(id: "side-jit", category: "Side Installer", title: "JIT",
+                      subtitle: "Activer le JIT pour une app installée",
+                      icon: "bolt.fill", tone: .yellow, target: .sideInstaller(.jit)),
+            AutreItem(id: "side-location", category: "Side Installer", title: "Localisation",
+                      subtitle: "Position simulée, lieux, itinéraires et trajets",
+                      icon: "location.fill", tone: .green, target: .sideInstaller(.location)),
+            AutreItem(id: "side-entitlements", category: "Side Installer", title: "Droits",
+                      subtitle: "Capacités des App ID (entitlements)",
+                      icon: "checklist", tone: .purple, target: .sideInstaller(.entitlements)),
+            AutreItem(id: "side-sources", category: "Side Installer", title: "Sources",
+                      subtitle: "Catalogues d'apps AltStore et installations",
+                      icon: "tray.and.arrow.down", tone: .cyan, target: .sideInstaller(.sources)),
+            AutreItem(id: "side-sidebyside", category: "Side Installer", title: "Side by Side",
+                      subtitle: "Installer sur un autre iPhone du réseau",
+                      icon: "arrow.left.arrow.right", tone: .purple, target: .sideInstaller(.sideBySide)),
+            AutreItem(id: "side-settings", category: "Side Installer", title: "Réglages et journal",
+                      subtitle: "Signature, connexion, serveur Anisette, IPA et journal",
+                      icon: "gearshape", tone: .neutral, target: .sideInstaller(.settings)),
+
             // MARK: Pilotage (onglets + écrans majeurs)
             AutreItem(id: "tab-console", category: "Pilotage", title: "Console",
                       subtitle: "Tableau de bord, jauge murale, scènes et protection",
@@ -274,6 +313,8 @@ struct AutreView: View {
         switch target {
         case .tab, .settings:
             EmptyView()
+        case .sideInstaller(let route):
+            sideInstallerDestination(route)
         case .tweak(let route):
             IOSTweaksHomeView(initialRoute: route)
                 .environmentObject(workSlopSelection)

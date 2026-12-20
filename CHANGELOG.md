@@ -6,6 +6,32 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Side Installer — interface Kixou native dans l'annuaire Autre (4.4, build 25)
+
+- **Interface Kixou native** : l'app SideInstaller n'est plus embarquée telle
+  quelle. Ses écrans sont réécrits en `List`/`Form` natifs (thème Kixou,
+  français, clair/sombre) dans `SideInstallerUI.swift` et
+  `SideInstallerToolsUI.swift` : hub Side Installer, installation (source,
+  canal, version, IPA personnalisé par fichier ou lien, personnalisation,
+  progression, étapes, code de pairage, guides, double authentification,
+  choix d'équipe, conflit de certificat, coût en App IDs, liens reçus),
+  compte Apple, pairage, mes apps, certificats, JIT, localisation, droits,
+  sources, Side by Side, réglages (signature importée, connexion, Anisette,
+  IPA téléchargés, journal détaillé) et journal. Tous les managers et le
+  backend copiés sont conservés à l'identique.
+- **Barre d'onglets à cinq onglets** : l'onglet Side Installer séparé est
+  retiré (avec six onglets, iOS rangeait Autre et Side Installer dans la liste
+  système « Plus », d'où deux touchers). Side Installer devient une section
+  de premier niveau de l'annuaire **Autre** : chaque fonctionnalité s'ouvre
+  en un toucher (hub, installer, mes apps, compte Apple, pairage,
+  certificats, JIT, localisation, droits, sources, Side by Side, réglages et
+  journal).
+- **Bandeau « PC injoignable »** : les bandeaux (jeton requis, PC injoignable)
+  sont placés au-dessus du `TabView` dans un `VStack` au lieu d'un
+  `safeAreaInset` : ils poussent l'écran vers le bas et ne recouvrent plus le
+  haut de l'onglet courant.
+- **Version** : app + widget + Live Activity **4.4** (build 25).
+
 ### Side Installer — onglet intégré, backend copié à l'identique (4.3, build 24)
 
 - **Onglet Side Installer** : nouvel onglet de KixouControl (entre Tweaks et
