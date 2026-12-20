@@ -24,10 +24,10 @@ struct ConfigTweaksView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .navigationTitle("Configuration")
+        .navigationTitle("Écran verrouillé et supervision")
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
-        .kitAlert("Configuration", message: $config.message)
+        .kitAlert("Écran verrouillé et supervision", message: $config.message)
         .alert("Réinitialiser la configuration ?", isPresented: $pendingReset) {
             Button("Annuler", role: .cancel) {}
             Button("Réinitialiser", role: .destructive) {

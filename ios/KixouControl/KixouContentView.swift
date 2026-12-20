@@ -410,9 +410,6 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     .disabled(rotating)
-                    Text("Tous les autres clients appairés devront saisir le nouveau jeton. Les liens de partage signés sont invalidés.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 Section("Serveurs enregistrés") {
@@ -498,7 +495,7 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     if discovery.services.isEmpty && !discovery.isSearching {
-                        Text("Le PC doit être allumé et connecté à la Box Wi-Fi (Ethernet ou Wi-Fi) ou au hotspot du PC.")
+                        Text("Aucun PC trouvé pour l'instant.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -509,7 +506,7 @@ struct ConnectionSettingsView: View {
                         .font(.caption)
                 }
 
-                Section("Adresses rapides") {
+                Section {
                     ForEach(presets.indices, id: \.self) { index in
                         Button {
                             api.serverHost = presets[index].1
@@ -525,6 +522,10 @@ struct ConnectionSettingsView: View {
                             }
                         }
                     }
+                } header: {
+                    Text("Adresses rapides")
+                } footer: {
+                    Text("Connecte l'iPhone au hotspot Wi-Fi du PC, puis utilise 192.168.137.1:8080. Sur le réseau Bbox, utilise l'IP LAN du PC ou kixou.local:8080.")
                 }
 
                 Section("Accès rapide") {
@@ -554,9 +555,6 @@ struct ConnectionSettingsView: View {
                         KixouStatusDot(active: api.isConnected)
                         Text(api.isConnected ? "Connecté" : "Hors ligne")
                         Spacer()
-                        Text(api.baseURL)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
                     }
                     HStack {
                         Text("Transport live")
@@ -595,11 +593,6 @@ struct ConnectionSettingsView: View {
                     .disabled(api.isRefreshing)
                 }
 
-                Section {
-                    Text("Connecte l'iPhone au hotspot Wi-Fi du PC, puis utilise 192.168.137.1:8080. Sur le réseau Bbox, utilise l'IP LAN du PC ou kixou.local:8080.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
             .navigationTitle("Connexion au PC")
             .navigationBarTitleDisplayMode(.inline)
@@ -620,7 +613,7 @@ struct ConnectionSettingsView: View {
                 }
                 Button("Annuler", role: .cancel) {}
             } message: {
-                Text("Le jeton actuel sera immédiatement invalide. L'app le remplacera par le nouveau.")
+                Text("Le jeton actuel sera immédiatement invalide. L'app le remplacera par le nouveau ; les autres clients et les liens de partage signés devront être mis à jour.")
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

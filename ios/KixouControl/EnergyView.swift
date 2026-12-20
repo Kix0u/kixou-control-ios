@@ -53,11 +53,7 @@ struct EnergyView: View {
     // MARK: - Score
 
     private var ecoScore: Int {
-        guard let savings = api.savings,
-              let saved = savings.savedW,
-              let baseline = savings.baselineW,
-              baseline > 0 else { return 0 }
-        return max(0, min(100, Int((saved / baseline) * 100)))
+        EcoScore.value(savedW: api.savings?.savedW, baselineW: api.savings?.baselineW)
     }
 
     private var scoreSection: some View {

@@ -162,9 +162,7 @@ struct FilesView: View {
                           tone: api.isUploading ? .orange : .purple)
             }
         } footer: {
-            Text(canUpload
-                 ? "Le fichier arrive dans le Dropzone du PC."
-                 : "Les envois sont bloqués tant que le disque du PC est plein.")
+            Text("Le fichier arrive dans le Dropzone du PC.")
         }
     }
 
@@ -306,7 +304,7 @@ struct FilesView: View {
                 Button {
                     Task { await api.pushClipboard(api.clipboardText) }
                 } label: {
-                    Label("Copier dans Windows", systemImage: "arrow.up.doc")
+                    Label("Envoyer au PC", systemImage: "arrow.up.doc")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -319,7 +317,7 @@ struct FilesView: View {
                         api.showToast("Collé depuis l'iPhone", tone: .info)
                     }
                 } label: {
-                    Label("Coller", systemImage: "doc.on.clipboard")
+                    Label("Coller (iPhone)", systemImage: "doc.on.clipboard")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -328,7 +326,7 @@ struct FilesView: View {
                     UIPasteboard.general.string = api.clipboardText
                     api.showToast("Copié sur l'iPhone", tone: .info)
                 } label: {
-                    Label("Copier", systemImage: "doc.on.doc")
+                    Label("Copier (iPhone)", systemImage: "doc.on.doc")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)

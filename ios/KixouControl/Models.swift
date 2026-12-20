@@ -579,10 +579,6 @@ struct ProcessItem: Decodable, Identifiable {
     var id: Int { pid }
 }
 
-struct ProcessesResponse: Decodable {
-    var processes: [ProcessItem] = []
-}
-
 struct ProcessCPUUsage: Decodable {
     var percent: Double?
     var threads: Int?
@@ -695,6 +691,14 @@ struct EnergySavings: Decodable {
     var cumulativeWhSaved: Double?
     var lifetimeWhSaved: Double?
     var kwhPrice: Double?
+}
+
+/// Éco-score : pourcentage de la consommation stock économisé (0 à 100).
+enum EcoScore {
+    static func value(savedW: Double?, baselineW: Double?) -> Int {
+        guard let savedW, let baselineW, baselineW > 0 else { return 0 }
+        return max(0, min(100, Int((savedW / baselineW) * 100)))
+    }
 }
 
 // MARK: - Alerts / HTTPS / diagnostics

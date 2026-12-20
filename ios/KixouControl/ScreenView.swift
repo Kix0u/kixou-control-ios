@@ -33,7 +33,7 @@ struct ScreenView: View {
             appsSection
             terminalSection
         }
-        .navigationTitle("Écran & Apps")
+        .navigationTitle("Écran distant")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
@@ -138,13 +138,13 @@ struct ScreenView: View {
             }
         } header: {
             HStack {
-                Text("Écran distant")
+                Text("Flux vidéo")
                 Spacer()
                 TechBadge(text: screenBadge,
                           tone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral))
             }
         } footer: {
-            Text("Touchez l'image pour cliquer à cet endroit sur le PC. Appui long : clic droit.")
+            Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
         }
     }
 
@@ -269,16 +269,6 @@ struct ScreenView: View {
             } label: {
                 Label("Coller le texte du presse-papiers", systemImage: "doc.on.clipboard")
             }
-            Button {
-                Task { await api.mouseButton("right", action: "click") }
-            } label: {
-                Label("Clic droit", systemImage: "cursorarrow.rays")
-            }
-            Button {
-                showFullscreen = true
-            } label: {
-                Label("Plein écran", systemImage: "arrow.up.left.and.arrow.down.right")
-            }
         }
     }
 
@@ -382,12 +372,6 @@ struct ScreenView: View {
                     .opacity(0.01)
                 )
 
-            if hardwareKeyboard {
-                Text("Clavier matériel actif — les touches vont au PC.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(keyChips.indices, id: \.self) { index in
                     Button {
@@ -447,12 +431,7 @@ struct ScreenView: View {
                 }
             }
         } header: {
-            HStack {
-                Text("Topologie d'affichage")
-                Spacer()
-                Text("\(api.monitors.count) source(s)")
-                    .foregroundStyle(.secondary)
-            }
+            Text("Topologie d'affichage")
         }
     }
 
@@ -618,18 +597,6 @@ struct ScreenView: View {
                     }
                 } label: {
                     Label("Historique", systemImage: "clock.arrow.circlepath")
-                }
-
-                Menu {
-                    if api.terminalFavorites.isEmpty {
-                        Text("Aucun favori")
-                    } else {
-                        ForEach(api.terminalFavorites, id: \.self) { item in
-                            Button(item) { command = item }
-                        }
-                    }
-                } label: {
-                    Label("Favoris", systemImage: "star")
                 }
 
                 Spacer()

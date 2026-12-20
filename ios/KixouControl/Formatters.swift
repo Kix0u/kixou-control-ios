@@ -23,10 +23,6 @@ enum Fmt {
         "\(number(value, digits: digits)) %"
     }
 
-    static func mbps(_ value: Double?) -> String {
-        "\(number(value, digits: 1)) Mbps"
-    }
-
     static func eur(_ value: Double?, digits: Int = 2) -> String {
         "\(number(value, digits: digits)) €"
     }

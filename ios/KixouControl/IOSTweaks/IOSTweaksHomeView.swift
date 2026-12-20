@@ -347,6 +347,14 @@ struct IOSTweaksHomeView: View {
                              subtitle: "Groupes, conteneurs, plists et texte, import / export.",
                              icon: "folder.badge.gearshape", tone: .cyan)
             }
+            Button {
+                KixouHaptics.tap()
+                showRespring = true
+            } label: {
+                KixouLinkRow(title: "Respring",
+                             subtitle: "Redémarre SpringBoard (NeoSpring) pour voir les changements.",
+                             icon: "arrow.clockwise", tone: .orange)
+            }
         }
     }
 

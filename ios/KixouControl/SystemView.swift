@@ -188,11 +188,6 @@ struct SystemView: View {
                     Text(minutes == 0 ? "Immédiat" : "\(minutes) min").tag(minutes)
                 }
             }
-            Text(shutdownMinutes == 0
-                 ? "Arrêt immédiat sans délai."
-                 : "Arrêt dans \(shutdownMinutes) minute(s) — annulable jusqu'au dernier moment.")
-                .font(.caption)
-                .foregroundStyle(KixouTheme.secondary)
             HStack(spacing: 8) {
                 ActionButton(title: "Programmer l'arrêt", icon: "power", tone: .red, compact: true) {
                     Task { await api.shutdown(timer: shutdownMinutes * 60) }
@@ -316,9 +311,6 @@ struct SystemView: View {
         Section {
             Toggle("Alertes actives", isOn: $alertsEnabled)
                 .tint(KixouTheme.green)
-            Text("Thermique, intrus, hotspot et boot.")
-                .font(.caption)
-                .foregroundStyle(KixouTheme.secondary)
 
             SecureField("Token Telegram (vide pour conserver)", text: $telegramToken)
                 .textInputAutocapitalization(.never)
@@ -367,7 +359,7 @@ struct SystemView: View {
                         syncAlerts()
                     }
                 }
-                ActionButton(title: "Tester", icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: "Tester alertes", icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
                     Task { await api.testAlerts() }
                 }
             }
@@ -378,7 +370,7 @@ struct SystemView: View {
                           tone: .purple)
             }
         } header: {
-            sectionHeader("Alertes & notifications", badge: alertsEnabled ? "ON" : "OFF", tone: alertsEnabled ? .green : .neutral)
+            sectionHeader("Alertes & notifications")
         } footer: {
             Text("Les jetons saisis ne sont jamais relus : laisse le champ vide pour conserver la valeur enregistrée.")
         }
@@ -422,7 +414,7 @@ struct SystemView: View {
                         await api.fetchPushStatus()
                     }
                 }
-                ActionButton(title: "Tester", icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: "Test push", icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
                     Task {
                         await api.sendPushTest()
                         await api.fetchPushStatus()
@@ -430,8 +422,7 @@ struct SystemView: View {
                 }
             }
         } header: {
-            sectionHeader("Notifications APNs", badge: status.configured ? "APNs" : "NON CONFIGURÉ",
-                          tone: status.configured ? .green : .orange)
+            sectionHeader("Notifications APNs")
         } footer: {
             Text(status.configured
                  ? "Les alertes du PC arrivent même quand l'app est en arrière-plan."
@@ -486,11 +477,11 @@ struct SystemView: View {
                 ActionButton(title: "Exporter", icon: "square.and.arrow.up", tone: .cyan, compact: true) {
                     Task { await api.exportConfig() }
                 }
-                ActionButton(title: "Importer", icon: "square.and.arrow.down", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: "Coller JSON", icon: "square.and.arrow.down", tone: .purple, filled: false, compact: true) {
                     importText = ""
                     showImport = true
                 }
-                ActionButton(title: "Fichier JSON", icon: "doc.badge.plus", tone: .neutral, filled: false, compact: true) {
+                ActionButton(title: "Importer JSON", icon: "doc.badge.plus", tone: .neutral, filled: false, compact: true) {
                     showConfigImporter = true
                 }
             }
@@ -520,12 +511,12 @@ struct SystemView: View {
                         showImport = false
                         Task { await api.importConfig(jsonString: text) }
                     } label: {
-                        Label("Importer", systemImage: "checkmark.circle.fill")
+                        Label("Importer le JSON", systemImage: "checkmark.circle.fill")
                     }
                     .disabled(importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .navigationTitle("Importer la config")
+            .navigationTitle("Coller un export JSON")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - '**/*.py'
+      - 'ios/**/*.swift'
       - 'ruff.toml'
       - 'requirements*.txt'
       - 'pytest.ini'
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - '**/*.py'
+      - 'ios/**/*.swift'
       - 'ruff.toml'
       - 'requirements*.txt'
       - 'pytest.ini'
@@ -57,6 +59,18 @@ jobs:
       # state-store and share-link tests run everywhere.
       - name: Run tests
         run: pytest tests -q
+
+  swift-dead-code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check Swift dead code
+        run: python ios/tools/check_dead_code.py
 
   pytest-windows:
     # The app is Windows-only: this job finally runs the route, screen-stream

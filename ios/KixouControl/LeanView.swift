@@ -60,7 +60,7 @@ struct LeanView: View {
                     Text(statusHint)
                         .foregroundStyle(status.isAvailable && api.leanStatusError == nil
                             ? Color.secondary : KixouTheme.orange)
-                    Text("Délai maximal : 20 s · un seul calcul à la fois sur le PC.")
+                    Text("Délai maximal : 20 s.")
                 }
             }
 
@@ -180,7 +180,7 @@ struct LeanView: View {
             if status.isBusy && !api.leanRunning {
                 return "Un calcul Lean est déjà en cours sur le PC. Tu peux l'arrêter ou attendre la fin."
             }
-            return "Lean \(status.version ?? "4") est prêt sur le PC. Le code s'exécute sur le PC ; l'iPhone n'envoie que le texte."
+            return "Le code s'exécute sur le PC ; l'iPhone n'envoie que le texte."
         }
         return status.installHint ?? "Lean 4 n'est pas détecté sur le PC."
     }
@@ -201,7 +201,6 @@ struct LeanView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            outputText("Exécution en cours…", color: KixouTheme.secondary)
         } else if let error = api.leanRunError {
             outputText(error, color: KixouTheme.red)
         } else if let result = api.leanResult {

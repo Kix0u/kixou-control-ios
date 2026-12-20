@@ -57,7 +57,6 @@ final class FormatterTests: XCTestCase {
         XCTAssertEqual(Fmt.watts(42.0), "42.0 W")
         XCTAssertEqual(Fmt.celsius(61.6), "62 °C")
         XCTAssertEqual(Fmt.percent(50.4), "50 %")
-        XCTAssertEqual(Fmt.mbps(12.34), "12.3 Mbps")
         XCTAssertEqual(Fmt.eur(1.5), "1.50 €")
         XCTAssertEqual(Fmt.kwh(0.25), "0.25 kWh")
     }
@@ -67,6 +66,140 @@ final class FormatterTests: XCTestCase {
         XCTAssertEqual("x".nilIfEmpty, "x")
         XCTAssertEqual(true.onOff, "ON")
         XCTAssertEqual(false.onOff, "OFF")
+    }
+
+    func testIntFallbackAndRounding() {
+        XCTAssertEqual(Fmt.int(nil), "--")
+        XCTAssertEqual(Fmt.int(.infinity), "--")
+        XCTAssertEqual(Fmt.int(61.6), "62")
+        XCTAssertEqual(Fmt.int(61.4), "61")
+    }
+
+    func testClockAndBytesFallbacks() {
+        XCTAssertEqual(Fmt.clock(nil), "--:--")
+        XCTAssertNotEqual(Fmt.clock(0), "--:--")
+        XCTAssertEqual(Fmt.bytes(nil), "--")
+        XCTAssertFalse(Fmt.bytes(0).isEmpty)
+    }
+}
+
+final class EcoScoreTests: XCTestCase {
+    func testMissingOrInvalidBaselineReturnsZero() {
+        XCTAssertEqual(EcoScore.value(savedW: nil, baselineW: 100), 0)
+        XCTAssertEqual(EcoScore.value(savedW: 20, baselineW: nil), 0)
+        XCTAssertEqual(EcoScore.value(savedW: 20, baselineW: 0), 0)
+        XCTAssertEqual(EcoScore.value(savedW: 20, baselineW: -10), 0)
+    }
+
+    func testScoreIsPercentageAndClamped() {
+        XCTAssertEqual(EcoScore.value(savedW: 25, baselineW: 100), 25)
+        XCTAssertEqual(EcoScore.value(savedW: 30, baselineW: 80), 37)
+        XCTAssertEqual(EcoScore.value(savedW: 0, baselineW: 100), 0)
+        XCTAssertEqual(EcoScore.value(savedW: -15, baselineW: 100), 0)
+        XCTAssertEqual(EcoScore.value(savedW: 140, baselineW: 100), 100)
+    }
+}
+
+final class EnergyModelTests: XCTestCase {
+    private func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return decoder
+    }
+
+    func testEnergySummaryDecodesSeriesWindowsAndTariff() throws {
+        let json = """
+        {
+          "range": "24h",
+          "days": 1,
+          "bucket_seconds": 3600,
+          "series": [
+            {"t": 1700000000, "kwh": 0.05, "avg_w": 42.5, "peak_w": 88.0},
+            {"t": 1700003600, "kwh": 0.04, "avg_w": 38.0, "peak_w": 70.5}
+          ],
+          "window": {"kwh": 1.2, "avg_w": 50.0, "peak_w": 120.0, "samples": 10, "cost_eur": 0.30},
+          "today": {"kwh": 0.5, "avg_w": 20.8, "peak_w": 60.0, "samples": 5, "cost_eur": 0.12},
+          "week": {"kwh": 3.4, "avg_w": 20.2, "peak_w": 100.0, "samples": 30, "cost_eur": 0.85},
+          "tariff_eur_kwh": 0.2516,
+          "config": {"tariff_eur_kwh": 0.2516}
+        }
+        """
+        let summary = try makeDecoder().decode(EnergySummary.self, from: Data(json.utf8))
+        XCTAssertEqual(summary.range, "24h")
+        XCTAssertEqual(summary.days, 1)
+        XCTAssertEqual(summary.bucketSeconds, 3600)
+        XCTAssertEqual(summary.series.count, 2)
+        XCTAssertEqual(summary.series[0].avgW ?? 0, 42.5, accuracy: 0.001)
+        XCTAssertEqual(summary.series[1].t, 1700003600)
+        XCTAssertEqual(summary.window?.costEur ?? 0, 0.30, accuracy: 0.001)
+        XCTAssertEqual(summary.today?.samples, 5)
+        XCTAssertEqual(summary.week?.avgW ?? 0, 20.2, accuracy: 0.001)
+        XCTAssertEqual(summary.tariffEurKwh ?? 0, 0.2516, accuracy: 0.0001)
+        XCTAssertEqual(summary.config?.tariffEurKwh ?? 0, 0.2516, accuracy: 0.0001)
+    }
+
+    func testMonthlyReportDecodesTotalsSeriesAndProfiles() throws {
+        let json = """
+        {
+          "days": 30,
+          "since": 1700000000,
+          "kwh": 12.5,
+          "cost_eur": 3.15,
+          "co2_kg": 0.7,
+          "avg_w": 17.4,
+          "peak_w": 210.0,
+          "samples": 1440,
+          "tariff_eur_kwh": 0.2516,
+          "co2_g_per_kwh": 56.0,
+          "series": [
+            {"date": "2026-12-19", "kwh": 0.42, "avg_w": 17.5, "peak_w": 85.0}
+          ],
+          "profiles": [
+            {"profile": "ULTRA_ECO", "samples": 120, "avg_w": 12.0, "peak_w": 30.0},
+            {"profile": "STOCK_GAMING", "samples": 60, "avg_w": 45.0, "peak_w": 120.0},
+            {"profile": "UNKNOWN", "samples": 1, "avg_w": 10.0, "peak_w": 11.0}
+          ]
+        }
+        """
+        let report = try makeDecoder().decode(MonthlyReport.self, from: Data(json.utf8))
+        XCTAssertEqual(report.days, 30)
+        XCTAssertEqual(report.since, 1700000000)
+        XCTAssertEqual(report.kwh ?? 0, 12.5, accuracy: 0.001)
+        XCTAssertEqual(report.costEur ?? 0, 3.15, accuracy: 0.001)
+        XCTAssertEqual(report.co2Kg ?? 0, 0.7, accuracy: 0.001)
+        XCTAssertEqual(report.avgW ?? 0, 17.4, accuracy: 0.001)
+        XCTAssertEqual(report.peakW ?? 0, 210.0, accuracy: 0.001)
+        XCTAssertEqual(report.samples, 1440)
+        XCTAssertEqual(report.tariffEurKwh ?? 0, 0.2516, accuracy: 0.0001)
+        XCTAssertEqual(report.co2GPerKwh ?? 0, 56.0, accuracy: 0.001)
+        XCTAssertEqual(report.series.count, 1)
+        XCTAssertEqual(report.series[0].id, "2026-12-19")
+        XCTAssertEqual(report.series[0].peakW ?? 0, 85.0, accuracy: 0.001)
+        XCTAssertEqual(report.profiles.map(\.title), ["Ultra éco", "Stock", "UNKNOWN"])
+        XCTAssertEqual(report.profiles[0].samples, 120)
+    }
+
+    func testEnergySavingsDecodesPowerAndTotals() throws {
+        let json = """
+        {
+          "current_w": 20.0,
+          "baseline_w": 80.0,
+          "saved_w": 60.0,
+          "saved_kwh_day": 1.44,
+          "saved_eur_day": 0.36,
+          "saved_eur_month": 10.9,
+          "cumulative_wh_saved": 500.0,
+          "lifetime_wh_saved": 9000.0,
+          "kwh_price": 0.25
+        }
+        """
+        let savings = try makeDecoder().decode(EnergySavings.self, from: Data(json.utf8))
+        XCTAssertEqual(savings.currentW ?? 0, 20.0, accuracy: 0.001)
+        XCTAssertEqual(savings.baselineW ?? 0, 80.0, accuracy: 0.001)
+        XCTAssertEqual(savings.savedW ?? 0, 60.0, accuracy: 0.001)
+        XCTAssertEqual(savings.savedEurMonth ?? 0, 10.9, accuracy: 0.001)
+        XCTAssertEqual(savings.lifetimeWhSaved ?? 0, 9000.0, accuracy: 0.001)
+        XCTAssertEqual(EcoScore.value(savedW: savings.savedW, baselineW: savings.baselineW), 75)
     }
 }
 

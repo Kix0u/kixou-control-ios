@@ -26,21 +26,21 @@ struct AuditView: View {
                         showClearConfirm = true
                     }
                 }
-            } header: {
-                HStack {
-                    Text("Historique")
-                    Spacer()
-                    TechBadge(text: "\(entries.count)", tone: entries.isEmpty ? .neutral : .cyan)
-                }
             }
 
-            Section("Derniers changements") {
+            Section {
                 if entries.isEmpty {
                     EmptyStateRow(text: "Journal vide. Change de profil pour créer la première entrée.")
                 } else {
                     ForEach(entries) { entry in
                         row(entry)
                     }
+                }
+            } header: {
+                HStack {
+                    Text("Historique")
+                    Spacer()
+                    TechBadge(text: "\(entries.count)", tone: entries.isEmpty ? .neutral : .cyan)
                 }
             }
         }
@@ -71,7 +71,7 @@ struct AuditView: View {
                 Text(Fmt.clock(entry.ts))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(KixouTheme.secondary)
-                Text(entry.action ?? "action")
+                Text(entry.action ?? "—")
                     .font(.subheadline.monospaced())
                     .lineLimit(1)
                 Spacer(minLength: 4)

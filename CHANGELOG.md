@@ -6,6 +6,42 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Passe doublons Outils PC / Connexion, garde-fou et tests (4.4, build 41)
+
+- **Écran distant** : titre aligné sur « Écran distant », section « Flux vidéo »,
+  actions « Clic droit » et « Plein écran » retirées (déjà sur l'image et le
+  trackpad), menu Favoris retiré (les puces restent), compteur de topologie et
+  texte d'état clavier redondants retirés.
+- **Fichiers** : message d'envoi bloqué en double retiré, libellés du
+  presse-papiers clarifiés (« Envoyer au PC », « Coller (iPhone) »,
+  « Copier (iPhone) »).
+- **Système** : légende du délai d'arrêt retirée (le picker la donne), ligne
+  d'événements d'alertes retirée (les toggles la donnent), badges d'état
+  redondants des alertes et APNs retirés, boutons « Tester alertes » et
+  « Test push », actions de config clarifiées (« Coller JSON »,
+  « Importer JSON »).
+- **Lean 4** : message « Exécution en cours » en double retiré, version
+  redondante du hint retirée, footer réduit au délai.
+- **Journal d'audit** : en-têtes « Historique » et « Derniers changements »
+  fusionnés, action sans nom affichée « — ».
+- **Connexion au PC** : paragraphe final fusionné dans le footer « Adresses
+  rapides », URL retirée de la ligne État (déjà dans Accès rapide), textes de
+  révocation du jeton dédoublonnés, état vide de découverte raccourci.
+- **Tweaks** : ligne visible « Respring » dans le hub (Thèmes & système) ;
+  écran « Configuration » renommé « Écran verrouillé et supervision » comme
+  dans le hub.
+- **Code mort** : `Fmt.mbps`, `ProcessesResponse`,
+  `SharedApplicationInventory.invalidate` supprimés. Côté SideInstaller
+  amont : écrans `AboutView`, `CertsView`, `JITView`, `PairingView` supprimés
+  et `RootView.swift` réduit à `ToolPopup` ; les composants partagés restent.
+- **Garde-fou** : `ios/tools/check_dead_code.py` liste les vues, types, routes
+  et fonctions sans référence (hors SideInstaller/ios-app) et tourne dans le
+  workflow Lint (job `swift-dead-code`).
+- **Tests** : `KixouCoreTests` couvre `Fmt.int/clock/bytes`, le calcul
+  `EcoScore` et le décodage de `EnergySummary`, `MonthlyReport` et
+  `EnergySavings`.
+- **Version** : app + widget + Live Activity **4.4** (build 41).
+
 ### Respring visible sans document chargé (4.4, build 40)
 
 - **Préréglages** : le bouton « Respring (NeoSpring) » est aussi affiché

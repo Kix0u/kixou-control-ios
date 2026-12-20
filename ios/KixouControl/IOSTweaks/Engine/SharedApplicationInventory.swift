@@ -26,11 +26,6 @@ final class SharedApplicationInventory: @unchecked Sendable {
     private var checked = Date.distantPast
     private var discovered = Date.distantPast
     init(storage: URL, device: String) { self.storage = storage; self.device = device }
-    func invalidate() {
-        lock.lock(); defer { lock.unlock() }
-        checked = .distantPast
-        discovered = .distantPast
-    }
     func inventory(discover: Bool, loader: (Bool) -> LaunchArtworkInventory) -> LaunchArtworkInventory {
         lock.lock(); defer { lock.unlock() }
         if !loaded {
