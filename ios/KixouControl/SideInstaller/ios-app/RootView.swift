@@ -123,7 +123,7 @@ struct RootView: View {
         // The certificate siboot handed over, once there's an Apple ID to
         // check it against (at launch, or when one is added).
         .task { certManager.importHandedOverCertificate() }
-        // In a re-signed SideInstaller's first launch, what the copy it
+        // In a re-signed Control Center's first launch, what the copy it
         // replaces handed over.
         .task { engine.takeInHandoff() }
         // When the active Apple ID changes, drop all four cached Apple sessions
@@ -136,8 +136,8 @@ struct RootView: View {
             // A new Apple ID may be the one the handed-over certificate is for.
             certManager.importHandedOverCertificate()
         }
-        // The sources are checked for updates once when SideInstaller opens,
-        // as SideInstallerApp checks SideInstaller itself, so the Sources tile
+        // The sources are checked for updates once when Control Center opens,
+        // as SideInstallerApp checks Control Center itself, so the Sources tile
         // can show how many there are.
         .task { await sourcesManager.checkAtLaunch(apps: appsManager) }
         .tint(Theme.accent)

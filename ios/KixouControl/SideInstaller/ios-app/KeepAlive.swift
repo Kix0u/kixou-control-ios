@@ -113,7 +113,7 @@ final class KeepAlive: NSObject {
                       self.audioRunning, !self.interrupted, !self.isPlaying else { return }
                 if self.restart(after: cause) { return }
             }
-            self?.log("Keep-alive: silent audio didn't restart after \(cause). It tries again when SideInstaller is opened.")
+            self?.log("Keep-alive: silent audio didn't restart after \(cause). It tries again when Control Center is opened.")
         }
     }
 
@@ -200,7 +200,7 @@ final class KeepAlive: NSObject {
         // the app comes back.
         observe(UIApplication.didBecomeActiveNotification) { me, _ in
             me.interrupted = false
-            me.resume(after: "SideInstaller was opened again")
+            me.resume(after: "Control Center was opened again")
         }
     }
 
@@ -266,7 +266,7 @@ final class KeepAlive: NSObject {
     /// iLoader X found (iamgasgass/iLoaderX 2cec6eb): the silent audio, looked
     /// at every 2 s and taken back when an app's own audio has it (a game's
     /// can hold it without iOS ever saying the interruption ended); background
-    /// location, where SideInstaller already has access (it isn't asked for
+    /// location, where Control Center already has access (it isn't asked for
     /// here); and a background task. A debugger that iOS suspends leaves the
     /// app it's attached to frozen at its next JIT request.
     func startDebugSession() {
@@ -277,9 +277,9 @@ final class KeepAlive: NSObject {
         case .authorizedAlways, .authorizedWhenInUse:
             startLocation()
         default:
-            log("Keep-alive: SideInstaller has no location access, so the debugger stays up on audio alone.")
+            log("Keep-alive: Control Center has no location access, so the debugger stays up on audio alone.")
         }
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "SideInstaller JIT") { [weak self] in
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Control Center JIT") { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.log("Keep-alive: the debugger's background task ran out; audio and location go on.")

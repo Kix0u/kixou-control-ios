@@ -30,14 +30,14 @@ let koreanStrings: [String: String] = [
     // Pre-iOS 27: the pairing file has to be imported
 
     "You'll need a pairing file": "페어링 파일이 필요합니다",
-    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.":
-        "이 iPhone의 iOS 버전은 %@입니다. 자기 자신과 페어링할 수 있는 것은 iOS %@ 이상뿐이라서, 컴퓨터에서 jitterbugpair나 pymobiledevice3로 페어링 파일을 만들어 앱으로 가져와야 합니다. 방법은 SideInstaller가 안내해 드립니다.",
+    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
+        "이 iPhone의 iOS 버전은 %@입니다. 자기 자신과 페어링할 수 있는 것은 iOS %@ 이상뿐이라서, 컴퓨터에서 jitterbugpair나 pymobiledevice3로 페어링 파일을 만들어 앱으로 가져와야 합니다. 방법은 Control Center가 안내해 드립니다.",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "iOS %@로 업데이트하세요",
-    "This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "이 iPhone은 iOS %@ 업데이트를 받을 수 있습니다. 업데이트하면 iPhone이 자기 자신과 페어링하므로 컴퓨터 없이 SideInstaller를 사용할 수 있고, 페어링 파일을 만들 필요도 없습니다. 설정 › 일반 › 소프트웨어 업데이트에서 업데이트하세요.",
+    "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
+        "이 iPhone은 iOS %@ 업데이트를 받을 수 있습니다. 업데이트하면 iPhone이 자기 자신과 페어링하므로 컴퓨터 없이 Control Center를 사용할 수 있고, 페어링 파일을 만들 필요도 없습니다. 설정 › 일반 › 소프트웨어 업데이트에서 업데이트하세요.",
     "OK": "확인",
 
     // MARK: - Account setup & Settings › Account
@@ -57,15 +57,15 @@ let koreanStrings: [String: String] = [
     "In use": "사용 중",
     "Edit": "편집",
     "Remove": "삭제",
-    "No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in.":
-        "저장된 Apple ID가 없습니다. 하나 추가하면 SideInstaller가 로그인할 때마다 사용합니다.",
+    "No Apple ID saved yet. Add one and Control Center will use it for every sign-in.":
+        "저장된 Apple ID가 없습니다. 하나 추가하면 Control Center가 로그인할 때마다 사용합니다.",
     "Saved in this iPhone's keychain, and sent only to Apple when signing in. Swipe a row to edit its password or remove it.":
         "이 iPhone의 키체인에 저장되며, 로그인할 때 Apple에만 전송됩니다. 행을 살짝 밀면 암호를 수정하거나 삭제할 수 있습니다.",
     "Remove this Apple ID?": "이 Apple ID를 삭제하시겠습니까?",
     "“%@” and its saved password will be deleted from this iPhone. Nothing changes on your Apple account.":
         "“%@” 및 저장된 암호가 이 iPhone에서 삭제됩니다. Apple 계정에는 아무 영향이 없습니다.",
-    "This iPhone's keychain refused to store the password (error %d), so it's kept only until SideInstaller quits.":
-        "이 iPhone의 키체인이 암호 저장을 거부했습니다(오류 %d). SideInstaller를 종료하기 전까지만 보관됩니다.",
+    "This iPhone's keychain refused to store the password (error %d), so it's kept only until Control Center quits.":
+        "이 iPhone의 키체인이 암호 저장을 거부했습니다(오류 %d). Control Center를 종료하기 전까지만 보관됩니다.",
     "No Apple ID saved. Add one in Settings › Account.": "저장된 Apple ID가 없습니다. 설정 › 계정에서 추가하세요.",
 
     "Add your Apple ID": "Apple ID 추가하기",
@@ -130,8 +130,8 @@ let koreanStrings: [String: String] = [
     "Tunnel connected": "터널 연결됨",
     "Tunnel off": "터널 꺼짐",
     "Update available": "업데이트 가능",
-    "SideInstaller %@ is available — you're on %@.":
-        "SideInstaller %@ 버전을 사용할 수 있습니다. 현재 버전은 %@입니다.",
+    "Control Center %@ is available — you're on %@.":
+        "Control Center %@ 버전을 사용할 수 있습니다. 현재 버전은 %@입니다.",
     "Get the latest version": "최신 버전 받기",
 
     // Release notes (About, the update banner's "What's new")
@@ -160,12 +160,12 @@ let koreanStrings: [String: String] = [
     "Replace": "교체",
     "or": "또는",
     "Paste a download link": "다운로드 링크 붙여넣기",
-    "SideInstaller recognizes this as %@ and sets it up just like its own download.":
-        "SideInstaller가 이 파일을 %@(으)로 인식하여 직접 다운로드한 경우와 똑같이 설정합니다.",
+    "Control Center recognizes this as %@ and sets it up just like its own download.":
+        "Control Center가 이 파일을 %@(으)로 인식하여 직접 다운로드한 경우와 똑같이 설정합니다.",
     "Downloading… %d%%": "다운로드 중… %d%%",
     "iOS %@ required": "iOS %@ 필요",
-    "This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
-        "이 iPhone의 iOS 버전은 %@이므로 SideInstaller로 설치할 수 없습니다. 설정 › 일반 › 소프트웨어 업데이트에서 iOS %@ 이상으로 업데이트하세요.",
+    "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
+        "이 iPhone의 iOS 버전은 %@이므로 Control Center로 설치할 수 없습니다. 설정 › 일반 › 소프트웨어 업데이트에서 iOS %@ 이상으로 업데이트하세요.",
     "Pairing code": "페어링 코드",
     "Type this into the prompt in Settings.":
         "설정의 입력창에 이 코드를 입력하세요.",
@@ -262,8 +262,8 @@ let koreanStrings: [String: String] = [
     "failed: empty pairing file": "실패: 페어링 파일이 비어 있음",
     "failed: %@": "실패: %@",
     "Pairing is already in progress.": "이미 페어링이 진행 중입니다.",
-    "Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.":
-        "로컬 네트워크 권한이 꺼져 있습니다. 설정 › SideInstaller › 로컬 네트워크에서 켠 뒤 다시 시도하세요.",
+    "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
+        "로컬 네트워크 권한이 꺼져 있습니다. 설정 › Control Center › 로컬 네트워크에서 켠 뒤 다시 시도하세요.",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
         "페어링 결과 파일이 비어 있습니다. 페어링 요청을 승인했는지 확인한 뒤 다시 시도하세요.",
 
@@ -288,11 +288,11 @@ let koreanStrings: [String: String] = [
     "This certificate has no serial number, so it can't be revoked.":
         "이 인증서에는 일련번호가 없어서 폐기할 수 없습니다.",
 
-    // Export: the certificate SideInstaller signs with, as a .p12
+    // Export: the certificate Control Center signs with, as a .p12
     "This certificate has no serial number, so it can't be exported.":
         "이 인증서에는 일련번호가 없어서 내보낼 수 없습니다.",
-    "Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
-        "SideInstaller가 서명에 사용하는 인증서만 내보낼 수 있습니다. 다른 인증서의 개인 키는 Apple에 인증서를 요청한 기기에만 남아 있습니다.",
+    "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
+        "Control Center가 서명에 사용하는 인증서만 내보낼 수 있습니다. 다른 인증서의 개인 키는 Apple에 인증서를 요청한 기기에만 남아 있습니다.",
     "Couldn't export the certificate: %@": "인증서를 내보내지 못했습니다: %@",
     "Export certificate": "인증서 내보내기",
     "Password (optional)": "암호(선택)",
@@ -300,42 +300,42 @@ let koreanStrings: [String: String] = [
     "Exporting": "내보내는 중",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
         "이 인증서와 개인 키를 .p12 파일로 저장합니다. 다른 서명 앱이나 컴퓨터에서 서명할 때 사용할 수 있습니다. 암호를 정하면 파일을 가져올 때 필요합니다. 비워 두어도 서명 앱은 가져올 수 있지만 Mac은 가져올 수 없습니다. 파일은 본인만 보관하세요.",
-    "SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
-        "SideInstaller는 서명에 사용하는 인증서만 내보낼 수 있는데, 이 목록에는 해당하는 인증서가 없습니다. 인증서의 개인 키는 Apple에 인증서를 요청한 기기에만 남아 있기 때문입니다.",
-    "SideInstaller signs with this one": "SideInstaller가 이 인증서로 서명합니다",
-    "SideInstaller itself is signed with this one": "SideInstaller 자체가 이 인증서로 서명되었습니다",
+    "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
+        "Control Center는 서명에 사용하는 인증서만 내보낼 수 있는데, 이 목록에는 해당하는 인증서가 없습니다. 인증서의 개인 키는 Apple에 인증서를 요청한 기기에만 남아 있기 때문입니다.",
+    "Control Center signs with this one": "Control Center가 이 인증서로 서명합니다",
+    "Control Center itself is signed with this one": "Control Center 자체가 이 인증서로 서명되었습니다",
 
     // MARK: - SideStore's certificate (sidestore://certificate)
 
     "Use SideStore's certificate": "SideStore의 인증서 사용",
     "Checking the certificate": "인증서 확인 중",
-    "SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideStore가 열리고 자신의 인증서를 돌려보냅니다. 그러면 SideInstaller도 같은 인증서로 서명하므로, 무료 Apple ID에서도 두 앱이 서로의 인증서를 폐기할 필요가 없습니다.",
-    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
-        "Apple은 이 Apple ID에 서명 인증서를 2개 발급하지 않습니다. 이미 있는 인증서를 SideStore가 만들었다면 SideInstaller도 그 인증서로 서명할 수 있으며, 아무것도 폐기되지 않습니다. 그 인증서를 폐기해도 설치를 계속할 수 있지만, 이 작업은 되돌릴 수 없습니다.",
-    "If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.":
-        "SideStore가 만든 인증서라면 위의 “SideStore의 인증서 사용”을 탭하세요. SideInstaller도 그 인증서로 서명하며, 아무것도 폐기되지 않습니다.",
-    "SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
-        "이제부터 SideInstaller는 “%@” 인증서로 서명합니다. 폐기된 것은 없으므로 이 인증서로 이미 서명한 앱은 계속 작동합니다.",
-    "SideInstaller already signs with “%@”.": "SideInstaller는 이미 “%@” 인증서로 서명하고 있습니다.",
+    "SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "SideStore가 열리고 자신의 인증서를 돌려보냅니다. 그러면 Control Center도 같은 인증서로 서명하므로, 무료 Apple ID에서도 두 앱이 서로의 인증서를 폐기할 필요가 없습니다.",
+    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
+        "Apple은 이 Apple ID에 서명 인증서를 2개 발급하지 않습니다. 이미 있는 인증서를 SideStore가 만들었다면 Control Center도 그 인증서로 서명할 수 있으며, 아무것도 폐기되지 않습니다. 그 인증서를 폐기해도 설치를 계속할 수 있지만, 이 작업은 되돌릴 수 없습니다.",
+    "If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.":
+        "SideStore가 만든 인증서라면 위의 “SideStore의 인증서 사용”을 탭하세요. Control Center도 그 인증서로 서명하며, 아무것도 폐기되지 않습니다.",
+    "Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
+        "이제부터 Control Center는 “%@” 인증서로 서명합니다. 폐기된 것은 없으므로 이 인증서로 이미 서명한 앱은 계속 작동합니다.",
+    "Control Center already signs with “%@”.": "Control Center는 이미 “%@” 인증서로 서명하고 있습니다.",
     "That certificate isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID (SideStore may be signed in with a different one). Nothing was changed.":
         "이 Apple ID의 인증서가 아닙니다. 이미 폐기되었거나 다른 Apple ID의 인증서입니다(SideStore에 다른 Apple ID로 로그인되어 있을 수 있습니다). 변경된 것은 없습니다.",
     "The certificate siboot left isn't one of this Apple ID's: it has been revoked, or siboot signed in with another Apple ID. Nothing was changed.":
         "siboot가 남긴 인증서는 이 Apple ID의 인증서가 아닙니다. 이미 폐기되었거나 siboot에서 다른 Apple ID로 로그인했습니다. 변경된 것은 없습니다.",
-    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.":
-        "siboot가 남긴 인증서를 함께 남긴 암호로 열 수 없었습니다. 변경된 것은 없습니다. 같은 인증서로 서명하려면 siboot로 SideInstaller를 다시 설치하세요.",
+    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
+        "siboot가 남긴 인증서를 함께 남긴 암호로 열 수 없었습니다. 변경된 것은 없습니다. 같은 인증서로 서명하려면 siboot로 Control Center를 다시 설치하세요.",
     "Couldn't use that certificate: %@": "해당 인증서를 사용하지 못했습니다: %@",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "이 iPhone에 SideStore가 설치되어 있지 않아서 가져올 인증서가 없습니다.",
-    "Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
-        "LiveContainer 안에서는 SideStore가 인증서를 SideInstaller로 돌려보낼 수 없고, LiveContainer에도 아직 인증서가 없습니다. LiveContainer의 설정에서 “Import Certificate From SideStore”를 탭한 다음(SideStore에 인증서가 없다면 먼저 SideStore에 로그인하세요) 여기서 다시 시도하세요.",
+    "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
+        "LiveContainer 안에서는 SideStore가 인증서를 Control Center로 돌려보낼 수 없고, LiveContainer에도 아직 인증서가 없습니다. LiveContainer의 설정에서 “Import Certificate From SideStore”를 탭한 다음(SideStore에 인증서가 없다면 먼저 SideStore에 로그인하세요) 여기서 다시 시도하세요.",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "LiveContainer가 SideStore용으로 보관한 인증서는 이 Apple ID의 인증서가 아닙니다. 이미 폐기되었거나 다른 Apple ID의 인증서입니다. 변경된 것은 없습니다. 그 사이 SideStore가 새 인증서를 만들었다면 LiveContainer의 설정에서 “Refresh Certificate from SideStore”를 탭한 다음 여기서 다시 시도하세요.",
-    "SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideInstaller가 LiveContainer에서 SideStore의 인증서를 가져와 같은 인증서로 서명하므로, 무료 Apple ID에서도 두 앱이 서로의 인증서를 폐기할 필요가 없습니다.",
+    "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "Control Center가 LiveContainer에서 SideStore의 인증서를 가져와 같은 인증서로 서명하므로, 무료 Apple ID에서도 두 앱이 서로의 인증서를 폐기할 필요가 없습니다.",
     "Sign with this certificate?": "이 인증서로 서명하시겠습니까?",
-    "A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
-        "링크를 통해 SideInstaller에 서명 인증서가 전달되었습니다. 직접 요청한 경우에만 사용하세요. 사용하면 SideInstaller가 자체 인증서 대신 이 인증서로 앱에 서명합니다. 내 Apple ID의 인증서 중 하나인 경우에만 사용됩니다.",
+    "A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
+        "링크를 통해 Control Center에 서명 인증서가 전달되었습니다. 직접 요청한 경우에만 사용하세요. 사용하면 Control Center가 자체 인증서 대신 이 인증서로 앱에 서명합니다. 내 Apple ID의 인증서 중 하나인 경우에만 사용됩니다.",
     "Use it": "사용",
     "That link was meant to carry a signing certificate, but what it holds can't be read.":
         "이 링크는 서명 인증서를 전달하려는 것이었지만, 담긴 내용을 읽을 수 없습니다.",
@@ -436,8 +436,8 @@ let koreanStrings: [String: String] = [
     "%d App ID": "App ID %d개",
     "%d App IDs": "App ID %d개",
     "No App IDs": "App ID 없음",
-    "This Apple ID hasn't registered any apps yet. Install something with SideInstaller first, then come back.":
-        "이 Apple ID로 등록된 앱이 아직 없습니다. 먼저 SideInstaller로 앱을 설치한 뒤 다시 확인하세요.",
+    "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
+        "이 Apple ID로 등록된 앱이 아직 없습니다. 먼저 Control Center로 앱을 설치한 뒤 다시 확인하세요.",
     "Memory and performance": "메모리 및 성능",
     "Other free capabilities": "기타 무료 기능",
     "Beta": "베타",
@@ -455,8 +455,8 @@ let koreanStrings: [String: String] = [
     "Reading the device": "기기를 읽는 중",
 
     // Refresh all: signing the installed apps again.
-    "iOS %@ isn't supported — SideInstaller needs iOS %@ or later.":
-        "iOS %@ 버전은 지원되지 않습니다. SideInstaller는 iOS %@ 이상이 필요합니다.",
+    "iOS %@ isn't supported — Control Center needs iOS %@ or later.":
+        "iOS %@ 버전은 지원되지 않습니다. Control Center는 iOS %@ 이상이 필요합니다.",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). Under Tools › Certificates, use SideStore's certificate or revoke that one, then refresh again.":
         "Apple이 이 Apple ID에 서명 인증서를 발급하지 않습니다. 이미 인증서가 있다고 응답했습니다(오류 7460). 도구 › 인증서에서 SideStore의 인증서를 사용하거나 기존 인증서를 폐기한 뒤 다시 갱신하세요.",
     "An install is already running. Wait for it to finish, then refresh.":
@@ -483,10 +483,10 @@ let koreanStrings: [String: String] = [
     "Waiting": "대기 중",
     "In progress": "진행 중",
     "Failed": "실패",
-    "%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
-        "이 목록의 앱 %d개는 SideInstaller에 IPA가 없어 이 화면에서 갱신할 수 없습니다. 해당 앱을 설치한 도구에서 갱신하거나, 먼저 .ipa를 가져오세요.",
-    "%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
-        "이 목록의 앱 %d개는 SideInstaller에 IPA가 없어 이 화면에서 갱신할 수 없습니다. 해당 앱을 설치한 도구에서 갱신하거나, 먼저 .ipa를 가져오세요.",
+    "%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
+        "이 목록의 앱 %d개는 Control Center에 IPA가 없어 이 화면에서 갱신할 수 없습니다. 해당 앱을 설치한 도구에서 갱신하거나, 먼저 .ipa를 가져오세요.",
+    "%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
+        "이 목록의 앱 %d개는 Control Center에 IPA가 없어 이 화면에서 갱신할 수 없습니다. 해당 앱을 설치한 도구에서 갱신하거나, 먼저 .ipa를 가져오세요.",
     "%d app": "앱 %d개",
     "%d apps": "앱 %d개",
     "%d app needs refreshing": "앱 %d개 갱신 필요",
@@ -598,10 +598,10 @@ let koreanStrings: [String: String] = [
     "Starts with %@": "%@부터 시작",
     "Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.":
         "자동은 마지막으로 로그인에 성공한 서버부터 시작해서, 작동할 가능성이 높은 순서대로 나머지 서버를 시도합니다.",
-    "Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others.":
-        "이 서버만 시도합니다. 실패하면 로그인도 실패하므로, 자동을 선택해 SideInstaller가 다른 서버를 시도하게 하세요.",
-    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.":
-        "설정 › Anisette 서버에서 선택한 서버만 시도했습니다. 그곳에서 자동을 선택하면 실패했을 때 SideInstaller가 다른 서버를 시도합니다.",
+    "Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others.":
+        "이 서버만 시도합니다. 실패하면 로그인도 실패하므로, 자동을 선택해 Control Center가 다른 서버를 시도하게 하세요.",
+    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.":
+        "설정 › Anisette 서버에서 선택한 서버만 시도했습니다. 그곳에서 자동을 선택하면 실패했을 때 Control Center가 다른 서버를 시도합니다.",
     "Device IP": "기기 IP",
     "Advanced": "고급",
     "Clear": "지우기",
@@ -678,28 +678,28 @@ let koreanStrings: [String: String] = [
         "%@에서 Apple ID 로그인에 실패했습니다. 오류: %@",
     "Apple ID sign-in failed on %@. Error via %@: %@":
         "%@에서 Apple ID 로그인에 실패했습니다. %@ 경유 오류: %@",
-    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.":
-        "Apple 로그인 서버가 요청을 거부했습니다(HTTP 503). 암호나 Anisette 서버 문제가 아니므로 다른 서버를 시도해도 소용없습니다. 나중에 다시 시도하거나 SideInstaller를 업데이트하세요.",
+    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.":
+        "Apple 로그인 서버가 요청을 거부했습니다(HTTP 503). 암호나 Anisette 서버 문제가 아니므로 다른 서버를 시도해도 소용없습니다. 나중에 다시 시도하거나 Control Center를 업데이트하세요.",
     "“%@” makes its anisette data with Apple's Android library, and Apple now refuses to finish signing in through those servers (error -80046), after your password and code. In Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "“%@”은(는) Apple의 Android 라이브러리로 anisette 데이터를 만들며, 이제 Apple은 암호와 코드를 입력한 뒤 이러한 서버를 통한 로그인 완료를 거부합니다(오류 -80046). 설정 › Anisette 서버에서 자동 또는 “SideStore (New)” 같은 Mac 서버를 선택하세요.",
-    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.":
-        "Apple이 로그인 완료를 거부했습니다(오류 -80046). 지금까지 허용하던 Mac anisette 서버를 통해서도 마찬가지였습니다. 나중에 다시 시도하거나 SideInstaller 업데이트가 있는지 확인하세요.",
+    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.":
+        "Apple이 로그인 완료를 거부했습니다(오류 -80046). 지금까지 허용하던 Mac anisette 서버를 통해서도 마찬가지였습니다. 나중에 다시 시도하거나 Control Center 업데이트가 있는지 확인하세요.",
     "Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "Apple이 “%@”을(를) 통한 로그인 완료를 거부했습니다(오류 -80046). 이제 Apple은 macOS 라이브러리를 사용하는 anisette 서버를 통한 로그인만 허용합니다. 설정 › Anisette 서버에서 자동 또는 “SideStore (New)” 같은 Mac 서버를 선택하세요.",
     "Apple won't send a code by text or call to this sign-in, so it was sent to your Apple devices.":
         "Apple이 이 로그인에는 문자나 전화로 코드를 보내지 않으므로, 코드를 Apple 기기로 보냈습니다.",
     "Apple didn't confirm sending a code to your Apple devices. If one arrived, enter it; if not, try another way.":
         "Apple이 Apple 기기로 코드를 보냈는지 확인해 주지 않았습니다. 코드를 받았다면 입력하고, 받지 못했다면 다른 방법을 시도하세요.",
-    "SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
-        "이 iPhone이 인터넷에 연결되어 있는데도 SideInstaller가 Apple 로그인 서버(gsa.apple.com)에 연결할 수 없습니다. 방화벽, DNS 필터나 광고 차단기, 스크린 타임 콘텐츠 제한, 다른 VPN 앱 등이 접속을 막고 있습니다. 해당 기능을 끄거나 다른 네트워크를 사용한 뒤 다시 시도하세요.",
-    "SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
-        "SideInstaller가 Apple에 연결할 수 없습니다. SideInstaller의 셀룰러 데이터가 꺼져 있습니다. 설정 › 셀룰러에서 SideInstaller를 켜거나, 인터넷이 되는 Wi-Fi에 연결한 뒤 다시 시도하세요.",
-    "SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.":
-        "SideInstaller가 Apple에 연결할 수 없습니다. iOS가 Wi-Fi 사용을 허용하지 않고 있습니다. 설정 › 앱 › SideInstaller › 무선 데이터에서 “WLAN 및 셀룰러 데이터”를 선택한 뒤 다시 시도하세요.",
-    "SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
-        "SideInstaller가 Apple에 연결할 수 없습니다. 모든 트래픽을 전달하도록 설정된 VPN의 연결이 끊겨서 iOS가 트래픽을 막고 있습니다. VPN을 다시 연결하거나 킬 스위치 또는 주문형 연결을 끈 뒤 다시 시도하세요.",
-    "SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
-        "SideInstaller가 Apple에 연결할 수 없습니다. 이 iPhone이 인터넷에 연결되어 있지 않습니다. Wi-Fi에 연결하거나 셀룰러 데이터를 켠 뒤 다시 시도하세요.",
+    "Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
+        "이 iPhone이 인터넷에 연결되어 있는데도 Control Center가 Apple 로그인 서버(gsa.apple.com)에 연결할 수 없습니다. 방화벽, DNS 필터나 광고 차단기, 스크린 타임 콘텐츠 제한, 다른 VPN 앱 등이 접속을 막고 있습니다. 해당 기능을 끄거나 다른 네트워크를 사용한 뒤 다시 시도하세요.",
+    "Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
+        "Control Center가 Apple에 연결할 수 없습니다. Control Center의 셀룰러 데이터가 꺼져 있습니다. 설정 › 셀룰러에서 Control Center를 켜거나, 인터넷이 되는 Wi-Fi에 연결한 뒤 다시 시도하세요.",
+    "Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.":
+        "Control Center가 Apple에 연결할 수 없습니다. iOS가 Wi-Fi 사용을 허용하지 않고 있습니다. 설정 › 앱 › Control Center › 무선 데이터에서 “WLAN 및 셀룰러 데이터”를 선택한 뒤 다시 시도하세요.",
+    "Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
+        "Control Center가 Apple에 연결할 수 없습니다. 모든 트래픽을 전달하도록 설정된 VPN의 연결이 끊겨서 iOS가 트래픽을 막고 있습니다. VPN을 다시 연결하거나 킬 스위치 또는 주문형 연결을 끈 뒤 다시 시도하세요.",
+    "Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
+        "Control Center가 Apple에 연결할 수 없습니다. 이 iPhone이 인터넷에 연결되어 있지 않습니다. Wi-Fi에 연결하거나 셀룰러 데이터를 켠 뒤 다시 시도하세요.",
     "Apple is temporarily limiting sign-ins for this Apple ID or network (HTTP 429). Trying other servers won't help, and every attempt can extend the wait, so leave it a while before signing in again.":
         "이 Apple ID 또는 네트워크의 로그인을 Apple이 일시적으로 제한하고 있습니다(HTTP 429). 다른 서버를 시도해도 소용없고, 시도할 때마다 대기 시간이 늘어날 수 있으니 한동안 기다렸다가 다시 로그인하세요.",
     "If you're sure the password is right, Apple may be limiting sign-in attempts: wait a while before trying again.":
@@ -732,16 +732,16 @@ let koreanStrings: [String: String] = [
     "No IPA imported yet. Tap “Import .ipa” and pick one.":
         "가져온 IPA가 아직 없습니다. “.ipa 가져오기”를 탭하고 파일을 선택하세요.",
     "Couldn't import %@: %@": "%@ 파일을 가져오지 못했습니다: %@",
-    "That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from.":
-        "SideInstaller가 다운로드할 수 있는 링크가 아닙니다. .ipa를 내려받는 https:// 주소 전체를 붙여넣으세요.",
+    "That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from.":
+        "Control Center가 다운로드할 수 있는 링크가 아닙니다. .ipa를 내려받는 https:// 주소 전체를 붙여넣으세요.",
     "That link didn't return an IPA. It has to download the file itself — a page that only links to the .ipa, or one that asks you to sign in first, arrives here as a web page.":
         "그 링크가 IPA를 돌려주지 않았습니다. 파일 자체를 내려받는 링크여야 합니다. .ipa로 연결만 해 주는 페이지나 먼저 로그인을 요구하는 페이지는 웹 페이지로 전달됩니다.",
     "Couldn't download that link: %@": "그 링크를 다운로드하지 못했습니다: %@",
     "there's nothing to download for a custom IPA — import one first":
         "사용자 지정 IPA는 내려받을 항목이 없습니다. 먼저 IPA를 가져오세요.",
     "your app": "내 앱",
-    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
-        "이 Apple ID로는 서명 인증서를 발급받을 수 없습니다. Apple이 이미 인증서가 있거나 발급 요청이 아직 처리 중이라고 응답했습니다(오류 7460). SideInstaller는 기존 인증서를 재사용하지 못했고, 교체하는 대신 작업을 중단했습니다. 위의 안내를 참고하세요.",
+    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
+        "이 Apple ID로는 서명 인증서를 발급받을 수 없습니다. Apple이 이미 인증서가 있거나 발급 요청이 아직 처리 중이라고 응답했습니다(오류 7460). Control Center는 기존 인증서를 재사용하지 못했고, 교체하는 대신 작업을 중단했습니다. 위의 안내를 참고하세요.",
     " (UDID %@)": " (UDID %@)",
     "Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.":
         "이 기기%@를 Apple ID의 개발자 팀에 등록하지 못해서 Apple이 프로비저닝 프로파일을 발급하지 않습니다. %@ — 위의 단계를 참고하세요.",
@@ -749,49 +749,49 @@ let koreanStrings: [String: String] = [
     "Import an .ipa first": "먼저 .ipa 가져오기",
     "Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive.":
         "위의 “.ipa 가져오기”를 탭하고 파일을 선택하세요. 파일 앱에서 접근할 수 있는 곳이면 iCloud Drive나 USB 드라이브에 있어도 됩니다.",
-    "Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself.":
-        "또는 그 버튼 아래에 다운로드 링크를 붙여넣으면 SideInstaller가 .ipa를 직접 받아옵니다.",
-    "Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker.":
-        "또는 파일 앱에서 .ipa를 길게 누르고 공유를 탭한 뒤 SideInstaller를 선택하세요. 선택 창 없이 파일이 바로 전달됩니다.",
-    "Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it.":
-        "또는 파일 › 나의 iPhone › SideInstaller에 복사해 두세요. SideInstaller가 그곳의 파일도 찾습니다.",
+    "Or paste a direct download link under that button, and Control Center fetches the .ipa itself.":
+        "또는 그 버튼 아래에 다운로드 링크를 붙여넣으면 Control Center가 .ipa를 직접 받아옵니다.",
+    "Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker.":
+        "또는 파일 앱에서 .ipa를 길게 누르고 공유를 탭한 뒤 Control Center를 선택하세요. 선택 창 없이 파일이 바로 전달됩니다.",
+    "Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it.":
+        "또는 파일 › 나의 iPhone › Control Center에 복사해 두세요. Control Center가 그곳의 파일도 찾습니다.",
     "This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here.":
         "GitHub이 차단된 곳에서는 이 방법을 쓰세요. 다른 기기에서 IPA를 받아 옮겨 와서 여기서 설치하면 됩니다.",
     "Bring the .ipa yourself": ".ipa를 직접 준비하세요",
     "%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.":
         "GitHub 저장소가 오프라인이라 %@ 앱은 다운로드할 수 없습니다. 다른 앱은 평소처럼 설치할 수 있습니다.",
-    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.":
-        "그래도 설치하려면 신뢰할 수 있는 곳에서 .ipa를 구해 이름을 %@(으)로 바꾸고, 파일 › 나의 iPhone › SideInstaller에 복사하세요.",
-    "Then tap Install again — SideInstaller uses your file instead of downloading one.":
-        "그런 다음 설치를 다시 탭하세요. SideInstaller가 다운로드하는 대신 그 파일을 사용합니다.",
+    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.":
+        "그래도 설치하려면 신뢰할 수 있는 곳에서 .ipa를 구해 이름을 %@(으)로 바꾸고, 파일 › 나의 iPhone › Control Center에 복사하세요.",
+    "Then tap Install again — Control Center uses your file instead of downloading one.":
+        "그런 다음 설치를 다시 탭하세요. Control Center가 다운로드하는 대신 그 파일을 사용합니다.",
     "Tap “Get the .ipa” below and save the file, or download it on another device and bring it over.":
         "아래의 “.ipa 받기”를 탭하고 파일을 저장하거나, 다른 기기에서 다운로드한 다음 이쪽으로 옮기세요.",
-    "Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.":
-        "SideInstaller로 돌아와 설치에서 “사용자 지정 .ipa”를 선택하고 “.ipa 가져오기”를 탭한 다음 파일을 고르세요. SideInstaller가 %@을(를) 인식하여 직접 다운로드한 경우와 똑같이 설정합니다.",
+    "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
+        "Control Center로 돌아와 설치에서 “사용자 지정 .ipa”를 선택하고 “.ipa 가져오기”를 탭한 다음 파일을 고르세요. Control Center가 %@을(를) 인식하여 직접 다운로드한 경우와 똑같이 설정합니다.",
     "Get the .ipa": ".ipa 받기",
     "Pair this iPhone in Settings": "설정에서 이 iPhone 페어링",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "설정 앱을 열고 개인정보 보호 및 보안 › 개발자 모드로 이동하세요.",
-    "Tap “Pair with SideInstaller”.": "“SideInstaller와 페어링”을 탭하세요.",
+    "Tap “Pair with Control Center”.": "“Control Center와 페어링”을 탭하세요.",
     "Enter your iPhone’s passcode if it asks for it.": "iPhone 암호를 요청하면 입력하세요.",
-    "Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings.":
-        "SideInstaller로 돌아와 표시되는 코드를 확인한 뒤, 설정의 입력창에 같은 코드를 입력하세요.",
-    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.":
-        "화면 맨 위에 나타나는 코드를 설정의 입력창에 입력하세요. 코드가 보이지 않으면 SideInstaller로 돌아와 확인하세요.",
-    "Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings.":
-        "SideInstaller가 알림 허용을 요청하면 허용하세요. 그래야 설정에서 페어링 코드를 받을 수 있습니다.",
+    "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
+        "Control Center로 돌아와 표시되는 코드를 확인한 뒤, 설정의 입력창에 같은 코드를 입력하세요.",
+    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
+        "화면 맨 위에 나타나는 코드를 설정의 입력창에 입력하세요. 코드가 보이지 않으면 Control Center로 돌아와 확인하세요.",
+    "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
+        "Control Center가 알림 허용을 요청하면 허용하세요. 그래야 설정에서 페어링 코드를 받을 수 있습니다.",
 
     // The pairing Live Activity
-    "Privacy & Security › Developer Mode › Pair with SideInstaller":
-        "개인정보 보호 및 보안 › 개발자 모드 › SideInstaller와 페어링",
+    "Privacy & Security › Developer Mode › Pair with Control Center":
+        "개인정보 보호 및 보안 › 개발자 모드 › Control Center와 페어링",
     "Paired": "페어링됨",
-    "Tap to return to SideInstaller.": "탭하면 SideInstaller로 돌아갑니다.",
+    "Tap to return to Control Center.": "탭하면 Control Center로 돌아갑니다.",
 
     // The install's progress outside the app
     "Installing %@": "%@ 설치 중",
     "Paused": "일시 중지됨",
-    "Open SideInstaller to finish the install.":
-        "SideInstaller를 열어 설치를 마치세요.",
+    "Open Control Center to finish the install.":
+        "Control Center를 열어 설치를 마치세요.",
     "Check the App IDs it needs, then tap Install.":
         "필요한 App ID를 확인한 뒤 설치를 탭하세요.",
     "Tap Trust": "신뢰 탭",
@@ -801,8 +801,8 @@ let koreanStrings: [String: String] = [
     "A signing certificate already exists": "서명 인증서가 이미 있습니다",
     "Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending.":
         "Apple이 오류 7460으로 응답했습니다. 이 Apple ID에 iOS 개발용 인증서가 이미 있거나, 발급 요청이 아직 처리 중입니다.",
-    "SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
-        "SideInstaller가 그 인증서를 재사용하지 못했습니다. AltStore, SideStore, Sideloadly, 또는 다른 기기의 Xcode처럼 다른 곳에서 발급된 인증서라서, 필요한 개인 키가 이 iPhone에 없을 때 생기는 문제입니다.",
+    "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
+        "Control Center가 그 인증서를 재사용하지 못했습니다. AltStore, SideStore, Sideloadly, 또는 다른 기기의 Xcode처럼 다른 곳에서 발급된 인증서라서, 필요한 개인 키가 이 iPhone에 없을 때 생기는 문제입니다.",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
         "위의 “폐기 후 재시도”를 사용하거나, 도구 탭의 인증서를 열어 “인증서 불러오기”를 탭한 뒤 거기서 폐기하세요.",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
@@ -819,8 +819,8 @@ let koreanStrings: [String: String] = [
         "보안상의 이유로 Apple이 이 Apple 계정을 잠갔습니다. 로그인 시도가 너무 많았을 때 흔히 생깁니다. 잠금이 풀릴 때까지 모든 로그인이 실패하므로, 지금은 설치를 다시 탭해도 소용없습니다.",
     "Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password.":
         "iForgot을 열어 이 Apple 계정의 이메일을 입력하고, Apple의 안내에 따라 잠금을 풀고 암호를 재설정하세요.",
-    "Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
-        "SideInstaller로 돌아와 설정 › 계정에서 이 Apple ID를 왼쪽으로 밀고, 편집을 탭한 뒤 새 암호를 입력하세요.",
+    "Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
+        "Control Center로 돌아와 설정 › 계정에서 이 Apple ID를 왼쪽으로 밀고, 편집을 탭한 뒤 새 암호를 입력하세요.",
     "Then tap Install again.": "그런 다음 설치를 다시 탭하세요.",
     "Open iForgot": "iForgot 열기",
     "Apple won't let this Apple Account use developer services because of its owner's age (error 1102). Sign in with an adult's Apple Account instead.":
@@ -830,8 +830,8 @@ let koreanStrings: [String: String] = [
     "This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.":
         "이 iPhone에는 무료 Apple ID로 서명한 앱이 이미 세 개 있습니다. 만료된 앱을 포함해 iOS가 허용하는 최대 개수입니다. 하나를 삭제한 뒤 다시 시도하세요.",
     "This Apple Account can't sign apps": "이 Apple 계정으로는 앱에 서명할 수 없습니다",
-    "Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
-        "SideInstaller가 앱 서명에 쓰는 개발자 서비스는 Apple이 성인에게만 허용합니다. 이 Apple 계정은 미성년자의 계정으로 확인되었습니다(오류 1102).",
+    "Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
+        "Control Center가 앱 서명에 쓰는 개발자 서비스는 Apple이 성인에게만 허용합니다. 이 Apple 계정은 미성년자의 계정으로 확인되었습니다(오류 1102).",
     "Sign in with an adult's Apple Account instead: open Settings › Account and add it there.":
         "성인의 Apple 계정으로 로그인하세요. 설정 › 계정을 열어 거기에 추가하면 됩니다.",
     "Apple won't let this Apple Account use developer services until its email address is verified (error 2160). Verify it at account.apple.com, then try again.":
@@ -845,8 +845,8 @@ let koreanStrings: [String: String] = [
     "Open Apple Account":
         "Apple 계정 열기",
     "No App IDs left this week": "이번 주에는 남은 App ID가 없습니다",
-    "Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
-        "SideInstaller가 서명하는 모든 앱에는 App ID가 필요하며, 앱의 확장 기능은 이 App ID를 함께 사용합니다. 무료 Apple ID는 일주일에 10개를 등록할 수 있고, 등록한 App ID는 각각 7일 동안 개수에 포함됩니다.",
+    "Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
+        "Control Center가 서명하는 모든 앱에는 App ID가 필요하며, 앱의 확장 기능은 이 App ID를 함께 사용합니다. 무료 Apple ID는 일주일에 10개를 등록할 수 있고, 등록한 App ID는 각각 7일 동안 개수에 포함됩니다.",
     "They can't be deleted sooner. Wait until some expire, then tap Install again.":
         "그보다 일찍 삭제할 수는 없습니다. 일부가 만료될 때까지 기다린 뒤 설치를 다시 탭하세요.",
     "Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again.":
@@ -891,17 +891,17 @@ let koreanStrings: [String: String] = [
     "Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.":
         "선택한 인증서로 서명된 모든 앱이 모든 기기에서 실행되지 않게 됩니다. AltStore, SideStore 또는 컴퓨터로 설치한 앱도 포함됩니다. 되돌릴 수 없습니다. 설치는 곧바로 다시 시도됩니다.",
     " (expired)": " (만료됨)",
-    " (signed SideInstaller)": " (SideInstaller 서명에 사용됨)",
-    "Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.":
-        "SideInstaller 자체가 서명된 인증서를 폐기하면 다시 설치할 때까지 SideInstaller도 열리지 않습니다.",
+    " (signed Control Center)": " (Control Center 서명에 사용됨)",
+    "Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.":
+        "Control Center 자체가 서명된 인증서를 폐기하면 다시 설치할 때까지 Control Center도 열리지 않습니다.",
 
     "Couldn't register this device": "이 기기를 등록하지 못했습니다",
     "Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets.":
         "Apple ID가 등록 가능한 기기 수 한도에 도달했습니다. 무료 계정은 1년에 몇 대만 등록할 수 있고, 연도가 바뀌기 전에는 이전 기기를 제거할 수 없습니다.",
     "Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again.":
         "가장 쉬운 해결 방법: 위의 입력란에 다른(또는 여분의) Apple ID를 입력한 뒤 설치를 다시 탭하세요.",
-    "SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
-        "SideInstaller가 이 iPhone을 Apple ID의 개발자 팀에 자동으로 추가하지 못했습니다. 설치를 다시 탭하면 해결되는 경우가 많습니다. Apple의 개발자 서비스가 잠시 응답하지 않을 때가 있습니다.",
+    "Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
+        "Control Center가 이 iPhone을 Apple ID의 개발자 팀에 자동으로 추가하지 못했습니다. 설치를 다시 탭하면 해결되는 경우가 많습니다. Apple의 개발자 서비스가 잠시 응답하지 않을 때가 있습니다.",
     "If it keeps failing, add the device by hand. Its UDID is:":
         "계속 실패하면 기기를 직접 추가하세요. 이 기기의 UDID는 다음과 같습니다:",
     "Paste that into the “Register a Device” form in the Apple Developer portal (this requires a paid Apple Developer account), then tap Install again.":
@@ -945,10 +945,10 @@ let koreanStrings: [String: String] = [
     "Clear their details": "상대방 정보 지우기",
     "This iPhone is still paired with theirs. Clearing forgets it.":
         "이 iPhone은 아직 상대방 iPhone과 페어링되어 있습니다. 지우면 해당 정보가 삭제됩니다.",
-    "Couldn't download the latest SideInstaller release: %@": "최신 SideInstaller 릴리즈를 다운로드하지 못했습니다: %@",
+    "Couldn't download the latest Control Center release: %@": "최신 Control Center 릴리즈를 다운로드하지 못했습니다: %@",
     "The release download wasn't an IPA. GitHub may be returning an error page, so try again in a minute.":
         "다운로드한 릴리즈가 IPA가 아닙니다. GitHub이 오류 페이지를 돌려줬을 수 있으니 잠시 후 다시 시도하세요.",
-    "No SideInstaller IPA downloaded.": "다운로드한 SideInstaller IPA가 없습니다.",
+    "No Control Center IPA downloaded.": "다운로드한 Control Center IPA가 없습니다.",
     "Start the install": "설치 시작",
     "Install on their iPhone": "상대방 iPhone에 설치",
     "%d%% downloaded": "%d%% 다운로드됨",
@@ -975,14 +975,14 @@ let koreanStrings: [String: String] = [
         "여기에 나타나는 코드를 상대방 iPhone의 입력창에 입력하세요.",
     "Type this into the prompt on their iPhone.":
         "이 코드를 상대방 iPhone의 입력창에 입력하세요.",
-    "SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again.":
-        "SideInstaller가 이미 페어링할 iPhone을 기다리고 있습니다. 설치 탭, 페어링 화면 또는 이전 시도에서 시작된 것입니다. 그 페어링을 마치거나 SideInstaller를 닫았다가 다시 연 뒤 시도하세요.",
+    "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
+        "Control Center가 이미 페어링할 iPhone을 기다리고 있습니다. 설치 탭, 페어링 화면 또는 이전 시도에서 시작된 것입니다. 그 페어링을 마치거나 Control Center를 닫았다가 다시 연 뒤 시도하세요.",
     "Pairing with their iPhone didn't finish: %@":
         "상대방 iPhone과의 페어링이 끝나지 않았습니다: %@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "%@에 있는 상대방 iPhone이 연결을 거부했습니다. 개발자 모드가 켜져 있을 때만 연결을 받으며, iOS는 재시동할 때마다 개발자 모드를 다시 확인하라고 요청합니다. 상대방 iPhone에서 설정 › 개인정보 보호 및 보안 › 개발자 모드를 켠 뒤 다시 시도하세요.",
-    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "%@에 있는 상대방 iPhone에 연결할 수 없습니다. 두 iPhone이 같은 Wi-Fi 네트워크에 있는지, 이 iPhone의 설정에서 SideInstaller의 로컬 네트워크가 켜져 있는지 확인하세요. 게스트 네트워크나 공용 네트워크는 기기끼리 연결되지 않는 경우가 많습니다.",
+    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "%@에 있는 상대방 iPhone에 연결할 수 없습니다. 두 iPhone이 같은 Wi-Fi 네트워크에 있는지, 이 iPhone의 설정에서 Control Center의 로컬 네트워크가 켜져 있는지 확인하세요. 게스트 네트워크나 공용 네트워크는 기기끼리 연결되지 않는 경우가 많습니다.",
     "The link to their iPhone didn't come up: %@":
         "상대방 iPhone과의 연결이 만들어지지 않았습니다: %@",
     "On their iPhone: Settings › General › VPN & Device Management.":
@@ -994,8 +994,8 @@ let koreanStrings: [String: String] = [
 
     "About": "정보",
     "Version %@ (%@)": "버전 %@ (%@)",
-    "SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
-        "SideInstaller는 PC 없이 SideStore와 LiveContainer를 iPhone에 바로 설치해 줍니다.",
+    "Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
+        "Control Center는 PC 없이 SideStore와 LiveContainer를 iPhone에 바로 설치해 줍니다.",
 
     "Links": "링크",
     "Source code": "소스 코드",
@@ -1004,8 +1004,8 @@ let koreanStrings: [String: String] = [
     "Donation wallets for Bitcoin, Ethereum and Solana.":
         "Bitcoin, Ethereum, Solana 기부 지갑입니다.",
     "Crypto donations": "암호화폐 기부",
-    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you.":
-        "기부는 전적으로 자발적입니다. 기부한다고 기능이 추가로 열리거나 보상이 주어지지는 않으며, SideInstaller가 도움이 되었다면 고마움을 전하는 방법일 뿐입니다.",
+    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you.":
+        "기부는 전적으로 자발적입니다. 기부한다고 기능이 추가로 열리거나 보상이 주어지지는 않으며, Control Center가 도움이 되었다면 고마움을 전하는 방법일 뿐입니다.",
     "Coin": "코인",
     "Network: %@": "네트워크: %@",
     "QR code for the %@ address": "%@ 주소의 QR 코드",
@@ -1014,8 +1014,8 @@ let koreanStrings: [String: String] = [
         "각 코인은 표시된 네트워크로만 보내세요. 다른 네트워크로 보낸 암호화폐는 복구할 수 없습니다.",
 
     "Special thanks": "특별한 감사",
-    "For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it.":
-        "SideInstaller가 iPhone과 통신하는 데 쓰는 라이브러리 idevice에 감사드립니다. 이게 없었다면 이 앱도 없었을 것입니다.",
+    "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
+        "Control Center가 iPhone과 통신하는 데 쓰는 라이브러리 idevice에 감사드립니다. 이게 없었다면 이 앱도 없었을 것입니다.",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "응원해 주시고, 버그를 찾아내 고칠 수 있게 도와주셔서 감사합니다.",
     "For the Japanese translation.": "일본어 번역에 감사드립니다.",
@@ -1031,7 +1031,7 @@ let koreanStrings: [String: String] = [
     "The code signer isideload uses for each app. By Dadoum, LGPL-2.1.":
         "isideload가 각 앱에 사용하는 코드 서명 도구입니다. Dadoum 개발, LGPL-2.1 라이선스.",
     "The sideloading app this installs for you.":
-        "SideInstaller가 대신 설치해 주는 사이드로딩 앱입니다.",
+        "Control Center가 대신 설치해 주는 사이드로딩 앱입니다.",
     "Runs sideloaded apps without spending an app slot on each one.":
         "앱마다 앱 슬롯을 쓰지 않고 사이드로드한 앱을 실행합니다.",
     "The developer disk image location spoofing mounts. Mirrored by doronz88.":
@@ -1047,8 +1047,8 @@ let koreanStrings: [String: String] = [
 
     "%@ needs iOS %d or later. This iPhone runs iOS %@.": "%@ 앱은 iOS %d 이상이 필요합니다. 이 iPhone의 iOS 버전은 %@입니다.",
     "Open Madeira from your Home Screen.": "홈 화면에서 Madeira를 여세요.",
-    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.":
-        "설정 화면의 “Set up JIT”에서 “In-app with pairing file”을 선택하세요. SideInstaller가 이미 파일을 넣어 두었으니 “Continue”를 탭하면 됩니다.",
+    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.":
+        "설정 화면의 “Set up JIT”에서 “In-app with pairing file”을 선택하세요. Control Center가 이미 파일을 넣어 두었으니 “Continue”를 탭하면 됩니다.",
     "In its setup, under “Set up JIT”, pick how this iPhone gets JIT.":
         "설정 화면의 “Set up JIT”에서 이 iPhone이 JIT를 얻는 방법을 선택하세요.",
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
@@ -1078,30 +1078,30 @@ let koreanStrings: [String: String] = [
 
     "Install from a link?": "링크에서 설치하시겠습니까?",
     "Download and install": "다운로드 및 설치",
-    "SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
-        "SideInstaller가 이 .ipa를 다운로드한 뒤 Apple ID로 서명하여 설치합니다. 링크의 출처를 신뢰하는 경우에만 진행하세요.",
+    "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
+        "Control Center가 이 .ipa를 다운로드한 뒤 Apple ID로 서명하여 설치합니다. 링크의 출처를 신뢰하는 경우에만 진행하세요.",
     "It replaces %@, the custom .ipa you have now.": "현재 사용 중인 사용자 지정 .ipa인 %@ 파일을 대체합니다.",
     "Use SideStore's pairing file?": "SideStore의 페어링 파일을 사용하시겠습니까?",
     "Import this pairing file?": "이 페어링 파일을 가져오시겠습니까?",
     "Import": "가져오기",
-    "SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.":
-        "SideStore가 보유한 페어링 파일을 돌려보냈습니다. SideInstaller가 이 파일로 이 iPhone에 연결합니다.",
-    "A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.":
-        "링크를 통해 SideInstaller에 페어링 파일이 전달되었습니다. 직접 요청한 경우에만 가져오세요. SideInstaller가 이 파일로 이 iPhone에 연결합니다.",
+    "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
+        "SideStore가 보유한 페어링 파일을 돌려보냈습니다. Control Center가 이 파일로 이 iPhone에 연결합니다.",
+    "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
+        "링크를 통해 Control Center에 페어링 파일이 전달되었습니다. 직접 요청한 경우에만 가져오세요. Control Center가 이 파일로 이 iPhone에 연결합니다.",
     "It replaces %@.": "%@ 파일을 대체합니다.",
     "It replaces the pairing file in use now.": "현재 사용 중인 페어링 파일을 대체합니다.",
     "Get it from SideStore": "SideStore에서 가져오기",
     "SideStore opens and sends back the pairing file it has.": "SideStore가 열리고 보유한 페어링 파일을 돌려보냅니다.",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
         "이 iPhone에 SideStore가 설치되어 있지 않아서 가져올 페어링 파일이 없습니다.",
-    "SideInstaller takes the pairing file LiveContainer's built-in SideStore has.":
-        "SideInstaller가 LiveContainer 내장 SideStore가 보유한 페어링 파일을 가져옵니다.",
-    "This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.":
-        "LiveContainer 내장 SideStore가 보유한 페어링 파일입니다. SideInstaller가 이 파일로 이 iPhone에 연결합니다.",
-    "In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "LiveContainer의 멀티태스킹 모드에서는 SideInstaller가 내장 SideStore의 파일을 열 수 없습니다. 멀티태스킹 모드를 쓰지 않고 LiveContainer에서 SideInstaller를 연 다음 다시 시도하거나, “페어링 파일 가져오기”를 탭하고 컴퓨터에서 만든 파일을 선택하세요.",
-    "Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "LiveContainer 안에서는 SideStore가 페어링 파일을 SideInstaller로 돌려보낼 수 없고, LiveContainer 내장 SideStore에도 SideInstaller가 쓸 수 있는 페어링 파일이 없습니다. “페어링 파일 가져오기”를 탭하고 컴퓨터에서 만든 파일을 선택하거나, 먼저 SideStore에 페어링 파일을 가져온 다음 여기서 다시 시도하세요.",
+    "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
+        "Control Center가 LiveContainer 내장 SideStore가 보유한 페어링 파일을 가져옵니다.",
+    "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
+        "LiveContainer 내장 SideStore가 보유한 페어링 파일입니다. Control Center가 이 파일로 이 iPhone에 연결합니다.",
+    "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
+        "LiveContainer의 멀티태스킹 모드에서는 Control Center가 내장 SideStore의 파일을 열 수 없습니다. 멀티태스킹 모드를 쓰지 않고 LiveContainer에서 Control Center를 연 다음 다시 시도하거나, “페어링 파일 가져오기”를 탭하고 컴퓨터에서 만든 파일을 선택하세요.",
+    "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
+        "LiveContainer 안에서는 SideStore가 페어링 파일을 Control Center로 돌려보낼 수 없고, LiveContainer 내장 SideStore에도 Control Center가 쓸 수 있는 페어링 파일이 없습니다. “페어링 파일 가져오기”를 탭하고 컴퓨터에서 만든 파일을 선택하거나, 먼저 SideStore에 페어링 파일을 가져온 다음 여기서 다시 시도하세요.",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "이 설치 링크에는 .ipa가 없습니다. ?url= 뒤에 .ipa를 내려받을 https:// 주소가 있어야 합니다.",
     "That link was meant to carry a pairing file, but what it holds can't be read.":
@@ -1149,31 +1149,31 @@ let koreanStrings: [String: String] = [
     "Share the report": "보고서 공유",
     "Preview the report": "보고서 미리 보기",
     "Report": "보고서",
-    "The issue opens filled in. When the log is too long for that, SideInstaller copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "이슈는 내용이 채워진 채로 열립니다. 로그가 너무 길어 채울 수 없으면 SideInstaller가 로그를 복사해 두니 이슈 끝에 붙여 넣으세요. 전체 보고서는 %@에도 저장됩니다.",
+    "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
+        "이슈는 내용이 채워진 채로 열립니다. 로그가 너무 길어 채울 수 없으면 Control Center가 로그를 복사해 두니 이슈 끝에 붙여 넣으세요. 전체 보고서는 %@에도 저장됩니다.",
     "Files › On My iPhone": "파일 › 나의 iPhone",
     "Copy the full log": "전체 로그 복사",
     "Paste the log into the issue": "로그를 이슈에 붙여 넣으세요",
     "Open GitHub": "GitHub 열기",
-    "The full log is too long to fill in, so SideInstaller copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "전체 로그가 너무 길어 자동으로 채울 수 없어서 SideInstaller가 복사해 두었습니다. GitHub에서 텍스트 끝을 탭하고 붙여넣기를 선택한 뒤 이슈를 제출하세요.",
+    "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
+        "전체 로그가 너무 길어 자동으로 채울 수 없어서 Control Center가 복사해 두었습니다. GitHub에서 텍스트 끝을 탭하고 붙여넣기를 선택한 뒤 이슈를 제출하세요.",
     "Describe the problem above first.": "먼저 위에 문제를 설명해 주세요.",
     "Couldn't save the report: %@": "보고서를 저장하지 못했습니다: %@",
 
     // MARK: - Official download check
 
-    "Did you download SideInstaller from sideinstaller.net?":
-        "sideinstaller.net에서 SideInstaller를 받으셨습니까?",
-    "SideInstaller is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "SideInstaller는 오픈 소스이므로 누구나 입력한 Apple ID를 훔치도록 수정한 복사본을 배포할 수 있습니다. 공식 사이트는 sideinstaller.net뿐입니다.",
+    "Did you download Control Center from sideinstaller.net?":
+        "sideinstaller.net에서 Control Center를 받으셨습니까?",
+    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
+        "Control Center는 오픈 소스이므로 누구나 입력한 Apple ID를 훔치도록 수정한 복사본을 배포할 수 있습니다. 공식 사이트는 sideinstaller.net뿐입니다.",
     "Yes, from sideinstaller.net":
         "예, sideinstaller.net에서 받았습니다",
     "No, or I'm not sure":
         "아니요, 또는 잘 모르겠습니다",
     "Don't sign in with this copy":
         "이 복사본으로 로그인하지 마세요",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install SideInstaller from sideinstaller.net, then sign in there.":
-        "sideinstaller.net이 아닌 곳에서 받은 복사본은 비공식이며 Apple ID를 훔치도록 변경되었을 수 있습니다. 이 앱을 삭제하고 sideinstaller.net에서 SideInstaller를 설치한 뒤 그곳에서 로그인하세요.",
+    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
+        "sideinstaller.net이 아닌 곳에서 받은 복사본은 비공식이며 Apple ID를 훔치도록 변경되었을 수 있습니다. 이 앱을 삭제하고 sideinstaller.net에서 Control Center를 설치한 뒤 그곳에서 로그인하세요.",
     "Open sideinstaller.net":
         "sideinstaller.net 열기",
     "Back":
@@ -1185,10 +1185,10 @@ let koreanStrings: [String: String] = [
     "If this copy was changed, it can send your Apple ID and password to someone else. Continue only if you trust where it came from.":
         "이 복사본이 변경되었다면 Apple ID와 암호를 다른 사람에게 보낼 수 있습니다. 출처를 신뢰하는 경우에만 계속하세요.",
 
-    // MARK: - Side by Side: their address, and the pairing file SideInstaller gets
+    // MARK: - Side by Side: their address, and the pairing file Control Center gets
 
-    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "%@에 있는 상대방 iPhone에 연결할 수 없습니다. 주소(상대방 iPhone의 설정 › Wi-Fi › ⓘ)가 맞는지, 두 iPhone이 같은 Wi-Fi 네트워크에 있는지, 이 iPhone의 설정에서 SideInstaller의 로컬 네트워크가 켜져 있는지 확인하세요. 게스트 네트워크나 공용 네트워크는 기기끼리 연결되지 않는 경우가 많습니다.",
+    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "%@에 있는 상대방 iPhone에 연결할 수 없습니다. 주소(상대방 iPhone의 설정 › Wi-Fi › ⓘ)가 맞는지, 두 iPhone이 같은 Wi-Fi 네트워크에 있는지, 이 iPhone의 설정에서 Control Center의 로컬 네트워크가 켜져 있는지 확인하세요. 게스트 네트워크나 공용 네트워크는 기기끼리 연결되지 않는 경우가 많습니다.",
     "Their iPhone": "상대방 iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "상대방이 iPhone에서 “신뢰 안 함”을 탭했습니다. 처음부터 다시 시작하고, 신뢰를 탭하도록 해 주세요.",
@@ -1204,16 +1204,16 @@ let koreanStrings: [String: String] = [
         "“%@” 값은 IPv4 주소가 아닙니다. 192.168.1.42 같은 형태여야 합니다.",
     "Do you have the device's IP?": "기기의 IP 주소를 알고 있나요?",
     "Optional": "선택 사항",
-    "SideInstaller asks their iPhone to pair directly. Needed below iOS 27.":
-        "SideInstaller가 상대방 iPhone에 직접 페어링을 요청합니다. iOS 27 미만에서는 필요합니다.",
+    "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
+        "Control Center가 상대방 iPhone에 직접 페어링을 요청합니다. iOS 27 미만에서는 필요합니다.",
     "Their iPhone pairs from its own Settings, which needs iOS 27.":
         "상대방 iPhone이 자체 설정에서 페어링하며, iOS 27이 필요합니다.",
     "IP address": "IP 주소",
-    "Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "상대방 iPhone은 iOS %@입니다. iOS 26.4부터는 상대방 iPhone이 Wi-Fi로 주는 페어링을 SideInstaller에서 쓸 수 없으므로, 컴퓨터로 만든 페어링 파일이 필요합니다.",
-    "Open SideInstaller. Its pairing file is already in place.": "SideInstaller를 여세요. 페어링 파일은 이미 들어 있습니다.",
-    "Open SideInstaller and import a pairing file made on a computer.":
-        "SideInstaller를 열고 컴퓨터로 만든 페어링 파일을 가져오세요.",
+    "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
+        "상대방 iPhone은 iOS %@입니다. iOS 26.4부터는 상대방 iPhone이 Wi-Fi로 주는 페어링을 Control Center에서 쓸 수 없으므로, 컴퓨터로 만든 페어링 파일이 필요합니다.",
+    "Open Control Center. Its pairing file is already in place.": "Control Center를 여세요. 페어링 파일은 이미 들어 있습니다.",
+    "Open Control Center and import a pairing file made on a computer.":
+        "Control Center를 열고 컴퓨터로 만든 페어링 파일을 가져오세요.",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ 주소는 이 iPhone이 이미 가지고 있는 주소입니다. Side by Side는 다른 사람의 iPhone에 설치하는 기능이니 상대방 주소를 입력하세요. 이 iPhone에 설치하려면 설치 탭을 사용하세요.",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
@@ -1247,42 +1247,42 @@ let koreanStrings: [String: String] = [
     "This Apple Account is on %d developer teams. Pick the one that signs.":
         "이 Apple 계정은 %d개의 개발자 팀에 속해 있습니다. 서명할 팀을 고르세요.",
     "Which Team?": "어느 팀?",
-    "Signed this copy of SideInstaller": "이 SideInstaller를 서명한 팀",
+    "Signed this copy of Control Center": "이 Control Center를 서명한 팀",
     "A free team's apps last 7 days; a paid team's last a year.":
         "무료 팀이 서명한 앱은 7일, 유료 팀이 서명한 앱은 1년 동안 쓸 수 있습니다.",
     "An app installed with another team isn't replaced: signing it with this one installs a second copy.":
         "다른 팀으로 설치한 앱은 대체되지 않습니다. 이 팀으로 서명하면 사본이 하나 더 설치됩니다.",
-    "SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
-        "SideInstaller가 이 Apple ID에서 고른 팀을 기억합니다. 다시 고르려면 설정 › 계정에서 해당 Apple ID를 왼쪽으로 밀고 팀을 탭하세요.",
+    "Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
+        "Control Center가 이 Apple ID에서 고른 팀을 기억합니다. 다시 고르려면 설정 › 계정에서 해당 Apple ID를 왼쪽으로 밀고 팀을 탭하세요.",
     "No developer team was picked, so the sign-in stopped.": "개발자 팀을 고르지 않아 로그인을 중단했습니다.",
-    "Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs.":
-        "Apple 계정이 여러 개발자 팀에 속해 있습니다. SideInstaller를 열고 서명할 팀을 고르세요.",
+    "Your Apple Account is on more than one developer team. Open Control Center and pick the one that signs.":
+        "Apple 계정이 여러 개발자 팀에 속해 있습니다. Control Center를 열고 서명할 팀을 고르세요.",
     "Pick the team again?": "팀을 다시 고를까요?",
     "Pick Again": "다시 고르기",
     "The next sign-in with “%@” asks which developer team signs.": "다음에 “%@”(으)로 로그인할 때 서명할 개발자 팀을 묻습니다.",
     // Shortcuts actions (ShortcutsSupport.swift and the *Shortcuts.swift files).
-    "%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.":
-        "%@을(를) 갱신할 수 없습니다. SideInstaller에 다시 서명할 IPA가 없습니다. 설치한 도구에서 갱신하거나, 먼저 해당 .ipa를 SideInstaller로 가져오세요.",
+    "%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.":
+        "%@을(를) 갱신할 수 없습니다. Control Center에 다시 서명할 IPA가 없습니다. 설치한 도구에서 갱신하거나, 먼저 해당 .ipa를 Control Center로 가져오세요.",
     "%@ is installed.":
         "%@ 앱이 설치되었습니다.",
-    "Apple is asking you to finish signing in. Continue in SideInstaller to answer it.":
-        "Apple이 로그인을 마치도록 요청하고 있습니다. SideInstaller에서 계속하여 응답하세요.",
+    "Apple is asking you to finish signing in. Continue in Control Center to answer it.":
+        "Apple이 로그인을 마치도록 요청하고 있습니다. Control Center에서 계속하여 응답하세요.",
     "LocalDevVPN is connected.":
         "LocalDevVPN이 연결되어 있습니다.",
-    "LocalDevVPN isn't connected. Continue in SideInstaller to connect it.":
-        "LocalDevVPN이 연결되어 있지 않습니다. 연결하려면 SideInstaller에서 계속하세요.",
+    "LocalDevVPN isn't connected. Continue in Control Center to connect it.":
+        "LocalDevVPN이 연결되어 있지 않습니다. 연결하려면 Control Center에서 계속하세요.",
     "No route is playing.":
         "재생 중인 경로가 없습니다.",
-    "Open SideInstaller and accept its terms first.":
-        "먼저 SideInstaller를 열고 약관에 동의하세요.",
+    "Open Control Center and accept its terms first.":
+        "먼저 Control Center를 열고 약관에 동의하세요.",
     "Pick where the route starts, or set a location first.":
         "경로의 출발 지점을 고르거나, 먼저 위치를 설정하세요.",
     "Route started: %@, about %@.":
         "경로를 시작했습니다: %@, 약 %@.",
     "That place has no coordinates. Pick it on the map, or type its address.":
         "그 장소에는 좌표가 없습니다. 지도에서 고르거나 주소를 입력하세요.",
-    "The install didn't start. Open SideInstaller to see why.":
-        "설치가 시작되지 않았습니다. SideInstaller를 열어 이유를 확인하세요.",
+    "The install didn't start. Open Control Center to see why.":
+        "설치가 시작되지 않았습니다. Control Center를 열어 이유를 확인하세요.",
 
     // MARK: - Sources
 
@@ -1357,8 +1357,8 @@ let koreanStrings: [String: String] = [
 
     // MARK: - JIT
 
-    "%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.":
-        "요청한 JIT 메모리를 %@에 준비했으므로 SideInstaller가 분리되었습니다. 앱을 종료할 때까지 JIT가 켜져 있습니다.",
+    "%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.":
+        "요청한 JIT 메모리를 %@에 준비했으므로 Control Center가 분리되었습니다. 앱을 종료할 때까지 JIT가 켜져 있습니다.",
     "%@ of JIT memory prepared": "JIT 메모리 %@ 준비됨",
     "%d app can use JIT": "JIT를 쓸 수 있는 앱 %d개",
     "%d apps can use JIT": "JIT를 쓸 수 있는 앱 %d개",
@@ -1370,38 +1370,38 @@ let koreanStrings: [String: String] = [
     "Couldn't reach the debugger on this iPhone: %@": "이 iPhone의 디버거에 연결할 수 없습니다: %@",
     "Enable JIT": "JIT 켜기",
     "JIT is on for %@ until it quits.": "%@ 앱은 종료할 때까지 JIT가 켜져 있습니다.",
-    "JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.":
-        "JIT가 켜졌습니다. %@ 앱이 실행되는 동안 SideInstaller가 연결된 상태를 유지합니다. SideInstaller를 닫으면 JIT가 끝나므로 백그라운드에 두세요.",
+    "JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.":
+        "JIT가 켜졌습니다. %@ 앱이 실행되는 동안 Control Center가 연결된 상태를 유지합니다. Control Center를 닫으면 JIT가 끝나므로 백그라운드에 두세요.",
     "JIT needs Developer Mode. Turn it on under Settings › Privacy & Security › Developer Mode, and confirm it after the restart.":
         "JIT에는 개발자 모드가 필요합니다. 설정 › 개인정보 보호 및 보안 › 개발자 모드에서 켜고, 재시동 후 확인하세요.",
     "JIT on for %@": "%@ 앱 JIT 켜짐",
     "Legacy": "레거시",
-    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again.":
-        "이 iPhone에는 개발용으로 서명된 앱이 없습니다. 디버거에는 이런 서명이 필요합니다. 그렇게 서명하는 SideStore나 SideInstaller로 앱을 설치한 뒤 앱을 다시 불러오세요.",
+    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again.":
+        "이 iPhone에는 개발용으로 서명된 앱이 없습니다. 디버거에는 이런 서명이 필요합니다. 그렇게 서명하는 SideStore나 Control Center로 앱을 설치한 뒤 앱을 다시 불러오세요.",
     "No apps can use JIT": "JIT를 쓸 수 있는 앱이 없습니다",
     "Opening %@": "%@ 앱 여는 중",
     "Quit %@": "%@ 앱 종료",
-    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.":
-        "디버거가 %@ 앱에 연결하지 못했습니다(%@). 디버거가 연결할 수 있게 서명하는 SideStore나 SideInstaller로 다시 설치하세요.",
+    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.":
+        "디버거가 %@ 앱에 연결하지 못했습니다(%@). 디버거가 연결할 수 있게 서명하는 SideStore나 Control Center로 다시 설치하세요.",
     "The debugger lost %@ (%@). Open it with JIT again.": "디버거가 %@ 앱과의 연결을 잃었습니다(%@). JIT로 다시 여세요.",
     "Universal": "유니버설",
 
     // MARK: - Mobile Data Mode (beta)
 
-    "Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
-        "다음으로 SideInstaller가 Apple에 로그인하고, 앱을 다운로드하고, Apple에서 서명을 받습니다. 여기에는 인터넷이 필요합니다.",
-    "Next, SideInstaller signs in to Apple, which needs the internet.":
-        "다음으로 SideInstaller가 Apple에 로그인합니다. 여기에는 인터넷이 필요합니다.",
+    "Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
+        "다음으로 Control Center가 Apple에 로그인하고, 앱을 다운로드하고, Apple에서 서명을 받습니다. 여기에는 인터넷이 필요합니다.",
+    "Next, Control Center signs in to Apple, which needs the internet.":
+        "다음으로 Control Center가 Apple에 로그인합니다. 여기에는 인터넷이 필요합니다.",
     "Next, Apple signs the app, which needs the internet.":
         "다음으로 Apple이 앱에 서명합니다. 여기에는 인터넷이 필요합니다.",
-    "Next, SideInstaller downloads the developer disk image, which needs the internet.":
-        "다음으로 SideInstaller가 개발자 디스크 이미지를 다운로드합니다. 여기에는 인터넷이 필요합니다.",
+    "Next, Control Center downloads the developer disk image, which needs the internet.":
+        "다음으로 Control Center가 개발자 디스크 이미지를 다운로드합니다. 여기에는 인터넷이 필요합니다.",
     "Next, Apple signs the developer disk image for this iPhone, which needs the internet.":
         "다음으로 Apple이 이 iPhone용 개발자 디스크 이미지에 서명합니다. 여기에는 인터넷이 필요합니다.",
     "Try Mobile Data Mode?":
         "모바일 데이터 모드를 사용해 볼까요?",
-    "Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when.":
-        "모바일 데이터 모드는 에어플레인 모드로 이를 우회합니다. SideInstaller가 연결하는 동안 에어플레인 모드를 켜고, SideInstaller에 인터넷이 필요할 때 다시 끕니다. 언제 해야 하는지는 SideInstaller가 알려 줍니다.",
+    "Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when.":
+        "모바일 데이터 모드는 에어플레인 모드로 이를 우회합니다. Control Center가 연결하는 동안 에어플레인 모드를 켜고, Control Center에 인터넷이 필요할 때 다시 끕니다. 언제 해야 하는지는 Control Center가 알려 줍니다.",
     "Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again.":
         "Wi-Fi가 안정적인 방법이며 더 안전합니다. Wi-Fi를 사용하려면 Wi-Fi를 켜고 다시 시도하세요.",
     "Try Mobile Data Mode":
@@ -1410,50 +1410,50 @@ let koreanStrings: [String: String] = [
         "Wi-Fi 사용",
     "Turn on Airplane Mode":
         "에어플레인 모드 켜기",
-    "The connection SideInstaller kept has closed, so it needs a new one.":
-        "SideInstaller가 유지하던 연결이 닫혀서 새 연결이 필요합니다.",
+    "The connection Control Center kept has closed, so it needs a new one.":
+        "Control Center가 유지하던 연결이 닫혀서 새 연결이 필요합니다.",
     "Open Control Center: swipe down from the top-right corner of the screen.":
         "제어 센터를 엽니다: 화면 오른쪽 상단 모서리에서 아래로 쓸어내립니다.",
-    "Come back to SideInstaller. It carries on by itself.":
-        "SideInstaller로 돌아옵니다. 나머지는 알아서 진행됩니다.",
-    "Then pair this iPhone with SideInstaller in Settings, as usual.":
-        "그런 다음 평소처럼 설정에서 이 iPhone을 SideInstaller와 페어링합니다.",
+    "Come back to Control Center. It carries on by itself.":
+        "Control Center로 돌아옵니다. 나머지는 알아서 진행됩니다.",
+    "Then pair this iPhone with Control Center in Settings, as usual.":
+        "그런 다음 평소처럼 설정에서 이 iPhone을 Control Center와 페어링합니다.",
     "Connecting in Airplane Mode":
         "에어플레인 모드에서 연결 중",
-    "Keep Airplane Mode on until SideInstaller asks you to turn it off.":
-        "SideInstaller가 끄라고 할 때까지 에어플레인 모드를 켠 채로 두세요.",
+    "Keep Airplane Mode on until Control Center asks you to turn it off.":
+        "Control Center가 끄라고 할 때까지 에어플레인 모드를 켠 채로 두세요.",
     "Turn off Airplane Mode":
         "에어플레인 모드 끄기",
-    "SideInstaller is connected, and keeps its connection once mobile data is back.":
-        "SideInstaller가 연결되었으며, 모바일 데이터가 돌아와도 연결을 유지합니다.",
+    "Control Center is connected, and keeps its connection once mobile data is back.":
+        "Control Center가 연결되었으며, 모바일 데이터가 돌아와도 연결을 유지합니다.",
     "Open Control Center again.":
         "제어 센터를 다시 엽니다.",
     "Tap Airplane Mode to turn it off.":
         "에어플레인 모드를 탭하여 끕니다.",
-    "Come back to SideInstaller. It carries on once mobile data is back.":
-        "SideInstaller로 돌아옵니다. 모바일 데이터가 돌아오면 계속 진행됩니다.",
+    "Come back to Control Center. It carries on once mobile data is back.":
+        "Control Center로 돌아옵니다. 모바일 데이터가 돌아오면 계속 진행됩니다.",
     "You can turn off Airplane Mode":
         "에어플레인 모드를 꺼도 됩니다",
-    "SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
-        "SideInstaller는 지금은 에어플레인 모드가 더 필요하지 않으며, 다음 작업을 위해 연결을 유지합니다. 원할 때 에어플레인 모드를 끄세요.",
+    "Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
+        "Control Center는 지금은 에어플레인 모드가 더 필요하지 않으며, 다음 작업을 위해 연결을 유지합니다. 원할 때 에어플레인 모드를 끄세요.",
     "Waiting for Airplane Mode…":
         "에어플레인 모드를 기다리는 중…",
     "Waiting for mobile data…":
         "모바일 데이터를 기다리는 중…",
-    "This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.":
-        "이 iPhone은 모바일 데이터를 사용 중입니다. 모바일 데이터 모드를 사용하려면 SideInstaller에서 계속하세요.",
+    "This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.":
+        "이 iPhone은 모바일 데이터를 사용 중입니다. 모바일 데이터 모드를 사용하려면 Control Center에서 계속하세요.",
     "Mobile data":
         "모바일 데이터",
     "Mobile Data Mode":
         "모바일 데이터 모드",
 
-    // My apps: the apps SideInstaller installed.
+    // My apps: the apps Control Center installed.
     "My apps":
         "내 앱",
     "No apps yet":
         "아직 앱이 없습니다",
-    "Apps SideInstaller installs show up here, with how long they have left.":
-        "SideInstaller로 설치한 앱이 남은 기간과 함께 여기에 표시됩니다.",
+    "Apps Control Center installs show up here, with how long they have left.":
+        "Control Center로 설치한 앱이 남은 기간과 함께 여기에 표시됩니다.",
     "Its IPA is gone. Install it again to refresh it.":
         "IPA가 남아 있지 않습니다. 갱신하려면 다시 설치하세요.",
 
@@ -1472,20 +1472,20 @@ let koreanStrings: [String: String] = [
         "이 iPhone은 모바일 데이터를 사용 중이며, 이때 iOS는 페어링 포트를 닫아 두기 때문에 %@:%d이(가) 연결을 거부했습니다. 에어플레인 모드를 켜고 Loopback 연결을 유지한 뒤 다시 시도하세요.",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
         "%@:%d에서 연결을 받았지만 이 iPhone의 페어링 포트로 응답하지 않았고, 다른 포트도 그렇게 응답하지 않았습니다. 켜져 있는 VPN이 Loopback인지, 개발자 모드가 켜져 있는지(설정 › 개인정보 보호 및 보안 › 개발자 모드) 확인한 뒤 다시 시도하세요. 그래도 실패하면 iPhone을 재시동하세요.",
-    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how.":
-        "LocalDevVPN이 설치되어 있지 않고, App Store에서도 내려갔습니다. 대신 WireGuard에서 Loopback을 켜세요. 방법은 SideInstaller의 설정 › Loopback에서 볼 수 있습니다.",
+    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
+        "LocalDevVPN이 설치되어 있지 않고, App Store에서도 내려갔습니다. 대신 WireGuard에서 Loopback을 켜세요. 방법은 Control Center의 설정 › Loopback에서 볼 수 있습니다.",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
         "이 iPhone이 연결을 끊었습니다. iOS 26.4부터는 이 파일 같은 lockdown 방식 페어링 파일이 Loopback을 통해 들어오면 이렇게 동작합니다. 위의 단계를 참고하세요.",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
         "기기 IP가 %@인데, 이는 이 iPhone 자체의 주소 중 하나이며 iOS는 앱이 이런 주소에 연결하는 것을 허용하지 않습니다. 설정 › 고급에서 기기 IP를 기본값인 10.7.0.1로 되돌리세요. 터널의 이 기기 쪽 끝이 아니라 반대쪽 끝입니다.",
     "Get WireGuard from the App Store.": "App Store에서 WireGuard를 받으세요.",
-    "Add Loopback to it from SideInstaller: Settings › Loopback.":
-        "SideInstaller에서 Loopback을 추가하세요: 설정 › Loopback.",
+    "Add Loopback to it from Control Center: Settings › Loopback.":
+        "Control Center에서 Loopback을 추가하세요: 설정 › Loopback.",
     "Turn on Loopback in it. Then come back here — this continues automatically.":
         "그 앱에서 Loopback을 켜세요. 그런 다음 여기로 돌아오세요. 자동으로 이어집니다.",
     "Close the other app": "다른 앱 닫기",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't.":
-        "WireGuard가 켜져 있지만 다른 앱(SideStore 또는 siboot)이 응답하고 있어서 SideInstaller가 응답할 수 없습니다.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't.":
+        "WireGuard가 켜져 있지만 다른 앱(SideStore 또는 siboot)이 응답하고 있어서 Control Center가 응답할 수 없습니다.",
     "Swipe that app away in the App Switcher.": "앱 전환기에서 그 앱을 위로 쓸어 넘겨 닫으세요.",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
         "기본값인 10.7.0.1로 되돌리세요. 이는 터널의 반대쪽 끝으로, Loopback이 이 iPhone으로 되돌려 보냅니다. 터널의 이 기기 쪽 끝은 VPN 앱이 이 iPhone의 주소로 표시하는 주소입니다.",
@@ -1496,22 +1496,22 @@ let koreanStrings: [String: String] = [
         "iOS 26.4부터는 원격 페어링 파일이어야 합니다. 이 iPhone은 jitterbugpair가 만든 것 같은 lockdown 방식 파일이 Loopback을 통해 들어오면 연결을 끊습니다.",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
         "가져온 페어링 파일은 lockdown 방식입니다. iOS 26.4부터 이 iPhone은 이런 파일이 Loopback을 통해 들어오면 연결을 끊으므로 연결할 수 없으며, 같은 방식으로 새로 만들어도 마찬가지입니다.",
-    "Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
-        "이제부터 Madeira는 앱이 열려 있고 Loopback이 연결되어 있을 때 스스로 서명을 갱신합니다. 이를 위해 SideInstaller가 로그인 정보를 전달했습니다. 암호가 아니라 Apple 개발자 서비스용 토큰입니다. Madeira의 설정 › Signing에서 삭제할 수 있습니다.",
+    "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
+        "이제부터 Madeira는 앱이 열려 있고 Loopback이 연결되어 있을 때 스스로 서명을 갱신합니다. 이를 위해 Control Center가 로그인 정보를 전달했습니다. 암호가 아니라 Apple 개발자 서비스용 토큰입니다. Madeira의 설정 › Signing에서 삭제할 수 있습니다.",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
         "Loopback을 켜세요. 위치 변경도 여기 있는 다른 기능처럼 Loopback을 통해 작동합니다.",
     "Loopback isn't on. Turn it on in WireGuard, then try again.":
         "Loopback이 켜져 있지 않습니다. WireGuard에서 켠 뒤 다시 시도하세요.",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.":
-        "WireGuard가 켜져 있지만 다른 앱(SideStore 또는 siboot)이 응답하고 있어서 SideInstaller가 응답할 수 없습니다. 그 앱을 닫으세요. 앱 전환기에서 위로 쓸어 넘기면 됩니다. 그런 다음 다시 시도하세요.",
-    "SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
-        "SideInstaller는 이 iPhone의 연결을 다시 이 iPhone으로 돌려보내는 VPN을 통해 이 iPhone에 접속합니다. 지금까지는 LocalDevVPN이 그 역할을 했지만 App Store에서 내려갔습니다. WireGuard를 사용하세요.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.":
+        "WireGuard가 켜져 있지만 다른 앱(SideStore 또는 siboot)이 응답하고 있어서 Control Center가 응답할 수 없습니다. 그 앱을 닫으세요. 앱 전환기에서 위로 쓸어 넘기면 됩니다. 그런 다음 다시 시도하세요.",
+    "Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
+        "Control Center는 이 iPhone의 연결을 다시 이 iPhone으로 돌려보내는 VPN을 통해 이 iPhone에 접속합니다. 지금까지는 LocalDevVPN이 그 역할을 했지만 App Store에서 내려갔습니다. WireGuard를 사용하세요.",
     "Tap Share Loopback.conf, pick WireGuard, and allow the VPN configuration.":
         "“Loopback.conf 공유”를 탭하고 WireGuard를 고른 다음 VPN 구성을 허용하세요.",
     "Turn on Loopback in WireGuard, then come back here.": "WireGuard에서 Loopback을 켠 다음 여기로 돌아오세요.",
     "Share Loopback.conf": "Loopback.conf 공유",
-    "WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
-        "WireGuard는 SideInstaller가 열려 있는 동안에만 작동하고 에어플레인 모드에서는 멈추므로, 모바일 데이터 모드에서는 사용할 수 없습니다.",
+    "WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
+        "WireGuard는 Control Center가 열려 있는 동안에만 작동하고 에어플레인 모드에서는 멈추므로, 모바일 데이터 모드에서는 사용할 수 없습니다.",
     "Still have LocalDevVPN? Connecting it works too.": "아직 LocalDevVPN이 있나요? 그것을 연결해도 됩니다.",
     "This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then. Join Wi-Fi: WireGuard stops in Airplane Mode, so Mobile Data Mode can't use it.":
         "이 iPhone은 Wi-Fi가 아닌 모바일 데이터를 사용 중이며, 이때 iOS는 Loopback에서 오는 새 연결을 받지 않습니다. Wi-Fi에 연결하세요. WireGuard는 에어플레인 모드에서 멈추므로 모바일 데이터 모드에서는 사용할 수 없습니다.",
@@ -1524,8 +1524,8 @@ let koreanStrings: [String: String] = [
     "Turn on Loopback to scan and install. The write runs over it.":
         "앱을 검색하고 페어링 파일을 넣으려면 Loopback을 켜세요. 파일을 넣는 작업도 Loopback을 통해 진행됩니다.",
     "Loopback app": "Loopback 앱",
-    "iOS hands SideInstaller its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
-        "SideInstaller 자체의 충돌 정보는 iOS가 다음에 앱을 열 때 전달해 줍니다. SideStore, LiveContainer, Madeira의 충돌 로그는 Loopback을 통해 이 iPhone에서 읽어 옵니다.",
+    "iOS hands Control Center its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
+        "Control Center 자체의 충돌 정보는 iOS가 다음에 앱을 열 때 전달해 줍니다. SideStore, LiveContainer, Madeira의 충돌 로그는 Loopback을 통해 이 iPhone에서 읽어 옵니다.",
     "LocalDevVPN didn't open, so it isn't installed. It's gone from the App Store: use Loopback in WireGuard instead.":
         "LocalDevVPN이 열리지 않았으므로 설치되어 있지 않습니다. LocalDevVPN은 App Store에서 내려갔습니다. 대신 WireGuard에서 Loopback을 사용하세요.",
     "Off": "끔",
@@ -1534,8 +1534,8 @@ let koreanStrings: [String: String] = [
     "Loopback isn't on. Turn it on before this action runs: in Shortcuts, Set VPN can turn on WireGuard's Loopback.":
         "Loopback이 켜져 있지 않습니다. 이 동작이 실행되기 전에 켜세요. 단축어의 VPN 동작으로 WireGuard의 Loopback을 켤 수 있습니다.",
     "Needs Loopback on their iPhone": "상대방 iPhone에 Loopback 필요",
-    "Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on.":
-        "App Store에서 WireGuard를 받으세요. SideInstaller는 Loopback을 통해 작동하며, 켜는 방법도 알려 줍니다.",
+    "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
+        "App Store에서 WireGuard를 받으세요. Control Center는 Loopback을 통해 작동하며, 켜는 방법도 알려 줍니다.",
     "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
         "App Store에서 WireGuard를 받고 sideinstaller.net/loopback에서 Loopback을 추가하세요. SideStore 설정에서 “EMProxy (WireGuard) Server”를 켜세요. SideStore는 이를 통해 작동합니다.",
 
@@ -1574,8 +1574,8 @@ let koreanStrings: [String: String] = [
     "Needs %@, which no tweak here adds, so the app may not open.":
         "%@이(가) 필요하지만 여기 있는 트윅 중 이를 추가하는 것이 없어 앱이 열리지 않을 수 있습니다.",
     "Reading…": "읽는 중…",
-    "SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
-        "SideInstaller에 포함된 ElleKit이 없어 Substrate가 필요한 트윅을 추가할 수 없습니다.",
+    "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
+        "Control Center에 포함된 ElleKit이 없어 Substrate가 필요한 트윅을 추가할 수 없습니다.",
     "Signed with the Apple ID as you customized it, without a pairing file.":
         "사용자화한 대로 Apple 계정으로 서명하며, 페어링 파일은 없습니다.",
     "Tweaks": "트윅",
@@ -1632,11 +1632,11 @@ let koreanStrings: [String: String] = [
     "Rename translations too": "번역된 이름도 변경",
     "Reset": "재설정",
     "Show its files in Files": "파일 앱에 파일 표시",
-    "SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
-        "SideInstaller가 이 IPA의 앱을 읽을 수 없어 변경할 항목이 없습니다. 그래도 그대로 설치를 시도할 수는 있습니다.",
+    "Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
+        "Control Center가 이 IPA의 앱을 읽을 수 없어 변경할 항목이 없습니다. 그래도 그대로 설치를 시도할 수는 있습니다.",
     "Signing": "서명",
-    "Signing adds your team ID to the end, as with every app SideInstaller installs.":
-        "서명할 때 SideInstaller가 설치하는 모든 앱처럼 끝에 팀 ID가 붙습니다.",
+    "Signing adds your team ID to the end, as with every app Control Center installs.":
+        "서명할 때 Control Center가 설치하는 모든 앱처럼 끝에 팀 ID가 붙습니다.",
     "Signing adds your team ID, so it installs as %@.": "서명할 때 팀 ID가 붙으므로 %@(으)로 설치됩니다.",
     "The app has no Info.plist to change.": "이 앱에는 변경할 Info.plist가 없습니다.",
     "The app loads nothing of its own.": "이 앱은 자체 라이브러리를 불러오지 않습니다.",
@@ -1662,8 +1662,8 @@ let koreanStrings: [String: String] = [
     "This provisioning profile isn't for iOS.": "이 프로비저닝 프로파일은 iOS용이 아닙니다.",
     "This provisioning profile has expired.": "이 프로비저닝 프로파일은 만료되었습니다.",
     "This certificate has expired.": "이 인증서는 만료되었습니다.",
-    "SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
-        "SideInstaller가 이 인증서의 발급자를 알 수 없어, iOS가 이 인증서로 서명한 앱을 신뢰하지 않습니다. 발급자를 포함해 .p12를 다시 내보내세요.",
+    "Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
+        "Control Center가 이 인증서의 발급자를 알 수 없어, iOS가 이 인증서로 서명한 앱을 신뢰하지 않습니다. 발급자를 포함해 .p12를 다시 내보내세요.",
     "That password doesn't open the .p12 file.": "이 암호로는 .p12 파일을 열 수 없습니다.",
     "Couldn't read the files: %@": "파일을 읽지 못했습니다: %@",
     "Couldn't save the certificate: %@": "인증서를 저장하지 못했습니다: %@",
@@ -1694,8 +1694,8 @@ let koreanStrings: [String: String] = [
     "Next: set up %@": "다음 단계: %@ 설정",
     "Signs with your certificate “%@”": "내 인증서 “%@”(으)로 서명",
     "%@ is installed. Open it from your Home Screen.": "%@ 앱이 설치되었습니다. 홈 화면에서 여세요.",
-    "A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
-        "링크를 통해 SideInstaller에 인증서와 프로비저닝 프로파일이 전달되었습니다. 직접 요청한 경우에만 가져오세요. 이후 설치와 갱신은 Apple ID 대신 이것으로 서명합니다. 설정 › 서명에서 다시 바꿀 수 있습니다.",
+    "A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
+        "링크를 통해 Control Center에 인증서와 프로비저닝 프로파일이 전달되었습니다. 직접 요청한 경우에만 가져오세요. 이후 설치와 갱신은 Apple ID 대신 이것으로 서명합니다. 설정 › 서명에서 다시 바꿀 수 있습니다.",
     "Refreshed.": "갱신했습니다.",
     "Signed with your certificate, it installs as %@.": "내 인증서로 서명하면 %@(으)로 설치됩니다.",
     "A new identifier installs a separate copy of the app, with its own data.":
@@ -1727,16 +1727,16 @@ let koreanStrings: [String: String] = [
     "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
         "sideinstaller.net에서 지금은 인증서를 전달하지 못했습니다. 몇 분 뒤에 다시 시도하세요.",
 
-    // MARK: - Re-signing SideInstaller itself
-    "Copy SideInstaller": "SideInstaller 복사",
+    // MARK: - Re-signing Control Center itself
+    "Copy Control Center": "Control Center 복사",
     "Couldn't remove the old copy: %@. Delete it from the Home Screen instead.":
         "이전 사본을 제거하지 못했습니다: %@. 대신 홈 화면에서 삭제하세요.",
-    "Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.":
-        "이전 SideInstaller가 넘겨준 인증서를 가져오지 못했습니다: %@. 설정 › 서명에서 가져오세요.",
+    "Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.":
+        "이전 Control Center가 넘겨준 인증서를 가져오지 못했습니다: %@. 설정 › 서명에서 가져오세요.",
     "First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.":
         "먼저 신뢰하세요: 설정 › 일반 › VPN 및 기기 관리를 열고 “엔터프라이즈 앱” 아래의 “%@”을(를) 탭한 뒤 신뢰를 탭하세요.",
     "Hand over your certificate": "인증서 넘겨주기",
-    "Install the new SideInstaller": "새 SideInstaller 설치",
+    "Install the new Control Center": "새 Control Center 설치",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
         "인증서와 페어링 파일이 이미 들어 있으며, 며칠 뒤 열리지 않게 될 이 사본을 제거하도록 안내합니다.",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
@@ -1744,23 +1744,23 @@ let koreanStrings: [String: String] = [
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
         "“%@”(으)로 %@까지 서명되어 있으며, 인증서와 페어링 파일도 들어 있습니다. 무료 Apple ID의 7일로 동작하는 이전 사본은 지워도 됩니다. 제거하면 그 데이터도 삭제됩니다.",
     "Keep it for now": "지금은 유지",
-    "Next: switch to the new SideInstaller": "다음 단계: 새 SideInstaller로 전환",
-    "Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
-        "새 SideInstaller를 여세요. 이제 홈 화면에 두 사본이 모두 있습니다. 새 사본은 마지막 페이지나 앱 보관함에 있습니다.",
-    "Re-sign SideInstaller": "SideInstaller 다시 서명",
+    "Next: switch to the new Control Center": "다음 단계: 새 Control Center로 전환",
+    "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
+        "새 Control Center를 여세요. 이제 홈 화면에 두 사본이 모두 있습니다. 새 사본은 마지막 페이지나 앱 보관함에 있습니다.",
+    "Re-sign Control Center": "Control Center 다시 서명",
     "Re-sign again": "다시 서명",
-    "Re-signing SideInstaller": "SideInstaller 다시 서명 중",
+    "Re-signing Control Center": "Control Center 다시 서명 중",
     "Remove the old copy": "이전 사본 제거",
-    "SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
+    "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
         "이전 사본을 제거하려면 페어링 파일이 필요합니다. 하나를 가져오거나 홈 화면에서 이전 사본을 삭제하세요.",
-    "SideInstaller stops opening in %d days": "SideInstaller가 %d일 후 열리지 않게 됩니다",
-    "SideInstaller stops opening tomorrow": "SideInstaller가 내일 열리지 않게 됩니다",
-    "Switch to the new SideInstaller": "새 SideInstaller로 전환",
-    "The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
-        "“%@”(으)로 서명된 SideInstaller가 이 사본 옆에 설치되었습니다. 홈 화면의 마지막 페이지나 앱 보관함에서 열어 주세요. 이 사본을 제거하도록 안내합니다.",
-    "This is your new SideInstaller": "새 SideInstaller입니다",
-    "Turn on Loopback first: SideInstaller removes the old copy over it.":
-        "먼저 Loopback을 켜세요. SideInstaller는 이를 통해 이전 사본을 제거합니다.",
+    "Control Center stops opening in %d days": "Control Center가 %d일 후 열리지 않게 됩니다",
+    "Control Center stops opening tomorrow": "Control Center가 내일 열리지 않게 됩니다",
+    "Switch to the new Control Center": "새 Control Center로 전환",
+    "The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
+        "“%@”(으)로 서명된 Control Center가 이 사본 옆에 설치되었습니다. 홈 화면의 마지막 페이지나 앱 보관함에서 열어 주세요. 이 사본을 제거하도록 안내합니다.",
+    "This is your new Control Center": "새 Control Center입니다",
+    "Turn on Loopback first: Control Center removes the old copy over it.":
+        "먼저 Loopback을 켜세요. Control Center는 이를 통해 이전 사본을 제거합니다.",
     "Sign it with your certificate": "인증서로 서명",
     "Unpack the new version": "새 버전 풀기",
     "It already has your certificate and pairing file, and offers to remove this copy.":

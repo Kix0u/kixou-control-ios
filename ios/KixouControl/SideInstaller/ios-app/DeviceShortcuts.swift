@@ -29,7 +29,7 @@ struct IsTunnelConnectedIntent: AppIntent {
 struct ConnectLocalDevVPNIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Connect LocalDevVPN"
     static let description = IntentDescription(
-        "Connects LocalDevVPN's tunnel if it isn't up: SideInstaller opens LocalDevVPN, which connects and comes back. Nothing opens when it's already connected. LocalDevVPN is gone from the App Store: for WireGuard's Loopback, use Shortcuts' Set VPN action.",
+        "Connects LocalDevVPN's tunnel if it isn't up: Control Center opens LocalDevVPN, which connects and comes back. Nothing opens when it's already connected. LocalDevVPN is gone from the App Store: for WireGuard's Loopback, use Shortcuts' Set VPN action.",
         categoryName: "Loopback",
         searchKeywords: ["vpn", "tunnel", "connect", "start"])
 
@@ -41,12 +41,12 @@ struct ConnectLocalDevVPNIntent: AppIntent, ForegroundContinuableIntent {
             guard !engine.vpnConnected else { return }
             if !Shortcuts.isInForeground {
                 try await requestToContinueInForeground(
-                    Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in SideInstaller to connect it.")))
+                    Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in Control Center to connect it.")))
             }
             guard await engine.startLocalDevVPN() else {
-                throw ShortcutError(L("LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how."))
+                throw ShortcutError(L("LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how."))
             }
-            // Only time back in SideInstaller counts, as for an install, so
+            // Only time back in Control Center counts, as for an install, so
             // LocalDevVPN's own prompts don't use up the wait.
             var waited = 0.0
             while waited < 15 {
@@ -66,7 +66,7 @@ struct ConnectLocalDevVPNIntent: AppIntent, ForegroundContinuableIntent {
 struct GetPairingFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Pairing File"
     static let description = IntentDescription(
-        "Gives the pairing file SideInstaller connects to this iPhone with, as Export pairing file does: the one SideStore, StikDebug and other apps read, once it has been installed into one. Keep it private, as it lets its holder control this iPhone.",
+        "Gives the pairing file Control Center connects to this iPhone with, as Export pairing file does: the one SideStore, StikDebug and other apps read, once it has been installed into one. Keep it private, as it lets its holder control this iPhone.",
         categoryName: "Pairing",
         searchKeywords: ["pairing", "export", "plist", "mobiledevicepairing", "stikdebug"])
 
@@ -92,7 +92,7 @@ struct GetPairingFileIntent: AppIntent {
 struct ImportPairingFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Import Pairing File"
     static let description = IntentDescription(
-        "Makes a pairing file made elsewhere (iLoader, idevice_pair, jitterbugpair, pymobiledevice3…) the one SideInstaller uses, replacing the one it has, as Import pairing file does.",
+        "Makes a pairing file made elsewhere (iLoader, idevice_pair, jitterbugpair, pymobiledevice3…) the one Control Center uses, replacing the one it has, as Import pairing file does.",
         categoryName: "Pairing",
         searchKeywords: ["pairing", "import", "plist", "mobiledevicepairing"])
 
@@ -154,7 +154,7 @@ struct InstallPairingIntoAppsIntent: AppIntent, ForegroundContinuableIntent {
 struct ShowDeveloperModeIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Show Developer Mode in Settings"
     static let description = IntentDescription(
-        "Makes the Developer Mode switch appear under Settings › Privacy & Security, as the same button in SideInstaller's Settings does. Nothing changes when it's already on. Needs a working pairing file and Loopback.",
+        "Makes the Developer Mode switch appear under Settings › Privacy & Security, as the same button in Control Center's Settings does. Nothing changes when it's already on. Needs a working pairing file and Loopback.",
         categoryName: "Device",
         searchKeywords: ["developer mode", "amfi", "settings", "jit"])
 
@@ -181,7 +181,7 @@ struct ShowDeveloperModeIntent: AppIntent, ForegroundContinuableIntent {
 struct GetActivityLogIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Activity Log"
     static let description = IntentDescription(
-        "Gives SideInstaller's activity log as text, the same as Copy in Settings › Activity Log, with your Apple ID, device name and keys left out. Handy when an action fails.",
+        "Gives Control Center's activity log as text, the same as Copy in Settings › Activity Log, with your Apple ID, device name and keys left out. Handy when an action fails.",
         categoryName: "Device",
         searchKeywords: ["log", "debug", "report", "problem"])
 

@@ -341,7 +341,7 @@ mod tests {
         assert_eq!(signing_keys_trying(SIDESIGN, ["sent", ""]).unwrap().1, "sent");
     }
 
-    /// The archive SideInstaller itself hands SideStore in `Account.sideconf`
+    /// The archive Control Center itself hands SideStore in `Account.sideconf`
     /// (isideload's `as_p12`: PBES2/AES-256, SHA-256 MAC), in case SideStore
     /// still holds that one as it was imported.
     #[test]

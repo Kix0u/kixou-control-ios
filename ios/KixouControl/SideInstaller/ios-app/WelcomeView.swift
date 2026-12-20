@@ -82,7 +82,7 @@ struct SetupView: View {
         .alert(L("Update to iOS %@", Engine.minimumOSText), isPresented: $recommendingUpdate) {
             Button(L("OK"), role: .cancel) {}
         } message: {
-            Text(L("This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.",
+            Text(L("This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.",
                    Engine.minimumOSText))
         }
     }
@@ -156,7 +156,7 @@ private struct TermsPage: View {
                 logo
                     .setupObject(0)
                 VStack(spacing: 8) {
-                    Text("SideInstaller")
+                    Text("Control Center")
                         .font(.system(size: 40, weight: .semibold))
                         .foregroundStyle(.primary)
                     Text(L("an app by Frizzle"))
@@ -194,7 +194,7 @@ private struct TermsPage: View {
                 Text(L("You'll need a pairing file"))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.primary)
-                Text(L("This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.",
+                Text(L("This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.",
                        Engine.shared.osVersionText, Engine.minimumOSText))
                     .font(.footnote)
                     .foregroundStyle(.secondary)

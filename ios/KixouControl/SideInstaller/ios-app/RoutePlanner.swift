@@ -506,7 +506,7 @@ private actor Valhalla {
     /// Identifies the app, as fair use asks.
     private static let userAgent: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        return "SideInstaller/\(version) (+https://github.com/FrizzleM/SideInstaller)"
+        return "Control Center/\(version) (+https://github.com/Kix0u/kixou-control-ios)"
     }()
 
     /// The earliest the next request may go out.

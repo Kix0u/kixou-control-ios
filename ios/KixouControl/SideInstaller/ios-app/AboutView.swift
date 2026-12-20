@@ -38,7 +38,7 @@ struct AboutView: View {
     // MARK: Header
 
     private var header: some View {
-        BrandHeader(icon: "info.circle", image: "AppLogo", title: "SideInstaller",
+        BrandHeader(icon: "info.circle", image: "AppLogo", title: "Control Center",
                     subtitle: L("an app by Frizzle")) {
             Text(versionText)
                 .font(.footnote.monospaced())
@@ -59,7 +59,7 @@ struct AboutView: View {
         PanelCard {
             VStack(alignment: .leading, spacing: 12) {
                 sectionTitle(L("About"), systemImage: "info.circle")
-                Text(L("SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved."))
+                Text(L("Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved."))
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -105,7 +105,7 @@ struct AboutView: View {
                 sectionTitle(L("Special thanks"), systemImage: "heart")
                 AboutRow(systemImage: "hammer",
                          title: "jkcoxson",
-                         detail: L("For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it."),
+                         detail: L("For idevice, the library Control Center talks to your iPhone through. None of this exists without it."),
                          urlString: "https://github.com/jkcoxson/idevice")
                 AboutRow(systemImage: "ladybug",
                          title: "Vexon",
@@ -270,7 +270,7 @@ private struct CryptoDonationsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    Text(L("Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you."))
+                    Text(L("Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

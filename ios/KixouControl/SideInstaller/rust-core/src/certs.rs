@@ -4,7 +4,7 @@
 //! certificates as JSON,
 //! `si_cert_revoke` revokes one by serial number, `si_cert_import` signs with
 //! SideStore's certificate from then on, and `si_cert_export` writes the one
-//! SideInstaller signs with to a password-protected PKCS#12 archive.
+//! Control Center signs with to a password-protected PKCS#12 archive.
 
 use std::ffi::{c_char, c_void};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -60,7 +60,7 @@ struct CertInfo {
     status: String,
     /// RFC3339 expiry (e.g. `2027-01-01T00:00:00Z`), or "" if Apple omitted it.
     expiration: String,
-    /// True for the certificate SideInstaller signs with: the only one whose
+    /// True for the certificate Control Center signs with: the only one whose
     /// private key is on this iPhone, so the only one it can export.
     signing: bool,
 }
@@ -290,7 +290,7 @@ pub unsafe fn cert_revoke(
 struct CertImport {
     /// The team's certificate the key belongs to.
     certificate: CertInfo,
-    /// False when SideInstaller signed with this key already, so nothing was
+    /// False when Control Center signed with this key already, so nothing was
     /// written.
     replaced_key: bool,
 }
@@ -301,7 +301,7 @@ struct CertImport {
 /// isideload keeps one RSA key per Apple ID, `<sha256(email)>/key`, and signs
 /// with the team's certificate that carries its public key, asking Apple for a
 /// new one only when none does. A free account gets one certificate (a second
-/// is refused with error 7460), so SideInstaller and SideStore had to revoke
+/// is refused with error 7460), so Control Center and SideStore had to revoke
 /// each other's. With SideStore's key in that file, both sign with SideStore's
 /// certificate.
 ///
@@ -434,13 +434,13 @@ fn archive_keys(
     }
 }
 
-/// Write the certificate with `serial_number` and SideInstaller's private key
+/// Write the certificate with `serial_number` and Control Center's private key
 /// for it to `out_path` as a PKCS#12 archive encrypted with `password`, for
 /// another app or computer to sign with (see `p12::archive`).
 ///
-/// Only the certificate SideInstaller signs with can go: the private key of any
+/// Only the certificate Control Center signs with can go: the private key of any
 /// other stays on the device that asked Apple for it. Returns 3, writing
-/// nothing, when the certificate isn't that one (or SideInstaller has no key
+/// nothing, when the certificate isn't that one (or Control Center has no key
 /// for this Apple ID yet), 1 when the portal no longer lists it.
 ///
 /// # Safety
@@ -474,7 +474,7 @@ pub unsafe fn cert_export(
         };
         let key = signing_key(session)
             .map_err(|e| (1, e))?
-            .ok_or_else(|| not_ours("SideInstaller has no signing key for this Apple ID yet"))?;
+            .ok_or_else(|| not_ours("Control Center has no signing key for this Apple ID yet"))?;
         let certs = session
             .rt
             .block_on(session.dev.list_ios_certs(&session.team))
@@ -484,13 +484,13 @@ pub unsafe fn cert_export(
             .find(|c| c.serial_number.as_deref() == Some(serial.as_str()))
             .ok_or_else(|| (1, format!("certificate {serial} isn't on team {} anymore", session.team.team_id)))?;
         if !holds_key(cert, &key) {
-            return Err(not_ours("its private key isn't the one SideInstaller signs with"));
+            return Err(not_ours("its private key isn't the one Control Center signs with"));
         }
         let cert_der = cert
             .cert_content
             .as_ref()
             .ok_or_else(|| (1, "Apple sent the certificate without its content".to_string()))?;
-        let name = cert.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("SideInstaller");
+        let name = cert.name.as_deref().filter(|n| !n.is_empty()).unwrap_or("Control Center");
         let p12 = crate::p12::archive(cert_der.as_ref(), &key, name, &password).map_err(|e| (1, e))?;
         std::fs::write(&out_path, &p12).map_err(|e| (1, format!("couldn't write the archive: {e}")))?;
         tracing::info!("Certs: exported certificate {serial} ({} byte p12)", p12.len());

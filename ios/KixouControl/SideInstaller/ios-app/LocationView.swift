@@ -1384,7 +1384,7 @@ final class LocationManager: ObservableObject {
     /// Waits for the page's work, refuses during an install (it rebuilds the
     /// tunnel the session runs over), then takes `isBusy`.
     ///
-    /// An action usually runs with SideInstaller in the background, where iOS
+    /// An action usually runs with Control Center in the background, where iOS
     /// gives it only so long, and a first setup (the disk image's download and
     /// mount) or a long drive's plan can take longer. The silent audio that
     /// holds a location keeps the app running through those too.

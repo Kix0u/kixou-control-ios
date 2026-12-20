@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Lists and revokes the Apple ID's development certificates (e.g. to fix error
-/// 7460), exports the one SideInstaller signs with, or signs with SideStore's
+/// 7460), exports the one Control Center signs with, or signs with SideStore's
 /// instead. Pushed from Tools (relies on its `NavigationStack`).
 struct CertsView: View {
     /// Observed so labels redraw when the language changes.
@@ -65,7 +65,7 @@ struct CertsView: View {
                 Text(L("“%@” will be revoked. Apps already signed with it will stop launching on every device. This can't be undone.",
                        cert.displayName)
                      + (cert.signedSideInstaller
-                        ? " " + L("Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.")
+                        ? " " + L("Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.")
                         : ""))
             }
         }
@@ -112,8 +112,8 @@ struct CertsView: View {
         PanelCard {
             VStack(alignment: .leading, spacing: 12) {
                 Text(Engine.runsInLiveContainer
-                     ? L("SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.")
-                     : L("SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's."))
+                     ? L("Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.")
+                     : L("SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -155,7 +155,7 @@ struct CertsView: View {
                 }
                 .cascadeItem(3)
                 if manager.hasLoaded && !manager.certs.contains(where: \.isSigning) {
-                    Text(L("SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it."))
+                    Text(L("Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,13 +203,13 @@ struct CertsView: View {
                                 .foregroundStyle(.secondary)
                         }
                         if cert.isSigning {
-                            Label(L("SideInstaller signs with this one"), systemImage: "checkmark.seal")
+                            Label(L("Control Center signs with this one"), systemImage: "checkmark.seal")
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(Theme.positive)
                         }
-                        // Revoking this one stops SideInstaller from opening.
+                        // Revoking this one stops Control Center from opening.
                         if cert.signedSideInstaller {
-                            Label(L("SideInstaller itself is signed with this one"), systemImage: "exclamationmark.shield")
+                            Label(L("Control Center itself is signed with this one"), systemImage: "exclamationmark.shield")
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(Theme.warning)
                         }

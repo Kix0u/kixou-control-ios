@@ -284,7 +284,7 @@ pub unsafe fn apple_signin(
 ) -> i32 {
     let password = opt(password, "");
     let anisette_url = opt(anisette_url, "https://ani.sidestore.io");
-    let machine_name = opt(machine_name, "SideInstaller");
+    let machine_name = opt(machine_name, "Control Center");
     let storage_dir = opt(storage_dir, ".");
     let apple_id = apple_session::normalized(Path::new(&storage_dir), &opt(apple_id, ""));
     let wanted = opt(team_id, "").trim().to_string();
@@ -567,7 +567,7 @@ pub unsafe fn account_config(
             .await
             .map_err(|e| format!("certificate lookup failed: {}", report_text(&e)))?
             .ok_or_else(|| {
-                "no certificate for SideInstaller's signing key on this Apple ID yet — \
+                "no certificate for Control Center's signing key on this Apple ID yet — \
                  install an app first, which is what creates it"
                     .to_string()
             })?;

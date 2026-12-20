@@ -49,7 +49,7 @@ struct DeveloperTeam: Codable, Hashable, Identifiable {
     }
 
     /// The team a question starts on: the one that signed this copy of
-    /// SideInstaller when it's one of `teams`, so a copy siboot installed with
+    /// Control Center when it's one of `teams`, so a copy siboot installed with
     /// another team than Apple's first keeps renewing itself in place;
     /// otherwise Apple's first, the team that signed before teams could be
     /// picked.
@@ -59,7 +59,7 @@ struct DeveloperTeam: Codable, Hashable, Identifiable {
     }
 }
 
-/// The team that signed this copy of SideInstaller, read from its embedded
+/// The team that signed this copy of Control Center, read from its embedded
 /// provisioning profile. Its bundle ID ends in that team's ID, so only that
 /// team can refresh it in place.
 enum InstalledSigner {
@@ -74,13 +74,13 @@ enum InstalledSigner {
     }()
 }
 
-// MARK: - The certificate that signed SideInstaller
+// MARK: - The certificate that signed Control Center
 
 extension InstalledSigner {
     /// Serial numbers of the certificates in this copy's code signature, as the
-    /// developer portal writes them: the development certificate SideInstaller
+    /// developer portal writes them: the development certificate Control Center
     /// was signed with, and Apple's above it, which no team lists. Revoking
-    /// that certificate stops SideInstaller from opening (`DevCert
+    /// that certificate stops Control Center from opening (`DevCert
     /// .signedSideInstaller`). Read from the signature rather than the profile,
     /// which names every certificate the team had when it was made. Empty when
     /// the signature can't be read, as in the simulator.
@@ -350,7 +350,7 @@ struct TeamSheet: View {
                 Text(team.label)
                     .font(.subheadline.weight(isSelected ? .medium : .regular))
                 if team.teamId == InstalledSigner.teamID {
-                    Text(L("Signed this copy of SideInstaller"))
+                    Text(L("Signed this copy of Control Center"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -371,7 +371,7 @@ struct TeamSheet: View {
         var text = L("A free team's apps last 7 days; a paid team's last a year.")
             + " " + L("An app installed with another team isn't replaced: signing it with this one installs a second copy.")
         if question.remembers {
-            text += " " + L("SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.")
+            text += " " + L("Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.")
         }
         return text
     }

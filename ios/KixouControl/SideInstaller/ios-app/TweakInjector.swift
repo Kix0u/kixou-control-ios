@@ -28,7 +28,7 @@ enum TweakInjector {
             case .nothingInside(let name): L("%@ has no tweak library in it.", name)
             case .notARM64(let name): L("%@ isn't built for this iPhone (arm64).", name)
             case .unsupported(let name): L("%@ isn't a .deb, .dylib or .framework.", name)
-            case .missingElleKit: L("SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.")
+            case .missingElleKit: L("Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.")
             }
         }
     }
@@ -237,7 +237,7 @@ enum TweakInjector {
         "libsubstrate.dylib", "libellekit.dylib", "libhooker.dylib",
     ]
 
-    /// Writes SideInstaller's ElleKit build (scripts/build-ellekit.sh) as a
+    /// Writes Control Center's ElleKit build (scripts/build-ellekit.sh) as a
     /// framework at `url`.
     static func addElleKit(at url: URL) throws {
         guard let packed = Bundle.main.url(forResource: "CydiaSubstrate", withExtension: "lzfse"),

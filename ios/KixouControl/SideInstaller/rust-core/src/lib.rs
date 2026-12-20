@@ -1,4 +1,4 @@
-//! SideInstaller's Rust core: a C FFI shim over `idevice` and `isideload`.
+//! Control Center's Rust core: a C FFI shim over `idevice` and `isideload`.
 //!
 //! No panic crosses the boundary, and every fallible call returns an error code
 //! plus a message the caller frees with `si_string_free`.
@@ -220,7 +220,7 @@ pub unsafe extern "C" fn si_probe_pairing_port(
 // Loopback — the WireGuard app's server, and the loopback's test
 // ---------------------------------------------------------------------------
 
-/// Start SideInstaller's WireGuard server at 127.0.0.1:51820 on a thread of its
+/// Start Control Center's WireGuard server at 127.0.0.1:51820 on a thread of its
 /// own, unless it's running (see `wireguard`). Returns at once. While another
 /// app holds the port, it tries again every 3 s.
 #[no_mangle]
@@ -577,7 +577,7 @@ pub unsafe extern "C" fn si_cert_import(
 
 /// Write the certificate with `serial_number` and its private key to
 /// `out_path` as a PKCS#12 archive encrypted with `password`. Returns 3 when
-/// it isn't the certificate SideInstaller signs with. Blocks.
+/// it isn't the certificate Control Center signs with. Blocks.
 ///
 /// # Safety
 /// See `certs::cert_export`.

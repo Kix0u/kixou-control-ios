@@ -29,14 +29,14 @@ let chineseStrings: [String: String] = [
     // Pre-iOS 27: the pairing file has to be imported
 
     "You'll need a pairing file": "你需要一个配对文件",
-    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.":
-        "本机运行 iOS %@。只有 iOS %@ 能与自身配对，因此你需要在电脑上用 jitterbugpair 或 pymobiledevice3 生成配对文件，再导入到 App 中。SideInstaller 会逐步引导你。",
+    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
+        "本机运行 iOS %@。只有 iOS %@ 能与自身配对，因此你需要在电脑上用 jitterbugpair 或 pymobiledevice3 生成配对文件，再导入到 App 中。Control Center 会逐步引导你。",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "更新到 iOS %@",
-    "This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "此 iPhone 可以运行 iOS %@。在该版本上，SideInstaller 无需电脑即可使用：iPhone 会与自身配对，因此无需生成配对文件。请在 设置 › 通用 › 软件更新 中更新。",
+    "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
+        "此 iPhone 可以运行 iOS %@。在该版本上，Control Center 无需电脑即可使用：iPhone 会与自身配对，因此无需生成配对文件。请在 设置 › 通用 › 软件更新 中更新。",
     "OK": "好",
 
     // MARK: - Account setup & Settings › Account
@@ -56,15 +56,15 @@ let chineseStrings: [String: String] = [
     "In use": "使用中",
     "Edit": "编辑",
     "Remove": "移除",
-    "No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in.":
-        "尚未保存 Apple ID。添加一个后，SideInstaller 每次登录都会使用它。",
+    "No Apple ID saved yet. Add one and Control Center will use it for every sign-in.":
+        "尚未保存 Apple ID。添加一个后，Control Center 每次登录都会使用它。",
     "Saved in this iPhone's keychain, and sent only to Apple when signing in. Swipe a row to edit its password or remove it.":
         "保存在本机的钥匙串中，仅在登录时发送给 Apple。左滑某一行可修改其密码或将其移除。",
     "Remove this Apple ID?": "移除此 Apple ID？",
     "“%@” and its saved password will be deleted from this iPhone. Nothing changes on your Apple account.":
         "“%@”及其保存的密码将从本机删除。你的 Apple 账户不会有任何变化。",
-    "This iPhone's keychain refused to store the password (error %d), so it's kept only until SideInstaller quits.":
-        "本机钥匙串拒绝保存该密码（错误 %d），因此密码只会保留到 SideInstaller 退出为止。",
+    "This iPhone's keychain refused to store the password (error %d), so it's kept only until Control Center quits.":
+        "本机钥匙串拒绝保存该密码（错误 %d），因此密码只会保留到 Control Center 退出为止。",
     "No Apple ID saved. Add one in Settings › Account.": "尚未保存 Apple ID。请在“设置 › 账户”中添加一个。",
 
     "Add your Apple ID": "添加你的 Apple ID",
@@ -129,8 +129,8 @@ let chineseStrings: [String: String] = [
     "Tunnel connected": "隧道已连接",
     "Tunnel off": "隧道已关闭",
     "Update available": "有可用更新",
-    "SideInstaller %@ is available — you're on %@.":
-        "SideInstaller %@ 已发布 —— 你当前使用的是 %@。",
+    "Control Center %@ is available — you're on %@.":
+        "Control Center %@ 已发布 —— 你当前使用的是 %@。",
     "Get the latest version": "获取最新版本",
 
     // Release notes (About, the update banner's "What's new")
@@ -158,12 +158,12 @@ let chineseStrings: [String: String] = [
     "Replace": "更换",
     "or": "或",
     "Paste a download link": "粘贴下载链接",
-    "SideInstaller recognizes this as %@ and sets it up just like its own download.":
-        "SideInstaller 识别出这是 %@，会像它自己下载的版本一样完成设置。",
+    "Control Center recognizes this as %@ and sets it up just like its own download.":
+        "Control Center 识别出这是 %@，会像它自己下载的版本一样完成设置。",
     "Downloading… %d%%": "正在下载… %d%%",
     "iOS %@ required": "需要 iOS %@",
-    "This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
-        "此 iPhone 运行的是 iOS %@，SideInstaller 无法在该版本上安装。请在 设置 › 通用 › 软件更新 中更新到 iOS %@ 或更高版本。",
+    "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
+        "此 iPhone 运行的是 iOS %@，Control Center 无法在该版本上安装。请在 设置 › 通用 › 软件更新 中更新到 iOS %@ 或更高版本。",
     "Pairing code": "配对码",
     "Type this into the prompt in Settings.":
         "将它输入到 设置 中的提示框内。",
@@ -260,8 +260,8 @@ let chineseStrings: [String: String] = [
     "failed: empty pairing file": "失败：配对文件为空",
     "failed: %@": "失败：%@",
     "Pairing is already in progress.": "配对已在进行中。",
-    "Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.":
-        "本地网络权限已关闭。请在 设置 › SideInstaller › 本地网络 中开启，然后重试。",
+    "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
+        "本地网络权限已关闭。请在 设置 › Control Center › 本地网络 中开启，然后重试。",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
         "配对生成了一个空文件。请确认你已同意配对请求，然后重试。",
 
@@ -286,10 +286,10 @@ let chineseStrings: [String: String] = [
     "This certificate has no serial number, so it can't be revoked.":
         "此证书没有序列号，因此无法吊销。",
 
-    // Export: the certificate SideInstaller signs with, as a .p12
+    // Export: the certificate Control Center signs with, as a .p12
     "This certificate has no serial number, so it can't be exported.": "此证书没有序列号，因此无法导出。",
-    "Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
-        "只能导出 SideInstaller 用来签名的证书：其他证书的私钥只保存在向 Apple 申请它的设备上。",
+    "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
+        "只能导出 Control Center 用来签名的证书：其他证书的私钥只保存在向 Apple 申请它的设备上。",
     "Couldn't export the certificate: %@": "无法导出证书：%@",
     "Export certificate": "导出证书",
     "Password (optional)": "密码（可选）",
@@ -297,42 +297,42 @@ let chineseStrings: [String: String] = [
     "Exporting": "正在导出",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
         "将此证书及其私钥存为 .p12 文件，供其他签名 App 或电脑签名使用。可以为它设置密码（导入文件时需要输入），也可以留空：签名 App 无需密码即可导入，但 Mac 不行。请勿将文件交给他人。",
-    "SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
-        "SideInstaller 只能导出它用来签名的证书，而这里没有：证书的私钥只保存在向 Apple 申请它的设备上。",
-    "SideInstaller signs with this one": "SideInstaller 用此证书签名",
-    "SideInstaller itself is signed with this one": "SideInstaller 本身由此证书签名",
+    "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
+        "Control Center 只能导出它用来签名的证书，而这里没有：证书的私钥只保存在向 Apple 申请它的设备上。",
+    "Control Center signs with this one": "Control Center 用此证书签名",
+    "Control Center itself is signed with this one": "Control Center 本身由此证书签名",
 
     // MARK: - SideStore's certificate (sidestore://certificate)
 
     "Use SideStore's certificate": "使用 SideStore 的证书",
     "Checking the certificate": "正在检查证书",
-    "SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideStore 会打开并发回它的证书。之后 SideInstaller 也用它签名，这样在免费 Apple ID 上两个 App 都不必吊销对方的证书。",
-    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
-        "Apple 不会为此 Apple ID 签发第二个签名证书。如果已有的证书是 SideStore 创建的，SideInstaller 也可以用它签名，无需吊销任何证书。吊销它同样可以让安装继续——但此操作无法撤回。",
-    "If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.":
-        "如果它是 SideStore 创建的，请点按上方的“使用 SideStore 的证书”：SideInstaller 也会用它签名，不会吊销任何证书。",
-    "SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
-        "从现在起 SideInstaller 使用“%@”签名。没有吊销任何证书，因此已用它签名的 App 会继续正常运行。",
-    "SideInstaller already signs with “%@”.": "SideInstaller 已经在使用“%@”签名。",
+    "SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "SideStore 会打开并发回它的证书。之后 Control Center 也用它签名，这样在免费 Apple ID 上两个 App 都不必吊销对方的证书。",
+    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
+        "Apple 不会为此 Apple ID 签发第二个签名证书。如果已有的证书是 SideStore 创建的，Control Center 也可以用它签名，无需吊销任何证书。吊销它同样可以让安装继续——但此操作无法撤回。",
+    "If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.":
+        "如果它是 SideStore 创建的，请点按上方的“使用 SideStore 的证书”：Control Center 也会用它签名，不会吊销任何证书。",
+    "Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
+        "从现在起 Control Center 使用“%@”签名。没有吊销任何证书，因此已用它签名的 App 会继续正常运行。",
+    "Control Center already signs with “%@”.": "Control Center 已经在使用“%@”签名。",
     "That certificate isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID (SideStore may be signed in with a different one). Nothing was changed.":
         "该证书不属于此 Apple ID：它已被吊销，或属于另一个 Apple ID（SideStore 可能登录了其他 Apple ID）。未做任何更改。",
     "The certificate siboot left isn't one of this Apple ID's: it has been revoked, or siboot signed in with another Apple ID. Nothing was changed.":
         "siboot 留下的证书不属于此 Apple ID：它已被吊销，或 siboot 登录的是另一个 Apple ID。未做任何更改。",
-    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.":
-        "无法用 siboot 一同留下的密码打开它留下的证书。未做任何更改。要用同一证书签名，请用 siboot 重新安装 SideInstaller。",
+    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
+        "无法用 siboot 一同留下的密码打开它留下的证书。未做任何更改。要用同一证书签名，请用 siboot 重新安装 Control Center。",
     "Couldn't use that certificate: %@": "无法使用该证书：%@",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "这台 iPhone 上没有安装 SideStore，因此无法从中获取证书。",
-    "Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
-        "在 LiveContainer 中，SideStore 无法把证书发回 SideInstaller，而 LiveContainer 里也还没有证书。请在 LiveContainer 的 Settings 中轻点“Import Certificate From SideStore”（如果 SideStore 还没有证书，请先登录 SideStore），然后回到这里重试。",
+    "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
+        "在 LiveContainer 中，SideStore 无法把证书发回 Control Center，而 LiveContainer 里也还没有证书。请在 LiveContainer 的 Settings 中轻点“Import Certificate From SideStore”（如果 SideStore 还没有证书，请先登录 SideStore），然后回到这里重试。",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "LiveContainer 为 SideStore 保存的证书不属于此 Apple ID：它已被吊销，或属于另一个 Apple ID。未做任何更改。如果 SideStore 之后生成了新证书，请在 LiveContainer 的 Settings 中轻点“Refresh Certificate from SideStore”，然后回到这里重试。",
-    "SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideInstaller 会从 LiveContainer 取得 SideStore 的证书，并也用它签名，这样在免费 Apple ID 上两个 App 都不必吊销对方的证书。",
+    "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "Control Center 会从 LiveContainer 取得 SideStore 的证书，并也用它签名，这样在免费 Apple ID 上两个 App 都不必吊销对方的证书。",
     "Sign with this certificate?": "使用此证书签名？",
-    "A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
-        "某个链接向 SideInstaller 发送了签名证书。只有在你主动请求时才使用：从现在起 SideInstaller 将用它代替自己的证书为 App 签名。只有当它是你 Apple ID 的证书时才会被使用。",
+    "A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
+        "某个链接向 Control Center 发送了签名证书。只有在你主动请求时才使用：从现在起 Control Center 将用它代替自己的证书为 App 签名。只有当它是你 Apple ID 的证书时才会被使用。",
     "Use it": "使用",
     "That link was meant to carry a signing certificate, but what it holds can't be read.":
         "该链接本应包含签名证书，但其内容无法读取。",
@@ -432,8 +432,8 @@ let chineseStrings: [String: String] = [
     "%d App ID": "%d 个 App ID",
     "%d App IDs": "%d 个 App ID",
     "No App IDs": "没有 App ID",
-    "This Apple ID hasn't registered any apps yet. Install something with SideInstaller first, then come back.":
-        "此 Apple ID 还没有注册任何应用。请先用 SideInstaller 安装一个，然后再回来。",
+    "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
+        "此 Apple ID 还没有注册任何应用。请先用 Control Center 安装一个，然后再回来。",
     "Memory and performance": "内存与性能",
     "Other free capabilities": "其他免费能力",
     "Beta": "测试版",
@@ -451,8 +451,8 @@ let chineseStrings: [String: String] = [
     "Reading the device": "正在读取设备",
 
     // Refresh all: signing the installed apps again.
-    "iOS %@ isn't supported — SideInstaller needs iOS %@ or later.":
-        "不支持 iOS %@：SideInstaller 需要 iOS %@ 或更高版本。",
+    "iOS %@ isn't supported — Control Center needs iOS %@ or later.":
+        "不支持 iOS %@：Control Center 需要 iOS %@ 或更高版本。",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). Under Tools › Certificates, use SideStore's certificate or revoke that one, then refresh again.":
         "Apple 不会为此 Apple ID 签发签名证书：它报告已经存在一个（错误 7460）。请在“工具 › 证书”中使用 SideStore 的证书或吊销该证书，然后重新续签。",
     "An install is already running. Wait for it to finish, then refresh.":
@@ -479,10 +479,10 @@ let chineseStrings: [String: String] = [
     "Waiting": "等待中",
     "In progress": "进行中",
     "Failed": "失败",
-    "%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
-        "这里有 %d 个应用在 SideInstaller 中没有对应的 IPA，因此无法从本页续签。请在安装它的应用里续签，或先导入它的 .ipa。",
-    "%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
-        "这里有 %d 个应用在 SideInstaller 中没有对应的 IPA，因此无法从本页续签。请在安装它们的应用里续签，或先导入它们的 .ipa。",
+    "%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
+        "这里有 %d 个应用在 Control Center 中没有对应的 IPA，因此无法从本页续签。请在安装它的应用里续签，或先导入它的 .ipa。",
+    "%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
+        "这里有 %d 个应用在 Control Center 中没有对应的 IPA，因此无法从本页续签。请在安装它们的应用里续签，或先导入它们的 .ipa。",
     "%d app": "%d 个应用",
     "%d apps": "%d 个应用",
     "%d app needs refreshing": "%d 个应用需要续签",
@@ -526,9 +526,9 @@ let chineseStrings: [String: String] = [
         "无线局域网已关闭。两台 iPhone 必须连接同一个 Wi-Fi 网络才能使用。",
     "The release download wasn't an IPA. GitHub may be returning an error page, so try again in a minute.":
         "下载到的发行版不是 IPA 文件。GitHub 可能返回了错误页面，请过一分钟再试。",
-    "Couldn't download the latest SideInstaller release: %@":
-        "无法下载最新的 SideInstaller 发行版：%@",
-    "No SideInstaller IPA downloaded.": "尚未下载 SideInstaller 的 IPA。",
+    "Couldn't download the latest Control Center release: %@":
+        "无法下载最新的 Control Center 发行版：%@",
+    "No Control Center IPA downloaded.": "尚未下载 Control Center 的 IPA。",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). One has to be revoked first. Use the Certificates tool if this is the Apple ID saved in Settings › Account, or developer.apple.com signed in as it otherwise.":
         "Apple 不会为此 Apple ID 签发签名证书：它报告已经存在一个（错误 7460）。必须先吊销一个：如果这就是“设置 › 账户”中保存的 Apple ID，可用“证书”工具；否则请用该账户登录 developer.apple.com 吊销。",
     "Apple wouldn't register their iPhone with this Apple ID's developer team, so it won't issue a provisioning profile. %@":
@@ -556,14 +556,14 @@ let chineseStrings: [String: String] = [
         "把这里显示的验证码输入到对方 iPhone 上的提示框内。",
     "Type this into the prompt on their iPhone.":
         "将它输入到对方 iPhone 上的提示框内。",
-    "SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again.":
-        "SideInstaller 已在等待某台 iPhone 与它配对，来自“安装”标签页、“配对”页面，或这里之前的一次尝试。请先完成那次配对，或关闭后重新打开 SideInstaller，然后重试。",
+    "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
+        "Control Center 已在等待某台 iPhone 与它配对，来自“安装”标签页、“配对”页面，或这里之前的一次尝试。请先完成那次配对，或关闭后重新打开 Control Center，然后重试。",
     "Pairing with their iPhone didn't finish: %@":
         "与对方 iPhone 的配对未完成：%@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "对方位于 %@ 的 iPhone 拒绝了连接。只有开启开发者模式时它才接受连接，而且每次重启后 iOS 都会要求再次确认：请在对方 iPhone 的 设置 › 隐私与安全性 › 开发者模式 中打开它，然后重试。",
-    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "无法连接到位于 %@ 的对方 iPhone。请确认两台 iPhone 连接的是同一个 Wi-Fi 网络，并确认已在这台 iPhone 的 设置 中为 SideInstaller 打开本地网络。访客网络和公共网络通常会阻止设备之间互相连接。",
+    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "无法连接到位于 %@ 的对方 iPhone。请确认两台 iPhone 连接的是同一个 Wi-Fi 网络，并确认已在这台 iPhone 的 设置 中为 Control Center 打开本地网络。访客网络和公共网络通常会阻止设备之间互相连接。",
     "The link to their iPhone didn't come up: %@":
         "未能建立与对方 iPhone 的连接：%@",
     "%d%% downloaded": "已下载 %d%%",
@@ -657,10 +657,10 @@ let chineseStrings: [String: String] = [
     "Starts with %@": "从 %@ 开始",
     "Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.":
         "“自动”会先使用上次成功登录的服务器，然后按成功可能性从高到低尝试其他服务器。",
-    "Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others.":
-        "只会尝试这个服务器。它失败时登录也会失败：选择“自动”，让 SideInstaller 尝试其他服务器。",
-    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.":
-        "只尝试了在“设置 › Anisette 服务器”中选择的服务器。在那里选择“自动”，SideInstaller 就会在一个服务器失败时尝试其他服务器。",
+    "Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others.":
+        "只会尝试这个服务器。它失败时登录也会失败：选择“自动”，让 Control Center 尝试其他服务器。",
+    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.":
+        "只尝试了在“设置 › Anisette 服务器”中选择的服务器。在那里选择“自动”，Control Center 就会在一个服务器失败时尝试其他服务器。",
     "Device IP": "设备 IP",
     "Advanced": "高级",
     "Clear": "清除",
@@ -735,28 +735,28 @@ let chineseStrings: [String: String] = [
         "在 %@ 上登录 Apple ID 失败。错误：%@",
     "Apple ID sign-in failed on %@. Error via %@: %@":
         "在 %@ 上登录 Apple ID 失败。经由 %@ 的错误：%@",
-    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.":
-        "Apple 登录服务器拒绝了请求（HTTP 503）。这不是你的密码或 anisette 服务器的问题，换用其他服务器也无济于事。请稍后重试，或更新 SideInstaller。",
+    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.":
+        "Apple 登录服务器拒绝了请求（HTTP 503）。这不是你的密码或 anisette 服务器的问题，换用其他服务器也无济于事。请稍后重试，或更新 Control Center。",
     "“%@” makes its anisette data with Apple's Android library, and Apple now refuses to finish signing in through those servers (error -80046), after your password and code. In Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "“%@”使用 Apple 的 Android 库生成 anisette 数据，而 Apple 现在会在你输入密码和验证码之后，拒绝完成通过这类服务器的登录（错误 -80046）。请在“设置 › Anisette 服务器”中选择“自动”，或选择 Mac 服务器，例如“SideStore (New)”。",
-    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.":
-        "Apple 拒绝完成登录（错误 -80046），即使通过的是它此前仍接受的 Mac anisette 服务器。请稍后重试，或检查 SideInstaller 是否有更新。",
+    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.":
+        "Apple 拒绝完成登录（错误 -80046），即使通过的是它此前仍接受的 Mac anisette 服务器。请稍后重试，或检查 Control Center 是否有更新。",
     "Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "Apple 拒绝完成通过“%@”的登录（错误 -80046）。它现在只接受通过使用其 macOS 库的 anisette 服务器登录：请在“设置 › Anisette 服务器”中选择“自动”，或选择 Mac 服务器，例如“SideStore (New)”。",
     "Apple won't send a code by text or call to this sign-in, so it was sent to your Apple devices.":
         "Apple 不会为此次登录通过短信或电话发送验证码，因此已将验证码发送到你的 Apple 设备。",
     "Apple didn't confirm sending a code to your Apple devices. If one arrived, enter it; if not, try another way.":
         "Apple 未确认已向你的 Apple 设备发送验证码。如果收到了，请输入；如果没有，请换一种方式。",
-    "SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
-        "SideInstaller 无法连接 Apple 登录服务器（gsa.apple.com），但这台 iPhone 已连接互联网。有东西在拦截它：防火墙、DNS 过滤或广告拦截工具、屏幕使用时间的内容限制，或其他 VPN App。请将其关闭或换一个网络，然后重试。",
-    "SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
-        "SideInstaller 无法连接 Apple：它的蜂窝数据已被关闭。请在 设置 › 蜂窝网络 中打开 SideInstaller，或连接可以上网的无线局域网，然后重试。",
-    "SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.":
-        "SideInstaller 无法连接 Apple：iOS 不允许它使用无线局域网。请在 设置 › App › SideInstaller › 无线数据 中选择“无线局域网与蜂窝网络”，然后重试。",
-    "SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
-        "SideInstaller 无法连接 Apple：一个设为承载所有流量的 VPN 已断开，因此 iOS 暂停了网络流量。请重新连接它，或关闭它的断网保护（kill switch）或按需连接，然后重试。",
-    "SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
-        "SideInstaller 无法连接 Apple：这台 iPhone 没有连接互联网。请连接无线局域网或打开蜂窝数据，然后重试。",
+    "Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
+        "Control Center 无法连接 Apple 登录服务器（gsa.apple.com），但这台 iPhone 已连接互联网。有东西在拦截它：防火墙、DNS 过滤或广告拦截工具、屏幕使用时间的内容限制，或其他 VPN App。请将其关闭或换一个网络，然后重试。",
+    "Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
+        "Control Center 无法连接 Apple：它的蜂窝数据已被关闭。请在 设置 › 蜂窝网络 中打开 Control Center，或连接可以上网的无线局域网，然后重试。",
+    "Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.":
+        "Control Center 无法连接 Apple：iOS 不允许它使用无线局域网。请在 设置 › App › Control Center › 无线数据 中选择“无线局域网与蜂窝网络”，然后重试。",
+    "Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
+        "Control Center 无法连接 Apple：一个设为承载所有流量的 VPN 已断开，因此 iOS 暂停了网络流量。请重新连接它，或关闭它的断网保护（kill switch）或按需连接，然后重试。",
+    "Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
+        "Control Center 无法连接 Apple：这台 iPhone 没有连接互联网。请连接无线局域网或打开蜂窝数据，然后重试。",
     "Apple is temporarily limiting sign-ins for this Apple ID or network (HTTP 429). Trying other servers won't help, and every attempt can extend the wait, so leave it a while before signing in again.":
         "Apple 正在暂时限制此 Apple ID 或此网络的登录（HTTP 429）。换用其他服务器无济于事，每次尝试还可能延长等待时间，请过一段时间再登录。",
     "If you're sure the password is right, Apple may be limiting sign-in attempts: wait a while before trying again.":
@@ -789,16 +789,16 @@ let chineseStrings: [String: String] = [
     "No IPA imported yet. Tap “Import .ipa” and pick one.":
         "还没有导入任何 IPA。请轻点“导入 .ipa”并选择一个文件。",
     "Couldn't import %@: %@": "无法导入 %@：%@",
-    "That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from.":
-        "SideInstaller 无法下载该链接。请粘贴 .ipa 的完整 https:// 下载地址。",
+    "That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from.":
+        "Control Center 无法下载该链接。请粘贴 .ipa 的完整 https:// 下载地址。",
     "That link didn't return an IPA. It has to download the file itself — a page that only links to the .ipa, or one that asks you to sign in first, arrives here as a web page.":
         "该链接返回的不是 IPA。它必须直接下载文件——只是指向 .ipa 的网页，或先要求登录的网页，到这里都只是一个网页。",
     "Couldn't download that link: %@": "无法下载该链接：%@",
     "there's nothing to download for a custom IPA — import one first":
         "自定义 IPA 没有可下载的内容 —— 请先导入一个文件",
     "your app": "你的应用",
-    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
-        "Apple 不会为此 Apple ID 签发签名证书：它报告已经存在一个证书，或者仍有一个申请在处理中（错误 7460）。SideInstaller 无法复用已有的证书，因此停止了操作，而不是替换它。请参见上面的步骤。",
+    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
+        "Apple 不会为此 Apple ID 签发签名证书：它报告已经存在一个证书，或者仍有一个申请在处理中（错误 7460）。Control Center 无法复用已有的证书，因此停止了操作，而不是替换它。请参见上面的步骤。",
     " (UDID %@)": " (UDID %@)",
     "Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.":
         "无法将此 iPhone%@ 注册到你 Apple ID 的开发者团队，因此 Apple 不会签发描述文件。%@ —— 请参见上面的步骤。",
@@ -806,49 +806,49 @@ let chineseStrings: [String: String] = [
     "Import an .ipa first": "请先导入一个 .ipa",
     "Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive.":
         "轻点上方的“导入 .ipa”并选择文件 —— 文件可以放在“文件”App 能访问的任何位置，包括 iCloud 云盘或 U 盘。",
-    "Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself.":
-        "或者在该按钮下方粘贴直接下载链接，SideInstaller 会自己把 .ipa 取回来。",
-    "Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker.":
-        "或者打开“文件”App，长按该 .ipa，点按“共享”并选择 SideInstaller——这样文件不经过选择器就能交过来。",
-    "Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it.":
-        "也可以把它复制到 文件 › 我的 iPhone › SideInstaller，SideInstaller 同样能找到。",
+    "Or paste a direct download link under that button, and Control Center fetches the .ipa itself.":
+        "或者在该按钮下方粘贴直接下载链接，Control Center 会自己把 .ipa 取回来。",
+    "Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker.":
+        "或者打开“文件”App，长按该 .ipa，点按“共享”并选择 Control Center——这样文件不经过选择器就能交过来。",
+    "Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it.":
+        "也可以把它复制到 文件 › 我的 iPhone › Control Center，Control Center 同样能找到。",
     "This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here.":
         "在 GitHub 被封锁的地区，这就是可行的办法：在任何设备上取得 IPA，带过来，然后在这里安装。",
     "Bring the .ipa yourself": "自行提供 .ipa",
     "%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.":
         "%@ 的 GitHub 代码仓库下线期间无法下载。其他 App 仍可照常安装。",
-    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.":
-        "如果仍想安装，请从你信任的来源取得它的 .ipa，命名为 %@，然后复制到 文件 › 我的 iPhone › SideInstaller。",
-    "Then tap Install again — SideInstaller uses your file instead of downloading one.":
-        "然后再次轻点“安装”—— SideInstaller 会使用你的文件，而不再下载。",
+    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.":
+        "如果仍想安装，请从你信任的来源取得它的 .ipa，命名为 %@，然后复制到 文件 › 我的 iPhone › Control Center。",
+    "Then tap Install again — Control Center uses your file instead of downloading one.":
+        "然后再次轻点“安装”—— Control Center 会使用你的文件，而不再下载。",
     "Tap “Get the .ipa” below and save the file, or download it on another device and bring it over.":
         "轻点下方的“获取 .ipa”并保存文件，或者在另一台设备上下载后再传到这台 iPhone。",
-    "Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.":
-        "回到 SideInstaller，在“安装”下选择“自定义 .ipa”，轻点“导入 .ipa”并选取该文件。SideInstaller 会识别出 %@，并像它自己下载的版本一样完成设置。",
+    "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
+        "回到 Control Center，在“安装”下选择“自定义 .ipa”，轻点“导入 .ipa”并选取该文件。Control Center 会识别出 %@，并像它自己下载的版本一样完成设置。",
     "Get the .ipa": "获取 .ipa",
     "Pair this iPhone in Settings": "在 设置 中配对此 iPhone",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "打开 设置 应用，然后进入 隐私与安全性 › 开发者模式。",
-    "Tap “Pair with SideInstaller”.": "轻点“与 SideInstaller 配对”。",
+    "Tap “Pair with Control Center”.": "轻点“与 Control Center 配对”。",
     "Enter your iPhone’s passcode if it asks for it.": "如果系统要求，请输入你的 iPhone 密码。",
-    "Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings.":
-        "回到 SideInstaller，查看它显示给你的验证码，然后把相同的验证码输入到 设置 中的提示框内。",
-    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.":
-        "将屏幕顶部显示的验证码输入到 设置 中的提示框内。如果没有显示，请回到 SideInstaller 查看。",
-    "Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings.":
-        "当 SideInstaller 询问时，请允许通知：配对码会通过通知显示在 设置 中。",
+    "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
+        "回到 Control Center，查看它显示给你的验证码，然后把相同的验证码输入到 设置 中的提示框内。",
+    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
+        "将屏幕顶部显示的验证码输入到 设置 中的提示框内。如果没有显示，请回到 Control Center 查看。",
+    "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
+        "当 Control Center 询问时，请允许通知：配对码会通过通知显示在 设置 中。",
 
     // The pairing Live Activity
-    "Privacy & Security › Developer Mode › Pair with SideInstaller":
-        "隐私与安全性 › 开发者模式 › 与 SideInstaller 配对",
+    "Privacy & Security › Developer Mode › Pair with Control Center":
+        "隐私与安全性 › 开发者模式 › 与 Control Center 配对",
     "Paired": "已配对",
-    "Tap to return to SideInstaller.": "轻点以返回 SideInstaller。",
+    "Tap to return to Control Center.": "轻点以返回 Control Center。",
 
     // The install's progress outside the app
     "Installing %@": "正在安装 %@",
     "Paused": "已暂停",
-    "Open SideInstaller to finish the install.":
-        "打开 SideInstaller 以完成安装。",
+    "Open Control Center to finish the install.":
+        "打开 Control Center 以完成安装。",
     "Check the App IDs it needs, then tap Install.":
         "查看所需的 App ID，然后轻点“安装”。",
     "Tap Trust": "轻点“信任”",
@@ -858,8 +858,8 @@ let chineseStrings: [String: String] = [
     "A signing certificate already exists": "已存在签名证书",
     "Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending.":
         "Apple 返回错误 7460：此 Apple ID 已有一个 iOS 开发证书，或者有一个申请仍在处理中。",
-    "SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
-        "SideInstaller 无法复用它。当证书是在别处签发时就会这样——另一台设备上的 AltStore、SideStore、Sideloadly 或 Xcode——所需的私钥并不在这台 iPhone 上。",
+    "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
+        "Control Center 无法复用它。当证书是在别处签发时就会这样——另一台设备上的 AltStore、SideStore、Sideloadly 或 Xcode——所需的私钥并不在这台 iPhone 上。",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
         "使用上方的“吊销并重试”，或在“工具”标签页中打开“证书”，点按“加载证书”，在那里吊销它。",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
@@ -876,8 +876,8 @@ let chineseStrings: [String: String] = [
         "出于安全原因，Apple 已锁定此 Apple 账户，通常是因为登录尝试次数过多。在解锁之前每次登录都会失败，所以现在再次轻点“安装”也没有用。",
     "Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password.":
         "打开 iForgot，输入此 Apple 账户的电子邮件，然后按照 Apple 的步骤解锁并重设密码。",
-    "Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
-        "回到 SideInstaller，打开“设置 › 账户”，在此 Apple ID 上向左轻扫，轻点“编辑”，然后输入新密码。",
+    "Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
+        "回到 Control Center，打开“设置 › 账户”，在此 Apple ID 上向左轻扫，轻点“编辑”，然后输入新密码。",
     "Then tap Install again.": "然后再次轻点“安装”。",
     "Open iForgot": "打开 iForgot",
     "Apple won't let this Apple Account use developer services because of its owner's age (error 1102). Sign in with an adult's Apple Account instead.":
@@ -887,8 +887,8 @@ let chineseStrings: [String: String] = [
     "This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.":
         "此 iPhone 上已有三个用免费 Apple ID 签名的 App，这是 iOS 允许的上限，已过期的也算在内。删除其中一个后再试一次。",
     "This Apple Account can't sign apps": "此 Apple 账户无法签名 App",
-    "Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
-        "Apple 只允许成年人使用 SideInstaller 用来签名 App 的开发者服务，而它显示此 Apple 账户属于未成年人（错误 1102）。",
+    "Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
+        "Apple 只允许成年人使用 Control Center 用来签名 App 的开发者服务，而它显示此 Apple 账户属于未成年人（错误 1102）。",
     "Sign in with an adult's Apple Account instead: open Settings › Account and add it there.":
         "请改用成年人的 Apple 账户登录：打开“设置 › 账户”并在那里添加。",
     "Apple won't let this Apple Account use developer services until its email address is verified (error 2160). Verify it at account.apple.com, then try again.":
@@ -902,8 +902,8 @@ let chineseStrings: [String: String] = [
     "Open Apple Account":
         "打开 Apple 账户",
     "No App IDs left this week": "本周已没有可用的 App ID",
-    "Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
-        "SideInstaller 签名的每个 App 都需要一个 App ID，其扩展共用这个 App ID。免费 Apple ID 每周可注册 10 个，每个会占用 7 天。",
+    "Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
+        "Control Center 签名的每个 App 都需要一个 App ID，其扩展共用这个 App ID。免费 Apple ID 每周可注册 10 个，每个会占用 7 天。",
     "They can't be deleted sooner. Wait until some expire, then tap Install again.":
         "它们无法提前删除。等一些过期后，再次轻点“安装”。",
     "Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again.":
@@ -948,17 +948,17 @@ let chineseStrings: [String: String] = [
     "Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.":
         "所有已用你选择的证书签名的 App 都将无法启动，在所有设备上都是如此——包括通过 AltStore、SideStore 或电脑安装的 App。此操作无法撤回。安装会紧接着重试。",
     " (expired)": "（已过期）",
-    " (signed SideInstaller)": "（SideInstaller 由它签名）",
-    "Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.":
-        "吊销 SideInstaller 自身所用的签名证书后，SideInstaller 也将无法打开，直到重新安装。",
+    " (signed Control Center)": "（Control Center 由它签名）",
+    "Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.":
+        "吊销 Control Center 自身所用的签名证书后，Control Center 也将无法打开，直到重新安装。",
 
     "Couldn't register this device": "无法注册此设备",
     "Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets.":
         "你的 Apple ID 已达到注册设备数量的上限。免费账户每年只能注册少量设备，并且在年度重置之前无法移除旧设备。",
     "Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again.":
         "最简单的解决办法：在上面的输入框中填入另一个（或备用的）Apple ID，然后再次轻点“安装”。",
-    "SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
-        "SideInstaller 无法自动将此 iPhone 添加到你 Apple ID 的开发者团队。再次轻点“安装”通常就能成功 —— Apple 的开发者服务有时会短暂不可用。",
+    "Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
+        "Control Center 无法自动将此 iPhone 添加到你 Apple ID 的开发者团队。再次轻点“安装”通常就能成功 —— Apple 的开发者服务有时会短暂不可用。",
     "If it keeps failing, add the device by hand. Its UDID is:":
         "如果一直失败，请手动添加该设备。它的 UDID 是：",
     "Paste that into the “Register a Device” form in the Apple Developer portal (this requires a paid Apple Developer account), then tap Install again.":
@@ -988,8 +988,8 @@ let chineseStrings: [String: String] = [
 
     "About": "关于",
     "Version %@ (%@)": "版本 %@ (%@)",
-    "SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
-        "SideInstaller 直接把 SideStore 和 LiveContainer 装到你的 iPhone 上，全程不需要电脑。",
+    "Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
+        "Control Center 直接把 SideStore 和 LiveContainer 装到你的 iPhone 上，全程不需要电脑。",
 
     "Links": "链接",
     "Source code": "源代码",
@@ -997,8 +997,8 @@ let chineseStrings: [String: String] = [
     "Crypto": "加密货币",
     "Donation wallets for Bitcoin, Ethereum and Solana.": "比特币、以太坊和 Solana 的捐赠钱包。",
     "Crypto donations": "加密货币捐赠",
-    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you.":
-        "捐赠完全自愿。捐赠不会购买任何东西，不会解锁任何功能，也不会带来任何回报；这只是在 SideInstaller 帮到你时表达感谢的一种方式。",
+    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you.":
+        "捐赠完全自愿。捐赠不会购买任何东西，不会解锁任何功能，也不会带来任何回报；这只是在 Control Center 帮到你时表达感谢的一种方式。",
     "Coin": "币种",
     "Network: %@": "网络：%@",
     "QR code for the %@ address": "%@ 地址的二维码",
@@ -1007,8 +1007,8 @@ let chineseStrings: [String: String] = [
         "每种币请只通过所示网络发送。通过其他网络发送的加密货币将无法找回。",
 
     "Special thanks": "特别感谢",
-    "For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it.":
-        "感谢 idevice——SideInstaller 正是通过这个库与你的 iPhone 通信的。没有它，这一切都不会存在。",
+    "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
+        "感谢 idevice——Control Center 正是通过这个库与你的 iPhone 通信的。没有它，这一切都不会存在。",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "感谢一路以来的支持，以及发现了那些因此得到修复的问题。",
     "For the Japanese translation.": "感谢提供日语翻译。",
@@ -1040,8 +1040,8 @@ let chineseStrings: [String: String] = [
 
     "%@ needs iOS %d or later. This iPhone runs iOS %@.": "%@ 需要 iOS %d 或更高版本。这台 iPhone 运行的是 iOS %@。",
     "Open Madeira from your Home Screen.": "从主屏幕打开 Madeira。",
-    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.":
-        "在它的设置流程中，在“Set up JIT”下选择“In-app with pairing file”：SideInstaller 已经把文件放进去了，轻点“Continue”即可。",
+    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.":
+        "在它的设置流程中，在“Set up JIT”下选择“In-app with pairing file”：Control Center 已经把文件放进去了，轻点“Continue”即可。",
     "In its setup, under “Set up JIT”, pick how this iPhone gets JIT.":
         "在它的设置流程中，在“Set up JIT”下选择这台 iPhone 获得 JIT 的方式。",
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
@@ -1071,30 +1071,30 @@ let chineseStrings: [String: String] = [
 
     "Install from a link?": "从链接安装？",
     "Download and install": "下载并安装",
-    "SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
-        "SideInstaller 将下载此 .ipa，用你的 Apple ID 签名后安装。只有在你信任该链接来源时才继续。",
+    "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
+        "Control Center 将下载此 .ipa，用你的 Apple ID 签名后安装。只有在你信任该链接来源时才继续。",
     "It replaces %@, the custom .ipa you have now.": "它会替换你当前的自定义 .ipa %@。",
     "Use SideStore's pairing file?": "使用 SideStore 的配对文件？",
     "Import this pairing file?": "导入此配对文件？",
     "Import": "导入",
-    "SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.":
-        "SideStore 已发回它现有的配对文件。SideInstaller 将用它连接这台 iPhone。",
-    "A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.":
-        "某个链接向 SideInstaller 发送了配对文件。只有在你主动请求时才导入：SideInstaller 将用它连接这台 iPhone。",
+    "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
+        "SideStore 已发回它现有的配对文件。Control Center 将用它连接这台 iPhone。",
+    "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
+        "某个链接向 Control Center 发送了配对文件。只有在你主动请求时才导入：Control Center 将用它连接这台 iPhone。",
     "It replaces %@.": "它会替换 %@。",
     "It replaces the pairing file in use now.": "它会替换当前使用的配对文件。",
     "Get it from SideStore": "从 SideStore 获取",
     "SideStore opens and sends back the pairing file it has.": "SideStore 会打开并发回它现有的配对文件。",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
         "这台 iPhone 上没有安装 SideStore，因此无法从中获取配对文件。",
-    "SideInstaller takes the pairing file LiveContainer's built-in SideStore has.":
-        "SideInstaller 会读取 LiveContainer 内置 SideStore 现有的配对文件。",
-    "This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.":
-        "这是 LiveContainer 内置 SideStore 现有的配对文件。SideInstaller 将用它连接这台 iPhone。",
-    "In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "在 LiveContainer 的多任务模式下，SideInstaller 无法打开内置 SideStore 的文件。请在 LiveContainer 中不使用多任务模式打开 SideInstaller，然后重试；或者点按“导入配对文件”，选择电脑生成的文件。",
-    "Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "在 LiveContainer 中，SideStore 无法把配对文件发回给 SideInstaller，而 LiveContainer 内置的 SideStore 也没有 SideInstaller 能用的配对文件。请点按“导入配对文件”，选择电脑生成的文件；或者先把配对文件导入 SideStore，然后回到这里重试。",
+    "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
+        "Control Center 会读取 LiveContainer 内置 SideStore 现有的配对文件。",
+    "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
+        "这是 LiveContainer 内置 SideStore 现有的配对文件。Control Center 将用它连接这台 iPhone。",
+    "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
+        "在 LiveContainer 的多任务模式下，Control Center 无法打开内置 SideStore 的文件。请在 LiveContainer 中不使用多任务模式打开 Control Center，然后重试；或者点按“导入配对文件”，选择电脑生成的文件。",
+    "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
+        "在 LiveContainer 中，SideStore 无法把配对文件发回给 Control Center，而 LiveContainer 内置的 SideStore 也没有 Control Center 能用的配对文件。请点按“导入配对文件”，选择电脑生成的文件；或者先把配对文件导入 SideStore，然后回到这里重试。",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "该安装链接中没有 .ipa。它需要 ?url= 后跟下载 .ipa 的 https:// 地址。",
     "That link was meant to carry a pairing file, but what it holds can't be read.": "该链接本应包含配对文件，但其内容无法读取。",
@@ -1141,31 +1141,31 @@ let chineseStrings: [String: String] = [
     "Share the report": "分享报告",
     "Preview the report": "预览报告",
     "Report": "报告",
-    "The issue opens filled in. When the log is too long for that, SideInstaller copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "Issue 会自动填好。如果日志太长、无法自动填入，SideInstaller 会把它复制下来，供你粘贴到 Issue 末尾。完整报告也保存在 %@。",
+    "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
+        "Issue 会自动填好。如果日志太长、无法自动填入，Control Center 会把它复制下来，供你粘贴到 Issue 末尾。完整报告也保存在 %@。",
     "Files › On My iPhone": "“文件” › 我的 iPhone",
     "Copy the full log": "复制完整日志",
     "Paste the log into the issue": "把日志粘贴到 Issue 中",
     "Open GitHub": "打开 GitHub",
-    "The full log is too long to fill in, so SideInstaller copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "完整日志太长，无法自动填入，所以 SideInstaller 已将其复制。在 GitHub 上轻点文本末尾，选择“粘贴”，然后提交 Issue。",
+    "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
+        "完整日志太长，无法自动填入，所以 Control Center 已将其复制。在 GitHub 上轻点文本末尾，选择“粘贴”，然后提交 Issue。",
     "Describe the problem above first.": "请先在上方描述问题。",
     "Couldn't save the report: %@": "无法保存报告：%@",
 
     // MARK: - Official download check
 
-    "Did you download SideInstaller from sideinstaller.net?":
-        "你是从 sideinstaller.net 下载的 SideInstaller 吗？",
-    "SideInstaller is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "SideInstaller 是开源的，任何人都可以发布经过修改、会窃取所输入 Apple ID 的副本。只有 sideinstaller.net 是官方来源。",
+    "Did you download Control Center from sideinstaller.net?":
+        "你是从 sideinstaller.net 下载的 Control Center 吗？",
+    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
+        "Control Center 是开源的，任何人都可以发布经过修改、会窃取所输入 Apple ID 的副本。只有 sideinstaller.net 是官方来源。",
     "Yes, from sideinstaller.net":
         "是，来自 sideinstaller.net",
     "No, or I'm not sure":
         "不是，或不确定",
     "Don't sign in with this copy":
         "请勿用此副本登录",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install SideInstaller from sideinstaller.net, then sign in there.":
-        "来自 sideinstaller.net 以外的副本均非官方，可能已被修改以窃取你的 Apple ID。请删除此副本，从 sideinstaller.net 安装 SideInstaller，然后在那里登录。",
+    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
+        "来自 sideinstaller.net 以外的副本均非官方，可能已被修改以窃取你的 Apple ID。请删除此副本，从 sideinstaller.net 安装 Control Center，然后在那里登录。",
     "Open sideinstaller.net":
         "打开 sideinstaller.net",
     "Back":
@@ -1177,10 +1177,10 @@ let chineseStrings: [String: String] = [
     "If this copy was changed, it can send your Apple ID and password to someone else. Continue only if you trust where it came from.":
         "如果此副本被修改过，它可能会把你的 Apple ID 和密码发送给他人。只有在你信任其来源时才继续。",
 
-    // MARK: - Side by Side: their address, and the pairing file SideInstaller gets
+    // MARK: - Side by Side: their address, and the pairing file Control Center gets
 
-    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "无法连接到位于 %@ 的对方 iPhone。请检查地址（在对方 iPhone 的 设置 › 无线局域网 › ⓘ 中），确认两台 iPhone 连接的是同一个 Wi-Fi 网络，并确认已在这台 iPhone 的 设置 中为 SideInstaller 打开本地网络。访客网络和公共网络通常会阻止设备之间互相连接。",
+    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "无法连接到位于 %@ 的对方 iPhone。请检查地址（在对方 iPhone 的 设置 › 无线局域网 › ⓘ 中），确认两台 iPhone 连接的是同一个 Wi-Fi 网络，并确认已在这台 iPhone 的 设置 中为 Control Center 打开本地网络。访客网络和公共网络通常会阻止设备之间互相连接。",
     "Their iPhone": "对方的 iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "对方在 iPhone 上轻点了“不信任”。请重新开始，并让对方轻点“信任”。",
@@ -1194,14 +1194,14 @@ let chineseStrings: [String: String] = [
     "“%@” isn't an IPv4 address. It should look like 192.168.1.42.": "“%@”不是 IPv4 地址。它应该形如 192.168.1.42。",
     "Do you have the device's IP?": "你知道对方设备的 IP 地址吗？",
     "Optional": "可选",
-    "SideInstaller asks their iPhone to pair directly. Needed below iOS 27.":
-        "SideInstaller 直接请求对方的 iPhone 配对。iOS 27 以下需要这样做。",
+    "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
+        "Control Center 直接请求对方的 iPhone 配对。iOS 27 以下需要这样做。",
     "Their iPhone pairs from its own Settings, which needs iOS 27.": "对方的 iPhone 在自己的 设置 中配对，这需要 iOS 27。",
     "IP address": "IP 地址",
-    "Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "对方的 iPhone 运行 iOS %@。从 iOS 26.4 起，SideInstaller 无法使用对方 iPhone 通过 Wi-Fi 给出的配对，所以需要用电脑制作的配对文件。",
-    "Open SideInstaller. Its pairing file is already in place.": "打开 SideInstaller。它的配对文件已经放好了。",
-    "Open SideInstaller and import a pairing file made on a computer.": "打开 SideInstaller，导入用电脑制作的配对文件。",
+    "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
+        "对方的 iPhone 运行 iOS %@。从 iOS 26.4 起，Control Center 无法使用对方 iPhone 通过 Wi-Fi 给出的配对，所以需要用电脑制作的配对文件。",
+    "Open Control Center. Its pairing file is already in place.": "打开 Control Center。它的配对文件已经放好了。",
+    "Open Control Center and import a pairing file made on a computer.": "打开 Control Center，导入用电脑制作的配对文件。",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ 是这台 iPhone 自己的地址。Side by Side 用于安装到别人的 iPhone 上，请填对方的地址。要安装到这台设备，请使用“安装”标签页。",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
@@ -1235,41 +1235,41 @@ let chineseStrings: [String: String] = [
     "This Apple Account is on %d developer teams. Pick the one that signs.":
         "此 Apple 账户属于 %d 个开发团队。请选择用来签名的团队。",
     "Which Team?": "哪个团队？",
-    "Signed this copy of SideInstaller": "签名了这份 SideInstaller",
+    "Signed this copy of Control Center": "签名了这份 Control Center",
     "A free team's apps last 7 days; a paid team's last a year.": "免费团队签名的应用可用 7 天；付费团队签名的可用一年。",
     "An app installed with another team isn't replaced: signing it with this one installs a second copy.":
         "用其他团队安装的应用不会被替换：用此团队签名会另外安装一个副本。",
-    "SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
-        "SideInstaller 会为此 Apple ID 记住这个选择。如需重新选择，请打开“设置 › 账户”，在该 Apple ID 上向左轻扫，然后轻点“团队”。",
+    "Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
+        "Control Center 会为此 Apple ID 记住这个选择。如需重新选择，请打开“设置 › 账户”，在该 Apple ID 上向左轻扫，然后轻点“团队”。",
     "No developer team was picked, so the sign-in stopped.": "未选择开发团队，因此登录已停止。",
-    "Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs.":
-        "你的 Apple 账户属于多个开发团队。请打开 SideInstaller，选择用来签名的团队。",
+    "Your Apple Account is on more than one developer team. Open Control Center and pick the one that signs.":
+        "你的 Apple 账户属于多个开发团队。请打开 Control Center，选择用来签名的团队。",
     "Pick the team again?": "重新选择团队？",
     "Pick Again": "重新选择",
     "The next sign-in with “%@” asks which developer team signs.": "下次用“%@”登录时，会询问用哪个开发团队签名。",
     // Shortcuts actions (ShortcutsSupport.swift and the *Shortcuts.swift files).
-    "%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.":
-        "无法续签 %@：SideInstaller 没有可用来重新签名的 IPA。请在安装它的应用里续签，或先将它的 .ipa 导入 SideInstaller。",
+    "%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.":
+        "无法续签 %@：Control Center 没有可用来重新签名的 IPA。请在安装它的应用里续签，或先将它的 .ipa 导入 Control Center。",
     "%@ is installed.":
         "%@ 已安装。",
-    "Apple is asking you to finish signing in. Continue in SideInstaller to answer it.":
-        "Apple 要求你完成登录。请在 SideInstaller 中继续操作。",
+    "Apple is asking you to finish signing in. Continue in Control Center to answer it.":
+        "Apple 要求你完成登录。请在 Control Center 中继续操作。",
     "LocalDevVPN is connected.":
         "LocalDevVPN 已连接。",
-    "LocalDevVPN isn't connected. Continue in SideInstaller to connect it.":
-        "LocalDevVPN 未连接。请在 SideInstaller 中继续以连接它。",
+    "LocalDevVPN isn't connected. Continue in Control Center to connect it.":
+        "LocalDevVPN 未连接。请在 Control Center 中继续以连接它。",
     "No route is playing.":
         "没有正在播放的路线。",
-    "Open SideInstaller and accept its terms first.":
-        "请先打开 SideInstaller 并接受其条款。",
+    "Open Control Center and accept its terms first.":
+        "请先打开 Control Center 并接受其条款。",
     "Pick where the route starts, or set a location first.":
         "请选择路线的起点，或先设置一个位置。",
     "Route started: %@, about %@.":
         "路线已开始：%@，约 %@。",
     "That place has no coordinates. Pick it on the map, or type its address.":
         "该地点没有坐标。请在地图上选择，或输入它的地址。",
-    "The install didn't start. Open SideInstaller to see why.":
-        "安装没有开始。请打开 SideInstaller 查看原因。",
+    "The install didn't start. Open Control Center to see why.":
+        "安装没有开始。请打开 Control Center 查看原因。",
 
     // MARK: - Sources
 
@@ -1344,8 +1344,8 @@ let chineseStrings: [String: String] = [
 
     // MARK: - JIT
 
-    "%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.":
-        "%@ 已拿到所需的 JIT 内存，因此 SideInstaller 已与它分离。JIT 会保持开启，直到它退出。",
+    "%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.":
+        "%@ 已拿到所需的 JIT 内存，因此 Control Center 已与它分离。JIT 会保持开启，直到它退出。",
     "%@ of JIT memory prepared": "已准备 %@ JIT 内存",
     "%d app can use JIT": "%d 个应用可使用 JIT",
     "%d apps can use JIT": "%d 个应用可使用 JIT",
@@ -1357,38 +1357,38 @@ let chineseStrings: [String: String] = [
     "Couldn't reach the debugger on this iPhone: %@": "无法连接此 iPhone 的调试器：%@",
     "Enable JIT": "启用 JIT",
     "JIT is on for %@ until it quits.": "%@ 的 JIT 已开启，直到它退出。",
-    "JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.":
-        "JIT 已开启。%@ 运行期间，SideInstaller 会保持附加：请让 SideInstaller 留在后台，关闭它会结束 JIT。",
+    "JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.":
+        "JIT 已开启。%@ 运行期间，Control Center 会保持附加：请让 Control Center 留在后台，关闭它会结束 JIT。",
     "JIT needs Developer Mode. Turn it on under Settings › Privacy & Security › Developer Mode, and confirm it after the restart.":
         "JIT 需要开发者模式。在 设置 › 隐私与安全性 › 开发者模式 中打开它，并在重启后确认。",
     "JIT on for %@": "%@ 的 JIT 已开启",
     "Legacy": "旧版",
-    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again.":
-        "此 iPhone 上没有以开发方式签名的应用，而调试器需要这种签名。请用 SideStore 或 SideInstaller 安装该应用（它们都这样签名），然后重新加载应用。",
+    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again.":
+        "此 iPhone 上没有以开发方式签名的应用，而调试器需要这种签名。请用 SideStore 或 Control Center 安装该应用（它们都这样签名），然后重新加载应用。",
     "No apps can use JIT": "没有可使用 JIT 的应用",
     "Opening %@": "正在打开 %@",
     "Quit %@": "退出 %@",
-    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.":
-        "调试器无法附加到 %@（%@）。请用 SideStore 或 SideInstaller 重新安装它，它们签名的应用可以被调试器附加。",
+    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.":
+        "调试器无法附加到 %@（%@）。请用 SideStore 或 Control Center 重新安装它，它们签名的应用可以被调试器附加。",
     "The debugger lost %@ (%@). Open it with JIT again.": "调试器与 %@ 断开了（%@）。请再次用 JIT 打开它。",
     "Universal": "通用",
 
     // MARK: - Mobile Data Mode (beta)
 
-    "Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
-        "接下来，SideInstaller 要登录 Apple、下载 App 并让 Apple 签名，这些都需要联网。",
-    "Next, SideInstaller signs in to Apple, which needs the internet.":
-        "接下来，SideInstaller 要登录 Apple，这需要联网。",
+    "Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
+        "接下来，Control Center 要登录 Apple、下载 App 并让 Apple 签名，这些都需要联网。",
+    "Next, Control Center signs in to Apple, which needs the internet.":
+        "接下来，Control Center 要登录 Apple，这需要联网。",
     "Next, Apple signs the app, which needs the internet.":
         "接下来要由 Apple 为 App 签名，这需要联网。",
-    "Next, SideInstaller downloads the developer disk image, which needs the internet.":
-        "接下来，SideInstaller 要下载开发者磁盘映像，这需要联网。",
+    "Next, Control Center downloads the developer disk image, which needs the internet.":
+        "接下来，Control Center 要下载开发者磁盘映像，这需要联网。",
     "Next, Apple signs the developer disk image for this iPhone, which needs the internet.":
         "接下来要由 Apple 为这台 iPhone 签名开发者磁盘映像，这需要联网。",
     "Try Mobile Data Mode?":
         "试试蜂窝数据模式？",
-    "Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when.":
-        "蜂窝数据模式借助飞行模式绕过这个限制：SideInstaller 连接时打开飞行模式，需要联网时再关闭。SideInstaller 会告诉你什么时候操作。",
+    "Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when.":
+        "蜂窝数据模式借助飞行模式绕过这个限制：Control Center 连接时打开飞行模式，需要联网时再关闭。Control Center 会告诉你什么时候操作。",
     "Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again.":
         "Wi-Fi 是稳定的方式，也更安全。要使用它，请打开 Wi-Fi 后重试。",
     "Try Mobile Data Mode":
@@ -1397,50 +1397,50 @@ let chineseStrings: [String: String] = [
         "改用 Wi-Fi",
     "Turn on Airplane Mode":
         "打开飞行模式",
-    "The connection SideInstaller kept has closed, so it needs a new one.":
-        "SideInstaller 保留的连接已关闭，需要建立新的连接。",
+    "The connection Control Center kept has closed, so it needs a new one.":
+        "Control Center 保留的连接已关闭，需要建立新的连接。",
     "Open Control Center: swipe down from the top-right corner of the screen.":
         "打开控制中心：从屏幕右上角向下轻扫。",
-    "Come back to SideInstaller. It carries on by itself.":
-        "回到 SideInstaller，它会自行继续。",
-    "Then pair this iPhone with SideInstaller in Settings, as usual.":
-        "然后像平常一样，在设置中将这台 iPhone 与 SideInstaller 配对。",
+    "Come back to Control Center. It carries on by itself.":
+        "回到 Control Center，它会自行继续。",
+    "Then pair this iPhone with Control Center in Settings, as usual.":
+        "然后像平常一样，在设置中将这台 iPhone 与 Control Center 配对。",
     "Connecting in Airplane Mode":
         "正在飞行模式下连接",
-    "Keep Airplane Mode on until SideInstaller asks you to turn it off.":
-        "保持飞行模式打开，直到 SideInstaller 提示你关闭。",
+    "Keep Airplane Mode on until Control Center asks you to turn it off.":
+        "保持飞行模式打开，直到 Control Center 提示你关闭。",
     "Turn off Airplane Mode":
         "关闭飞行模式",
-    "SideInstaller is connected, and keeps its connection once mobile data is back.":
-        "SideInstaller 已连接，蜂窝数据恢复后也会保持连接。",
+    "Control Center is connected, and keeps its connection once mobile data is back.":
+        "Control Center 已连接，蜂窝数据恢复后也会保持连接。",
     "Open Control Center again.":
         "再次打开控制中心。",
     "Tap Airplane Mode to turn it off.":
         "轻点飞行模式将它关闭。",
-    "Come back to SideInstaller. It carries on once mobile data is back.":
-        "回到 SideInstaller，蜂窝数据恢复后它会继续。",
+    "Come back to Control Center. It carries on once mobile data is back.":
+        "回到 Control Center，蜂窝数据恢复后它会继续。",
     "You can turn off Airplane Mode":
         "可以关闭飞行模式了",
-    "SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
-        "SideInstaller 目前不再需要飞行模式，并会为你接下来的操作保持连接。你可以随时关闭飞行模式。",
+    "Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
+        "Control Center 目前不再需要飞行模式，并会为你接下来的操作保持连接。你可以随时关闭飞行模式。",
     "Waiting for Airplane Mode…":
         "正在等待飞行模式…",
     "Waiting for mobile data…":
         "正在等待蜂窝数据…",
-    "This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.":
-        "这台 iPhone 正在使用蜂窝数据。在 SideInstaller 中继续以使用蜂窝数据模式。",
+    "This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.":
+        "这台 iPhone 正在使用蜂窝数据。在 Control Center 中继续以使用蜂窝数据模式。",
     "Mobile data":
         "蜂窝数据",
     "Mobile Data Mode":
         "蜂窝数据模式",
 
-    // My apps: the apps SideInstaller installed.
+    // My apps: the apps Control Center installed.
     "My apps":
         "我的应用",
     "No apps yet":
         "还没有应用",
-    "Apps SideInstaller installs show up here, with how long they have left.":
-        "SideInstaller 安装的应用会显示在这里，并注明剩余时间。",
+    "Apps Control Center installs show up here, with how long they have left.":
+        "Control Center 安装的应用会显示在这里，并注明剩余时间。",
     "Its IPA is gone. Install it again to refresh it.":
         "它的 IPA 已不在了。重新安装后才能续签。",
 
@@ -1459,20 +1459,20 @@ let chineseStrings: [String: String] = [
         "这台 iPhone 正在使用蜂窝数据，此时 iOS 会关闭它的配对端口，所以 %@:%d 拒绝了连接。请打开飞行模式，保持 Loopback 连接，然后重试。",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
         "%@:%d 上有东西接受了连接，但没有像这台 iPhone 的配对端口那样应答，其他端口也没有。请确认当前打开的 VPN 是 Loopback，并且开发者模式已打开（设置 › 隐私与安全性 › 开发者模式），然后重试。如果仍然失败，请重启 iPhone。",
-    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how.":
-        "未安装 LocalDevVPN，而且它已从 App Store 下架。请改为在 WireGuard 中打开 Loopback：SideInstaller 的“设置 › Loopback”里有说明。",
+    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
+        "未安装 LocalDevVPN，而且它已从 App Store 下架。请改为在 WireGuard 中打开 Loopback：Control Center 的“设置 › Loopback”里有说明。",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
         "这台 iPhone 断开了连接：从 iOS 26.4 起，通过 Loopback 连接的 lockdown 配对文件（比如这个）都会被这样断开。请参见上面的步骤。",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
         "设备 IP 填的是 %@，这是本机自己的地址之一，iOS 不允许 App 连接到这类地址。请在“设置 › 高级”中，把设备 IP 改回默认值 10.7.0.1：隧道的另一端，而不是本机这一端。",
     "Get WireGuard from the App Store.": "从 App Store 获取 WireGuard。",
-    "Add Loopback to it from SideInstaller: Settings › Loopback.":
-        "从 SideInstaller 把 Loopback 添加进去：设置 › Loopback。",
+    "Add Loopback to it from Control Center: Settings › Loopback.":
+        "从 Control Center 把 Loopback 添加进去：设置 › Loopback。",
     "Turn on Loopback in it. Then come back here — this continues automatically.":
         "在该 App 中打开 Loopback。然后回到这里 —— 接下来会自动继续。",
     "Close the other app": "关闭另一个 App",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't.":
-        "WireGuard 已打开，但另一个 App（SideStore 或 siboot）在应答它，所以 SideInstaller 无法应答。",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't.":
+        "WireGuard 已打开，但另一个 App（SideStore 或 siboot）在应答它，所以 Control Center 无法应答。",
     "Swipe that app away in the App Switcher.": "在 App 切换器中把那个 App 向上轻扫关闭。",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
         "改回默认值 10.7.0.1：隧道的另一端，Loopback 会把发往它的连接交还给这台 iPhone。隧道自己的一端是 VPN App 显示为本机地址的那个地址。",
@@ -1483,22 +1483,22 @@ let chineseStrings: [String: String] = [
         "从 iOS 26.4 起，必须使用“Remote pairing”配对文件：通过 Loopback 连接时，这台 iPhone 会断开 lockdown 配对文件（例如 jitterbugpair 生成的）的连接。",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
         "你导入的配对文件是 lockdown 类型。从 iOS 26.4 起，这类文件通过 Loopback 连接时，这台 iPhone 会断开连接，所以它无法连接，重新生成一个同类文件也一样。",
-    "Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
-        "从现在起，只要 Madeira 处于打开状态且 Loopback 已连接，它就会自行续签。为此 SideInstaller 给了它一个登录凭据：用于 Apple 开发者服务的令牌，而不是你的密码。可以在 Madeira 的 Settings › Signing 中将其移除。",
+    "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
+        "从现在起，只要 Madeira 处于打开状态且 Loopback 已连接，它就会自行续签。为此 Control Center 给了它一个登录凭据：用于 Apple 开发者服务的令牌，而不是你的密码。可以在 Madeira 的 Settings › Signing 中将其移除。",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
         "打开 Loopback。和这里的其他功能一样，模拟也走它。",
     "Loopback isn't on. Turn it on in WireGuard, then try again.":
         "Loopback 没有打开。请在 WireGuard 中打开它，然后重试。",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.":
-        "WireGuard 已打开，但另一个 App（SideStore 或 siboot）在应答它，所以 SideInstaller 无法应答。请关闭那个 App：在 App 切换器中把它向上轻扫关闭。然后重试。",
-    "SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
-        "SideInstaller 通过一个 VPN 连接到这台 iPhone，这个 VPN 会把 iPhone 发出的连接交还给它自己。以前由 LocalDevVPN 负责，但它已从 App Store 下架：请使用 WireGuard。",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.":
+        "WireGuard 已打开，但另一个 App（SideStore 或 siboot）在应答它，所以 Control Center 无法应答。请关闭那个 App：在 App 切换器中把它向上轻扫关闭。然后重试。",
+    "Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
+        "Control Center 通过一个 VPN 连接到这台 iPhone，这个 VPN 会把 iPhone 发出的连接交还给它自己。以前由 LocalDevVPN 负责，但它已从 App Store 下架：请使用 WireGuard。",
     "Tap Share Loopback.conf, pick WireGuard, and allow the VPN configuration.":
         "轻点“分享 Loopback.conf”，选择 WireGuard，然后允许添加 VPN 配置。",
     "Turn on Loopback in WireGuard, then come back here.": "在 WireGuard 中打开 Loopback，然后回到这里。",
     "Share Loopback.conf": "分享 Loopback.conf",
-    "WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
-        "WireGuard 只在 SideInstaller 打开时可用，而且在飞行模式下会停止，所以蜂窝数据模式无法使用它。",
+    "WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
+        "WireGuard 只在 Control Center 打开时可用，而且在飞行模式下会停止，所以蜂窝数据模式无法使用它。",
     "Still have LocalDevVPN? Connecting it works too.": "还装着 LocalDevVPN？连接它也可以。",
     "This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then. Join Wi-Fi: WireGuard stops in Airplane Mode, so Mobile Data Mode can't use it.":
         "这台 iPhone 正在使用蜂窝数据而不是 Wi-Fi，此时 iOS 不接受来自 Loopback 的新连接。请连接 Wi-Fi：WireGuard 在飞行模式下会停止，所以蜂窝数据模式无法使用它。",
@@ -1510,8 +1510,8 @@ let chineseStrings: [String: String] = [
         "飞行模式已打开，但 Loopback 没有连接。请重新打开它。",
     "Turn on Loopback to scan and install. The write runs over it.": "打开 Loopback 以扫描和安装。写入也走它。",
     "Loopback app": "Loopback 所用的 App",
-    "iOS hands SideInstaller its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
-        "SideInstaller 自身的崩溃会在下次打开时由 iOS 交给它。SideStore、LiveContainer 和 Madeira 的崩溃日志通过 Loopback 从此 iPhone 读取。",
+    "iOS hands Control Center its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
+        "Control Center 自身的崩溃会在下次打开时由 iOS 交给它。SideStore、LiveContainer 和 Madeira 的崩溃日志通过 Loopback 从此 iPhone 读取。",
     "LocalDevVPN didn't open, so it isn't installed. It's gone from the App Store: use Loopback in WireGuard instead.":
         "LocalDevVPN 没有打开，说明它没有安装。它已从 App Store 下架：请改用 WireGuard 中的 Loopback。",
     "Off": "关闭",
@@ -1520,8 +1520,8 @@ let chineseStrings: [String: String] = [
     "Loopback isn't on. Turn it on before this action runs: in Shortcuts, Set VPN can turn on WireGuard's Loopback.":
         "Loopback 没有打开。请在此操作运行前打开它：在“快捷指令”中，VPN 操作可以打开 WireGuard 的 Loopback。",
     "Needs Loopback on their iPhone": "对方的 iPhone 需要 Loopback",
-    "Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on.":
-        "从 App Store 获取 WireGuard：SideInstaller 要通过 Loopback 工作，并会告诉你如何打开它。",
+    "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
+        "从 App Store 获取 WireGuard：Control Center 要通过 Loopback 工作，并会告诉你如何打开它。",
     "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
         "从 App Store 获取 WireGuard，并从 sideinstaller.net/loopback 添加 Loopback。在 SideStore 的设置中打开“EMProxy (WireGuard) Server”：SideStore 要通过它工作。",
 
@@ -1559,8 +1559,8 @@ let chineseStrings: [String: String] = [
     "Loads %@": "加载 %@",
     "Needs %@, which no tweak here adds, so the app may not open.": "需要 %@，但这里没有插件提供它，App 可能无法打开。",
     "Reading…": "正在读取…",
-    "SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
-        "SideInstaller 自带的 ElleKit 缺失，无法添加需要 Substrate 的插件。",
+    "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
+        "Control Center 自带的 ElleKit 缺失，无法添加需要 Substrate 的插件。",
     "Signed with the Apple ID as you customized it, without a pairing file.":
         "按你的自定义设置用 Apple 账户签名，不带配对文件。",
     "Tweaks": "插件",
@@ -1617,11 +1617,11 @@ let chineseStrings: [String: String] = [
     "Rename translations too": "同时重命名翻译",
     "Reset": "还原",
     "Show its files in Files": "在“文件”中显示其文件",
-    "SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
-        "SideInstaller 无法读取此 IPA 中的应用，因此没有可修改的内容。它仍可尝试按原样安装。",
+    "Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
+        "Control Center 无法读取此 IPA 中的应用，因此没有可修改的内容。它仍可尝试按原样安装。",
     "Signing": "签名",
-    "Signing adds your team ID to the end, as with every app SideInstaller installs.":
-        "签名时会在末尾加上你的团队 ID，SideInstaller 安装的每个应用都是如此。",
+    "Signing adds your team ID to the end, as with every app Control Center installs.":
+        "签名时会在末尾加上你的团队 ID，Control Center 安装的每个应用都是如此。",
     "Signing adds your team ID, so it installs as %@.": "签名时会加上你的团队 ID，因此它将以 %@ 安装。",
     "The app has no Info.plist to change.": "该应用没有可修改的 Info.plist。",
     "The app loads nothing of its own.": "该应用没有加载任何自带的库。",
@@ -1647,8 +1647,8 @@ let chineseStrings: [String: String] = [
     "This provisioning profile isn't for iOS.": "此描述文件不适用于 iOS。",
     "This provisioning profile has expired.": "此描述文件已过期。",
     "This certificate has expired.": "此证书已过期。",
-    "SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
-        "SideInstaller 无法确定此证书的签发者，因此 iOS 不会信任用它签名的 App。请重新导出 .p12，并包含签发者的证书。",
+    "Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
+        "Control Center 无法确定此证书的签发者，因此 iOS 不会信任用它签名的 App。请重新导出 .p12，并包含签发者的证书。",
     "That password doesn't open the .p12 file.": "该密码无法打开此 .p12 文件。",
     "Couldn't read the files: %@": "无法读取文件：%@",
     "Couldn't save the certificate: %@": "无法保存证书：%@",
@@ -1678,8 +1678,8 @@ let chineseStrings: [String: String] = [
     "Next: set up %@": "下一步：设置 %@",
     "Signs with your certificate “%@”": "使用你的证书“%@”签名",
     "%@ is installed. Open it from your Home Screen.": "%@ 已安装。从主屏幕打开即可。",
-    "A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
-        "某个链接向 SideInstaller 发送了证书及其描述文件。只有在你主动请求时才导入：之后安装和续签将用它们代替你的 Apple ID 签名。你可以在“设置 › 签名”中切换回来。",
+    "A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
+        "某个链接向 Control Center 发送了证书及其描述文件。只有在你主动请求时才导入：之后安装和续签将用它们代替你的 Apple ID 签名。你可以在“设置 › 签名”中切换回来。",
     "Refreshed.": "已续签。",
     "Signed with your certificate, it installs as %@.": "用你的证书签名后，它将以 %@ 安装。",
     "A new identifier installs a separate copy of the app, with its own data.": "新的标识符会安装一份独立的应用副本，拥有自己的数据。",
@@ -1709,15 +1709,15 @@ let chineseStrings: [String: String] = [
     "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
         "sideinstaller.net 暂时无法提供证书。请几分钟后再试。",
 
-    // MARK: - Re-signing SideInstaller itself
-    "Copy SideInstaller": "复制 SideInstaller",
+    // MARK: - Re-signing Control Center itself
+    "Copy Control Center": "复制 Control Center",
     "Couldn't remove the old copy: %@. Delete it from the Home Screen instead.": "无法移除旧副本：%@。请改为从主屏幕删除它。",
-    "Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.":
-        "无法接收旧 SideInstaller 交来的证书：%@。请在“设置 › 签名”中导入。",
+    "Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.":
+        "无法接收旧 Control Center 交来的证书：%@。请在“设置 › 签名”中导入。",
     "First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.":
         "先信任它：打开“设置 › 通用 › VPN 与设备管理”，在“企业级 App”下轻点“%@”，然后轻点“信任”。",
     "Hand over your certificate": "交接你的证书",
-    "Install the new SideInstaller": "安装新的 SideInstaller",
+    "Install the new Control Center": "安装新的 Control Center",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
         "它已带有你的证书和配对文件，并会提出移除这个副本（这个副本几天后将无法打开）。",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
@@ -1725,22 +1725,22 @@ let chineseStrings: [String: String] = [
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
         "它由“%@”签名，有效期至 %@，并已带有你的证书和配对文件。旧副本使用的是免费 Apple ID 的 7 天签名，可以移除：移除时其数据也会被删除。",
     "Keep it for now": "暂时保留",
-    "Next: switch to the new SideInstaller": "下一步：切换到新的 SideInstaller",
-    "Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
-        "打开新的 SideInstaller。两个副本现在都在主屏幕上：新的在最后一页，或在 App 资源库中。",
-    "Re-sign SideInstaller": "重新签名 SideInstaller",
+    "Next: switch to the new Control Center": "下一步：切换到新的 Control Center",
+    "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
+        "打开新的 Control Center。两个副本现在都在主屏幕上：新的在最后一页，或在 App 资源库中。",
+    "Re-sign Control Center": "重新签名 Control Center",
     "Re-sign again": "再次重新签名",
-    "Re-signing SideInstaller": "正在重新签名 SideInstaller",
+    "Re-signing Control Center": "正在重新签名 Control Center",
     "Remove the old copy": "移除旧副本",
-    "SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
-        "SideInstaller 需要配对文件才能移除旧副本。请导入一个，或从主屏幕删除旧副本。",
-    "SideInstaller stops opening in %d days": "SideInstaller 将在 %d 天后无法打开",
-    "SideInstaller stops opening tomorrow": "SideInstaller 明天将无法打开",
-    "Switch to the new SideInstaller": "切换到新的 SideInstaller",
-    "The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
-        "由“%@”签名的 SideInstaller 已安装在这个副本旁边。打开它：它在主屏幕的最后一页或 App 资源库中，并会提出移除这个副本。",
-    "This is your new SideInstaller": "这是你的新 SideInstaller",
-    "Turn on Loopback first: SideInstaller removes the old copy over it.": "请先打开 Loopback：SideInstaller 通过它移除旧副本。",
+    "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
+        "Control Center 需要配对文件才能移除旧副本。请导入一个，或从主屏幕删除旧副本。",
+    "Control Center stops opening in %d days": "Control Center 将在 %d 天后无法打开",
+    "Control Center stops opening tomorrow": "Control Center 明天将无法打开",
+    "Switch to the new Control Center": "切换到新的 Control Center",
+    "The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
+        "由“%@”签名的 Control Center 已安装在这个副本旁边。打开它：它在主屏幕的最后一页或 App 资源库中，并会提出移除这个副本。",
+    "This is your new Control Center": "这是你的新 Control Center",
+    "Turn on Loopback first: Control Center removes the old copy over it.": "请先打开 Loopback：Control Center 通过它移除旧副本。",
     "Sign it with your certificate": "用你的证书签名",
     "Unpack the new version": "解包新版本",
     "It already has your certificate and pairing file, and offers to remove this copy.": "它已带有你的证书和配对文件，并会提出移除这个副本。",

@@ -13,7 +13,7 @@ struct DevCert: Identifiable, Decodable, Equatable {
     let status: String
     /// RFC3339 expiry (e.g. `2027-01-01T00:00:00Z`), or "" if Apple omitted it.
     let expiration: String
-    /// True for the certificate SideInstaller signs with.
+    /// True for the certificate Control Center signs with.
     let signing: Bool?
 
     enum CodingKeys: String, CodingKey {
@@ -53,12 +53,12 @@ struct DevCert: Identifiable, Decodable, Equatable {
         return date < Date()
     }
 
-    /// The certificate SideInstaller signs with: the only one whose private key
+    /// The certificate Control Center signs with: the only one whose private key
     /// is on this iPhone, so the only one it can export.
     var isSigning: Bool { signing == true }
 
-    /// The certificate this copy of SideInstaller was signed with, by whatever
-    /// installed it: revoking it stops SideInstaller from opening.
+    /// The certificate this copy of Control Center was signed with, by whatever
+    /// installed it: revoking it stops Control Center from opening.
     var signedSideInstaller: Bool { signedSideInstaller(serials: InstalledSigner.certificateSerials) }
 
     /// `signedSideInstaller` against the serials of a signature's certificates.
@@ -67,7 +67,7 @@ struct DevCert: Identifiable, Decodable, Equatable {
     }
 }
 
-/// What `si_cert_import` reports: the team's certificate SideInstaller now signs
+/// What `si_cert_import` reports: the team's certificate Control Center now signs
 /// with, and whether that took a new key.
 private struct CertImportResult: Decodable {
     let certificate: DevCert
@@ -208,7 +208,7 @@ final class CertManager: ObservableObject {
         }
     }
 
-    /// Writes the certificate SideInstaller signs with and its private key to a
+    /// Writes the certificate Control Center signs with and its private key to a
     /// .p12 file protected by `password`, then hands the file to `share`. The
     /// file is alone in a temporary folder, for `share` to delete when done. An
     /// empty `password` makes a file that signing apps import without one, but
@@ -290,10 +290,10 @@ final class CertManager: ObservableObject {
     /// (issue #95, see `LiveContainerCertificate`).
     @MainActor
     private func importFromLiveContainer(retryInstall: Bool) {
-        engine.log("Certificates: inside LiveContainer, SideStore can't send its certificate back, so SideInstaller reads the one LiveContainer holds.")
+        engine.log("Certificates: inside LiveContainer, SideStore can't send its certificate back, so Control Center reads the one LiveContainer holds.")
         let found = LiveContainerCertificate.find { engine.log($0) }
         guard !found.isEmpty else {
-            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
+            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
             engine.log("⛔️ Certificates: \(lastError ?? "")")
             return
         }
@@ -305,7 +305,7 @@ final class CertManager: ObservableObject {
 
     /// Signs with the certificate a link brought from now on, once the Apple
     /// ID's own certificates include it: its key becomes the one isideload
-    /// signs with, so SideInstaller stops asking Apple for a certificate of its
+    /// signs with, so Control Center stops asking Apple for a certificate of its
     /// own (error 7460 on a free account) and revoking SideStore's.
     @MainActor
     func importCertificate(_ request: CertificateImport) {
@@ -319,9 +319,9 @@ final class CertManager: ObservableObject {
     // MARK: The certificate siboot hands over
 
     /// The certificate siboot leaves in this container when it installs
-    /// SideInstaller (its `handoff.py`): the one it signed SideInstaller with.
-    /// On a free Apple ID there's room for one, so without it SideInstaller
-    /// would stop on error 7460, and revoking siboot's would stop SideInstaller
+    /// Control Center (its `handoff.py`): the one it signed Control Center with.
+    /// On a free Apple ID there's room for one, so without it Control Center
+    /// would stop on error 7460, and revoking siboot's would stop Control Center
     /// itself from opening. Names as iLoader X and siboot X use them
     /// (iamgasgass/iLoaderX 64c1ad7, 03e0b91).
     static var handoffCertificateURL: URL {
@@ -389,7 +389,7 @@ final class CertManager: ObservableObject {
             engine.log("Certificates: the certificate siboot left has no password or isn't a .p12; it is removed.")
             return
         }
-        engine.log("Certificates: siboot left the certificate it signed SideInstaller with; importing it (\(passwords.count) password(s) to try).")
+        engine.log("Certificates: siboot left the certificate it signed Control Center with; importing it (\(passwords.count) password(s) to try).")
         let candidates = passwords.map {
             ImportCandidate(certificate: LinkedCertificate(data: data, password: $0, fromSideStore: false),
                             source: "siboot's certificate")
@@ -404,7 +404,7 @@ final class CertManager: ObservableObject {
             case .wrongPassword:
                 // It can never open, so it goes, and the popup doesn't come back.
                 Self.removeHandedOverCertificate()
-                self?.lastError = L("The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.")
+                self?.lastError = L("The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.")
                 self?.engine.log("Certificates: no password siboot left opened its certificate; its file is removed.")
             case .failed:
                 break
@@ -456,7 +456,7 @@ final class CertManager: ObservableObject {
                 let name = result.certificate.machineLabel ?? result.certificate.displayName
                 engine.log(result.replacedKey
                     ? "Certificates: signing with \(name) (\(result.certificate.serialNumber)) from now on; nothing was revoked."
-                    : "Certificates: \(name) is the certificate SideInstaller signs with already.")
+                    : "Certificates: \(name) is the certificate Control Center signs with already.")
                 if let list = try? await onQueue({ try self.performList() }) {
                     certs = list
                     hasLoaded = true
@@ -466,8 +466,8 @@ final class CertManager: ObservableObject {
                     engine.runOneClick()
                 } else {
                     lastSuccess = result.replacedKey
-                        ? L("SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.", name)
-                        : L("SideInstaller already signs with “%@”.", name)
+                        ? L("Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.", name)
+                        : L("Control Center already signs with “%@”.", name)
                 }
                 onDone?(.imported)
             } catch {
@@ -657,7 +657,7 @@ final class CertManager: ObservableObject {
         var newSession: OpaquePointer?
         var summary: UnsafeMutablePointer<CChar>?
         var error: UnsafeMutablePointer<CChar>?
-        let rc = si_cert_signin(id, pw, ani, "SideInstaller", dir, team ?? "",
+        let rc = si_cert_signin(id, pw, ani, "Control Center", dir, team ?? "",
                                 appleSignInTwoFactorCallback, appleSignInTeamCallback, ticket.context,
                                 &newSession, &summary, &error)
         if rc == 0 {
@@ -706,7 +706,7 @@ final class CertManager: ObservableObject {
         }
     }
 
-    /// Error 3 from `si_cert_export`: not the certificate SideInstaller signs with.
+    /// Error 3 from `si_cert_export`: not the certificate Control Center signs with.
     private static let exportNotSigning: Int32 = 3
 
     private func performExport(serial: String, password: String, to file: URL) throws {
@@ -718,7 +718,7 @@ final class CertManager: ObservableObject {
         error.map { si_string_free($0) }
         engine.log("Certificate export: \(msg)")
         if rc == Self.exportNotSigning {
-            throw EngineError.message(L("Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it."))
+            throw EngineError.message(L("Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it."))
         }
         throw EngineError.message(L("Couldn't export the certificate: %@", msg))
     }

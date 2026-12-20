@@ -6,11 +6,11 @@ import UIKit
 //
 // The loopback VPN hands this iPhone's connections to Device IP (10.7.0.1)
 // back to it with their addresses swapped, so the iPhone takes them as a
-// computer's: everything SideInstaller does with the iPhone runs over it.
+// computer's: everything Control Center does with the iPhone runs over it.
 // LocalDevVPN did that, and it's gone from the App Store. WireGuard does it
-// now, with Loopback.conf: SideStore.conf's tunnel, which SideInstaller answers
+// now, with Loopback.conf: SideStore.conf's tunnel, which Control Center answers
 // at 127.0.0.1:51820 (`WireGuardServer`, rust-core/src/wireguard.rs). Only
-// while SideInstaller runs, and WireGuard pauses while the iPhone is offline,
+// while Control Center runs, and WireGuard pauses while the iPhone is offline,
 // Airplane Mode included: no Mobile Data Mode with it. LocalDevVPN still works
 // where it's installed.
 //
@@ -98,14 +98,14 @@ enum Loopback {
     }
 
     static var wireGuardTakenMessage: String {
-        L("WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.")
+        L("WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.")
     }
 }
 
 // MARK: - WireGuard server
 
-/// SideInstaller's WireGuard server at 127.0.0.1:51820 (rust-core's
-/// `wireguard`): on while SideInstaller is in front or works in the background
+/// Control Center's WireGuard server at 127.0.0.1:51820 (rust-core's
+/// `wireguard`): on while Control Center is in front or works in the background
 /// (a run, the pairing, a location kept up), and off in the background
 /// otherwise, so SideStore's em_proxy and siboot can have the port.
 final class WireGuardServer {
@@ -143,7 +143,7 @@ final class WireGuardServer {
 
     private init() {}
 
-    /// Runs the server from now on whenever SideInstaller is in use.
+    /// Runs the server from now on whenever Control Center is in use.
     @MainActor
     func begin() {
         guard observers.isEmpty else { return }
@@ -182,7 +182,7 @@ final class WireGuardServer {
         }
     }
 
-    /// On while SideInstaller is in front or works in the background, off
+    /// On while Control Center is in front or works in the background, off
     /// otherwise. Called as it goes to the background, and with each look at
     /// the network, which only runs while the app does.
     @MainActor
@@ -218,7 +218,7 @@ struct LoopbackSetup: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard."))
+            Text(L("Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -240,7 +240,7 @@ struct LoopbackSetup: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                note(L("WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it."))
+                note(L("WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it."))
                 note(L("Still have LocalDevVPN? Connecting it works too."))
             }
         }

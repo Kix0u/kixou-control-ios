@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 // MARK: - Routes
 
-/// Écrans Side Installer. Ils se poussent dans la pile de l'onglet Autre (ou
+/// Écrans Control Center. Ils se poussent dans la pile de l'onglet Autre (ou
 /// du hub) : chaque fonctionnalité s'ouvre en un seul toucher.
 enum SideInstallerRoute: Hashable {
     case hub, install, apps, account, pairing, certs, jit, location, entitlements, sources, sideBySide, settings
@@ -127,7 +127,7 @@ struct SideInstallerHomeView: View {
             } header: {
                 Text("Connexion à l'iPhone")
             } footer: {
-                Text("Side Installer communique avec l'iPhone par le tunnel local. L'état se met à jour automatiquement.")
+                Text("Control Center communique avec l'iPhone par le tunnel local. L'état se met à jour automatiquement.")
             }
 
             Section("Outils") {
@@ -172,7 +172,7 @@ struct SideInstallerHomeView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Side Installer")
+        .navigationTitle("Control Center")
         .navigationBarTitleDisplayMode(.large)
         .onAppear {
             engine.refreshNetworkStatus()
@@ -339,7 +339,7 @@ struct SideInstallerInstallView: View {
             if source == .custom {
                 Text("Importe l'IPA à installer : il est signé avec ton compte Apple puis installé sur l'iPhone.")
             } else {
-                Text("Choisis l'app à installer ou l'IPA à signer. Side Installer télécharge l'app, la signe avec ton compte Apple et l'installe sur l'iPhone.")
+                Text("Choisis l'app à installer ou l'IPA à signer. Control Center télécharge l'app, la signe avec ton compte Apple et l'installe sur l'iPhone.")
             }
         }
     }
@@ -465,7 +465,7 @@ struct SideInstallerInstallView: View {
                 }
             }
             if !engine.osSupported {
-                SideMessageCard(text: "Cet iPhone (iOS \(engine.osVersionText)) n'est pas assez récent pour Side Installer.", systemImage: "iphone.gen3.slash", tint: KixouTheme.red)
+                SideMessageCard(text: "Cet iPhone (iOS \(engine.osVersionText)) n'est pas assez récent pour Control Center.", systemImage: "iphone.gen3.slash", tint: KixouTheme.red)
             }
         } footer: {
             Text("L'installation ouvre le tunnel local, signe l'app avec ton compte Apple et l'installe sur l'iPhone. Suis les étapes affichées si une action est demandée.")
@@ -672,7 +672,7 @@ struct SideInstallerInstallView: View {
             }
         case .oldCopy:
             VStack(alignment: .leading, spacing: 10) {
-                SideMessageCard(text: "Une nouvelle copie de Side Installer a été ouverte pour la première fois.", systemImage: "info.circle.fill", tint: KixouTheme.accent)
+                SideMessageCard(text: "Une nouvelle copie de Control Center a été ouverte pour la première fois.", systemImage: "info.circle.fill", tint: KixouTheme.accent)
                 Button("OK") { engine.closePopup(popup) }
             }
         }
@@ -924,7 +924,7 @@ struct SideTeamSheet: View {
                                         Text(team.label)
                                             .foregroundStyle(KixouTheme.text)
                                         if team.teamId == InstalledSigner.teamID {
-                                            Text("A signé cette copie de Side Installer")
+                                            Text("A signé cette copie de Control Center")
                                                 .font(.caption)
                                                 .foregroundStyle(KixouTheme.secondary)
                                         }
@@ -1110,7 +1110,7 @@ struct SideInstallerPairingView: View {
             } header: {
                 Text("Fichier de pairage")
             } footer: {
-                Text("Le fichier de pairage permet à Side Installer de communiquer avec l'iPhone par le tunnel local. Sur iOS 27, l'iPhone peut le créer lui-même.")
+                Text("Le fichier de pairage permet à Control Center de communiquer avec l'iPhone par le tunnel local. Sur iOS 27, l'iPhone peut le créer lui-même.")
             }
 
             if manager.isGenerating {
@@ -1600,7 +1600,7 @@ struct SideInstallerSettingsView: View {
         } header: {
             Text("Serveur Anisette")
         } footer: {
-            Text("Anisette fournit les données d'authentification exigées par Apple. En automatique, Side Installer essaie les serveurs les plus fiables. En manuel, seule l'adresse indiquée est utilisée.")
+            Text("Anisette fournit les données d'authentification exigées par Apple. En automatique, Control Center essaie les serveurs les plus fiables. En manuel, seule l'adresse indiquée est utilisée.")
         }
     }
 
@@ -1686,7 +1686,7 @@ struct SideInstallerSettingsView: View {
         } header: {
             Text("À propos")
         } footer: {
-            Text("Side Installer est intégré à Kixou Control Center. Le moteur d'installation, l'appairage, la signature et les outils viennent du projet SideInstaller (FrizzleM), sous sa licence (SideInstaller/LICENSE.md).")
+            Text("L'installation, la signature et les outils intégrés à Kixou Control Center reposent sur le moteur SideInstaller (FrizzleM), sous sa licence (SideInstaller/LICENSE.md).")
         }
     }
 }

@@ -10,7 +10,7 @@
 //! `sign_ipa` signs an app with a kept one. Both refuse a pair iOS wouldn't
 //! install anything signed with: a certificate the profile doesn't list, an App
 //! Store profile, one for another platform, either one expired, or a
-//! certificate from an authority whose chain SideInstaller can't send.
+//! certificate from an authority whose chain Control Center can't send.
 //!
 //! The app is signed the way `Sideloader::sign_app` signs it (isideload, README
 //! change 1): every app extension gets the app's profile, so one profile covers
@@ -399,7 +399,7 @@ fn problem(
     if let Err(e) = cms_signer(identity) {
         return Some((
             Problem::UnknownIssuer,
-            format!("SideInstaller can't build the certificate's chain up to Apple's root: {e}"),
+            format!("Control Center can't build the certificate's chain up to Apple's root: {e}"),
         ));
     }
     None

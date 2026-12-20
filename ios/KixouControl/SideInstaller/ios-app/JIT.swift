@@ -4,7 +4,7 @@ import Darwin
 
 // MARK: - How JIT stays on
 
-/// How SideInstaller keeps JIT on for an app it opened under the debugger.
+/// How Control Center keeps JIT on for an app it opened under the debugger.
 ///
 /// Being debugged marks a process, and up to iOS 18 that's all JIT needs: iOS
 /// then lets it map memory that's writable and executable until it quits. From
@@ -783,15 +783,15 @@ final class JITSession: @unchecked Sendable {
                 try registers.set(0, address)
                 return .resume
             case 2:
-                log("JIT: \(name) sent the debugger a script to run (brk #0xf00d, x16 = 2). SideInstaller doesn't run scripts, so it's skipped.")
+                log("JIT: \(name) sent the debugger a script to run (brk #0xf00d, x16 = 2). Control Center doesn't run scripts, so it's skipped.")
                 return .resume
             default:
-                log("JIT: \(name) made JIT call \(call), which SideInstaller doesn't know. Skipped.")
+                log("JIT: \(name) made JIT call \(call), which Control Center doesn't know. Skipped.")
                 return .resume
             }
         case 0x68:
             try registers.set(GDBRemote.pc, pc &+ 4)
-            log("JIT: \(name) sent the debugger a script to run (brk #0x68). SideInstaller doesn't run scripts, so it's skipped.")
+            log("JIT: \(name) sent the debugger a script to run (brk #0x68). Control Center doesn't run scripts, so it's skipped.")
             return .resume
         case 0x69:
             try registers.set(GDBRemote.pc, pc &+ 4)
@@ -952,7 +952,7 @@ final class JITSession: @unchecked Sendable {
         case .launch(let cause):
             return L("Couldn't open %@ under the debugger: %@", name, Self.text(cause))
         case .attach(let answer):
-            return L("The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.",
+            return L("The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.",
                      name, answer.isEmpty ? "—" : answer)
         case .lost(let cause):
             return L("The debugger lost %@ (%@). Open it with JIT again.", name, Self.text(cause))
@@ -980,7 +980,7 @@ final class JITSession: @unchecked Sendable {
 
 /// An installed app a debugger can attach to, so one that can have JIT: one
 /// signed for development, with `get-task-allow`, as SideStore and
-/// SideInstaller sign apps.
+/// Control Center sign apps.
 struct JITApp: Identifiable, Equatable {
     let bundleID: String
     let name: String
@@ -1054,7 +1054,7 @@ final class JITManager: ObservableObject {
     /// Waiting for the session's tunnel (`waitUntilConnected`).
     private var connectWaiters: [CheckedContinuation<Void, Never>] = []
     /// Silent audio and the rest of `KeepAlive.startDebugSession`, so
-    /// SideInstaller isn't suspended while the app it opened is in front: a
+    /// Control Center isn't suspended while the app it opened is in front: a
     /// debugger that stops answering leaves the app frozen at its next
     /// request.
     private let keepAlive = KeepAlive()
@@ -1114,7 +1114,7 @@ final class JITManager: ObservableObject {
                 let own = Bundle.main.bundleIdentifier
                 apps = plists
                     .compactMap(JITApp.init(plist:))
-                    // Debugging SideInstaller would stop SideInstaller.
+                    // Debugging Control Center would stop Control Center.
                     .filter { $0.bundleID != own }
                     .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
                 hasLoaded = true
@@ -1292,7 +1292,7 @@ final class JITManager: ObservableObject {
         switch outcome {
         case .detached(let afterServing):
             lastSuccess = afterServing
-                ? L("%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.", name)
+                ? L("%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.", name)
                 : L("JIT is on for %@ until it quits.", name)
             engine.log("JIT: on for \(name).")
         case .appEnded:

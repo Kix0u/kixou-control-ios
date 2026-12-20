@@ -27,7 +27,7 @@ enum ReleaseNoteBlock: Equatable {
 
 // MARK: - Loading
 
-/// The release notes of every SideInstaller release, fetched from GitHub when
+/// The release notes of every Control Center release, fetched from GitHub when
 /// the version log first opens and kept for the rest of the launch.
 /// Prereleases (betas) and drafts are left out, as the update banner leaves
 /// them out.
@@ -67,7 +67,7 @@ final class ReleaseNotesStore: ObservableObject {
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.timeoutInterval = 20
-        req.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        req.setValue("Control Center", forHTTPHeaderField: "User-Agent")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         do {

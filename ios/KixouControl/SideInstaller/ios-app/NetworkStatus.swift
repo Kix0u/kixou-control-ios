@@ -423,7 +423,7 @@ enum NetworkStatus {
 
     /// This app's internet path as iOS sees it now. It's evaluated per app, so
     /// it shows what fails every request without the request saying why:
-    /// Cellular Data or Wireless Data switched off for SideInstaller, or a VPN
+    /// Cellular Data or Wireless Data switched off for Control Center, or a VPN
     /// holding traffic back while it's down.
     static func internetPath() async -> NWPath {
         let monitor = NWPathMonitor()

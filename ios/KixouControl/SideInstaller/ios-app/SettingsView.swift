@@ -151,7 +151,7 @@ struct SettingsView: View {
                     }
             }
             if accounts.accounts.isEmpty {
-                Text(L("No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in."))
+                Text(L("No Apple ID saved yet. Add one and Control Center will use it for every sign-in."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -466,7 +466,7 @@ struct SettingsView: View {
         } footer: {
             Text(engine.anisetteAuto
                  ? L("Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.")
-                 : L("Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others."))
+                 : L("Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others."))
         }
     }
 

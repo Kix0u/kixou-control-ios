@@ -390,7 +390,7 @@ final class SideloadedAppsManager: ObservableObject {
 
     private var engine: Engine { Engine.shared }
 
-    /// Silent audio, so a refresh a shortcut started with SideInstaller in the
+    /// Silent audio, so a refresh a shortcut started with Control Center in the
     /// background isn't suspended halfway, as the location page keeps it
     /// running.
     private let keepAlive = KeepAlive()
@@ -470,7 +470,7 @@ final class SideloadedAppsManager: ObservableObject {
         let matched = ProfileMatcher.match(apps: apps, profiles: profiles)
         entries = matched.entries
         unmatched = matched.unmatched
-        // What SideInstaller installed and is gone is forgotten.
+        // What Control Center installed and is gone is forgotten.
         let onDevice = Set(inventory.apps.compactMap { $0["CFBundleIdentifier"] as? String })
         if !onDevice.isEmpty { InstalledAppsLedger.keep(onDevice) }
         recorded = InstalledAppsLedger.installed()
@@ -500,10 +500,10 @@ final class SideloadedAppsManager: ObservableObject {
 
     // MARK: - My apps
 
-    /// The bundle IDs SideInstaller recorded installing, as of the last read.
+    /// The bundle IDs Control Center recorded installing, as of the last read.
     @Published private(set) var recorded: Set<String> = []
 
-    /// The listed apps SideInstaller installed, for the My apps tab.
+    /// The listed apps Control Center installed, for the My apps tab.
     var mine: [SideloadedAppStatus] {
         MyApps.select(entries, recorded: recorded, refreshable: refreshable)
     }
@@ -530,7 +530,7 @@ final class SideloadedAppsManager: ObservableObject {
     }
 
     /// The read when the My apps tab shows: the first time, as `autoLoad`,
-    /// and again once SideInstaller has installed an app the last read
+    /// and again once Control Center has installed an app the last read
     /// didn't have, so the new app is listed.
     func autoLoadMine() {
         guard hasLoaded else { return autoLoad() }
@@ -650,7 +650,7 @@ final class SideloadedAppsManager: ObservableObject {
             let names = entries.filter { bundleIDs?.contains($0.app.bundleID) ?? true }.map(\.app.name)
             // An app picked in a shortcut may be gone since: its bundle ID, then.
             let named = names.isEmpty ? (bundleIDs ?? []).sorted() : names
-            throw EngineError.message(L("%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.",
+            throw EngineError.message(L("%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.",
                                         named.joined(separator: ", ")))
         }
         // A load from the page may have started meanwhile.
@@ -955,15 +955,15 @@ struct AppsView: View {
         }
     }
 
-    /// Note explaining that apps without an IPA in SideInstaller can't be
+    /// Note explaining that apps without an IPA in Control Center can't be
     /// refreshed.
     @ViewBuilder
     private var refreshNote: some View {
         if manager.hasLoaded && manager.unrefreshable > 0 && !manager.entries.isEmpty {
             Text(manager.unrefreshable == 1
-                 ? L("%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.",
+                 ? L("%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.",
                      manager.unrefreshable)
-                 : L("%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.",
+                 : L("%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.",
                      manager.unrefreshable))
                 .font(.caption)
                 .foregroundStyle(Theme.muted)

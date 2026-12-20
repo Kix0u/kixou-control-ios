@@ -199,7 +199,7 @@ struct PairingFileKind: Hashable {
 /// The pairing file given to other apps: RPPairing and lockdown records merged
 /// into one plist.
 ///
-/// SideInstaller's tunnel and StikDebug (sideloaded) use the RPPairing keys
+/// Control Center's tunnel and StikDebug (sideloaded) use the RPPairing keys
 /// (`public_key`, `private_key`, `identifier`, `alt_irk`). minimuxer (SideStore,
 /// LiveContainer) and Feather use the lockdown record (HostID, SystemBUID,
 /// certificates and keys, escrow bag, UDID).
@@ -440,7 +440,7 @@ enum AltStorePairingHandoff {
 ///
 /// Madeira refreshes itself the way SideStore does: it asks Apple for a new
 /// provisioning profile and installs it over its pairing. It never asks for an
-/// Apple ID, though. SideInstaller leaves it the developer-portal token this
+/// Apple ID, though. Control Center leaves it the developer-portal token this
 /// sign-in got and the anisette identity the token was issued to, with no
 /// password: what SideStore keeps for the same purpose. Apple states an expiry
 /// for the token; once it has passed, or the Apple ID's password changes, a new
@@ -618,7 +618,7 @@ enum SideStorePairingHandoff {
 }
 
 /// The pairing file LiveContainer's built-in SideStore keeps, which “Get it
-/// from SideStore” imports while SideInstaller runs inside LiveContainer.
+/// from SideStore” imports while Control Center runs inside LiveContainer.
 ///
 /// Asking SideStore can't work there. iOS opens only the URL schemes in
 /// LiveContainer's Info.plist, which has no `sideinstaller`, so the link
@@ -627,20 +627,20 @@ enum SideStorePairingHandoff {
 /// doesn't handle itself, and its `open-url` forwarding wants the whole link
 /// base64-encoded, which SideStore's reply can't produce.
 ///
-/// SideInstaller runs in LiveContainer's own process, though, and the built-in
+/// Control Center runs in LiveContainer's own process, though, and the built-in
 /// SideStore's home is the `SideStore` folder in LiveContainer's Documents
 /// (`SideStoreHome.liveContainer`), so its files are read where they lie. The
 /// SideStore that LiveContainer carries keeps one file per protocol, as
 /// SideStore's nightlies do (`SideStorePairingHandoff`); its builds before
 /// those kept one legacy file. The records found go into one file, as in
-/// SideInstaller's own pairing file.
+/// Control Center's own pairing file.
 enum LiveContainerSideStorePairing {
 
     /// What looking for the built-in SideStore's pairing file came to.
     enum Outcome {
         /// A pairing file to import, and the files it was made from.
         case found(LinkedPairingFile, from: [String])
-        /// SideInstaller runs in a LiveContainer Multitask Mode window: an app
+        /// Control Center runs in a LiveContainer Multitask Mode window: an app
         /// extension, which isn't let into LiveContainer's Documents.
         case unreachable
         /// No pairing file to be had.
@@ -729,7 +729,7 @@ enum LiveContainerSideStorePairing {
     }
 
     /// `lockdown`'s lockdown record and `remote`'s RPPairing record in one
-    /// plist, as `CompositePairingFile` merges SideInstaller's own. Each file's
+    /// plist, as `CompositePairingFile` merges Control Center's own. Each file's
     /// other record is left out, so nothing comes from another pairing.
     private static func merge(lockdown: Data, remote: Data) throws -> Data {
         let remoteKeys = SideStorePairingHandoff.remoteKeys
@@ -764,7 +764,7 @@ enum LiveContainerSideStorePairing {
     private enum Read {
         case file(Data)
         case missing
-        /// The sandbox keeps SideInstaller out.
+        /// The sandbox keeps Control Center out.
         case denied
         /// There, but not to be read as a pairing file: why, for the log.
         case unusable(String)
@@ -800,7 +800,7 @@ enum LiveContainerSideStorePairing {
     }
 }
 
-/// The anisette settings SideStore signs in with, set when SideInstaller
+/// The anisette settings SideStore signs in with, set when Control Center
 /// installs it.
 ///
 /// SideStore starts on its own on-device anisette and on ani.sidestore.io,
@@ -817,7 +817,7 @@ enum SideStoreAnisetteHandoff {
     /// as the list has it: SideStore starts on the first server when the one
     /// picked isn't on it.
     static let server = "https://new.ani.sidestore.io"
-    /// The Mac SideInstaller reports through the macOS-ADI servers (isideload's
+    /// The Mac Control Center reports through the macOS-ADI servers (isideload's
     /// `CURRENT_MAC_CLIENT_INFO`): SideStore's default (AnisetteKit's
     /// `defaultClientInfo`, `<MacBookPro18,3> <macOS;26.6;25F84>`) with its
     /// system spelled `Mac OS X`. Since 2026-11-20 Apple's edge answers a

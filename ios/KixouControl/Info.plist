@@ -95,11 +95,11 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance) et pour Side Installer (appairage et installation sur cet iPhone).</string>
+	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance) et pour Control Center (appairage et installation sur cet iPhone).</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Side Installer utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
+	<string>Control Center utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Side Installer utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
+	<string>Control Center utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Kixou enregistre l'image de lancement choisie dans ta photothèque.</string>
 	<key>UIBackgroundModes</key>

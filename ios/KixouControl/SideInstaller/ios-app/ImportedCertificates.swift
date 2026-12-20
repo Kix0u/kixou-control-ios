@@ -39,7 +39,7 @@ struct SigningIdentityInfo: Codable, Hashable {
         case adhoc
         /// Any device: in-house distribution.
         case enterprise
-        /// The App Store and TestFlight only, which SideInstaller can't use.
+        /// The App Store and TestFlight only, which Control Center can't use.
         case appstore
 
         var title: String {
@@ -100,7 +100,7 @@ struct SigningIdentityInfo: Codable, Hashable {
             case .certificateExpired:
                 return L("This certificate has expired.")
             case .unknownIssuer:
-                return L("SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.")
+                return L("Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.")
             }
         }
     }
@@ -123,7 +123,7 @@ struct SigningIdentityInfo: Codable, Hashable {
 
     /// True for a free Apple ID's seven-day profile, which a certificate
     /// exported from another app may come with: its apps need trusting the
-    /// same way as SideInstaller's own.
+    /// same way as Control Center's own.
     var isFreeAccountProfile: Bool {
         guard profile.kind == .development, let created = profile.created,
               let expires = profile.expires else { return false }
@@ -534,12 +534,12 @@ enum CertificateStore {
     }
 }
 
-// MARK: - Re-signing SideInstaller itself
+// MARK: - Re-signing Control Center itself
 
-/// SideInstaller's own signature, and moving it off a free Apple ID's
+/// Control Center's own signature, and moving it off a free Apple ID's
 /// seven-day one onto an imported certificate. iOS won't replace an app with
 /// a copy another team signed (its application-identifier would change), so
-/// the re-signed SideInstaller installs beside this one under a bundle ID of
+/// the re-signed Control Center installs beside this one under a bundle ID of
 /// its own, and finds the certificate and the pairing file handed over in its
 /// Documents. Once it has opened, it offers to remove the copy it came from.
 enum SelfResign {
@@ -618,7 +618,7 @@ enum SelfResign {
         NSDictionary(contentsOf: app.appendingPathComponent("Info.plist"))?["CFBundleIdentifier"] as? String
     }
 
-    /// Unpacks a SideInstaller IPA, a release say, and moves it to bundle ID
+    /// Unpacks a Control Center IPA, a release say, and moves it to bundle ID
     /// `to`, returning the `.app` to sign.
     static func unpack(_ ipa: URL, renamingTo to: String) throws -> URL {
         var out: UnsafeMutablePointer<CChar>?
@@ -636,19 +636,19 @@ enum SelfResign {
         return app
     }
 
-    /// True for a build of SideInstaller: its bundle ID as published, or with
+    /// True for a build of Control Center: its bundle ID as published, or with
     /// a team ID an earlier signing added.
     static func isSideInstaller(bundleID: String) -> Bool {
         let published = SideBySideManager.sideInstallerBundleID
         return bundleID == published || bundleID.hasPrefix(published + ".")
     }
 
-    /// Where a SideInstaller build signed with `info` lands. Over this copy
+    /// Where a Control Center build signed with `info` lands. Over this copy
     /// when the same team signed it (or no profile says who did, as in the
     /// simulator): iOS then takes it as an update, so it's signed under this
     /// copy's bundle ID. Beside it otherwise, since iOS refuses an update
     /// from another team. Nil inside LiveContainer, where this process's
-    /// bundle isn't SideInstaller's own.
+    /// bundle isn't Control Center's own.
     enum Placement: Equatable {
         case overThisCopy(bundleID: String)
         case besideThisCopy

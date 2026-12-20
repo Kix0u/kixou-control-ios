@@ -1,26 +1,26 @@
-//! The WireGuard app as the loopback VPN. SideInstaller answers it at
+//! The WireGuard app as the loopback VPN. Control Center answers it at
 //! 127.0.0.1:51820 and hands every IPv4 packet for 10.7.0.1 back to this
 //! iPhone with its source and destination addresses swapped, ports unchanged.
 //! That's what LocalDevVPN did inside its own tunnel. WireGuard can't do it
-//! alone, so SideInstaller plays the WireGuard server, as SideStore's em_proxy
+//! alone, so Control Center plays the WireGuard server, as SideStore's em_proxy
 //! does.
 //!
 //! The tunnel is SideStore's own (SideStore.conf: Address 10.7.0.10/24,
 //! AllowedIPs 10.7.0.1/32, Endpoint 127.0.0.1:51820), with em_proxy's keys, so
 //! the tunnel a SideStore user already has works too. [`CONFIG`], what
-//! SideInstaller hands WireGuard, leaves out SideStore's PersistentKeepalive:
-//! with nothing answering while SideInstaller is closed, WireGuard would keep
+//! Control Center hands WireGuard, leaves out SideStore's PersistentKeepalive:
+//! with nothing answering while Control Center is closed, WireGuard would keep
 //! trying every few seconds.
 //!
 //! The protocol is the WireGuard paper's (Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s,
-//! no preshared key). SideInstaller answers handshakes as the responder. It
+//! no preshared key). Control Center answers handshakes as the responder. It
 //! also starts one itself when a packet comes under keys it doesn't have
-//! (SideInstaller ran again while WireGuard kept its session): WireGuard would
+//! (Control Center ran again while WireGuard kept its session): WireGuard would
 //! otherwise wait seconds before shaking hands again. Swapping two addresses
 //! changes neither the IPv4 checksum nor TCP's or UDP's, so a packet goes back
 //! as it came.
 //!
-//! The port is SideInstaller's only while it's in use (`Loopback.swift` stops
+//! The port is Control Center's only while it's in use (`Loopback.swift` stops
 //! the server in the background), so SideStore's em_proxy and siboot can have
 //! it. While another app holds it, the server tries again every 3 s and says so
 //! ([`status`]).
@@ -56,7 +56,7 @@ use crate::ffi_util::req_str;
 /// Where WireGuard sends: the Endpoint in [`CONFIG`] and SideStore.conf.
 pub const ADDRESS: SocketAddrV4 = SocketAddrV4::new(Ipv4Addr::LOCALHOST, 51820);
 
-/// em_proxy's keys (SideStore/em_proxy, keys/): SideInstaller is the server,
+/// em_proxy's keys (SideStore/em_proxy, keys/): Control Center is the server,
 /// the WireGuard app the client. Public on purpose: the tunnel only ever
 /// carries this iPhone's own packets, from and to 127.0.0.1.
 const SERVER_PRIVATE: &str = "UI+sCDEketXDq6vOAidLe0mYiHogMh1TA2zg3CqlxEA=";
@@ -86,7 +86,7 @@ const TAI64_BASE: u64 = 0x4000_0000_0000_000a;
 /// WireGuard makes new keys every 2 minutes; older ones are let go.
 const SESSION_LIFE: Duration = Duration::from_secs(300);
 const SESSIONS_KEPT: usize = 16;
-/// Between handshakes SideInstaller starts itself.
+/// Between handshakes Control Center starts itself.
 const INITIATE_EVERY: Duration = Duration::from_secs(2);
 /// Between tries while another app holds the port.
 const BIND_RETRY: Duration = Duration::from_secs(3);
@@ -202,7 +202,7 @@ fn h0() -> [u8; 32] {
 // Sessions and handshakes
 // ---------------------------------------------------------------------------
 
-/// One set of transport keys, under the index SideInstaller gave it.
+/// One set of transport keys, under the index Control Center gave it.
 struct Session {
     /// The index WireGuard gave it: what goes on every message to it.
     peer: [u8; 4],
@@ -230,7 +230,7 @@ impl Session {
     }
 }
 
-/// SideInstaller's own handshake, waiting for WireGuard's answer.
+/// Control Center's own handshake, waiting for WireGuard's answer.
 struct Pending {
     index: [u8; 4],
     ck: [u8; 32],
@@ -246,7 +246,7 @@ struct Noise {
     public: [u8; 32],
     peer: [u8; 32],
     static_dh: [u8; 32],
-    /// mac1's key on what comes to SideInstaller, and on what it sends.
+    /// mac1's key on what comes to Control Center, and on what it sends.
     mac1_in: [u8; 32],
     mac1_out: [u8; 32],
     h_as_responder: [u8; 32],
@@ -367,7 +367,7 @@ impl Noise {
         Some(self.signed(msg))
     }
 
-    /// SideInstaller's own handshake, for a packet under keys it doesn't have.
+    /// Control Center's own handshake, for a packet under keys it doesn't have.
     fn initiate(&mut self) -> Option<Vec<u8>> {
         if self.pending.as_ref().is_some_and(|p| p.sent.elapsed() < INITIATE_EVERY) {
             return None;
@@ -388,11 +388,11 @@ impl Noise {
         msg.extend_from_slice(&sealed_static);
         msg.extend_from_slice(&stamp);
         self.pending = Some(Pending { index, ck, h, ephemeral, sent: Instant::now() });
-        tracing::info!("WireGuard: a packet under keys SideInstaller doesn't have; shaking hands again");
+        tracing::info!("WireGuard: a packet under keys Control Center doesn't have; shaking hands again");
         Some(self.signed(msg))
     }
 
-    /// The answer to SideInstaller's own handshake: a keepalive confirms the
+    /// The answer to Control Center's own handshake: a keepalive confirms the
     /// keys.
     fn on_response(&mut self, m: &[u8]) -> Option<Vec<u8>> {
         let pending = self.pending.as_ref()?;
@@ -447,7 +447,7 @@ impl Noise {
 #[derive(Default)]
 struct State {
     bound: bool,
-    /// Why the port isn't SideInstaller's, while it isn't.
+    /// Why the port isn't Control Center's, while it isn't.
     error: Option<String>,
     seen: Option<Instant>,
 }
@@ -883,7 +883,7 @@ mod tests {
         // The app turned off and on: a new handshake from scratch.
         assert_eq!(ask("restart"), "ok");
         assert!(ask("ping 3000").starts_with("ok"));
-        // SideInstaller ran again while the app kept its session.
+        // Control Center ran again while the app kept its session.
         server.stop();
         let mut server = Server::start(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port));
         let answer = ask("ping 4000");

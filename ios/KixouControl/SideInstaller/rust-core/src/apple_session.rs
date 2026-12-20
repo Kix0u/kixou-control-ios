@@ -121,7 +121,7 @@ pub(crate) fn normalize_id(apple_id: &str) -> String {
 
 /// `apple_id` normalized, for a sign-in that keeps its account in `storage_dir`.
 /// The account's folder is named after the email (`account_dir`): one an
-/// earlier SideInstaller made for it as typed, capitals and all, takes the
+/// earlier Control Center made for it as typed, capitals and all, takes the
 /// normalized name, so its session and signing key are kept.
 pub(crate) fn normalized(storage_dir: &Path, apple_id: &str) -> String {
     let id = normalize_id(apple_id);
@@ -472,7 +472,7 @@ mod tests {
         assert_eq!(normalize_id("  Someone@Example.COM \n"), "someone@example.com");
         let dir = std::env::temp_dir().join(format!("si-session-case-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        // Saved by an earlier SideInstaller under the email as typed.
+        // Saved by an earlier Control Center under the email as typed.
         let mut session = saved(0, 0, NOW);
         session.apple_id = "Someone@Example.com".into();
         store(&dir, &session).unwrap();

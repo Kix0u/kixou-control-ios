@@ -54,7 +54,7 @@ struct SideInstallerCertsView: View {
                     .disabled(manager.isBusy)
                 }
             } footer: {
-                Text("SideStore peut créer le certificat à la place de Side Installer : Side Installer le récupère et signe avec, sans rien révoquer.")
+                Text("SideStore peut créer le certificat à la place de Control Center : Control Center le récupère et signe avec, sans rien révoquer.")
             }
 
             if let error = manager.lastError {
@@ -198,7 +198,7 @@ struct SideInstallerJITView: View {
                     }
                 }
             } footer: {
-                Text("Le JIT permet à un émulateur ou à une app de faire tourner du code généré à la volée. Side Installer ouvre l'app sous le debugger et reste en arrière-plan pendant qu'elle tourne.")
+                Text("Le JIT permet à un émulateur ou à une app de faire tourner du code généré à la volée. Control Center ouvre l'app sous le debugger et reste en arrière-plan pendant qu'elle tourne.")
             }
             if let error = manager.lastError {
                 Section {
@@ -268,7 +268,7 @@ struct SideInstallerJITView: View {
         case .launching:  return "Ouverture de \(status.app.name)…"
         case .attaching:  return "Attachement du debugger…"
         case .attached, .ended:
-            return "Le JIT est actif. Side Installer reste attaché pendant que \(status.app.name) tourne : garde Side Installer en arrière-plan, car le fermer coupe le JIT."
+            return "Le JIT est actif. Control Center reste attaché pendant que \(status.app.name) tourne : garde Control Center en arrière-plan, car le fermer coupe le JIT."
         }
     }
 
@@ -741,7 +741,7 @@ struct SideInstallerSourcesView: View {
             } header: {
                 Text("Sources")
             } footer: {
-                Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Side Installer télécharge l'app choisie, la signe avec ton compte Apple et l'installe.")
+                Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Control Center télécharge l'app choisie, la signe avec ton compte Apple et l'installe.")
             }
 
             if !manager.openSuggestions.isEmpty {
@@ -923,7 +923,7 @@ struct SideInstallerSideBySideView: View {
                     manager.channel = offered.first ?? .stable
                 }
             })) {
-                ForEach(SideBySideApp.allCases) { app in
+                ForEach(SideBySideApp.builtIn + [.custom]) { app in
                     Text(appName(app)).tag(app)
                 }
             }
@@ -960,7 +960,7 @@ struct SideInstallerSideBySideView: View {
         } header: {
             Text("App à installer sur son iPhone")
         } footer: {
-            Text("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec ton compte Apple : Side Installer, SideStore, LiveContainer, AltStore ou un IPA de ton choix.")
+            Text("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec ton compte Apple : SideStore, LiveContainer, AltStore ou un IPA de ton choix (par exemple Kixou Control Center).")
         }
     }
 
@@ -1112,7 +1112,7 @@ struct SideInstallerSideBySideView: View {
 
     private func appName(_ app: SideBySideApp) -> String {
         switch app {
-        case .sideInstaller:  return "Side Installer"
+        case .sideInstaller:  return "Control Center"
         case .sideStore:      return "SideStore"
         case .liveContainer:  return "LiveContainer + SideStore"
         case .altStore:       return "AltStore"

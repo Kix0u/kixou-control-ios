@@ -214,12 +214,9 @@ final class SourcesManager: ObservableObject {
 
     private static let storeKey = "sources.urls"
 
-    /// Sources every copy of SideInstaller starts with, listed first. They
-    /// can't be removed: FrizzleM's own, with SideInstaller in it, kept up to
-    /// date with each release by the update-altsource workflow.
-    static let builtIn: [URL] = [
-        URL(string: "https://raw.githubusercontent.com/FrizzleM/SideInstaller/main/frizzlem.json")!,
-    ]
+    /// No source is added by the app itself: the official ones are offered as
+    /// suggestions below, and each is kept only once the user adds it.
+    static let builtIn: [URL] = []
 
     init() {
         let saved = (UserDefaults.standard.stringArray(forKey: Self.storeKey) ?? [])
@@ -241,7 +238,7 @@ final class SourcesManager: ObservableObject {
         var picture: URL? { URL(string: "https://github.com/\(gitHub).png?size=128") }
     }
 
-    /// The official sources of the apps SideInstaller installs. Any other
+    /// The official sources of the apps Control Center installs. Any other
     /// source is added by its link.
     static let suggestions: [Suggestion] = [
         Suggestion(name: "SideStore", developer: "SideStore",
@@ -274,7 +271,7 @@ final class SourcesManager: ObservableObject {
     }
 
     /// The version of `app` on this iPhone, from what the Sideloaded apps page
-    /// read. SideInstaller signs an app as `<bundle id>.<team id>`, so that
+    /// read. Control Center signs an app as `<bundle id>.<team id>`, so that
     /// counts as the same app.
     static func installedVersion(of app: SourceApp, in apps: [SideloadedAppStatus]) -> String? {
         apps.first {
@@ -319,7 +316,7 @@ final class SourcesManager: ObservableObject {
 
     /// Checks for updates without the page open: fetches the sources and,
     /// with LocalDevVPN on, reads which apps are installed. Called once when
-    /// SideInstaller opens, as `UpdateChecker` checks SideInstaller itself.
+    /// Control Center opens, as `UpdateChecker` checks Control Center itself.
     func checkAtLaunch(apps: SideloadedAppsManager) async {
         guard !urls.isEmpty else { return }
         apps.autoLoad()
@@ -425,7 +422,7 @@ final class SourcesManager: ObservableObject {
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
-        request.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        request.setValue("Control Center", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw FetchError.status(http.statusCode)

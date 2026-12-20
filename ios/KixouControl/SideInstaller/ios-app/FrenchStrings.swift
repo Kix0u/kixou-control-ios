@@ -28,14 +28,14 @@ let frenchStrings: [String: String] = [
     // Pre-iOS 27: the pairing file has to be imported
 
     "You'll need a pairing file": "Il vous faudra un fichier de jumelage",
-    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.":
-        "Cet iPhone est sous iOS %@. Seul iOS %@ peut se jumeler tout seul : vous devrez créer un fichier de jumelage sur un ordinateur — avec jitterbugpair ou pymobiledevice3 — puis l'importer dans l'app. SideInstaller vous guide pas à pas.",
+    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
+        "Cet iPhone est sous iOS %@. Seul iOS %@ peut se jumeler tout seul : vous devrez créer un fichier de jumelage sur un ordinateur — avec jitterbugpair ou pymobiledevice3 — puis l'importer dans l'app. Control Center vous guide pas à pas.",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "Passez à iOS %@",
-    "This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "Cet iPhone peut passer à iOS %@, où SideInstaller fonctionne sans ordinateur : l'iPhone se jumelle tout seul, donc aucun fichier de jumelage à créer. Mettez à jour dans Réglages › Général › Mise à jour logicielle.",
+    "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
+        "Cet iPhone peut passer à iOS %@, où Control Center fonctionne sans ordinateur : l'iPhone se jumelle tout seul, donc aucun fichier de jumelage à créer. Mettez à jour dans Réglages › Général › Mise à jour logicielle.",
     "OK": "OK",
 
     // MARK: - Account setup & Settings › Account
@@ -56,15 +56,15 @@ let frenchStrings: [String: String] = [
     "In use": "Utilisé",
     "Edit": "Modifier",
     "Remove": "Supprimer",
-    "No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in.":
-        "Aucun Apple ID enregistré. Ajoutez-en un et SideInstaller l'utilisera à chaque connexion.",
+    "No Apple ID saved yet. Add one and Control Center will use it for every sign-in.":
+        "Aucun Apple ID enregistré. Ajoutez-en un et Control Center l'utilisera à chaque connexion.",
     "Saved in this iPhone's keychain, and sent only to Apple when signing in. Swipe a row to edit its password or remove it.":
         "Enregistré dans le trousseau de cet iPhone, et envoyé uniquement à Apple lors de la connexion. Balayez une ligne pour modifier son mot de passe ou la supprimer.",
     "Remove this Apple ID?": "Supprimer cet Apple ID ?",
     "“%@” and its saved password will be deleted from this iPhone. Nothing changes on your Apple account.":
         "« %@ » et son mot de passe enregistré seront supprimés de cet iPhone. Votre compte Apple reste inchangé.",
-    "This iPhone's keychain refused to store the password (error %d), so it's kept only until SideInstaller quits.":
-        "Le trousseau de cet iPhone a refusé d'enregistrer le mot de passe (erreur %d) : il n'est conservé que tant que SideInstaller est ouvert.",
+    "This iPhone's keychain refused to store the password (error %d), so it's kept only until Control Center quits.":
+        "Le trousseau de cet iPhone a refusé d'enregistrer le mot de passe (erreur %d) : il n'est conservé que tant que Control Center est ouvert.",
     "No Apple ID saved. Add one in Settings › Account.":
         "Aucun Apple ID enregistré. Ajoutez-en un dans Réglages › Compte.",
 
@@ -131,8 +131,8 @@ let frenchStrings: [String: String] = [
     "Tunnel connected": "Tunnel connecté",
     "Tunnel off": "Tunnel désactivé",
     "Update available": "Mise à jour disponible",
-    "SideInstaller %@ is available — you're on %@.":
-        "SideInstaller %@ est disponible — vous utilisez la %@.",
+    "Control Center %@ is available — you're on %@.":
+        "Control Center %@ est disponible — vous utilisez la %@.",
     "Get the latest version": "Obtenir la dernière version",
 
     // Release notes (About, the update banner's "What's new")
@@ -161,12 +161,12 @@ let frenchStrings: [String: String] = [
     "Replace": "Remplacer",
     "or": "ou",
     "Paste a download link": "Collez un lien de téléchargement",
-    "SideInstaller recognizes this as %@ and sets it up just like its own download.":
-        "SideInstaller reconnaît ici %@ et le configure comme s'il l'avait téléchargé lui-même.",
+    "Control Center recognizes this as %@ and sets it up just like its own download.":
+        "Control Center reconnaît ici %@ et le configure comme s'il l'avait téléchargé lui-même.",
     "Downloading… %d%%": "Téléchargement… %d%%",
     "iOS %@ required": "iOS %@ requis",
-    "This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
-        "Cet iPhone est sous iOS %@, sur lequel SideInstaller ne peut rien installer. Mettez à jour vers iOS %@ ou une version ultérieure dans Réglages › Général › Mise à jour logicielle.",
+    "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
+        "Cet iPhone est sous iOS %@, sur lequel Control Center ne peut rien installer. Mettez à jour vers iOS %@ ou une version ultérieure dans Réglages › Général › Mise à jour logicielle.",
     "Pairing code": "Code de jumelage",
     "Type this into the prompt in Settings.":
         "Saisissez ce code dans la demande affichée dans Réglages.",
@@ -265,8 +265,8 @@ let frenchStrings: [String: String] = [
     "failed: empty pairing file": "échec : fichier de jumelage vide",
     "failed: %@": "échec : %@",
     "Pairing is already in progress.": "Un jumelage est déjà en cours.",
-    "Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.":
-        "L'autorisation Réseau local est désactivée. Activez-la dans Réglages › SideInstaller › Réseau local, puis réessayez.",
+    "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
+        "L'autorisation Réseau local est désactivée. Activez-la dans Réglages › Control Center › Réseau local, puis réessayez.",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
         "Le jumelage a produit un fichier vide. Vérifiez que vous avez accepté la demande de jumelage, puis réessayez.",
 
@@ -291,11 +291,11 @@ let frenchStrings: [String: String] = [
     "This certificate has no serial number, so it can't be revoked.":
         "Ce certificat n'a pas de numéro de série, il ne peut donc pas être révoqué.",
 
-    // Export: the certificate SideInstaller signs with, as a .p12
+    // Export: the certificate Control Center signs with, as a .p12
     "This certificate has no serial number, so it can't be exported.":
         "Ce certificat n'a pas de numéro de série, il ne peut donc pas être exporté.",
-    "Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
-        "Seul le certificat avec lequel SideInstaller signe peut être exporté : la clé privée de tout autre reste sur l'appareil qui l'a demandé à Apple.",
+    "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
+        "Seul le certificat avec lequel Control Center signe peut être exporté : la clé privée de tout autre reste sur l'appareil qui l'a demandé à Apple.",
     "Couldn't export the certificate: %@": "Impossible d'exporter le certificat : %@",
     "Export certificate": "Exporter le certificat",
     "Password (optional)": "Mot de passe (facultatif)",
@@ -303,42 +303,42 @@ let frenchStrings: [String: String] = [
     "Exporting": "Exportation",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
         "Enregistre ce certificat et sa clé privée dans un fichier .p12, avec lequel une autre app de signature ou un ordinateur peut signer. Choisissez un mot de passe, qu'il vous faudra pour importer le fichier, ou laissez le champ vide : les apps de signature l'importent sans mot de passe, mais pas un Mac. Ne le donnez à personne.",
-    "SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
-        "SideInstaller ne peut exporter que le certificat avec lequel il signe, et aucun de ceux-ci ne l'est : la clé privée d'un certificat reste sur l'appareil qui l'a demandé à Apple.",
-    "SideInstaller signs with this one": "SideInstaller signe avec celui-ci",
-    "SideInstaller itself is signed with this one": "SideInstaller lui-même est signé avec celui-ci",
+    "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
+        "Control Center ne peut exporter que le certificat avec lequel il signe, et aucun de ceux-ci ne l'est : la clé privée d'un certificat reste sur l'appareil qui l'a demandé à Apple.",
+    "Control Center signs with this one": "Control Center signe avec celui-ci",
+    "Control Center itself is signed with this one": "Control Center lui-même est signé avec celui-ci",
 
     // MARK: - SideStore's certificate (sidestore://certificate)
 
     "Use SideStore's certificate": "Utiliser le certificat de SideStore",
     "Checking the certificate": "Vérification du certificat",
-    "SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideStore s'ouvre et renvoie son certificat. SideInstaller signe ensuite aussi avec lui : avec un Apple ID gratuit, aucune des deux apps n'a plus à révoquer celui de l'autre.",
-    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
-        "Apple n'émettra pas un second certificat de signature pour cet Apple ID. Si c'est SideStore qui a créé celui qui existe, SideInstaller peut signer avec lui aussi, sans rien révoquer. Le révoquer permet aussi de poursuivre l'installation, mais c'est irréversible.",
-    "If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.":
-        "Si c'est SideStore qui l'a créé, touchez « Utiliser le certificat de SideStore » ci-dessus : SideInstaller signe aussi avec lui, et rien n'est révoqué.",
-    "SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
-        "SideInstaller signe désormais avec « %@ ». Rien n'a été révoqué : les apps déjà signées avec lui continuent de fonctionner.",
-    "SideInstaller already signs with “%@”.": "SideInstaller signe déjà avec « %@ ».",
+    "SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "SideStore s'ouvre et renvoie son certificat. Control Center signe ensuite aussi avec lui : avec un Apple ID gratuit, aucune des deux apps n'a plus à révoquer celui de l'autre.",
+    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
+        "Apple n'émettra pas un second certificat de signature pour cet Apple ID. Si c'est SideStore qui a créé celui qui existe, Control Center peut signer avec lui aussi, sans rien révoquer. Le révoquer permet aussi de poursuivre l'installation, mais c'est irréversible.",
+    "If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.":
+        "Si c'est SideStore qui l'a créé, touchez « Utiliser le certificat de SideStore » ci-dessus : Control Center signe aussi avec lui, et rien n'est révoqué.",
+    "Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
+        "Control Center signe désormais avec « %@ ». Rien n'a été révoqué : les apps déjà signées avec lui continuent de fonctionner.",
+    "Control Center already signs with “%@”.": "Control Center signe déjà avec « %@ ».",
     "That certificate isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID (SideStore may be signed in with a different one). Nothing was changed.":
         "Ce certificat n'appartient pas à cet Apple ID : il a été révoqué, ou il appartient à un autre Apple ID (SideStore est peut-être connecté avec un autre). Rien n'a été modifié.",
     "The certificate siboot left isn't one of this Apple ID's: it has been revoked, or siboot signed in with another Apple ID. Nothing was changed.":
         "Le certificat laissé par siboot n'appartient pas à cet Apple ID : il a été révoqué, ou siboot s'est connecté avec un autre Apple ID. Rien n'a été modifié.",
-    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.":
-        "Le certificat laissé par siboot n'a pas pu être ouvert avec le mot de passe laissé avec lui. Rien n'a été modifié. Réinstallez SideInstaller avec siboot pour signer avec le même certificat.",
+    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
+        "Le certificat laissé par siboot n'a pas pu être ouvert avec le mot de passe laissé avec lui. Rien n'a été modifié. Réinstallez Control Center avec siboot pour signer avec le même certificat.",
     "Couldn't use that certificate: %@": "Impossible d'utiliser ce certificat : %@",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "SideStore n'est pas installé sur cet iPhone, il n'y a donc aucun certificat à récupérer.",
-    "Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
-        "Dans LiveContainer, SideStore ne peut pas renvoyer son certificat à SideInstaller, et LiveContainer n'en a pas encore. Dans les Settings de LiveContainer, touchez « Import Certificate From SideStore » (connectez-vous d'abord à SideStore s'il n'a pas de certificat), puis réessayez ici.",
+    "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
+        "Dans LiveContainer, SideStore ne peut pas renvoyer son certificat à Control Center, et LiveContainer n'en a pas encore. Dans les Settings de LiveContainer, touchez « Import Certificate From SideStore » (connectez-vous d'abord à SideStore s'il n'a pas de certificat), puis réessayez ici.",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "Le certificat que LiveContainer garde pour SideStore n'appartient pas à cet Apple ID : il a été révoqué, ou il appartient à un autre Apple ID. Rien n'a été modifié. Si SideStore en a créé un nouveau depuis, touchez « Refresh Certificate from SideStore » dans les Settings de LiveContainer, puis réessayez ici.",
-    "SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideInstaller récupère le certificat de SideStore dans LiveContainer et signe aussi avec lui : avec un Apple ID gratuit, aucune des deux apps n'a plus à révoquer celui de l'autre.",
+    "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "Control Center récupère le certificat de SideStore dans LiveContainer et signe aussi avec lui : avec un Apple ID gratuit, aucune des deux apps n'a plus à révoquer celui de l'autre.",
     "Sign with this certificate?": "Signer avec ce certificat ?",
-    "A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
-        "Un lien a envoyé un certificat de signature à SideInstaller. Ne l'utilisez que si vous l'avez demandé : SideInstaller signera désormais les apps avec lui, à la place du sien. Il n'est utilisé que s'il fait partie des certificats de votre Apple ID.",
+    "A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
+        "Un lien a envoyé un certificat de signature à Control Center. Ne l'utilisez que si vous l'avez demandé : Control Center signera désormais les apps avec lui, à la place du sien. Il n'est utilisé que s'il fait partie des certificats de votre Apple ID.",
     "Use it": "L'utiliser",
     "That link was meant to carry a signing certificate, but what it holds can't be read.":
         "Ce lien devait contenir un certificat de signature, mais son contenu est illisible.",
@@ -450,8 +450,8 @@ let frenchStrings: [String: String] = [
     "%d App ID": "%d App ID",
     "%d App IDs": "%d App ID",
     "No App IDs": "Aucun App ID",
-    "This Apple ID hasn't registered any apps yet. Install something with SideInstaller first, then come back.":
-        "Cet Apple ID n'a encore enregistré aucune app. Installes-en une avec SideInstaller, puis reviens ici.",
+    "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
+        "Cet Apple ID n'a encore enregistré aucune app. Installes-en une avec Control Center, puis reviens ici.",
     "Memory and performance": "Mémoire et performances",
     "Other free capabilities": "Autres fonctionnalités gratuites",
     "Beta": "Bêta",
@@ -470,8 +470,8 @@ let frenchStrings: [String: String] = [
     "Reading the device": "Lecture de l'appareil",
 
     // Refresh all: signing the installed apps again.
-    "iOS %@ isn't supported — SideInstaller needs iOS %@ or later.":
-        "iOS %@ n'est pas pris en charge : SideInstaller nécessite iOS %@ ou une version ultérieure.",
+    "iOS %@ isn't supported — Control Center needs iOS %@ or later.":
+        "iOS %@ n'est pas pris en charge : Control Center nécessite iOS %@ ou une version ultérieure.",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). Under Tools › Certificates, use SideStore's certificate or revoke that one, then refresh again.":
         "Apple ne délivre pas de certificat de signature pour cet Apple ID : elle indique qu'il en existe déjà un (erreur 7460). Dans Outils › Certificats, utilisez le certificat de SideStore ou révoquez celui-ci, puis renouvelez à nouveau.",
     "An install is already running. Wait for it to finish, then refresh.":
@@ -499,10 +499,10 @@ let frenchStrings: [String: String] = [
     "Waiting": "En attente",
     "In progress": "En cours",
     "Failed": "Échec",
-    "%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
-        "%d app ici n'a pas d'IPA dans SideInstaller : elle ne peut pas être renouvelée depuis cette page. Renouvelez-la dans l'app qui l'a installée, ou importez d'abord son .ipa.",
-    "%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
-        "%d apps ici n'ont pas d'IPA dans SideInstaller : elles ne peuvent pas être renouvelées depuis cette page. Renouvelez-les dans l'app qui les a installées, ou importez d'abord leurs .ipa.",
+    "%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
+        "%d app ici n'a pas d'IPA dans Control Center : elle ne peut pas être renouvelée depuis cette page. Renouvelez-la dans l'app qui l'a installée, ou importez d'abord son .ipa.",
+    "%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
+        "%d apps ici n'ont pas d'IPA dans Control Center : elles ne peuvent pas être renouvelées depuis cette page. Renouvelez-les dans l'app qui les a installées, ou importez d'abord leurs .ipa.",
     "%d app": "%d app",
     "%d apps": "%d apps",
     "%d app needs refreshing": "%d app à renouveler",
@@ -547,9 +547,9 @@ let frenchStrings: [String: String] = [
         "Le Wi-Fi est désactivé. Les deux iPhone doivent être sur le même réseau Wi-Fi pour que cela fonctionne.",
     "The release download wasn't an IPA. GitHub may be returning an error page, so try again in a minute.":
         "Le téléchargement de la version n'était pas un IPA. GitHub renvoie peut-être une page d'erreur : réessayez dans une minute.",
-    "Couldn't download the latest SideInstaller release: %@":
-        "Impossible de télécharger la dernière version de SideInstaller : %@",
-    "No SideInstaller IPA downloaded.": "Aucun IPA SideInstaller téléchargé.",
+    "Couldn't download the latest Control Center release: %@":
+        "Impossible de télécharger la dernière version de Control Center : %@",
+    "No Control Center IPA downloaded.": "Aucun IPA Control Center téléchargé.",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). One has to be revoked first. Use the Certificates tool if this is the Apple ID saved in Settings › Account, or developer.apple.com signed in as it otherwise.":
         "Apple refuse de délivrer un certificat de signature pour cet Apple ID : elle indique qu'il en existe déjà un (erreur 7460). Il faut d'abord en révoquer un. Utilisez l'outil Certificats s'il s'agit de l'Apple ID enregistré dans Réglages › Compte, sinon developer.apple.com en vous y connectant avec.",
     "Apple wouldn't register their iPhone with this Apple ID's developer team, so it won't issue a provisioning profile. %@":
@@ -579,14 +579,14 @@ let frenchStrings: [String: String] = [
         "Saisissez le code qui s'affiche ici dans la demande affichée sur leur iPhone.",
     "Type this into the prompt on their iPhone.":
         "Saisissez ce code dans la demande affichée sur leur iPhone.",
-    "SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again.":
-        "SideInstaller attend déjà qu'un iPhone se jumelle avec lui, depuis l'onglet Installer, la page Jumelage ou une tentative précédente ici. Terminez ce jumelage, ou fermez puis rouvrez SideInstaller, puis réessayez.",
+    "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
+        "Control Center attend déjà qu'un iPhone se jumelle avec lui, depuis l'onglet Installer, la page Jumelage ou une tentative précédente ici. Terminez ce jumelage, ou fermez puis rouvrez Control Center, puis réessayez.",
     "Pairing with their iPhone didn't finish: %@":
         "Le jumelage avec leur iPhone n'a pas abouti : %@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "Leur iPhone à l'adresse %@ a refusé la connexion. Il n'en accepte qu'avec le mode développeur activé, et iOS demande de le confirmer de nouveau après chaque redémarrage : sur leur iPhone, activez-le dans Réglages › Confidentialité et sécurité › Mode développeur, puis réessayez.",
-    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "Impossible de joindre leur iPhone à l'adresse %@. Vérifiez que les deux iPhone sont sur le même réseau Wi-Fi et que Réseau local est activé pour SideInstaller dans les Réglages de cet iPhone. Les réseaux invités et publics empêchent souvent les appareils de communiquer entre eux.",
+    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "Impossible de joindre leur iPhone à l'adresse %@. Vérifiez que les deux iPhone sont sur le même réseau Wi-Fi et que Réseau local est activé pour Control Center dans les Réglages de cet iPhone. Les réseaux invités et publics empêchent souvent les appareils de communiquer entre eux.",
     "The link to their iPhone didn't come up: %@":
         "La liaison avec leur iPhone n'a pas pu s'établir : %@",
     "%d%% downloaded": "%d%% téléchargés",
@@ -686,10 +686,10 @@ let frenchStrings: [String: String] = [
     "Starts with %@": "Commence par %@",
     "Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.":
         "Le mode Automatique commence par le serveur de la dernière connexion réussie, puis essaie les autres, en commençant par ceux qui ont le plus de chances de fonctionner.",
-    "Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others.":
-        "Seul ce serveur est essayé. S'il échoue, la connexion échoue aussi : choisissez Automatique pour que SideInstaller essaie les autres.",
-    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.":
-        "Seul le serveur choisi dans Réglages › Serveur Anisette a été essayé. Choisissez Automatique à cet endroit pour que SideInstaller essaie les autres quand l'un échoue.",
+    "Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others.":
+        "Seul ce serveur est essayé. S'il échoue, la connexion échoue aussi : choisissez Automatique pour que Control Center essaie les autres.",
+    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.":
+        "Seul le serveur choisi dans Réglages › Serveur Anisette a été essayé. Choisissez Automatique à cet endroit pour que Control Center essaie les autres quand l'un échoue.",
     "Device IP": "IP de l'appareil",
     "Advanced": "Avancé",
     "Clear": "Effacer",
@@ -767,28 +767,28 @@ let frenchStrings: [String: String] = [
         "Échec de la connexion à l'Apple ID sur %@. Erreur : %@",
     "Apple ID sign-in failed on %@. Error via %@: %@":
         "Échec de la connexion à l'Apple ID sur %@. Erreur via %@ : %@",
-    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.":
-        "Le serveur de connexion d'Apple a refusé la requête (HTTP 503). Ce n'est ni votre mot de passe ni le serveur anisette : essayer d'autres serveurs n'y changera rien. Réessayez plus tard ou mettez à jour SideInstaller.",
+    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.":
+        "Le serveur de connexion d'Apple a refusé la requête (HTTP 503). Ce n'est ni votre mot de passe ni le serveur anisette : essayer d'autres serveurs n'y changera rien. Réessayez plus tard ou mettez à jour Control Center.",
     "“%@” makes its anisette data with Apple's Android library, and Apple now refuses to finish signing in through those servers (error -80046), after your password and code. In Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "« %@ » produit ses données anisette avec la bibliothèque Android d'Apple, et Apple refuse désormais de terminer la connexion via ces serveurs (erreur -80046), après votre mot de passe et votre code. Dans Réglages › Serveur Anisette, choisissez Automatique ou un serveur Mac comme « SideStore (New) ».",
-    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.":
-        "Apple a refusé de terminer la connexion (erreur -80046), même via un serveur anisette Mac, le type qu'il acceptait encore. Réessayez plus tard ou vérifiez s'il existe une mise à jour de SideInstaller.",
+    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.":
+        "Apple a refusé de terminer la connexion (erreur -80046), même via un serveur anisette Mac, le type qu'il acceptait encore. Réessayez plus tard ou vérifiez s'il existe une mise à jour de Control Center.",
     "Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "Apple a refusé de terminer la connexion via « %@ » (erreur -80046). Il n'accepte désormais que les connexions via des serveurs anisette utilisant sa bibliothèque macOS : dans Réglages › Serveur Anisette, choisissez Automatique ou un serveur Mac comme « SideStore (New) ».",
     "Apple won't send a code by text or call to this sign-in, so it was sent to your Apple devices.":
         "Apple n'envoie pas de code par SMS ou par appel pour cette connexion, il a donc été envoyé sur vos appareils Apple.",
     "Apple didn't confirm sending a code to your Apple devices. If one arrived, enter it; if not, try another way.":
         "Apple n'a pas confirmé l'envoi d'un code sur vos appareils Apple. Si vous en avez reçu un, saisissez-le ; sinon, essayez une autre méthode.",
-    "SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
-        "SideInstaller ne parvient pas à joindre le serveur de connexion d'Apple (gsa.apple.com), alors que cet iPhone est connecté à Internet. Quelque chose le bloque : un pare-feu, un filtre DNS ou un bloqueur de publicités, les restrictions de contenu de Temps d'écran ou une autre app VPN. Désactivez-le ou essayez un autre réseau, puis réessayez.",
-    "SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
-        "SideInstaller ne parvient pas à joindre Apple : les données cellulaires sont désactivées pour l'app. Activez SideInstaller dans Réglages › Données cellulaires, ou connectez-vous à un réseau Wi-Fi avec accès à Internet, puis réessayez.",
-    "SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.":
-        "SideInstaller ne parvient pas à joindre Apple : iOS ne l'autorise pas à utiliser le Wi-Fi. Dans Réglages › Apps › SideInstaller › Données sans fil, choisissez « WLAN et données cellulaires », puis réessayez.",
-    "SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
-        "SideInstaller ne parvient pas à joindre Apple : un VPN configuré pour faire passer tout le trafic est déconnecté, et iOS retient donc le trafic. Reconnectez-le, ou désactivez son kill switch ou sa connexion à la demande, puis réessayez.",
-    "SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
-        "SideInstaller ne parvient pas à joindre Apple : cet iPhone n'est pas connecté à Internet. Connectez-vous à un réseau Wi-Fi ou activez les données cellulaires, puis réessayez.",
+    "Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
+        "Control Center ne parvient pas à joindre le serveur de connexion d'Apple (gsa.apple.com), alors que cet iPhone est connecté à Internet. Quelque chose le bloque : un pare-feu, un filtre DNS ou un bloqueur de publicités, les restrictions de contenu de Temps d'écran ou une autre app VPN. Désactivez-le ou essayez un autre réseau, puis réessayez.",
+    "Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
+        "Control Center ne parvient pas à joindre Apple : les données cellulaires sont désactivées pour l'app. Activez Control Center dans Réglages › Données cellulaires, ou connectez-vous à un réseau Wi-Fi avec accès à Internet, puis réessayez.",
+    "Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.":
+        "Control Center ne parvient pas à joindre Apple : iOS ne l'autorise pas à utiliser le Wi-Fi. Dans Réglages › Apps › Control Center › Données sans fil, choisissez « WLAN et données cellulaires », puis réessayez.",
+    "Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
+        "Control Center ne parvient pas à joindre Apple : un VPN configuré pour faire passer tout le trafic est déconnecté, et iOS retient donc le trafic. Reconnectez-le, ou désactivez son kill switch ou sa connexion à la demande, puis réessayez.",
+    "Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
+        "Control Center ne parvient pas à joindre Apple : cet iPhone n'est pas connecté à Internet. Connectez-vous à un réseau Wi-Fi ou activez les données cellulaires, puis réessayez.",
     "Apple is temporarily limiting sign-ins for this Apple ID or network (HTTP 429). Trying other servers won't help, and every attempt can extend the wait, so leave it a while before signing in again.":
         "Apple limite temporairement les connexions pour cet identifiant Apple ou ce réseau (HTTP 429). Essayer d'autres serveurs n'y changera rien et chaque tentative peut prolonger l'attente : patientez un moment avant de vous reconnecter.",
     "If you're sure the password is right, Apple may be limiting sign-in attempts: wait a while before trying again.":
@@ -821,16 +821,16 @@ let frenchStrings: [String: String] = [
     "No IPA imported yet. Tap “Import .ipa” and pick one.":
         "Aucun IPA importé pour l'instant. Touchez « Importer un .ipa » et choisissez-en un.",
     "Couldn't import %@: %@": "Impossible d'importer %@ : %@",
-    "That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from.":
-        "SideInstaller ne peut pas télécharger ce lien. Collez l'adresse https:// complète depuis laquelle le .ipa se télécharge.",
+    "That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from.":
+        "Control Center ne peut pas télécharger ce lien. Collez l'adresse https:// complète depuis laquelle le .ipa se télécharge.",
     "That link didn't return an IPA. It has to download the file itself — a page that only links to the .ipa, or one that asks you to sign in first, arrives here as a web page.":
         "Ce lien n'a pas renvoyé d'IPA. Il doit télécharger le fichier lui-même : une page qui se contente de pointer vers le .ipa, ou qui demande d'abord une connexion, arrive ici sous forme de page web.",
     "Couldn't download that link: %@": "Impossible de télécharger ce lien : %@",
     "there's nothing to download for a custom IPA — import one first":
         "il n'y a rien à télécharger pour un IPA personnalisé — importez-en un d'abord",
     "your app": "votre app",
-    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
-        "Apple n'émettra pas de certificat de signature pour cet Apple ID : il indique qu'il en existe déjà un, ou qu'une demande est encore en attente (erreur 7460). SideInstaller n'a pas pu réutiliser le certificat déjà présent, il s'est donc arrêté au lieu de le remplacer. Voir les étapes ci-dessus.",
+    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
+        "Apple n'émettra pas de certificat de signature pour cet Apple ID : il indique qu'il en existe déjà un, ou qu'une demande est encore en attente (erreur 7460). Control Center n'a pas pu réutiliser le certificat déjà présent, il s'est donc arrêté au lieu de le remplacer. Voir les étapes ci-dessus.",
     " (UDID %@)": " (UDID %@)",
     "Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.":
         "Impossible d'enregistrer cet iPhone%@ auprès de l'équipe de développement de votre Apple ID, Apple ne délivrera donc pas de profil de provisionnement. %@ — voir les étapes ci-dessus.",
@@ -839,50 +839,50 @@ let frenchStrings: [String: String] = [
     "Import an .ipa first": "Importez d'abord un .ipa",
     "Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive.":
         "Touchez « Importer un .ipa » ci-dessus et choisissez le fichier : il peut se trouver partout où l'app Fichiers a accès, y compris iCloud Drive ou une clé USB.",
-    "Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself.":
-        "Ou collez un lien de téléchargement direct sous ce bouton : SideInstaller récupère le .ipa lui-même.",
-    "Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker.":
-        "Ou ouvrez l'app Fichiers, maintenez le .ipa, touchez Partager et choisissez SideInstaller : le fichier arrive sans passer par le sélecteur.",
-    "Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it.":
-        "Ou copiez-le dans Fichiers › Sur mon iPhone › SideInstaller, où SideInstaller le trouve aussi.",
+    "Or paste a direct download link under that button, and Control Center fetches the .ipa itself.":
+        "Ou collez un lien de téléchargement direct sous ce bouton : Control Center récupère le .ipa lui-même.",
+    "Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker.":
+        "Ou ouvrez l'app Fichiers, maintenez le .ipa, touchez Partager et choisissez Control Center : le fichier arrive sans passer par le sélecteur.",
+    "Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it.":
+        "Ou copiez-le dans Fichiers › Sur mon iPhone › Control Center, où Control Center le trouve aussi.",
     "This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here.":
         "C'est la solution là où GitHub est bloqué : récupérez l'IPA sur n'importe quel appareil, apportez-le ici et installez-le.",
     "Bring the .ipa yourself": "Apportez vous-même le .ipa",
     "%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.":
         "%@ ne peut pas être téléchargé tant que son dépôt GitHub est hors ligne. Les autres apps s'installent comme d'habitude.",
-    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.":
-        "Pour l'installer quand même, récupérez son .ipa auprès d'une source de confiance, nommez-le %@ et copiez-le dans Fichiers › Sur mon iPhone › SideInstaller.",
-    "Then tap Install again — SideInstaller uses your file instead of downloading one.":
-        "Touchez ensuite à nouveau Installer — SideInstaller utilise votre fichier au lieu d'en télécharger un.",
+    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.":
+        "Pour l'installer quand même, récupérez son .ipa auprès d'une source de confiance, nommez-le %@ et copiez-le dans Fichiers › Sur mon iPhone › Control Center.",
+    "Then tap Install again — Control Center uses your file instead of downloading one.":
+        "Touchez ensuite à nouveau Installer — Control Center utilise votre fichier au lieu d'en télécharger un.",
     "Tap “Get the .ipa” below and save the file, or download it on another device and bring it over.":
         "Touchez « Obtenir le .ipa » ci-dessous et enregistrez le fichier, ou téléchargez-le sur un autre appareil et transférez-le ici.",
-    "Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.":
-        "De retour dans SideInstaller, choisissez IPA personnalisé sous Installer, touchez « Importer un .ipa » et sélectionnez le fichier. SideInstaller reconnaît %@ et le configure comme s'il l'avait téléchargé lui-même.",
+    "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
+        "De retour dans Control Center, choisissez IPA personnalisé sous Installer, touchez « Importer un .ipa » et sélectionnez le fichier. Control Center reconnaît %@ et le configure comme s'il l'avait téléchargé lui-même.",
     "Get the .ipa": "Obtenir le .ipa",
     "Pair this iPhone in Settings": "Jumelez cet iPhone dans Réglages",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "Ouvrez l'app Réglages, puis allez dans Confidentialité et sécurité › Mode développeur.",
-    "Tap “Pair with SideInstaller”.": "Touchez « Jumeler avec SideInstaller ».",
+    "Tap “Pair with Control Center”.": "Touchez « Jumeler avec Control Center ».",
     "Enter your iPhone’s passcode if it asks for it.":
         "Saisissez le code de votre iPhone s'il vous le demande.",
-    "Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings.":
-        "Revenez dans SideInstaller, notez le code qu'il affiche, puis saisissez ce même code dans la demande affichée dans Réglages.",
-    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.":
-        "Saisissez le code qui s'affiche en haut de l'écran dans la demande affichée dans Réglages. S'il n'apparaît pas, revenez dans SideInstaller pour le lire.",
-    "Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings.":
-        "Autorisez les notifications quand SideInstaller le demande : c'est ainsi que le code de jumelage vous parvient dans Réglages.",
+    "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
+        "Revenez dans Control Center, notez le code qu'il affiche, puis saisissez ce même code dans la demande affichée dans Réglages.",
+    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
+        "Saisissez le code qui s'affiche en haut de l'écran dans la demande affichée dans Réglages. S'il n'apparaît pas, revenez dans Control Center pour le lire.",
+    "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
+        "Autorisez les notifications quand Control Center le demande : c'est ainsi que le code de jumelage vous parvient dans Réglages.",
 
     // The pairing Live Activity
-    "Privacy & Security › Developer Mode › Pair with SideInstaller":
-        "Confidentialité et sécurité › Mode développeur › Jumeler avec SideInstaller",
+    "Privacy & Security › Developer Mode › Pair with Control Center":
+        "Confidentialité et sécurité › Mode développeur › Jumeler avec Control Center",
     "Paired": "Jumelé",
-    "Tap to return to SideInstaller.": "Touchez pour revenir dans SideInstaller.",
+    "Tap to return to Control Center.": "Touchez pour revenir dans Control Center.",
 
     // The install's progress outside the app
     "Installing %@": "Installation de %@",
     "Paused": "En pause",
-    "Open SideInstaller to finish the install.":
-        "Ouvrez SideInstaller pour terminer l'installation.",
+    "Open Control Center to finish the install.":
+        "Ouvrez Control Center pour terminer l'installation.",
     "Check the App IDs it needs, then tap Install.":
         "Vérifiez les App ID nécessaires, puis touchez Installer.",
     "Tap Trust": "Touchez Faire confiance",
@@ -892,8 +892,8 @@ let frenchStrings: [String: String] = [
     "A signing certificate already exists": "Un certificat de signature existe déjà",
     "Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending.":
         "Apple a renvoyé l'erreur 7460 : cet Apple ID possède déjà un certificat de développement iOS, ou une demande est encore en attente.",
-    "SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
-        "SideInstaller n'a pas pu le réutiliser. Cela arrive quand le certificat a été émis ailleurs — AltStore, SideStore, Sideloadly ou Xcode sur un autre appareil — la clé privée nécessaire n'est donc pas sur cet iPhone.",
+    "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
+        "Control Center n'a pas pu le réutiliser. Cela arrive quand le certificat a été émis ailleurs — AltStore, SideStore, Sideloadly ou Xcode sur un autre appareil — la clé privée nécessaire n'est donc pas sur cet iPhone.",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
         "Utilise « Révoquer et réessayer » ci-dessus, ou ouvre Certificats dans l'onglet Outils, touche « Charger les certificats » et révoque-le là.",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
@@ -910,8 +910,8 @@ let frenchStrings: [String: String] = [
         "Apple a verrouillé ce compte Apple pour des raisons de sécurité, souvent après trop de tentatives de connexion. Toute connexion échoue tant qu'il n'est pas déverrouillé : toucher à nouveau Installer ne servira à rien pour l'instant.",
     "Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password.":
         "Ouvrez iForgot, saisissez l'e-mail de ce compte Apple et suivez les étapes d'Apple pour le déverrouiller et réinitialiser son mot de passe.",
-    "Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
-        "De retour dans SideInstaller, ouvrez Réglages › Compte, balayez cet Apple ID vers la gauche, touchez Modifier et saisissez le nouveau mot de passe.",
+    "Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
+        "De retour dans Control Center, ouvrez Réglages › Compte, balayez cet Apple ID vers la gauche, touchez Modifier et saisissez le nouveau mot de passe.",
     "Then tap Install again.": "Touchez ensuite à nouveau Installer.",
     "Open iForgot": "Ouvrir iForgot",
     "Apple won't let this Apple Account use developer services because of its owner's age (error 1102). Sign in with an adult's Apple Account instead.":
@@ -922,8 +922,8 @@ let frenchStrings: [String: String] = [
         "Cet iPhone a déjà trois apps signées avec un Apple ID gratuit, le maximum autorisé par iOS, apps expirées comprises. Supprimez-en une, puis réessayez.",
     "This Apple Account can't sign apps":
         "Ce compte Apple ne peut pas signer d'apps",
-    "Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
-        "Apple réserve aux adultes les services pour développeurs avec lesquels SideInstaller signe les apps, et indique que ce compte Apple appartient à une personne plus jeune (erreur 1102).",
+    "Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
+        "Apple réserve aux adultes les services pour développeurs avec lesquels Control Center signe les apps, et indique que ce compte Apple appartient à une personne plus jeune (erreur 1102).",
     "Sign in with an adult's Apple Account instead: open Settings › Account and add it there.":
         "Connectez-vous plutôt avec le compte Apple d'un adulte : ouvrez Réglages › Compte et ajoutez-le.",
     "Apple won't let this Apple Account use developer services until its email address is verified (error 2160). Verify it at account.apple.com, then try again.":
@@ -937,8 +937,8 @@ let frenchStrings: [String: String] = [
     "Open Apple Account":
         "Ouvrir le compte Apple",
     "No App IDs left this week": "Plus d'App ID cette semaine",
-    "Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
-        "Chaque app que SideInstaller signe a besoin d'un App ID, que ses extensions partagent. Un Apple ID gratuit peut en enregistrer 10 par semaine, et chacun compte pendant 7 jours.",
+    "Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
+        "Chaque app que Control Center signe a besoin d'un App ID, que ses extensions partagent. Un Apple ID gratuit peut en enregistrer 10 par semaine, et chacun compte pendant 7 jours.",
     "They can't be deleted sooner. Wait until some expire, then tap Install again.":
         "Ils ne peuvent pas être supprimés plus tôt. Attendez que certains expirent, puis touchez à nouveau Installer.",
     "Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again.":
@@ -983,17 +983,17 @@ let frenchStrings: [String: String] = [
     "Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.":
         "Toutes les apps déjà signées avec le certificat choisi cesseront de se lancer, sur tous les appareils — y compris celles installées par AltStore, SideStore ou depuis un ordinateur. C'est irréversible. L'installation reprend juste après.",
     " (expired)": " (expiré)",
-    " (signed SideInstaller)": " (a signé SideInstaller)",
-    "Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.":
-        "Révoquer le certificat avec lequel SideInstaller lui-même est signé l'empêche aussi de s'ouvrir, jusqu'à ce qu'il soit réinstallé.",
+    " (signed Control Center)": " (a signé Control Center)",
+    "Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.":
+        "Révoquer le certificat avec lequel Control Center lui-même est signé l'empêche aussi de s'ouvrir, jusqu'à ce qu'il soit réinstallé.",
 
     "Couldn't register this device": "Impossible d'enregistrer cet appareil",
     "Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets.":
         "Votre Apple ID a atteint sa limite d'appareils enregistrés. Les comptes gratuits ne peuvent enregistrer qu'un petit nombre d'appareils par an et ne peuvent pas retirer les anciens avant la réinitialisation annuelle.",
     "Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again.":
         "Solution la plus simple : saisissez un autre Apple ID (ou un compte de secours) dans les champs ci-dessus, puis touchez à nouveau Installer.",
-    "SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
-        "SideInstaller n'a pas pu ajouter automatiquement cet iPhone à l'équipe de développement de votre Apple ID. Toucher à nouveau Installer suffit souvent : le service développeur d'Apple est parfois brièvement indisponible.",
+    "Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
+        "Control Center n'a pas pu ajouter automatiquement cet iPhone à l'équipe de développement de votre Apple ID. Toucher à nouveau Installer suffit souvent : le service développeur d'Apple est parfois brièvement indisponible.",
     "If it keeps failing, add the device by hand. Its UDID is:":
         "Si l'erreur persiste, ajoutez l'appareil à la main. Son UDID est :",
     "Paste that into the “Register a Device” form in the Apple Developer portal (this requires a paid Apple Developer account), then tap Install again.":
@@ -1024,8 +1024,8 @@ let frenchStrings: [String: String] = [
 
     "About": "À propos",
     "Version %@ (%@)": "Version %@ (%@)",
-    "SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
-        "SideInstaller installe SideStore et LiveContainer directement sur votre iPhone, sans PC.",
+    "Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
+        "Control Center installe SideStore et LiveContainer directement sur votre iPhone, sans PC.",
 
     "Links": "Liens",
     "Source code": "Code source",
@@ -1034,8 +1034,8 @@ let frenchStrings: [String: String] = [
     "Donation wallets for Bitcoin, Ethereum and Solana.":
         "Portefeuilles de dons pour Bitcoin, Ethereum et Solana.",
     "Crypto donations": "Dons en crypto",
-    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you.":
-        "Les dons sont entièrement facultatifs. Ils n'achètent rien, ne débloquent aucune fonction et ne donnent droit à rien en retour : c'est simplement une façon de dire merci si SideInstaller vous a aidé.",
+    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you.":
+        "Les dons sont entièrement facultatifs. Ils n'achètent rien, ne débloquent aucune fonction et ne donnent droit à rien en retour : c'est simplement une façon de dire merci si Control Center vous a aidé.",
     "Coin": "Monnaie",
     "Network: %@": "Réseau : %@",
     "QR code for the %@ address": "Code QR de l'adresse %@",
@@ -1044,8 +1044,8 @@ let frenchStrings: [String: String] = [
         "N'envoyez chaque monnaie que sur le réseau indiqué. Les cryptos envoyées sur un autre réseau sont irrécupérables.",
 
     "Special thanks": "Remerciements",
-    "For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it.":
-        "Pour idevice, la bibliothèque avec laquelle SideInstaller communique avec votre iPhone. Rien de tout cela n’existerait sans elle.",
+    "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
+        "Pour idevice, la bibliothèque avec laquelle Control Center communique avec votre iPhone. Rien de tout cela n’existerait sans elle.",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "Pour le soutien et pour avoir repéré les bugs qui ont ensuite été corrigés.",
     "For the Japanese translation.": "Pour la traduction japonaise.",
@@ -1079,8 +1079,8 @@ let frenchStrings: [String: String] = [
     "%@ needs iOS %d or later. This iPhone runs iOS %@.":
         "%@ nécessite iOS %d ou une version ultérieure. Cet iPhone utilise iOS %@.",
     "Open Madeira from your Home Screen.": "Ouvrez Madeira depuis votre écran d'accueil.",
-    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.":
-        "Dans sa configuration, sous « Set up JIT », choisissez « In-app with pairing file » : SideInstaller y a déjà placé le fichier, touchez donc « Continue ».",
+    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.":
+        "Dans sa configuration, sous « Set up JIT », choisissez « In-app with pairing file » : Control Center y a déjà placé le fichier, touchez donc « Continue ».",
     "In its setup, under “Set up JIT”, pick how this iPhone gets JIT.":
         "Dans sa configuration, sous « Set up JIT », choisissez comment cet iPhone obtient le JIT.",
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
@@ -1111,16 +1111,16 @@ let frenchStrings: [String: String] = [
 
     "Install from a link?": "Installer depuis un lien ?",
     "Download and install": "Télécharger et installer",
-    "SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
-        "SideInstaller va télécharger ce .ipa, le signer avec votre Apple ID et l'installer. Ne continuez que si vous faites confiance à la provenance du lien.",
+    "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
+        "Control Center va télécharger ce .ipa, le signer avec votre Apple ID et l'installer. Ne continuez que si vous faites confiance à la provenance du lien.",
     "It replaces %@, the custom .ipa you have now.": "Il remplace %@, l'IPA personnalisé actuel.",
     "Use SideStore's pairing file?": "Utiliser le fichier de jumelage de SideStore ?",
     "Import this pairing file?": "Importer ce fichier de jumelage ?",
     "Import": "Importer",
-    "SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.":
-        "SideStore a renvoyé le fichier de jumelage qu'il possède. SideInstaller s'en servira pour se connecter à cet iPhone.",
-    "A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.":
-        "Un lien a envoyé un fichier de jumelage à SideInstaller. Ne l'importez que si vous l'avez demandé : SideInstaller s'en servira pour se connecter à cet iPhone.",
+    "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
+        "SideStore a renvoyé le fichier de jumelage qu'il possède. Control Center s'en servira pour se connecter à cet iPhone.",
+    "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
+        "Un lien a envoyé un fichier de jumelage à Control Center. Ne l'importez que si vous l'avez demandé : Control Center s'en servira pour se connecter à cet iPhone.",
     "It replaces %@.": "Il remplace %@.",
     "It replaces the pairing file in use now.": "Il remplace le fichier de jumelage utilisé actuellement.",
     "Get it from SideStore": "Le récupérer depuis SideStore",
@@ -1128,14 +1128,14 @@ let frenchStrings: [String: String] = [
         "SideStore s'ouvre et renvoie le fichier de jumelage qu'il possède.",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
         "SideStore n'est pas installé sur cet iPhone, il n'y a donc aucun fichier de jumelage à récupérer.",
-    "SideInstaller takes the pairing file LiveContainer's built-in SideStore has.":
-        "SideInstaller prend le fichier de jumelage du SideStore intégré à LiveContainer.",
-    "This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.":
-        "Voici le fichier de jumelage du SideStore intégré à LiveContainer. SideInstaller s'en servira pour se connecter à cet iPhone.",
-    "In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "En mode multitâche de LiveContainer, SideInstaller ne peut pas ouvrir les fichiers du SideStore intégré. Ouvrez SideInstaller dans LiveContainer sans le mode multitâche, puis réessayez, ou touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur.",
-    "Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "Dans LiveContainer, SideStore ne peut pas renvoyer son fichier de jumelage à SideInstaller, et le SideStore intégré à LiveContainer n'en a aucun que SideInstaller puisse utiliser. Touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur, ou importez-en d'abord un dans SideStore, puis réessayez ici.",
+    "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
+        "Control Center prend le fichier de jumelage du SideStore intégré à LiveContainer.",
+    "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
+        "Voici le fichier de jumelage du SideStore intégré à LiveContainer. Control Center s'en servira pour se connecter à cet iPhone.",
+    "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
+        "En mode multitâche de LiveContainer, Control Center ne peut pas ouvrir les fichiers du SideStore intégré. Ouvrez Control Center dans LiveContainer sans le mode multitâche, puis réessayez, ou touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur.",
+    "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
+        "Dans LiveContainer, SideStore ne peut pas renvoyer son fichier de jumelage à Control Center, et le SideStore intégré à LiveContainer n'en a aucun que Control Center puisse utiliser. Touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur, ou importez-en d'abord un dans SideStore, puis réessayez ici.",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "Ce lien d'installation ne contient aucun .ipa. Il lui faut ?url= suivi de l'adresse https:// d'où se télécharge le .ipa.",
     "That link was meant to carry a pairing file, but what it holds can't be read.":
@@ -1184,31 +1184,31 @@ let frenchStrings: [String: String] = [
     "Share the report": "Partager le rapport",
     "Preview the report": "Aperçu du rapport",
     "Report": "Rapport",
-    "The issue opens filled in. When the log is too long for that, SideInstaller copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "Le ticket s'ouvre déjà rempli. Si le journal est trop long pour ça, SideInstaller le copie pour que tu le colles à la fin du ticket. Le rapport complet est aussi enregistré dans %@.",
+    "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
+        "Le ticket s'ouvre déjà rempli. Si le journal est trop long pour ça, Control Center le copie pour que tu le colles à la fin du ticket. Le rapport complet est aussi enregistré dans %@.",
     "Files › On My iPhone": "Fichiers › Sur mon iPhone",
     "Copy the full log": "Copier le journal complet",
     "Paste the log into the issue": "Colle le journal dans le ticket",
     "Open GitHub": "Ouvrir GitHub",
-    "The full log is too long to fill in, so SideInstaller copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "Le journal complet est trop long pour être rempli automatiquement, alors SideInstaller l'a copié. Sur GitHub, touche la fin du texte, choisis Coller, puis envoie le ticket.",
+    "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
+        "Le journal complet est trop long pour être rempli automatiquement, alors Control Center l'a copié. Sur GitHub, touche la fin du texte, choisis Coller, puis envoie le ticket.",
     "Describe the problem above first.": "Décris d'abord le problème ci-dessus.",
     "Couldn't save the report: %@": "Impossible d'enregistrer le rapport : %@",
 
     // MARK: - Official download check
 
-    "Did you download SideInstaller from sideinstaller.net?":
-        "Avez-vous téléchargé SideInstaller depuis sideinstaller.net ?",
-    "SideInstaller is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "SideInstaller est open source : n'importe qui peut publier une copie modifiée qui vole l'identifiant Apple saisi. Seul sideinstaller.net est officiel.",
+    "Did you download Control Center from sideinstaller.net?":
+        "Avez-vous téléchargé Control Center depuis sideinstaller.net ?",
+    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
+        "Control Center est open source : n'importe qui peut publier une copie modifiée qui vole l'identifiant Apple saisi. Seul sideinstaller.net est officiel.",
     "Yes, from sideinstaller.net":
         "Oui, depuis sideinstaller.net",
     "No, or I'm not sure":
         "Non, ou je ne suis pas sûr",
     "Don't sign in with this copy":
         "Ne vous connectez pas avec cette copie",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install SideInstaller from sideinstaller.net, then sign in there.":
-        "Les copies provenant d'ailleurs que sideinstaller.net ne sont pas officielles et ont pu être modifiées pour voler votre identifiant Apple. Supprimez celle-ci, installez SideInstaller depuis sideinstaller.net, puis connectez-vous dans cette version.",
+    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
+        "Les copies provenant d'ailleurs que sideinstaller.net ne sont pas officielles et ont pu être modifiées pour voler votre identifiant Apple. Supprimez celle-ci, installez Control Center depuis sideinstaller.net, puis connectez-vous dans cette version.",
     "Open sideinstaller.net":
         "Ouvrir sideinstaller.net",
     "Back":
@@ -1220,10 +1220,10 @@ let frenchStrings: [String: String] = [
     "If this copy was changed, it can send your Apple ID and password to someone else. Continue only if you trust where it came from.":
         "Si cette copie a été modifiée, elle peut envoyer votre identifiant Apple et votre mot de passe à quelqu'un d'autre. Ne continuez que si vous faites confiance à sa provenance.",
 
-    // MARK: - Side by Side: their address, and the pairing file SideInstaller gets
+    // MARK: - Side by Side: their address, and the pairing file Control Center gets
 
-    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "Impossible de joindre leur iPhone à l'adresse %@. Vérifiez l'adresse (Réglages › Wi-Fi › ⓘ sur leur iPhone), que les deux iPhone sont sur le même réseau Wi-Fi et que Réseau local est activé pour SideInstaller dans les Réglages de cet iPhone. Les réseaux invités et publics empêchent souvent les appareils de communiquer entre eux.",
+    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "Impossible de joindre leur iPhone à l'adresse %@. Vérifiez l'adresse (Réglages › Wi-Fi › ⓘ sur leur iPhone), que les deux iPhone sont sur le même réseau Wi-Fi et que Réseau local est activé pour Control Center dans les Réglages de cet iPhone. Les réseaux invités et publics empêchent souvent les appareils de communiquer entre eux.",
     "Their iPhone": "Leur iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "Ils ont touché « Ne pas faire confiance » sur leur iPhone. Recommencez et demandez-leur de toucher Faire confiance.",
@@ -1239,17 +1239,17 @@ let frenchStrings: [String: String] = [
         "« %@ » n'est pas une adresse IPv4. Elle doit ressembler à 192.168.1.42.",
     "Do you have the device's IP?": "Avez-vous l'adresse IP de l'appareil ?",
     "Optional": "Facultatif",
-    "SideInstaller asks their iPhone to pair directly. Needed below iOS 27.":
-        "SideInstaller demande directement à leur iPhone de se jumeler. Nécessaire avant iOS 27.",
+    "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
+        "Control Center demande directement à leur iPhone de se jumeler. Nécessaire avant iOS 27.",
     "Their iPhone pairs from its own Settings, which needs iOS 27.":
         "Leur iPhone se jumelle depuis ses propres Réglages, ce qui nécessite iOS 27.",
     "IP address": "Adresse IP",
-    "Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, SideInstaller ne peut pas utiliser le jumelage que leur iPhone donne via le Wi-Fi ; il lui faut donc un fichier de jumelage créé sur un ordinateur.",
-    "Open SideInstaller. Its pairing file is already in place.":
-        "Ouvrez SideInstaller. Son fichier de jumelage est déjà en place.",
-    "Open SideInstaller and import a pairing file made on a computer.":
-        "Ouvrez SideInstaller et importez un fichier de jumelage créé sur un ordinateur.",
+    "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
+        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, Control Center ne peut pas utiliser le jumelage que leur iPhone donne via le Wi-Fi ; il lui faut donc un fichier de jumelage créé sur un ordinateur.",
+    "Open Control Center. Its pairing file is already in place.":
+        "Ouvrez Control Center. Son fichier de jumelage est déjà en place.",
+    "Open Control Center and import a pairing file made on a computer.":
+        "Ouvrez Control Center et importez un fichier de jumelage créé sur un ordinateur.",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ est une adresse que cet iPhone possède déjà. Side by Side installe sur l'iPhone de quelqu'un d'autre : utilisez le sien. Pour installer sur celui-ci, utilisez l'onglet Installer.",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
@@ -1283,44 +1283,44 @@ let frenchStrings: [String: String] = [
     "This Apple Account is on %d developer teams. Pick the one that signs.":
         "Ce compte Apple fait partie de %d équipes de développement. Choisissez celle qui signe.",
     "Which Team?": "Quelle équipe ?",
-    "Signed this copy of SideInstaller": "A signé cette copie de SideInstaller",
+    "Signed this copy of Control Center": "A signé cette copie de Control Center",
     "A free team's apps last 7 days; a paid team's last a year.":
         "Les apps d'une équipe gratuite durent 7 jours ; celles d'une équipe payante, un an.",
     "An app installed with another team isn't replaced: signing it with this one installs a second copy.":
         "Une app installée avec une autre équipe n'est pas remplacée : la signer avec celle-ci en installe une deuxième copie.",
-    "SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
-        "SideInstaller retient ce choix pour cet Apple ID. Pour choisir à nouveau, ouvrez Réglages › Compte, balayez l'Apple ID vers la gauche et touchez Équipe.",
+    "Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
+        "Control Center retient ce choix pour cet Apple ID. Pour choisir à nouveau, ouvrez Réglages › Compte, balayez l'Apple ID vers la gauche et touchez Équipe.",
     "No developer team was picked, so the sign-in stopped.":
         "Aucune équipe de développement n'a été choisie, la connexion s'est donc arrêtée.",
-    "Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs.":
-        "Votre compte Apple fait partie de plusieurs équipes de développement. Ouvrez SideInstaller et choisissez celle qui signe.",
+    "Your Apple Account is on more than one developer team. Open Control Center and pick the one that signs.":
+        "Votre compte Apple fait partie de plusieurs équipes de développement. Ouvrez Control Center et choisissez celle qui signe.",
     "Pick the team again?": "Choisir l'équipe à nouveau ?",
     "Pick Again": "Choisir à nouveau",
     "The next sign-in with “%@” asks which developer team signs.":
         "La prochaine connexion avec « %@ » demandera quelle équipe de développement signe.",
     // Shortcuts actions (ShortcutsSupport.swift and the *Shortcuts.swift files).
-    "%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.":
-        "Impossible de renouveler %@ : SideInstaller n'a pas d'IPA pour la signer à nouveau. Renouvelez-la dans l'app qui l'a installée, ou importez d'abord son .ipa dans SideInstaller.",
+    "%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.":
+        "Impossible de renouveler %@ : Control Center n'a pas d'IPA pour la signer à nouveau. Renouvelez-la dans l'app qui l'a installée, ou importez d'abord son .ipa dans Control Center.",
     "%@ is installed.":
         "%@ est installé.",
-    "Apple is asking you to finish signing in. Continue in SideInstaller to answer it.":
-        "Apple vous demande de terminer la connexion. Continuez dans SideInstaller pour y répondre.",
+    "Apple is asking you to finish signing in. Continue in Control Center to answer it.":
+        "Apple vous demande de terminer la connexion. Continuez dans Control Center pour y répondre.",
     "LocalDevVPN is connected.":
         "LocalDevVPN est connecté.",
-    "LocalDevVPN isn't connected. Continue in SideInstaller to connect it.":
-        "LocalDevVPN n'est pas connecté. Continuez dans SideInstaller pour le connecter.",
+    "LocalDevVPN isn't connected. Continue in Control Center to connect it.":
+        "LocalDevVPN n'est pas connecté. Continuez dans Control Center pour le connecter.",
     "No route is playing.":
         "Aucun itinéraire n'est en cours de lecture.",
-    "Open SideInstaller and accept its terms first.":
-        "Ouvrez d'abord SideInstaller et acceptez ses conditions.",
+    "Open Control Center and accept its terms first.":
+        "Ouvrez d'abord Control Center et acceptez ses conditions.",
     "Pick where the route starts, or set a location first.":
         "Choisissez le point de départ de l'itinéraire, ou définissez d'abord une position.",
     "Route started: %@, about %@.":
         "Itinéraire lancé : %@, environ %@.",
     "That place has no coordinates. Pick it on the map, or type its address.":
         "Ce lieu n'a pas de coordonnées. Choisissez-le sur la carte, ou saisissez son adresse.",
-    "The install didn't start. Open SideInstaller to see why.":
-        "L'installation n'a pas démarré. Ouvrez SideInstaller pour en voir la raison.",
+    "The install didn't start. Open Control Center to see why.":
+        "L'installation n'a pas démarré. Ouvrez Control Center pour en voir la raison.",
 
     // MARK: - Sources
 
@@ -1395,8 +1395,8 @@ let frenchStrings: [String: String] = [
 
     // MARK: - JIT
 
-    "%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.":
-        "%@ a obtenu la mémoire JIT qu'elle demandait, SideInstaller s'est donc détaché. Le JIT reste actif jusqu'à ce que l'app se ferme.",
+    "%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.":
+        "%@ a obtenu la mémoire JIT qu'elle demandait, Control Center s'est donc détaché. Le JIT reste actif jusqu'à ce que l'app se ferme.",
     "%@ of JIT memory prepared": "%@ de mémoire JIT préparée",
     "%d app can use JIT": "%d app peut utiliser le JIT",
     "%d apps can use JIT": "%d apps peuvent utiliser le JIT",
@@ -1409,39 +1409,39 @@ let frenchStrings: [String: String] = [
         "Impossible de joindre le débogueur de cet iPhone : %@",
     "Enable JIT": "Activer le JIT",
     "JIT is on for %@ until it quits.": "Le JIT est actif pour %@ jusqu'à sa fermeture.",
-    "JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.":
-        "Le JIT est actif. SideInstaller reste attaché pendant que %@ tourne : laissez SideInstaller en arrière-plan, car le fermer met fin au JIT.",
+    "JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.":
+        "Le JIT est actif. Control Center reste attaché pendant que %@ tourne : laissez Control Center en arrière-plan, car le fermer met fin au JIT.",
     "JIT needs Developer Mode. Turn it on under Settings › Privacy & Security › Developer Mode, and confirm it after the restart.":
         "Le JIT nécessite le Mode développeur. Activez-le dans Réglages › Confidentialité et sécurité › Mode développeur, et confirmez-le après le redémarrage.",
     "JIT on for %@": "JIT actif pour %@",
     "Legacy": "Ancien",
-    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again.":
-        "Aucune app de cet iPhone n'est signée pour le développement, ce dont un débogueur a besoin. Installez l'app avec SideStore ou SideInstaller, qui signent les apps ainsi, puis rechargez les apps.",
+    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again.":
+        "Aucune app de cet iPhone n'est signée pour le développement, ce dont un débogueur a besoin. Installez l'app avec SideStore ou Control Center, qui signent les apps ainsi, puis rechargez les apps.",
     "No apps can use JIT": "Aucune app ne peut utiliser le JIT",
     "Opening %@": "Ouverture de %@",
     "Quit %@": "Quitter %@",
-    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.":
-        "Le débogueur n'a pas pu s'attacher à %@ (%@). Réinstallez-la avec SideStore ou SideInstaller, qui signent les apps pour qu'un débogueur puisse s'y attacher.",
+    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.":
+        "Le débogueur n'a pas pu s'attacher à %@ (%@). Réinstallez-la avec SideStore ou Control Center, qui signent les apps pour qu'un débogueur puisse s'y attacher.",
     "The debugger lost %@ (%@). Open it with JIT again.":
         "Le débogueur a perdu %@ (%@). Rouvrez-la avec le JIT.",
     "Universal": "Universel",
 
     // MARK: - Mobile Data Mode (beta)
 
-    "Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
-        "SideInstaller va maintenant se connecter à Apple, télécharger l'app et la faire signer par Apple, ce qui demande Internet.",
-    "Next, SideInstaller signs in to Apple, which needs the internet.":
-        "SideInstaller va maintenant se connecter à Apple, ce qui demande Internet.",
+    "Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
+        "Control Center va maintenant se connecter à Apple, télécharger l'app et la faire signer par Apple, ce qui demande Internet.",
+    "Next, Control Center signs in to Apple, which needs the internet.":
+        "Control Center va maintenant se connecter à Apple, ce qui demande Internet.",
     "Next, Apple signs the app, which needs the internet.":
         "Apple va maintenant signer l'app, ce qui demande Internet.",
-    "Next, SideInstaller downloads the developer disk image, which needs the internet.":
-        "SideInstaller va maintenant télécharger l'image disque développeur, ce qui demande Internet.",
+    "Next, Control Center downloads the developer disk image, which needs the internet.":
+        "Control Center va maintenant télécharger l'image disque développeur, ce qui demande Internet.",
     "Next, Apple signs the developer disk image for this iPhone, which needs the internet.":
         "Apple va maintenant signer l'image disque développeur pour cet iPhone, ce qui demande Internet.",
     "Try Mobile Data Mode?":
         "Essayer le Mode données cellulaires ?",
-    "Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when.":
-        "Le Mode données cellulaires contourne cela avec le mode Avion : vous l'activez pendant que SideInstaller se connecte, puis le désactivez quand SideInstaller a besoin d'Internet. SideInstaller vous dit quand.",
+    "Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when.":
+        "Le Mode données cellulaires contourne cela avec le mode Avion : vous l'activez pendant que Control Center se connecte, puis le désactivez quand Control Center a besoin d'Internet. Control Center vous dit quand.",
     "Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again.":
         "Le Wi-Fi est la méthode stable, et la plus sûre. Pour l'utiliser, activez le Wi-Fi et réessayez.",
     "Try Mobile Data Mode":
@@ -1450,50 +1450,50 @@ let frenchStrings: [String: String] = [
         "Utiliser le Wi-Fi",
     "Turn on Airplane Mode":
         "Activez le mode Avion",
-    "The connection SideInstaller kept has closed, so it needs a new one.":
-        "La connexion que SideInstaller gardait s'est fermée, il lui en faut donc une nouvelle.",
+    "The connection Control Center kept has closed, so it needs a new one.":
+        "La connexion que Control Center gardait s'est fermée, il lui en faut donc une nouvelle.",
     "Open Control Center: swipe down from the top-right corner of the screen.":
         "Ouvrez le centre de contrôle : balayez vers le bas depuis le coin supérieur droit de l'écran.",
-    "Come back to SideInstaller. It carries on by itself.":
-        "Revenez dans SideInstaller. Il continue tout seul.",
-    "Then pair this iPhone with SideInstaller in Settings, as usual.":
-        "Jumelez ensuite cet iPhone avec SideInstaller dans Réglages, comme d'habitude.",
+    "Come back to Control Center. It carries on by itself.":
+        "Revenez dans Control Center. Il continue tout seul.",
+    "Then pair this iPhone with Control Center in Settings, as usual.":
+        "Jumelez ensuite cet iPhone avec Control Center dans Réglages, comme d'habitude.",
     "Connecting in Airplane Mode":
         "Connexion en mode Avion",
-    "Keep Airplane Mode on until SideInstaller asks you to turn it off.":
-        "Gardez le mode Avion activé jusqu'à ce que SideInstaller vous demande de le désactiver.",
+    "Keep Airplane Mode on until Control Center asks you to turn it off.":
+        "Gardez le mode Avion activé jusqu'à ce que Control Center vous demande de le désactiver.",
     "Turn off Airplane Mode":
         "Désactivez le mode Avion",
-    "SideInstaller is connected, and keeps its connection once mobile data is back.":
-        "SideInstaller est connecté et garde sa connexion quand les données cellulaires reviennent.",
+    "Control Center is connected, and keeps its connection once mobile data is back.":
+        "Control Center est connecté et garde sa connexion quand les données cellulaires reviennent.",
     "Open Control Center again.":
         "Rouvrez le centre de contrôle.",
     "Tap Airplane Mode to turn it off.":
         "Touchez Mode Avion pour le désactiver.",
-    "Come back to SideInstaller. It carries on once mobile data is back.":
-        "Revenez dans SideInstaller. Il continue dès que les données cellulaires reviennent.",
+    "Come back to Control Center. It carries on once mobile data is back.":
+        "Revenez dans Control Center. Il continue dès que les données cellulaires reviennent.",
     "You can turn off Airplane Mode":
         "Vous pouvez désactiver le mode Avion",
-    "SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
-        "SideInstaller n'a plus besoin du mode Avion pour l'instant et garde sa connexion pour la suite. Désactivez le mode Avion quand vous voulez.",
+    "Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
+        "Control Center n'a plus besoin du mode Avion pour l'instant et garde sa connexion pour la suite. Désactivez le mode Avion quand vous voulez.",
     "Waiting for Airplane Mode…":
         "En attente du mode Avion…",
     "Waiting for mobile data…":
         "En attente des données cellulaires…",
-    "This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.":
-        "Cet iPhone utilise les données cellulaires. Continuez dans SideInstaller pour utiliser le Mode données cellulaires.",
+    "This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.":
+        "Cet iPhone utilise les données cellulaires. Continuez dans Control Center pour utiliser le Mode données cellulaires.",
     "Mobile data":
         "Données cellulaires",
     "Mobile Data Mode":
         "Mode données cellulaires",
 
-    // My apps: the apps SideInstaller installed.
+    // My apps: the apps Control Center installed.
     "My apps":
         "Mes apps",
     "No apps yet":
         "Aucune app pour l'instant",
-    "Apps SideInstaller installs show up here, with how long they have left.":
-        "Les apps installées par SideInstaller apparaissent ici, avec le temps qu'il leur reste.",
+    "Apps Control Center installs show up here, with how long they have left.":
+        "Les apps installées par Control Center apparaissent ici, avec le temps qu'il leur reste.",
     "Its IPA is gone. Install it again to refresh it.":
         "Son IPA n'est plus là. Réinstallez-la pour la renouveler.",
 
@@ -1512,20 +1512,20 @@ let frenchStrings: [String: String] = [
         "Cet iPhone utilise les données cellulaires, et iOS garde alors son port de jumelage fermé : %@:%d a donc refusé la connexion. Activez le mode Avion, laissez Loopback connecté, puis réessayez.",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
         "Quelque chose sur %@:%d a accepté la connexion mais n'a pas répondu comme le port de jumelage de cet iPhone, et aucun autre port n'a répondu comme tel non plus. Vérifiez que le VPN activé est bien Loopback et que le mode développeur est activé (Réglages › Confidentialité et sécurité › Mode développeur), puis réessayez. Si ça échoue encore, redémarrez l'iPhone.",
-    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how.":
-        "LocalDevVPN n'est pas installé, et il a été retiré de l'App Store. Activez plutôt Loopback dans WireGuard : Réglages › Loopback, dans SideInstaller, explique comment.",
+    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
+        "LocalDevVPN n'est pas installé, et il a été retiré de l'App Store. Activez plutôt Loopback dans WireGuard : Réglages › Loopback, dans Control Center, explique comment.",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
         "Cet iPhone a coupé la connexion : depuis iOS 26.4, il le fait avec les fichiers de jumelage lockdown comme celui-ci quand ils passent par Loopback. Voir les étapes ci-dessus.",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
         "L’IP de l’appareil est %@, l’une des adresses de cet iPhone, et iOS ne laisse aucune app s’y connecter. Dans Réglages › Avancé, remettez l’IP de l’appareil à 10.7.0.1, la valeur par défaut : l’autre extrémité du tunnel, pas celle de cet iPhone.",
     "Get WireGuard from the App Store.": "Installez WireGuard depuis l'App Store.",
-    "Add Loopback to it from SideInstaller: Settings › Loopback.":
-        "Ajoutez-y Loopback depuis SideInstaller : Réglages › Loopback.",
+    "Add Loopback to it from Control Center: Settings › Loopback.":
+        "Ajoutez-y Loopback depuis Control Center : Réglages › Loopback.",
     "Turn on Loopback in it. Then come back here — this continues automatically.":
         "Activez Loopback dans l'app. Revenez ensuite ici : la suite se fait toute seule.",
     "Close the other app": "Fermer l'autre app",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't.":
-        "WireGuard est activé, mais une autre app lui répond (SideStore ou siboot), donc SideInstaller ne peut pas le faire.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't.":
+        "WireGuard est activé, mais une autre app lui répond (SideStore ou siboot), donc Control Center ne peut pas le faire.",
     "Swipe that app away in the App Switcher.":
         "Balayez cette app vers le haut dans le sélecteur d'apps.",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
@@ -1537,23 +1537,23 @@ let frenchStrings: [String: String] = [
         "Depuis iOS 26.4, ce doit être un fichier « Remote pairing » : cet iPhone coupe la connexion avec les fichiers lockdown, comme celui de jitterbugpair, quand ils passent par Loopback.",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
         "Le fichier de jumelage que vous avez importé est de type lockdown. Depuis iOS 26.4, cet iPhone coupe la connexion avec ces fichiers quand ils passent par Loopback : il ne peut donc pas se connecter, et un nouveau fichier du même type non plus.",
-    "Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
-        "Désormais, Madeira renouvelle lui-même sa signature, quand il est ouvert et que Loopback est connecté. SideInstaller lui a donné une connexion pour cela : un jeton pour le service développeur d'Apple, pas votre mot de passe. Madeira peut l'oublier dans Settings › Signing.",
+    "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
+        "Désormais, Madeira renouvelle lui-même sa signature, quand il est ouvert et que Loopback est connecté. Control Center lui a donné une connexion pour cela : un jeton pour le service développeur d'Apple, pas votre mot de passe. Madeira peut l'oublier dans Settings › Signing.",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
         "Activez Loopback. La simulation passe par lui, comme tout le reste ici.",
     "Loopback isn't on. Turn it on in WireGuard, then try again.":
         "Loopback n'est pas activé. Activez-le dans WireGuard, puis réessayez.",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.":
-        "WireGuard est activé, mais une autre app lui répond (SideStore ou siboot), donc SideInstaller ne peut pas le faire. Fermez cette app : balayez-la vers le haut dans le sélecteur d'apps. Puis réessayez.",
-    "SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
-        "SideInstaller atteint cet iPhone par un VPN qui lui renvoie ses propres connexions. LocalDevVPN le faisait, et il a été retiré de l'App Store : utilisez WireGuard.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.":
+        "WireGuard est activé, mais une autre app lui répond (SideStore ou siboot), donc Control Center ne peut pas le faire. Fermez cette app : balayez-la vers le haut dans le sélecteur d'apps. Puis réessayez.",
+    "Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
+        "Control Center atteint cet iPhone par un VPN qui lui renvoie ses propres connexions. LocalDevVPN le faisait, et il a été retiré de l'App Store : utilisez WireGuard.",
     "Tap Share Loopback.conf, pick WireGuard, and allow the VPN configuration.":
         "Touchez Partager Loopback.conf, choisissez WireGuard, puis autorisez la configuration VPN.",
     "Turn on Loopback in WireGuard, then come back here.":
         "Activez Loopback dans WireGuard, puis revenez ici.",
     "Share Loopback.conf": "Partager Loopback.conf",
-    "WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
-        "WireGuard ne fonctionne que lorsque SideInstaller est ouvert, et s'arrête en mode Avion : le Mode données cellulaires ne peut donc pas l'utiliser.",
+    "WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
+        "WireGuard ne fonctionne que lorsque Control Center est ouvert, et s'arrête en mode Avion : le Mode données cellulaires ne peut donc pas l'utiliser.",
     "Still have LocalDevVPN? Connecting it works too.":
         "Vous avez encore LocalDevVPN ? Le connecter fonctionne aussi.",
     "This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then. Join Wi-Fi: WireGuard stops in Airplane Mode, so Mobile Data Mode can't use it.":
@@ -1567,8 +1567,8 @@ let frenchStrings: [String: String] = [
     "Turn on Loopback to scan and install. The write runs over it.":
         "Activez Loopback pour chercher et installer. L'écriture passe par lui.",
     "Loopback app": "App de Loopback",
-    "iOS hands SideInstaller its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
-        "iOS transmet à SideInstaller ses propres plantages à sa prochaine ouverture. Les rapports de plantage de SideStore, LiveContainer et Madeira sont lus sur cet iPhone via Loopback.",
+    "iOS hands Control Center its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
+        "iOS transmet à Control Center ses propres plantages à sa prochaine ouverture. Les rapports de plantage de SideStore, LiveContainer et Madeira sont lus sur cet iPhone via Loopback.",
     "LocalDevVPN didn't open, so it isn't installed. It's gone from the App Store: use Loopback in WireGuard instead.":
         "LocalDevVPN ne s'est pas ouvert : il n'est donc pas installé. Il a été retiré de l'App Store : utilisez plutôt Loopback dans WireGuard.",
     "Off": "Désactivé",
@@ -1577,8 +1577,8 @@ let frenchStrings: [String: String] = [
     "Loopback isn't on. Turn it on before this action runs: in Shortcuts, Set VPN can turn on WireGuard's Loopback.":
         "Loopback n'est pas activé. Activez-le avant que cette action ne s'exécute : dans Raccourcis, l'action VPN peut activer le Loopback de WireGuard.",
     "Needs Loopback on their iPhone": "Nécessite Loopback sur leur iPhone",
-    "Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on.":
-        "Installez WireGuard depuis l'App Store : SideInstaller passe par Loopback, et montre comment l'activer.",
+    "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
+        "Installez WireGuard depuis l'App Store : Control Center passe par Loopback, et montre comment l'activer.",
     "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
         "Installez WireGuard depuis l'App Store et ajoutez Loopback depuis sideinstaller.net/loopback. Dans les réglages de SideStore, activez EMProxy (WireGuard) Server : SideStore passe par lui.",
 
@@ -1619,8 +1619,8 @@ let frenchStrings: [String: String] = [
     "Needs %@, which no tweak here adds, so the app may not open.":
         "A besoin de %@, qu'aucun tweak ici n'ajoute : l'app risque de ne pas s'ouvrir.",
     "Reading…": "Lecture…",
-    "SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
-        "La copie d'ElleKit de SideInstaller est introuvable : impossible d'ajouter un tweak qui a besoin de Substrate.",
+    "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
+        "La copie d'ElleKit de Control Center est introuvable : impossible d'ajouter un tweak qui a besoin de Substrate.",
     "Signed with the Apple ID as you customized it, without a pairing file.":
         "Signée avec l'identifiant Apple telle que vous l'avez personnalisée, sans fichier de jumelage.",
     "Tweaks": "Tweaks",
@@ -1677,11 +1677,11 @@ let frenchStrings: [String: String] = [
     "Rename translations too": "Renommer aussi les traductions",
     "Reset": "Réinitialiser",
     "Show its files in Files": "Afficher ses fichiers dans Fichiers",
-    "SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
-        "SideInstaller ne peut pas lire l'app de cet IPA, il n'y a donc rien à modifier. Il peut quand même essayer de l'installer tel quel.",
+    "Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
+        "Control Center ne peut pas lire l'app de cet IPA, il n'y a donc rien à modifier. Il peut quand même essayer de l'installer tel quel.",
     "Signing": "Signature",
-    "Signing adds your team ID to the end, as with every app SideInstaller installs.":
-        "La signature ajoute ton ID d'équipe à la fin, comme pour toutes les apps qu'installe SideInstaller.",
+    "Signing adds your team ID to the end, as with every app Control Center installs.":
+        "La signature ajoute ton ID d'équipe à la fin, comme pour toutes les apps qu'installe Control Center.",
     "Signing adds your team ID, so it installs as %@.":
         "La signature ajoute ton ID d'équipe, elle s'installe donc sous %@.",
     "The app has no Info.plist to change.": "L'app n'a pas d'Info.plist à modifier.",
@@ -1708,8 +1708,8 @@ let frenchStrings: [String: String] = [
     "This provisioning profile isn't for iOS.": "Ce profil de provisionnement n'est pas destiné à iOS.",
     "This provisioning profile has expired.": "Ce profil de provisionnement a expiré.",
     "This certificate has expired.": "Ce certificat a expiré.",
-    "SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
-        "SideInstaller ne parvient pas à savoir qui a émis ce certificat, donc iOS ne ferait pas confiance aux apps signées avec lui. Exportez à nouveau le .p12 en y incluant son émetteur.",
+    "Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
+        "Control Center ne parvient pas à savoir qui a émis ce certificat, donc iOS ne ferait pas confiance aux apps signées avec lui. Exportez à nouveau le .p12 en y incluant son émetteur.",
     "That password doesn't open the .p12 file.": "Ce mot de passe n'ouvre pas le fichier .p12.",
     "Couldn't read the files: %@": "Impossible de lire les fichiers : %@",
     "Couldn't save the certificate: %@": "Impossible d'enregistrer le certificat : %@",
@@ -1742,8 +1742,8 @@ let frenchStrings: [String: String] = [
     "Next: set up %@": "Étape suivante : configurer %@",
     "Signs with your certificate “%@”": "Signe avec votre certificat « %@ »",
     "%@ is installed. Open it from your Home Screen.": "%@ est installé. Ouvrez-le depuis votre écran d'accueil.",
-    "A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
-        "Un lien a envoyé à SideInstaller un certificat et son profil de provisionnement. Ne les importez que si vous les avez demandés : l'installation et les renouvellements signeront avec eux à la place de votre Apple ID. Vous pouvez revenir en arrière dans Réglages › Signature.",
+    "A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Un lien a envoyé à Control Center un certificat et son profil de provisionnement. Ne les importez que si vous les avez demandés : l'installation et les renouvellements signeront avec eux à la place de votre Apple ID. Vous pouvez revenir en arrière dans Réglages › Signature.",
     "Refreshed.": "Renouvelée.",
     "Signed with your certificate, it installs as %@.": "Signée avec votre certificat, elle s'installe sous %@.",
     "A new identifier installs a separate copy of the app, with its own data.":
@@ -1780,16 +1780,16 @@ let frenchStrings: [String: String] = [
     "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
         "sideinstaller.net n'a pas pu fournir le certificat pour le moment. Réessayez dans quelques minutes.",
 
-    // MARK: - Re-signing SideInstaller itself
-    "Copy SideInstaller": "Copier SideInstaller",
+    // MARK: - Re-signing Control Center itself
+    "Copy Control Center": "Copier Control Center",
     "Couldn't remove the old copy: %@. Delete it from the Home Screen instead.":
         "Impossible de supprimer l'ancienne copie : %@. Supprimez-la plutôt depuis l'écran d'accueil.",
-    "Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.":
-        "Impossible de récupérer le certificat transmis par l'ancien SideInstaller : %@. Importez-le dans Réglages › Signature.",
+    "Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.":
+        "Impossible de récupérer le certificat transmis par l'ancien Control Center : %@. Importez-le dans Réglages › Signature.",
     "First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.":
         "Faites-lui d'abord confiance : ouvrez Réglages › Général › VPN et gestion des appareils, touchez « %@ » sous « App d'entreprise », puis touchez Faire confiance.",
     "Hand over your certificate": "Transmettre votre certificat",
-    "Install the new SideInstaller": "Installer le nouveau SideInstaller",
+    "Install the new Control Center": "Installer le nouveau Control Center",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
         "Il a déjà votre certificat et votre fichier de jumelage, et propose de supprimer cette copie, qui ne s'ouvrira plus d'ici quelques jours.",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
@@ -1797,23 +1797,23 @@ let frenchStrings: [String: String] = [
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
         "Il est signé avec « %@ » jusqu'au %@, et a votre certificat et votre fichier de jumelage. L'ancienne copie, sur les 7 jours d'un Apple ID gratuit, peut partir : la supprimer efface aussi ses données.",
     "Keep it for now": "La garder pour l'instant",
-    "Next: switch to the new SideInstaller": "Ensuite : passez au nouveau SideInstaller",
-    "Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
-        "Ouvrez le nouveau SideInstaller. Les deux copies sont maintenant sur votre écran d'accueil : la nouvelle est sur la dernière page, ou dans la bibliothèque d'apps.",
-    "Re-sign SideInstaller": "Signer à nouveau SideInstaller",
+    "Next: switch to the new Control Center": "Ensuite : passez au nouveau Control Center",
+    "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
+        "Ouvrez le nouveau Control Center. Les deux copies sont maintenant sur votre écran d'accueil : la nouvelle est sur la dernière page, ou dans la bibliothèque d'apps.",
+    "Re-sign Control Center": "Signer à nouveau Control Center",
     "Re-sign again": "Signer à nouveau",
-    "Re-signing SideInstaller": "Nouvelle signature de SideInstaller",
+    "Re-signing Control Center": "Nouvelle signature de Control Center",
     "Remove the old copy": "Supprimer l'ancienne copie",
-    "SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
-        "SideInstaller a besoin d'un fichier de jumelage pour supprimer l'ancienne copie. Importez-en un, ou supprimez l'ancienne copie depuis l'écran d'accueil.",
-    "SideInstaller stops opening in %d days": "SideInstaller ne s'ouvrira plus dans %d jours",
-    "SideInstaller stops opening tomorrow": "SideInstaller ne s'ouvrira plus demain",
-    "Switch to the new SideInstaller": "Passer au nouveau SideInstaller",
-    "The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
-        "Le SideInstaller signé avec « %@ » est installé à côté de celui-ci. Ouvrez-le : il est sur la dernière page de l'écran d'accueil, ou dans la bibliothèque d'apps, et propose de supprimer cette copie.",
-    "This is your new SideInstaller": "Voici votre nouveau SideInstaller",
-    "Turn on Loopback first: SideInstaller removes the old copy over it.":
-        "Activez d'abord Loopback : SideInstaller supprime l'ancienne copie par son biais.",
+    "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
+        "Control Center a besoin d'un fichier de jumelage pour supprimer l'ancienne copie. Importez-en un, ou supprimez l'ancienne copie depuis l'écran d'accueil.",
+    "Control Center stops opening in %d days": "Control Center ne s'ouvrira plus dans %d jours",
+    "Control Center stops opening tomorrow": "Control Center ne s'ouvrira plus demain",
+    "Switch to the new Control Center": "Passer au nouveau Control Center",
+    "The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
+        "Le Control Center signé avec « %@ » est installé à côté de celui-ci. Ouvrez-le : il est sur la dernière page de l'écran d'accueil, ou dans la bibliothèque d'apps, et propose de supprimer cette copie.",
+    "This is your new Control Center": "Voici votre nouveau Control Center",
+    "Turn on Loopback first: Control Center removes the old copy over it.":
+        "Activez d'abord Loopback : Control Center supprime l'ancienne copie par son biais.",
     "Sign it with your certificate": "La signer avec votre certificat",
     "Unpack the new version": "Décompresser la nouvelle version",
     "It already has your certificate and pairing file, and offers to remove this copy.":

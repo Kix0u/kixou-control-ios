@@ -38,46 +38,46 @@ private enum AutreTarget {
 /// (WorkSlop · Erosion · GestaltX) y figure : rien n'est laissé de côté.
 private enum AutreCatalog {
     static let categories: [String] = [
-        "Side Installer", "Pilotage", "Tweaks", "Outils", "Mesures & énergie", "Système & application"
+        "Control Center", "Pilotage", "Tweaks", "Outils", "Mesures & énergie", "Système & application"
     ]
 
     static let items: [AutreItem] = {
         var list: [AutreItem] = [
-            // MARK: Side Installer (toutes les fonctions, un toucher chacune)
-            AutreItem(id: "side-hub", category: "Side Installer", title: "Side Installer",
+            // MARK: Control Center (toutes les fonctions, un toucher chacune)
+            AutreItem(id: "side-hub", category: "Control Center", title: "Control Center",
                       subtitle: "Installer, signer et gérer des apps sur l'iPhone",
                       icon: "square.and.arrow.down.on.square", tone: .cyan, target: .sideInstaller(.hub)),
-            AutreItem(id: "side-install", category: "Side Installer", title: "Installer une app",
+            AutreItem(id: "side-install", category: "Control Center", title: "Installer une app",
                       subtitle: "SideStore, LiveContainer, Madeira, AltStore ou un IPA",
                       icon: "square.and.arrow.down", tone: .cyan, target: .sideInstaller(.install)),
-            AutreItem(id: "side-apps", category: "Side Installer", title: "Mes apps",
+            AutreItem(id: "side-apps", category: "Control Center", title: "Mes apps",
                       subtitle: "Apps installées, expiration et actualisation",
                       icon: "square.grid.2x2", tone: .purple, target: .sideInstaller(.apps)),
-            AutreItem(id: "side-account", category: "Side Installer", title: "Compte Apple",
+            AutreItem(id: "side-account", category: "Control Center", title: "Compte Apple",
                       subtitle: "Comptes enregistrés et équipe de signature",
                       icon: "person.crop.circle", tone: .cyan, target: .sideInstaller(.account)),
-            AutreItem(id: "side-pairing", category: "Side Installer", title: "Pairage",
+            AutreItem(id: "side-pairing", category: "Control Center", title: "Pairage",
                       subtitle: "Fichier de pairage, génération et apps compatibles",
                       icon: "lock.doc", tone: .orange, target: .sideInstaller(.pairing)),
-            AutreItem(id: "side-certs", category: "Side Installer", title: "Certificats",
+            AutreItem(id: "side-certs", category: "Control Center", title: "Certificats",
                       subtitle: "Certificats de développement, révocation et export",
                       icon: "checkmark.seal", tone: .green, target: .sideInstaller(.certs)),
-            AutreItem(id: "side-jit", category: "Side Installer", title: "JIT",
+            AutreItem(id: "side-jit", category: "Control Center", title: "JIT",
                       subtitle: "Activer le JIT pour une app installée",
                       icon: "bolt.fill", tone: .yellow, target: .sideInstaller(.jit)),
-            AutreItem(id: "side-location", category: "Side Installer", title: "Localisation",
+            AutreItem(id: "side-location", category: "Control Center", title: "Localisation",
                       subtitle: "Position simulée, lieux, itinéraires et trajets",
                       icon: "location.fill", tone: .green, target: .sideInstaller(.location)),
-            AutreItem(id: "side-entitlements", category: "Side Installer", title: "Droits",
+            AutreItem(id: "side-entitlements", category: "Control Center", title: "Droits",
                       subtitle: "Capacités des App ID (entitlements)",
                       icon: "checklist", tone: .purple, target: .sideInstaller(.entitlements)),
-            AutreItem(id: "side-sources", category: "Side Installer", title: "Sources",
+            AutreItem(id: "side-sources", category: "Control Center", title: "Sources",
                       subtitle: "Catalogues d'apps AltStore et installations",
                       icon: "tray.and.arrow.down", tone: .cyan, target: .sideInstaller(.sources)),
-            AutreItem(id: "side-sidebyside", category: "Side Installer", title: "Side by Side",
+            AutreItem(id: "side-sidebyside", category: "Control Center", title: "Side by Side",
                       subtitle: "Installer sur un autre iPhone du réseau",
                       icon: "arrow.left.arrow.right", tone: .purple, target: .sideInstaller(.sideBySide)),
-            AutreItem(id: "side-settings", category: "Side Installer", title: "Réglages et journal",
+            AutreItem(id: "side-settings", category: "Control Center", title: "Réglages et journal",
                       subtitle: "Signature, connexion, serveur Anisette, IPA et journal",
                       icon: "gearshape", tone: .neutral, target: .sideInstaller(.settings)),
 

@@ -29,14 +29,14 @@ let japaneseStrings: [String: String] = [
     // Pre-iOS 27: the pairing file has to be imported
 
     "You'll need a pairing file": "ペアリングファイルが必要です",
-    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.":
-        "この iPhone は iOS %@ で動作しています。自分自身とペアリングできるのは iOS %@ 以降のみのため、パソコンで jitterbugpair または pymobiledevice3 を使ってペアリングファイルを作成し、アプリにインポートする必要があります。手順は SideInstaller が案内します。",
+    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
+        "この iPhone は iOS %@ で動作しています。自分自身とペアリングできるのは iOS %@ 以降のみのため、パソコンで jitterbugpair または pymobiledevice3 を使ってペアリングファイルを作成し、アプリにインポートする必要があります。手順は Control Center が案内します。",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "iOS %@ にアップデート",
-    "This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "この iPhone は iOS %@ にアップデートできます。アップデートすると iPhone が自分自身とペアリングするため、SideInstaller をパソコンなしで使え、ペアリングファイルを作成する必要もありません。「設定 › 一般 › ソフトウェア・アップデート」からアップデートしてください。",
+    "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
+        "この iPhone は iOS %@ にアップデートできます。アップデートすると iPhone が自分自身とペアリングするため、Control Center をパソコンなしで使え、ペアリングファイルを作成する必要もありません。「設定 › 一般 › ソフトウェア・アップデート」からアップデートしてください。",
     "OK": "OK",
 
     // MARK: - Account setup & Settings › Account
@@ -56,15 +56,15 @@ let japaneseStrings: [String: String] = [
     "In use": "使用中",
     "Edit": "編集",
     "Remove": "削除",
-    "No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in.":
-        "保存された Apple ID はまだありません。追加すると、SideInstaller はサインインのたびにそれを使用します。",
+    "No Apple ID saved yet. Add one and Control Center will use it for every sign-in.":
+        "保存された Apple ID はまだありません。追加すると、Control Center はサインインのたびにそれを使用します。",
     "Saved in this iPhone's keychain, and sent only to Apple when signing in. Swipe a row to edit its password or remove it.":
         "この iPhone のキーチェーンに保存され、サインイン時にのみ Apple に送信されます。行を左にスワイプするとパスワードの編集や削除ができます。",
     "Remove this Apple ID?": "この Apple ID を削除しますか？",
     "“%@” and its saved password will be deleted from this iPhone. Nothing changes on your Apple account.":
         "「%@」と保存されているパスワードがこの iPhone から削除されます。Apple アカウント自体には影響ありません。",
-    "This iPhone's keychain refused to store the password (error %d), so it's kept only until SideInstaller quits.":
-        "この iPhone のキーチェーンがパスワードの保存を拒否したため（エラー %d）、SideInstaller を終了するまでの間だけ保持されます。",
+    "This iPhone's keychain refused to store the password (error %d), so it's kept only until Control Center quits.":
+        "この iPhone のキーチェーンがパスワードの保存を拒否したため（エラー %d）、Control Center を終了するまでの間だけ保持されます。",
     "No Apple ID saved. Add one in Settings › Account.": "保存された Apple ID がありません。「設定 › アカウント」で追加してください。",
 
     "Add your Apple ID": "Apple ID を追加",
@@ -129,8 +129,8 @@ let japaneseStrings: [String: String] = [
     "Tunnel connected": "トンネル接続済み",
     "Tunnel off": "トンネル未接続",
     "Update available": "アップデートがあります",
-    "SideInstaller %@ is available — you're on %@.":
-        "SideInstaller %@ が公開されています（現在お使いのバージョン：%@）。",
+    "Control Center %@ is available — you're on %@.":
+        "Control Center %@ が公開されています（現在お使いのバージョン：%@）。",
     "Get the latest version": "最新バージョンを取得",
 
     // Release notes (About, the update banner's "What's new")
@@ -159,12 +159,12 @@ let japaneseStrings: [String: String] = [
     "Replace": "置き換え",
     "or": "または",
     "Paste a download link": "ダウンロードリンクを貼り付け",
-    "SideInstaller recognizes this as %@ and sets it up just like its own download.":
-        "SideInstaller はこれを %@ と認識し、自分でダウンロードした場合と同じように設定します。",
+    "Control Center recognizes this as %@ and sets it up just like its own download.":
+        "Control Center はこれを %@ と認識し、自分でダウンロードした場合と同じように設定します。",
     "Downloading… %d%%": "ダウンロード中… %d%%",
     "iOS %@ required": "iOS %@ が必要です",
-    "This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
-        "この iPhone は iOS %@ で動作しており、SideInstaller ではインストールできません。「設定 › 一般 › ソフトウェア・アップデート」から iOS %@ 以降に更新してください。",
+    "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
+        "この iPhone は iOS %@ で動作しており、Control Center ではインストールできません。「設定 › 一般 › ソフトウェア・アップデート」から iOS %@ 以降に更新してください。",
     "Pairing code": "ペアリングコード",
     "Type this into the prompt in Settings.":
         "この番号を「設定」のダイアログに入力してください。",
@@ -261,8 +261,8 @@ let japaneseStrings: [String: String] = [
     "failed: empty pairing file": "失敗：ペアリングファイルが空です",
     "failed: %@": "失敗：%@",
     "Pairing is already in progress.": "ペアリングは既に進行中です。",
-    "Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.":
-        "ローカルネットワークの許可がオフになっています。「設定 › SideInstaller › ローカルネットワーク」で有効にしてから、再度お試しください。",
+    "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
+        "ローカルネットワークの許可がオフになっています。「設定 › Control Center › ローカルネットワーク」で有効にしてから、再度お試しください。",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
         "ペアリングの結果、空のファイルが生成されました。ペアリングの要求を承認したことを確認してから、再度お試しください。",
 
@@ -287,11 +287,11 @@ let japaneseStrings: [String: String] = [
     "This certificate has no serial number, so it can't be revoked.":
         "この証明書にはシリアル番号がないため、失効させることができません。",
 
-    // Export: the certificate SideInstaller signs with, as a .p12
+    // Export: the certificate Control Center signs with, as a .p12
     "This certificate has no serial number, so it can't be exported.":
         "この証明書にはシリアル番号がないため、書き出せません。",
-    "Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
-        "書き出せるのは SideInstaller が署名に使っている証明書だけです。ほかの証明書の秘密鍵は、それを Apple に要求したデバイスにしかありません。",
+    "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
+        "書き出せるのは Control Center が署名に使っている証明書だけです。ほかの証明書の秘密鍵は、それを Apple に要求したデバイスにしかありません。",
     "Couldn't export the certificate: %@": "証明書を書き出せませんでした: %@",
     "Export certificate": "証明書を書き出す",
     "Password (optional)": "パスワード（任意）",
@@ -299,42 +299,42 @@ let japaneseStrings: [String: String] = [
     "Exporting": "書き出し中",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
         "この証明書と秘密鍵を .p12 ファイルとして保存し、ほかの署名アプリやコンピュータで署名に使えるようにします。パスワードを決めると、ファイルを読み込むときに必要になります。空欄のままでも署名アプリは読み込めますが、Mac では読み込めません。ファイルは誰にも渡さないでください。",
-    "SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
-        "SideInstaller が書き出せるのは署名に使っている証明書だけですが、この中にはありません。証明書の秘密鍵は、それを Apple に要求したデバイスにしかありません。",
-    "SideInstaller signs with this one": "SideInstaller はこの証明書で署名します",
-    "SideInstaller itself is signed with this one": "SideInstaller 自体がこの証明書で署名されています",
+    "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
+        "Control Center が書き出せるのは署名に使っている証明書だけですが、この中にはありません。証明書の秘密鍵は、それを Apple に要求したデバイスにしかありません。",
+    "Control Center signs with this one": "Control Center はこの証明書で署名します",
+    "Control Center itself is signed with this one": "Control Center 自体がこの証明書で署名されています",
 
     // MARK: - SideStore's certificate (sidestore://certificate)
 
     "Use SideStore's certificate": "SideStore の証明書を使う",
     "Checking the certificate": "証明書を確認中",
-    "SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideStore が開き、証明書を送り返します。その後は SideInstaller もその証明書で署名するので、無料の Apple ID でもどちらのアプリも相手の証明書を失効させる必要がなくなります。",
-    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
-        "Apple はこの Apple ID に 2 つ目の署名用証明書を発行しません。既存の証明書を SideStore が作成した場合は、SideInstaller もその証明書で署名でき、何も失効しません。失効させてもインストールを続行できますが、この操作は取り消せません。",
-    "If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.":
-        "SideStore が作成した証明書なら、上の「SideStore の証明書を使う」をタップしてください。SideInstaller もその証明書で署名し、何も失効しません。",
-    "SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
-        "今後 SideInstaller は「%@」で署名します。何も失効していないため、この証明書で署名済みのアプリはそのまま使えます。",
-    "SideInstaller already signs with “%@”.": "SideInstaller はすでに「%@」で署名しています。",
+    "SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "SideStore が開き、証明書を送り返します。その後は Control Center もその証明書で署名するので、無料の Apple ID でもどちらのアプリも相手の証明書を失効させる必要がなくなります。",
+    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
+        "Apple はこの Apple ID に 2 つ目の署名用証明書を発行しません。既存の証明書を SideStore が作成した場合は、Control Center もその証明書で署名でき、何も失効しません。失効させてもインストールを続行できますが、この操作は取り消せません。",
+    "If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.":
+        "SideStore が作成した証明書なら、上の「SideStore の証明書を使う」をタップしてください。Control Center もその証明書で署名し、何も失効しません。",
+    "Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
+        "今後 Control Center は「%@」で署名します。何も失効していないため、この証明書で署名済みのアプリはそのまま使えます。",
+    "Control Center already signs with “%@”.": "Control Center はすでに「%@」で署名しています。",
     "That certificate isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID (SideStore may be signed in with a different one). Nothing was changed.":
         "この証明書はこの Apple ID のものではありません。失効しているか、別の Apple ID のものです（SideStore が別の Apple ID でサインインしている可能性があります）。何も変更されていません。",
     "The certificate siboot left isn't one of this Apple ID's: it has been revoked, or siboot signed in with another Apple ID. Nothing was changed.":
         "siboot が残した証明書はこの Apple ID のものではありません。失効しているか、siboot が別の Apple ID でサインインしました。何も変更されていません。",
-    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.":
-        "siboot が残した証明書を、一緒に残されたパスワードで開けませんでした。何も変更されていません。同じ証明書で署名するには、siboot で SideInstaller をもう一度インストールしてください。",
+    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
+        "siboot が残した証明書を、一緒に残されたパスワードで開けませんでした。何も変更されていません。同じ証明書で署名するには、siboot で Control Center をもう一度インストールしてください。",
     "Couldn't use that certificate: %@": "その証明書を使用できませんでした：%@",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "この iPhone には SideStore がインストールされていないため、証明書を取得できません。",
-    "Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
-        "LiveContainer 内では SideStore が証明書を SideInstaller に送り返せず、LiveContainer もまだ証明書を持っていません。LiveContainer の「Settings」で「Import Certificate From SideStore」をタップし（SideStore に証明書がない場合は先に SideStore にサインインしてください）、ここでもう一度お試しください。",
+    "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
+        "LiveContainer 内では SideStore が証明書を Control Center に送り返せず、LiveContainer もまだ証明書を持っていません。LiveContainer の「Settings」で「Import Certificate From SideStore」をタップし（SideStore に証明書がない場合は先に SideStore にサインインしてください）、ここでもう一度お試しください。",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "LiveContainer が SideStore 用に保持している証明書はこの Apple ID のものではありません。失効しているか、別の Apple ID のものです。何も変更されていません。その後 SideStore が新しい証明書を作成した場合は、LiveContainer の「Settings」で「Refresh Certificate from SideStore」をタップしてから、ここでもう一度お試しください。",
-    "SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideInstaller は LiveContainer から SideStore の証明書を取得し、その証明書でも署名するので、無料の Apple ID でもどちらのアプリも相手の証明書を失効させる必要がなくなります。",
+    "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "Control Center は LiveContainer から SideStore の証明書を取得し、その証明書でも署名するので、無料の Apple ID でもどちらのアプリも相手の証明書を失効させる必要がなくなります。",
     "Sign with this certificate?": "この証明書で署名しますか？",
-    "A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
-        "リンクから SideInstaller に署名用証明書が送られてきました。自分で要求した場合のみ使ってください。今後 SideInstaller は自身の証明書の代わりにこの証明書でアプリに署名します。あなたの Apple ID の証明書である場合にのみ使用されます。",
+    "A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
+        "リンクから Control Center に署名用証明書が送られてきました。自分で要求した場合のみ使ってください。今後 Control Center は自身の証明書の代わりにこの証明書でアプリに署名します。あなたの Apple ID の証明書である場合にのみ使用されます。",
     "Use it": "使う",
     "That link was meant to carry a signing certificate, but what it holds can't be read.":
         "このリンクには署名用証明書が含まれているはずですが、内容を読み取れません。",
@@ -435,8 +435,8 @@ let japaneseStrings: [String: String] = [
     "%d App ID": "App ID %d 件",
     "%d App IDs": "App ID %d 件",
     "No App IDs": "App ID がありません",
-    "This Apple ID hasn't registered any apps yet. Install something with SideInstaller first, then come back.":
-        "この Apple ID にはまだ登録されたアプリがありません。先に SideInstaller で何かインストールしてから戻ってきてください。",
+    "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
+        "この Apple ID にはまだ登録されたアプリがありません。先に Control Center で何かインストールしてから戻ってきてください。",
     "Memory and performance": "メモリとパフォーマンス",
     "Other free capabilities": "その他の無料機能",
     "Beta": "ベータ",
@@ -454,8 +454,8 @@ let japaneseStrings: [String: String] = [
     "Reading the device": "デバイスを読み取り中",
 
     // Refresh all: signing the installed apps again.
-    "iOS %@ isn't supported — SideInstaller needs iOS %@ or later.":
-        "iOS %@ はサポートされていません。SideInstaller には iOS %@ 以降が必要です。",
+    "iOS %@ isn't supported — Control Center needs iOS %@ or later.":
+        "iOS %@ はサポートされていません。Control Center には iOS %@ 以降が必要です。",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). Under Tools › Certificates, use SideStore's certificate or revoke that one, then refresh again.":
         "Apple はこの Apple ID に署名証明書を発行しません。すでに存在すると報告されています（エラー 7460）。「ツール › 証明書」で SideStore の証明書を使うか、その証明書を失効させてから、もう一度更新してください。",
     "An install is already running. Wait for it to finish, then refresh.":
@@ -482,10 +482,10 @@ let japaneseStrings: [String: String] = [
     "Waiting": "待機中",
     "In progress": "実行中",
     "Failed": "失敗",
-    "%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
-        "ここにある %d 個のアプリは SideInstaller に IPA がないため、このページからは更新できません。インストール元のアプリで更新するか、先に .ipa を読み込んでください。",
-    "%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
-        "ここにある %d 個のアプリは SideInstaller に IPA がないため、このページからは更新できません。インストール元のアプリで更新するか、先に .ipa を読み込んでください。",
+    "%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
+        "ここにある %d 個のアプリは Control Center に IPA がないため、このページからは更新できません。インストール元のアプリで更新するか、先に .ipa を読み込んでください。",
+    "%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
+        "ここにある %d 個のアプリは Control Center に IPA がないため、このページからは更新できません。インストール元のアプリで更新するか、先に .ipa を読み込んでください。",
     "%d app": "アプリ %d 個",
     "%d apps": "アプリ %d 個",
     "%d app needs refreshing": "%d 個のアプリに更新が必要です",
@@ -597,10 +597,10 @@ let japaneseStrings: [String: String] = [
     "Starts with %@": "%@ から開始",
     "Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.":
         "「自動」では、前回サインインできたサーバーから始め、次に他のサーバーを成功しやすい順に試します。",
-    "Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others.":
-        "このサーバーだけを試します。失敗するとサインインも失敗します。「自動」を選ぶと、SideInstaller が他のサーバーも試します。",
-    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.":
-        "「設定 › Anisette サーバー」で選んだサーバーだけを試しました。そこで「自動」を選ぶと、1 つが失敗したときに SideInstaller が他のサーバーも試します。",
+    "Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others.":
+        "このサーバーだけを試します。失敗するとサインインも失敗します。「自動」を選ぶと、Control Center が他のサーバーも試します。",
+    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.":
+        "「設定 › Anisette サーバー」で選んだサーバーだけを試しました。そこで「自動」を選ぶと、1 つが失敗したときに Control Center が他のサーバーも試します。",
     "Device IP": "デバイス IP",
     "Advanced": "詳細設定",
     "Clear": "消去",
@@ -677,28 +677,28 @@ let japaneseStrings: [String: String] = [
         "%@ での Apple ID サインインに失敗しました。エラー：%@",
     "Apple ID sign-in failed on %@. Error via %@: %@":
         "%@ での Apple ID サインインに失敗しました。%@ 経由のエラー：%@",
-    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.":
-        "Apple のサインインサーバーがリクエストを拒否しました（HTTP 503）。パスワードや anisette サーバーの問題ではないため、別のサーバーを試しても解決しません。しばらくしてから再度お試しいただくか、SideInstaller をアップデートしてください。",
+    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.":
+        "Apple のサインインサーバーがリクエストを拒否しました（HTTP 503）。パスワードや anisette サーバーの問題ではないため、別のサーバーを試しても解決しません。しばらくしてから再度お試しいただくか、Control Center をアップデートしてください。",
     "“%@” makes its anisette data with Apple's Android library, and Apple now refuses to finish signing in through those servers (error -80046), after your password and code. In Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "「%@」は Apple の Android ライブラリで anisette データを作成しており、Apple は現在、パスワードとコードの入力後にこれらのサーバー経由のサインインの完了を拒否しています（エラー -80046）。「設定 › Anisette サーバー」で「自動」または「SideStore (New)」などの Mac サーバーを選んでください。",
-    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.":
-        "Apple がサインインの完了を拒否しました（エラー -80046）。これまで受け付けていた Mac の anisette サーバーを経由しても同じでした。しばらくしてから再度お試しいただくか、SideInstaller のアップデートを確認してください。",
+    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.":
+        "Apple がサインインの完了を拒否しました（エラー -80046）。これまで受け付けていた Mac の anisette サーバーを経由しても同じでした。しばらくしてから再度お試しいただくか、Control Center のアップデートを確認してください。",
     "Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "Apple が「%@」経由のサインインの完了を拒否しました（エラー -80046）。現在は macOS ライブラリを使う anisette サーバー経由のサインインしか受け付けません。「設定 › Anisette サーバー」で「自動」または「SideStore (New)」などの Mac サーバーを選んでください。",
     "Apple won't send a code by text or call to this sign-in, so it was sent to your Apple devices.":
         "Apple はこのサインインに SMS や電話でコードを送らないため、Apple デバイスに送信しました。",
     "Apple didn't confirm sending a code to your Apple devices. If one arrived, enter it; if not, try another way.":
         "Apple は Apple デバイスへのコード送信を確認しませんでした。コードが届いた場合は入力し、届いていない場合は別の方法をお試しください。",
-    "SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
-        "この iPhone はインターネットに接続されていますが、SideInstaller は Apple のサインインサーバー（gsa.apple.com）に接続できません。ファイアウォール、DNS フィルタや広告ブロッカー、スクリーンタイムのコンテンツ制限、または別の VPN App が接続を妨げています。それをオフにするか別のネットワークを試してから、もう一度お試しください。",
-    "SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
-        "SideInstaller が Apple に接続できません。この App のモバイルデータ通信がオフになっています。「設定 › モバイル通信」で SideInstaller をオンにするか、インターネットに接続できる Wi-Fi に接続してから、もう一度お試しください。",
-    "SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.":
-        "SideInstaller が Apple に接続できません。iOS がこの App の Wi-Fi 使用を許可していません。「設定 › アプリ › SideInstaller › ワイヤレスデータ」で「WLAN とモバイルデータ通信」を選んでから、もう一度お試しください。",
-    "SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
-        "SideInstaller が Apple に接続できません。すべての通信を経由させる設定の VPN が切断されているため、iOS が通信を止めています。その VPN を再接続するか、キルスイッチやオンデマンド接続をオフにしてから、もう一度お試しください。",
-    "SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
-        "SideInstaller が Apple に接続できません。この iPhone はインターネットに接続されていません。Wi-Fi に接続するかモバイルデータ通信をオンにしてから、もう一度お試しください。",
+    "Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
+        "この iPhone はインターネットに接続されていますが、Control Center は Apple のサインインサーバー（gsa.apple.com）に接続できません。ファイアウォール、DNS フィルタや広告ブロッカー、スクリーンタイムのコンテンツ制限、または別の VPN App が接続を妨げています。それをオフにするか別のネットワークを試してから、もう一度お試しください。",
+    "Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
+        "Control Center が Apple に接続できません。この App のモバイルデータ通信がオフになっています。「設定 › モバイル通信」で Control Center をオンにするか、インターネットに接続できる Wi-Fi に接続してから、もう一度お試しください。",
+    "Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.":
+        "Control Center が Apple に接続できません。iOS がこの App の Wi-Fi 使用を許可していません。「設定 › アプリ › Control Center › ワイヤレスデータ」で「WLAN とモバイルデータ通信」を選んでから、もう一度お試しください。",
+    "Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
+        "Control Center が Apple に接続できません。すべての通信を経由させる設定の VPN が切断されているため、iOS が通信を止めています。その VPN を再接続するか、キルスイッチやオンデマンド接続をオフにしてから、もう一度お試しください。",
+    "Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
+        "Control Center が Apple に接続できません。この iPhone はインターネットに接続されていません。Wi-Fi に接続するかモバイルデータ通信をオンにしてから、もう一度お試しください。",
     "Apple is temporarily limiting sign-ins for this Apple ID or network (HTTP 429). Trying other servers won't help, and every attempt can extend the wait, so leave it a while before signing in again.":
         "Apple がこの Apple ID またはネットワークからのサインインを一時的に制限しています（HTTP 429）。別のサーバーを試しても解決せず、試すたびに待ち時間が延びる可能性があるため、しばらく時間をおいてから再度サインインしてください。",
     "If you're sure the password is right, Apple may be limiting sign-in attempts: wait a while before trying again.":
@@ -731,16 +731,16 @@ let japaneseStrings: [String: String] = [
     "No IPA imported yet. Tap “Import .ipa” and pick one.":
         "まだ IPA がインポートされていません。「.ipa をインポート」をタップして選択してください。",
     "Couldn't import %@: %@": "%@ をインポートできませんでした：%@",
-    "That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from.":
-        "SideInstaller がダウンロードできるリンクではありません。.ipa のダウンロード元となる https:// で始まる完全なアドレスを貼り付けてください。",
+    "That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from.":
+        "Control Center がダウンロードできるリンクではありません。.ipa のダウンロード元となる https:// で始まる完全なアドレスを貼り付けてください。",
     "That link didn't return an IPA. It has to download the file itself — a page that only links to the .ipa, or one that asks you to sign in first, arrives here as a web page.":
         "そのリンクは IPA を返しませんでした。ファイル自体を直接ダウンロードできるリンクである必要があります。.ipa へのリンクを掲載しているだけのページや、先にサインインを求めるページは、ここでは単なる Web ページとして扱われます。",
     "Couldn't download that link: %@": "そのリンクをダウンロードできませんでした：%@",
     "there's nothing to download for a custom IPA — import one first":
         "カスタム IPA にはダウンロードする内容がありません。先にインポートしてください",
     "your app": "お使いのアプリ",
-    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
-        "Apple はこの Apple ID に署名用証明書を発行しません。既に証明書が存在するか、発行のリクエストが処理中であると報告されています（エラー 7460）。SideInstaller は既存の証明書を再利用できなかったため、それを置き換えずに処理を停止しました。上記の手順をご覧ください。",
+    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
+        "Apple はこの Apple ID に署名用証明書を発行しません。既に証明書が存在するか、発行のリクエストが処理中であると報告されています（エラー 7460）。Control Center は既存の証明書を再利用できなかったため、それを置き換えずに処理を停止しました。上記の手順をご覧ください。",
     " (UDID %@)": "（UDID %@）",
     "Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.":
         "この iPhone%@ を Apple ID の Developer チームに登録できなかったため、Apple はプロビジョニングプロファイルを発行しません。%@ — 上記の手順をご覧ください。",
@@ -748,49 +748,49 @@ let japaneseStrings: [String: String] = [
     "Import an .ipa first": "先に .ipa をインポートしてください",
     "Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive.":
         "上の「.ipa をインポート」をタップしてファイルを選択してください。iCloud Drive や USB ドライブなど、「ファイル」アプリからアクセスできる場所であればどこでも構いません。",
-    "Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself.":
-        "または、そのボタンの下にダウンロードリンクを直接貼り付ければ、SideInstaller が自動的に .ipa を取得します。",
-    "Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker.":
-        "または「ファイル」アプリを開き、.ipa を長押しして「共有」をタップし、SideInstaller を選択してください。ファイル選択画面を経由せずに渡せます。",
-    "Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it.":
-        "あるいは「ファイル › このiPhone内 › SideInstaller」にコピーしておいても、SideInstaller が見つけられます。",
+    "Or paste a direct download link under that button, and Control Center fetches the .ipa itself.":
+        "または、そのボタンの下にダウンロードリンクを直接貼り付ければ、Control Center が自動的に .ipa を取得します。",
+    "Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker.":
+        "または「ファイル」アプリを開き、.ipa を長押しして「共有」をタップし、Control Center を選択してください。ファイル選択画面を経由せずに渡せます。",
+    "Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it.":
+        "あるいは「ファイル › このiPhone内 › Control Center」にコピーしておいても、Control Center が見つけられます。",
     "This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here.":
         "GitHub がブロックされている環境では、この方法が有効です。別のデバイスで IPA を取得し、こちらに持ってきてインストールしてください。",
     "Bring the .ipa yourself": ".ipa を自分で用意する",
     "%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.":
         "GitHub リポジトリがオフラインの間、%@ はダウンロードできません。ほかのアプリは通常どおりインストールできます。",
-    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.":
-        "それでもインストールするには、信頼できる入手先から .ipa を入手し、名前を %@ にして「ファイル › このiPhone内 › SideInstaller」にコピーしてください。",
-    "Then tap Install again — SideInstaller uses your file instead of downloading one.":
-        "その後、もう一度「インストール」をタップしてください。SideInstaller はダウンロードの代わりにそのファイルを使います。",
+    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.":
+        "それでもインストールするには、信頼できる入手先から .ipa を入手し、名前を %@ にして「ファイル › このiPhone内 › Control Center」にコピーしてください。",
+    "Then tap Install again — Control Center uses your file instead of downloading one.":
+        "その後、もう一度「インストール」をタップしてください。Control Center はダウンロードの代わりにそのファイルを使います。",
     "Tap “Get the .ipa” below and save the file, or download it on another device and bring it over.":
         "下の「.ipa を入手」をタップしてファイルを保存するか、別のデバイスでダウンロードしてこちらに移してください。",
-    "Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.":
-        "SideInstaller に戻り、「インストール」で「カスタム .ipa」を選んでから「.ipa をインポート」をタップし、ファイルを選択してください。SideInstaller は %@ を認識し、自分でダウンロードした場合と同じように設定します。",
+    "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
+        "Control Center に戻り、「インストール」で「カスタム .ipa」を選んでから「.ipa をインポート」をタップし、ファイルを選択してください。Control Center は %@ を認識し、自分でダウンロードした場合と同じように設定します。",
     "Get the .ipa": ".ipa を入手",
     "Pair this iPhone in Settings": "「設定」でこの iPhone をペアリング",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "「設定」アプリを開き、「プライバシーとセキュリティ › デベロッパモード」に進んでください。",
-    "Tap “Pair with SideInstaller”.": "「SideInstaller とペアリング」をタップしてください。",
+    "Tap “Pair with Control Center”.": "「Control Center とペアリング」をタップしてください。",
     "Enter your iPhone’s passcode if it asks for it.": "パスコードの入力を求められた場合は、iPhone のパスコードを入力してください。",
-    "Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings.":
-        "SideInstaller に戻り、表示されているコードを確認したら、同じコードを「設定」のダイアログに入力してください。",
-    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.":
-        "画面上部に表示されるコードを「設定」のダイアログに入力してください。表示されない場合は、SideInstaller に戻ってコードを確認してください。",
-    "Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings.":
-        "SideInstaller から求められたら通知を許可してください。ペアリングコードは通知で「設定」の上に表示されます。",
+    "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
+        "Control Center に戻り、表示されているコードを確認したら、同じコードを「設定」のダイアログに入力してください。",
+    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
+        "画面上部に表示されるコードを「設定」のダイアログに入力してください。表示されない場合は、Control Center に戻ってコードを確認してください。",
+    "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
+        "Control Center から求められたら通知を許可してください。ペアリングコードは通知で「設定」の上に表示されます。",
 
     // The pairing Live Activity
-    "Privacy & Security › Developer Mode › Pair with SideInstaller":
-        "プライバシーとセキュリティ › デベロッパモード › SideInstaller とペアリング",
+    "Privacy & Security › Developer Mode › Pair with Control Center":
+        "プライバシーとセキュリティ › デベロッパモード › Control Center とペアリング",
     "Paired": "ペアリング完了",
-    "Tap to return to SideInstaller.": "タップして SideInstaller に戻ります。",
+    "Tap to return to Control Center.": "タップして Control Center に戻ります。",
 
     // The install's progress outside the app
     "Installing %@": "%@ をインストール中",
     "Paused": "一時停止中",
-    "Open SideInstaller to finish the install.":
-        "インストールを完了するには SideInstaller を開いてください。",
+    "Open Control Center to finish the install.":
+        "インストールを完了するには Control Center を開いてください。",
     "Check the App IDs it needs, then tap Install.":
         "必要な App ID を確認してから「インストール」をタップしてください。",
     "Tap Trust": "「信頼」をタップ",
@@ -800,8 +800,8 @@ let japaneseStrings: [String: String] = [
     "A signing certificate already exists": "既に署名用証明書が存在します",
     "Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending.":
         "Apple からエラー 7460 が返されました。この Apple ID には既に iOS 開発用証明書が存在するか、発行のリクエストが処理中です。",
-    "SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
-        "SideInstaller はその証明書を再利用できませんでした。これは、証明書が他の場所（別のデバイスの AltStore、SideStore、Sideloadly、Xcode など）で発行された場合に起こります。必要な秘密鍵がこの iPhone にないためです。",
+    "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
+        "Control Center はその証明書を再利用できませんでした。これは、証明書が他の場所（別のデバイスの AltStore、SideStore、Sideloadly、Xcode など）で発行された場合に起こります。必要な秘密鍵がこの iPhone にないためです。",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
         "上の「失効させて再試行」を使うか、「ツール」タブの「証明書」を開いて「証明書を読み込む」をタップし、そこで失効させてください。",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
@@ -818,8 +818,8 @@ let japaneseStrings: [String: String] = [
         "セキュリティ上の理由により、Apple はこの Apple アカウントをロックしました。多くの場合、サインインの試行回数が多すぎたことが原因です。ロックが解除されるまでサインインはすべて失敗するため、今「インストール」をもう一度タップしても解決しません。",
     "Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password.":
         "iForgot を開き、この Apple アカウントのメールアドレスを入力して、Apple の手順に従ってロックを解除し、パスワードをリセットしてください。",
-    "Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
-        "SideInstaller に戻り、「設定 › アカウント」を開いて、この Apple ID を左にスワイプし、「編集」をタップして新しいパスワードを入力してください。",
+    "Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
+        "Control Center に戻り、「設定 › アカウント」を開いて、この Apple ID を左にスワイプし、「編集」をタップして新しいパスワードを入力してください。",
     "Then tap Install again.": "その後、もう一度「インストール」をタップしてください。",
     "Open iForgot": "iForgot を開く",
     "Apple won't let this Apple Account use developer services because of its owner's age (error 1102). Sign in with an adult's Apple Account instead.":
@@ -829,8 +829,8 @@ let japaneseStrings: [String: String] = [
     "This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.":
         "この iPhone には、無料の Apple ID で署名されたアプリがすでに iOS の上限である 3 つあります（期限切れのものも含みます）。いずれかを削除してから、もう一度お試しください。",
     "This Apple Account can't sign apps": "この Apple アカウントではアプリに署名できません",
-    "Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
-        "SideInstaller がアプリの署名に使うデベロッパサービスを Apple は成人にしか許可しておらず、この Apple アカウントは未成年のものだと報告しています（エラー 1102）。",
+    "Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
+        "Control Center がアプリの署名に使うデベロッパサービスを Apple は成人にしか許可しておらず、この Apple アカウントは未成年のものだと報告しています（エラー 1102）。",
     "Sign in with an adult's Apple Account instead: open Settings › Account and add it there.":
         "代わりに成人の Apple アカウントでサインインしてください：「設定 › アカウント」を開いて追加します。",
     "Apple won't let this Apple Account use developer services until its email address is verified (error 2160). Verify it at account.apple.com, then try again.":
@@ -844,8 +844,8 @@ let japaneseStrings: [String: String] = [
     "Open Apple Account":
         "Apple アカウントを開く",
     "No App IDs left this week": "今週使える App ID がありません",
-    "Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
-        "SideInstaller が署名するアプリには、それぞれ App ID が必要です（拡張機能はアプリの App ID を共有します）。無料の Apple ID で登録できるのは週に 10 個までで、それぞれ 7 日間カウントされます。",
+    "Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
+        "Control Center が署名するアプリには、それぞれ App ID が必要です（拡張機能はアプリの App ID を共有します）。無料の Apple ID で登録できるのは週に 10 個までで、それぞれ 7 日間カウントされます。",
     "They can't be deleted sooner. Wait until some expire, then tap Install again.":
         "期限前に削除することはできません。いくつか期限切れになったら、もう一度「インストール」をタップしてください。",
     "Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again.":
@@ -890,17 +890,17 @@ let japaneseStrings: [String: String] = [
     "Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.":
         "選択した証明書で署名済みのすべてのアプリが、AltStore、SideStore、パソコンでインストールしたものも含め、すべてのデバイスで起動できなくなります。この操作は取り消せません。失効後、インストールは自動的に再試行されます。",
     " (expired)": "（期限切れ）",
-    " (signed SideInstaller)": "（SideInstaller の署名に使用）",
-    "Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.":
-        "SideInstaller 自体の署名に使われている証明書を失効させると、再インストールするまで SideInstaller も開けなくなります。",
+    " (signed Control Center)": "（Control Center の署名に使用）",
+    "Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.":
+        "Control Center 自体の署名に使われている証明書を失効させると、再インストールするまで Control Center も開けなくなります。",
 
     "Couldn't register this device": "このデバイスを登録できませんでした",
     "Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets.":
         "この Apple ID は登録デバイス数の上限に達しています。無料アカウントでは年間に登録できるデバイス数がわずかで、年が切り替わるまで古いデバイスを削除することもできません。",
     "Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again.":
         "最も簡単な解決方法は、上の入力欄に別の（もしくは予備の）Apple ID を入力し、もう一度「インストール」をタップすることです。",
-    "SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
-        "SideInstaller はこの iPhone を Apple ID の Developer チームに自動で追加できませんでした。もう一度「インストール」をタップすると成功することがよくあります。Apple の開発者向けサービスが一時的に利用できないことがあるためです。",
+    "Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
+        "Control Center はこの iPhone を Apple ID の Developer チームに自動で追加できませんでした。もう一度「インストール」をタップすると成功することがよくあります。Apple の開発者向けサービスが一時的に利用できないことがあるためです。",
     "If it keeps failing, add the device by hand. Its UDID is:":
         "それでも失敗する場合は、手動でデバイスを追加してください。UDID は次のとおりです：",
     "Paste that into the “Register a Device” form in the Apple Developer portal (this requires a paid Apple Developer account), then tap Install again.":
@@ -944,10 +944,10 @@ let japaneseStrings: [String: String] = [
     "Clear their details": "入力した情報を消去",
     "This iPhone is still paired with theirs. Clearing forgets it.":
         "この iPhone はまだ相手の iPhone とペアリングされています。消去するとこのペアリングも削除されます。",
-    "Couldn't download the latest SideInstaller release: %@": "SideInstaller の最新リリースをダウンロードできませんでした：%@",
+    "Couldn't download the latest Control Center release: %@": "Control Center の最新リリースをダウンロードできませんでした：%@",
     "The release download wasn't an IPA. GitHub may be returning an error page, so try again in a minute.":
         "ダウンロードされたファイルが IPA ではありませんでした。GitHub がエラーページを返している可能性があります。しばらくしてからもう一度お試しください。",
-    "No SideInstaller IPA downloaded.": "SideInstaller の IPA がダウンロードされていません。",
+    "No Control Center IPA downloaded.": "Control Center の IPA がダウンロードされていません。",
     "Start the install": "インストールを開始",
     "Install on their iPhone": "相手の iPhone にインストール",
     "%d%% downloaded": "%d%% ダウンロード済み",
@@ -974,14 +974,14 @@ let japaneseStrings: [String: String] = [
         "ここに表示されるコードを、相手の iPhone のダイアログに入力してください。",
     "Type this into the prompt on their iPhone.":
         "この番号を相手の iPhone のダイアログに入力してください。",
-    "SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again.":
-        "SideInstaller はすでに iPhone とのペアリングを待っています（「インストール」タブ、「ペアリング」画面、またはここでの前回の試行によるもの）。そのペアリングを完了するか、SideInstaller を閉じて開き直してから、もう一度お試しください。",
+    "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
+        "Control Center はすでに iPhone とのペアリングを待っています（「インストール」タブ、「ペアリング」画面、またはここでの前回の試行によるもの）。そのペアリングを完了するか、Control Center を閉じて開き直してから、もう一度お試しください。",
     "Pairing with their iPhone didn't finish: %@":
         "相手の iPhone とのペアリングが完了しませんでした：%@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "%@ の相手の iPhone が接続を拒否しました。デベロッパモードが有効なときだけ接続を受け付け、再起動のたびに iOS が確認を求めます。相手の iPhone で「設定 › プライバシーとセキュリティ › デベロッパモード」を有効にしてから、もう一度お試しください。",
-    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "%@ の相手の iPhone に接続できませんでした。両方の iPhone が同じ Wi-Fi ネットワークに接続されていること、この iPhone の「設定」で SideInstaller のローカルネットワークがオンになっていることを確認してください。ゲストネットワークや公共のネットワークでは、デバイス同士の通信が遮断されることがよくあります。",
+    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "%@ の相手の iPhone に接続できませんでした。両方の iPhone が同じ Wi-Fi ネットワークに接続されていること、この iPhone の「設定」で Control Center のローカルネットワークがオンになっていることを確認してください。ゲストネットワークや公共のネットワークでは、デバイス同士の通信が遮断されることがよくあります。",
     "The link to their iPhone didn't come up: %@":
         "相手の iPhone との接続を確立できませんでした：%@",
     "On their iPhone: Settings › General › VPN & Device Management.":
@@ -993,8 +993,8 @@ let japaneseStrings: [String: String] = [
 
     "About": "このアプリについて",
     "Version %@ (%@)": "バージョン %@（%@）",
-    "SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
-        "SideInstaller は、パソコンを使わずに SideStore と LiveContainer を iPhone に直接インストールします。",
+    "Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
+        "Control Center は、パソコンを使わずに SideStore と LiveContainer を iPhone に直接インストールします。",
 
     "Links": "リンク",
     "Source code": "ソースコード",
@@ -1003,8 +1003,8 @@ let japaneseStrings: [String: String] = [
     "Donation wallets for Bitcoin, Ethereum and Solana.":
         "Bitcoin・Ethereum・Solana の寄付用ウォレット。",
     "Crypto donations": "暗号資産での寄付",
-    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you.":
-        "寄付は完全に任意です。何かを購入したり、機能が解放されたり、見返りがあったりするものではありません。SideInstaller が役に立ったときに感謝を伝えるための手段です。",
+    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you.":
+        "寄付は完全に任意です。何かを購入したり、機能が解放されたり、見返りがあったりするものではありません。Control Center が役に立ったときに感謝を伝えるための手段です。",
     "Coin": "通貨",
     "Network: %@": "ネットワーク：%@",
     "QR code for the %@ address": "%@ アドレスの QR コード",
@@ -1013,8 +1013,8 @@ let japaneseStrings: [String: String] = [
         "各通貨は表示されたネットワークでのみ送金してください。別のネットワークで送金した暗号資産は取り戻せません。",
 
     "Special thanks": "特別な感謝",
-    "For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it.":
-        "idevice に感謝します。SideInstaller はこのライブラリを通じて iPhone と通信しています。これがなければ何も成り立ちません。",
+    "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
+        "idevice に感謝します。Control Center はこのライブラリを通じて iPhone と通信しています。これがなければ何も成り立ちません。",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "これまでのご支援と、そのおかげで発見・修正できたバグに感謝します。",
     "For the Japanese translation.": "日本語への翻訳に感謝します。",
@@ -1046,8 +1046,8 @@ let japaneseStrings: [String: String] = [
 
     "%@ needs iOS %d or later. This iPhone runs iOS %@.": "%@ には iOS %d 以降が必要です。この iPhone は iOS %@ です。",
     "Open Madeira from your Home Screen.": "ホーム画面から Madeira を開いてください。",
-    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.":
-        "初期設定の「Set up JIT」で「In-app with pairing file」を選んでください。ファイルは SideInstaller がすでに入れてあるので、「Continue」をタップします。",
+    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.":
+        "初期設定の「Set up JIT」で「In-app with pairing file」を選んでください。ファイルは Control Center がすでに入れてあるので、「Continue」をタップします。",
     "In its setup, under “Set up JIT”, pick how this iPhone gets JIT.":
         "初期設定の「Set up JIT」で、この iPhone で JIT を使う方法を選んでください。",
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
@@ -1077,30 +1077,30 @@ let japaneseStrings: [String: String] = [
 
     "Install from a link?": "リンクからインストールしますか？",
     "Download and install": "ダウンロードしてインストール",
-    "SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
-        "SideInstaller はこの .ipa をダウンロードし、あなたの Apple ID で署名してインストールします。リンクの出どころを信頼できる場合のみ続けてください。",
+    "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
+        "Control Center はこの .ipa をダウンロードし、あなたの Apple ID で署名してインストールします。リンクの出どころを信頼できる場合のみ続けてください。",
     "It replaces %@, the custom .ipa you have now.": "現在のカスタム .ipa（%@）は置き換えられます。",
     "Use SideStore's pairing file?": "SideStore のペアリングファイルを使いますか？",
     "Import this pairing file?": "このペアリングファイルをインポートしますか？",
     "Import": "インポート",
-    "SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.":
-        "SideStore が保持しているペアリングファイルを送り返しました。SideInstaller はこれを使ってこの iPhone に接続します。",
-    "A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.":
-        "リンクから SideInstaller にペアリングファイルが送られてきました。自分で要求した場合のみインポートしてください。SideInstaller はこれを使ってこの iPhone に接続します。",
+    "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
+        "SideStore が保持しているペアリングファイルを送り返しました。Control Center はこれを使ってこの iPhone に接続します。",
+    "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
+        "リンクから Control Center にペアリングファイルが送られてきました。自分で要求した場合のみインポートしてください。Control Center はこれを使ってこの iPhone に接続します。",
     "It replaces %@.": "%@ は置き換えられます。",
     "It replaces the pairing file in use now.": "現在使用中のペアリングファイルは置き換えられます。",
     "Get it from SideStore": "SideStore から取得",
     "SideStore opens and sends back the pairing file it has.": "SideStore が開き、保持しているペアリングファイルを送り返します。",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
         "この iPhone には SideStore がインストールされていないため、ペアリングファイルを取得できません。",
-    "SideInstaller takes the pairing file LiveContainer's built-in SideStore has.":
-        "LiveContainer 内蔵の SideStore が保持しているペアリングファイルを、SideInstaller が読み込みます。",
-    "This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.":
-        "これは LiveContainer 内蔵の SideStore が保持しているペアリングファイルです。SideInstaller はこれを使ってこの iPhone に接続します。",
-    "In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "LiveContainer のマルチタスクモードでは、SideInstaller は内蔵の SideStore のファイルを開けません。マルチタスクモードを使わずに LiveContainer で SideInstaller を開いてからもう一度試すか、「ペアリングファイルをインポート」をタップしてパソコンで作成したファイルを選択してください。",
-    "Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "LiveContainer の中では、SideStore はペアリングファイルを SideInstaller に送り返せません。また、LiveContainer 内蔵の SideStore には SideInstaller が使えるペアリングファイルがありません。「ペアリングファイルをインポート」をタップしてパソコンで作成したファイルを選択するか、先に SideStore にペアリングファイルをインポートしてから、ここでもう一度試してください。",
+    "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
+        "LiveContainer 内蔵の SideStore が保持しているペアリングファイルを、Control Center が読み込みます。",
+    "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
+        "これは LiveContainer 内蔵の SideStore が保持しているペアリングファイルです。Control Center はこれを使ってこの iPhone に接続します。",
+    "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
+        "LiveContainer のマルチタスクモードでは、Control Center は内蔵の SideStore のファイルを開けません。マルチタスクモードを使わずに LiveContainer で Control Center を開いてからもう一度試すか、「ペアリングファイルをインポート」をタップしてパソコンで作成したファイルを選択してください。",
+    "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
+        "LiveContainer の中では、SideStore はペアリングファイルを Control Center に送り返せません。また、LiveContainer 内蔵の SideStore には Control Center が使えるペアリングファイルがありません。「ペアリングファイルをインポート」をタップしてパソコンで作成したファイルを選択するか、先に SideStore にペアリングファイルをインポートしてから、ここでもう一度試してください。",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "このインストールリンクには .ipa が含まれていません。?url= の後に .ipa のダウンロード元の https:// アドレスが必要です。",
     "That link was meant to carry a pairing file, but what it holds can't be read.":
@@ -1148,31 +1148,31 @@ let japaneseStrings: [String: String] = [
     "Share the report": "レポートを共有",
     "Preview the report": "レポートをプレビュー",
     "Report": "レポート",
-    "The issue opens filled in. When the log is too long for that, SideInstaller copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "Issue は入力済みの状態で開きます。ログが長すぎて入力しきれないときは SideInstaller がログをコピーするので、Issue の末尾に貼り付けてください。レポート全体は %@ にも保存されます。",
+    "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
+        "Issue は入力済みの状態で開きます。ログが長すぎて入力しきれないときは Control Center がログをコピーするので、Issue の末尾に貼り付けてください。レポート全体は %@ にも保存されます。",
     "Files › On My iPhone": "「ファイル」›「この iPhone 内」",
     "Copy the full log": "ログ全体をコピー",
     "Paste the log into the issue": "ログを Issue に貼り付けてください",
     "Open GitHub": "GitHub を開く",
-    "The full log is too long to fill in, so SideInstaller copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "ログ全体が長すぎて自動で入力できないため、SideInstaller がコピーしました。GitHub でテキストの末尾をタップし、「ペースト」を選んでから Issue を送信してください。",
+    "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
+        "ログ全体が長すぎて自動で入力できないため、Control Center がコピーしました。GitHub でテキストの末尾をタップし、「ペースト」を選んでから Issue を送信してください。",
     "Describe the problem above first.": "先に上で問題を説明してください。",
     "Couldn't save the report: %@": "レポートを保存できませんでした：%@",
 
     // MARK: - Official download check
 
-    "Did you download SideInstaller from sideinstaller.net?":
-        "SideInstaller を sideinstaller.net からダウンロードしましたか？",
-    "SideInstaller is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "SideInstaller はオープンソースのため、入力された Apple ID を盗むように改変したコピーを誰でも公開できます。公式は sideinstaller.net だけです。",
+    "Did you download Control Center from sideinstaller.net?":
+        "Control Center を sideinstaller.net からダウンロードしましたか？",
+    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
+        "Control Center はオープンソースのため、入力された Apple ID を盗むように改変したコピーを誰でも公開できます。公式は sideinstaller.net だけです。",
     "Yes, from sideinstaller.net":
         "はい、sideinstaller.net から",
     "No, or I'm not sure":
         "いいえ、またはわからない",
     "Don't sign in with this copy":
         "このコピーではサインインしないでください",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install SideInstaller from sideinstaller.net, then sign in there.":
-        "sideinstaller.net 以外から入手したコピーは非公式で、Apple ID を盗むように改変されている可能性があります。このコピーを削除し、sideinstaller.net から SideInstaller をインストールしてからサインインしてください。",
+    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
+        "sideinstaller.net 以外から入手したコピーは非公式で、Apple ID を盗むように改変されている可能性があります。このコピーを削除し、sideinstaller.net から Control Center をインストールしてからサインインしてください。",
     "Open sideinstaller.net":
         "sideinstaller.net を開く",
     "Back":
@@ -1184,10 +1184,10 @@ let japaneseStrings: [String: String] = [
     "If this copy was changed, it can send your Apple ID and password to someone else. Continue only if you trust where it came from.":
         "このコピーが改変されている場合、Apple ID とパスワードが第三者に送信される可能性があります。入手元を信頼できる場合のみ続行してください。",
 
-    // MARK: - Side by Side: their address, and the pairing file SideInstaller gets
+    // MARK: - Side by Side: their address, and the pairing file Control Center gets
 
-    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "%@ の相手の iPhone に接続できませんでした。アドレス（相手の iPhone の「設定」>「Wi-Fi」> ⓘ）、両方の iPhone が同じ Wi-Fi ネットワークに接続されていること、この iPhone の「設定」で SideInstaller のローカルネットワークがオンになっていることを確認してください。ゲストネットワークや公共のネットワークでは、デバイス同士の通信が遮断されることがよくあります。",
+    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "%@ の相手の iPhone に接続できませんでした。アドレス（相手の iPhone の「設定」>「Wi-Fi」> ⓘ）、両方の iPhone が同じ Wi-Fi ネットワークに接続されていること、この iPhone の「設定」で Control Center のローカルネットワークがオンになっていることを確認してください。ゲストネットワークや公共のネットワークでは、デバイス同士の通信が遮断されることがよくあります。",
     "Their iPhone": "相手の iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "相手が iPhone で「信頼しない」をタップしました。最初からやり直し、「信頼」をタップしてもらってください。",
@@ -1203,16 +1203,16 @@ let japaneseStrings: [String: String] = [
         "「%@」は IPv4 アドレスではありません。192.168.1.42 のような形式で入力してください。",
     "Do you have the device's IP?": "相手のデバイスの IP アドレスはわかりますか？",
     "Optional": "任意",
-    "SideInstaller asks their iPhone to pair directly. Needed below iOS 27.":
-        "SideInstaller が相手の iPhone に直接ペアリングを求めます。iOS 27 より前では必要です。",
+    "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
+        "Control Center が相手の iPhone に直接ペアリングを求めます。iOS 27 より前では必要です。",
     "Their iPhone pairs from its own Settings, which needs iOS 27.":
         "相手の iPhone が自分の「設定」からペアリングします。iOS 27 が必要です。",
     "IP address": "IP アドレス",
-    "Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "相手の iPhone は iOS %@ です。iOS 26.4 以降では、相手の iPhone が Wi-Fi 経由で渡すペアリングを SideInstaller は使えないため、コンピュータで作ったペアリングファイルが必要です。",
-    "Open SideInstaller. Its pairing file is already in place.": "SideInstaller を開きます。ペアリングファイルはすでに入っています。",
-    "Open SideInstaller and import a pairing file made on a computer.":
-        "SideInstaller を開き、コンピュータで作ったペアリングファイルを読み込みます。",
+    "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
+        "相手の iPhone は iOS %@ です。iOS 26.4 以降では、相手の iPhone が Wi-Fi 経由で渡すペアリングを Control Center は使えないため、コンピュータで作ったペアリングファイルが必要です。",
+    "Open Control Center. Its pairing file is already in place.": "Control Center を開きます。ペアリングファイルはすでに入っています。",
+    "Open Control Center and import a pairing file made on a computer.":
+        "Control Center を開き、コンピュータで作ったペアリングファイルを読み込みます。",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ はこの iPhone 自身のアドレスです。Side by Side は他の人の iPhone にインストールするための機能なので、相手のアドレスを入力してください。この iPhone にインストールするには「インストール」タブを使用してください。",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
@@ -1246,41 +1246,41 @@ let japaneseStrings: [String: String] = [
     "This Apple Account is on %d developer teams. Pick the one that signs.":
         "この Apple アカウントは %d 個の開発者チームに所属しています。署名に使うチームを選んでください。",
     "Which Team?": "どのチーム？",
-    "Signed this copy of SideInstaller": "この SideInstaller に署名したチーム",
+    "Signed this copy of Control Center": "この Control Center に署名したチーム",
     "A free team's apps last 7 days; a paid team's last a year.": "無料チームで署名したアプリは7日間、有料チームで署名したアプリは1年間使えます。",
     "An app installed with another team isn't replaced: signing it with this one installs a second copy.":
         "別のチームでインストールしたアプリは置き換えられません。このチームで署名すると、2つ目のコピーがインストールされます。",
-    "SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
-        "SideInstaller はこの Apple ID で選んだチームを記憶します。選び直すには、「設定 › アカウント」を開いて、その Apple ID を左にスワイプし、「チーム」をタップしてください。",
+    "Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
+        "Control Center はこの Apple ID で選んだチームを記憶します。選び直すには、「設定 › アカウント」を開いて、その Apple ID を左にスワイプし、「チーム」をタップしてください。",
     "No developer team was picked, so the sign-in stopped.": "開発者チームが選ばれなかったため、サインインを中止しました。",
-    "Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs.":
-        "Apple アカウントが複数の開発者チームに所属しています。SideInstaller を開いて、署名に使うチームを選んでください。",
+    "Your Apple Account is on more than one developer team. Open Control Center and pick the one that signs.":
+        "Apple アカウントが複数の開発者チームに所属しています。Control Center を開いて、署名に使うチームを選んでください。",
     "Pick the team again?": "チームを選び直しますか？",
     "Pick Again": "選び直す",
     "The next sign-in with “%@” asks which developer team signs.": "次回「%@」でサインインするときに、署名に使う開発者チームを確認します。",
     // Shortcuts actions (ShortcutsSupport.swift and the *Shortcuts.swift files).
-    "%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.":
-        "%@ を更新できません。SideInstaller に署名し直すための IPA がありません。インストール元のアプリで更新するか、先にその .ipa を SideInstaller に読み込んでください。",
+    "%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.":
+        "%@ を更新できません。Control Center に署名し直すための IPA がありません。インストール元のアプリで更新するか、先にその .ipa を Control Center に読み込んでください。",
     "%@ is installed.":
         "%@ をインストールしました。",
-    "Apple is asking you to finish signing in. Continue in SideInstaller to answer it.":
-        "Apple がサインインの完了を求めています。SideInstaller で続けて応答してください。",
+    "Apple is asking you to finish signing in. Continue in Control Center to answer it.":
+        "Apple がサインインの完了を求めています。Control Center で続けて応答してください。",
     "LocalDevVPN is connected.":
         "LocalDevVPN は接続されています。",
-    "LocalDevVPN isn't connected. Continue in SideInstaller to connect it.":
-        "LocalDevVPN が接続されていません。接続するには SideInstaller で続けてください。",
+    "LocalDevVPN isn't connected. Continue in Control Center to connect it.":
+        "LocalDevVPN が接続されていません。接続するには Control Center で続けてください。",
     "No route is playing.":
         "再生中のルートはありません。",
-    "Open SideInstaller and accept its terms first.":
-        "先に SideInstaller を開いて、利用規約に同意してください。",
+    "Open Control Center and accept its terms first.":
+        "先に Control Center を開いて、利用規約に同意してください。",
     "Pick where the route starts, or set a location first.":
         "ルートの出発地点を選ぶか、先に位置情報を設定してください。",
     "Route started: %@, about %@.":
         "ルートを開始しました: %@、約 %@。",
     "That place has no coordinates. Pick it on the map, or type its address.":
         "その場所には座標がありません。地図で選ぶか、住所を入力してください。",
-    "The install didn't start. Open SideInstaller to see why.":
-        "インストールが開始されませんでした。SideInstaller を開いて理由を確認してください。",
+    "The install didn't start. Open Control Center to see why.":
+        "インストールが開始されませんでした。Control Center を開いて理由を確認してください。",
 
     // MARK: - Sources
 
@@ -1355,8 +1355,8 @@ let japaneseStrings: [String: String] = [
 
     // MARK: - JIT
 
-    "%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.":
-        "%@ は要求した JIT メモリを受け取ったため、SideInstaller はデタッチしました。アプリを終了するまで JIT は有効なままです。",
+    "%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.":
+        "%@ は要求した JIT メモリを受け取ったため、Control Center はデタッチしました。アプリを終了するまで JIT は有効なままです。",
     "%@ of JIT memory prepared": "JIT メモリ %@ を準備済み",
     "%d app can use JIT": "JIT を使えるアプリ %d 個",
     "%d apps can use JIT": "JIT を使えるアプリ %d 個",
@@ -1368,38 +1368,38 @@ let japaneseStrings: [String: String] = [
     "Couldn't reach the debugger on this iPhone: %@": "この iPhone のデバッガに接続できませんでした: %@",
     "Enable JIT": "JIT を有効にする",
     "JIT is on for %@ until it quits.": "%@ の JIT は終了するまで有効です。",
-    "JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.":
-        "JIT は有効です。%@ の実行中は SideInstaller がアタッチしたままになります。SideInstaller を閉じると JIT が終わるため、バックグラウンドに残しておいてください。",
+    "JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.":
+        "JIT は有効です。%@ の実行中は Control Center がアタッチしたままになります。Control Center を閉じると JIT が終わるため、バックグラウンドに残しておいてください。",
     "JIT needs Developer Mode. Turn it on under Settings › Privacy & Security › Developer Mode, and confirm it after the restart.":
         "JIT にはデベロッパモードが必要です。「設定 › プライバシーとセキュリティ › デベロッパモード」でオンにし、再起動後に確認します。",
     "JIT on for %@": "%@ の JIT は有効",
     "Legacy": "レガシー",
-    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again.":
-        "この iPhone には開発用に署名されたアプリがありません。デバッガにはそれが必要です。その方法で署名する SideStore か SideInstaller でアプリをインストールしてから、もう一度アプリを読み込んでください。",
+    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again.":
+        "この iPhone には開発用に署名されたアプリがありません。デバッガにはそれが必要です。その方法で署名する SideStore か Control Center でアプリをインストールしてから、もう一度アプリを読み込んでください。",
     "No apps can use JIT": "JIT を使えるアプリはありません",
     "Opening %@": "%@ を開いています",
     "Quit %@": "%@ を終了",
-    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.":
-        "デバッガは %@ にアタッチできませんでした（%@）。デバッガがアタッチできるように署名する SideStore か SideInstaller で再インストールしてください。",
+    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.":
+        "デバッガは %@ にアタッチできませんでした（%@）。デバッガがアタッチできるように署名する SideStore か Control Center で再インストールしてください。",
     "The debugger lost %@ (%@). Open it with JIT again.": "デバッガが %@ を見失いました（%@）。もう一度 JIT で開いてください。",
     "Universal": "ユニバーサル",
 
     // MARK: - Mobile Data Mode (beta)
 
-    "Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
-        "次に SideInstaller は Apple にサインインし、App をダウンロードして Apple に署名してもらいます。これにはインターネットが必要です。",
-    "Next, SideInstaller signs in to Apple, which needs the internet.":
-        "次に SideInstaller は Apple にサインインします。これにはインターネットが必要です。",
+    "Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
+        "次に Control Center は Apple にサインインし、App をダウンロードして Apple に署名してもらいます。これにはインターネットが必要です。",
+    "Next, Control Center signs in to Apple, which needs the internet.":
+        "次に Control Center は Apple にサインインします。これにはインターネットが必要です。",
     "Next, Apple signs the app, which needs the internet.":
         "次に Apple が App に署名します。これにはインターネットが必要です。",
-    "Next, SideInstaller downloads the developer disk image, which needs the internet.":
-        "次に SideInstaller は Developer Disk Image をダウンロードします。これにはインターネットが必要です。",
+    "Next, Control Center downloads the developer disk image, which needs the internet.":
+        "次に Control Center は Developer Disk Image をダウンロードします。これにはインターネットが必要です。",
     "Next, Apple signs the developer disk image for this iPhone, which needs the internet.":
         "次に Apple がこの iPhone 用の Developer Disk Image に署名します。これにはインターネットが必要です。",
     "Try Mobile Data Mode?":
         "モバイルデータモードを試しますか？",
-    "Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when.":
-        "モバイルデータモードは機内モードを使ってこれを回避します。SideInstaller が接続する間は機内モードをオンにし、SideInstaller がインターネットを必要とするときにオフに戻します。タイミングは SideInstaller が知らせます。",
+    "Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when.":
+        "モバイルデータモードは機内モードを使ってこれを回避します。Control Center が接続する間は機内モードをオンにし、Control Center がインターネットを必要とするときにオフに戻します。タイミングは Control Center が知らせます。",
     "Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again.":
         "Wi-Fi が安定した方法で、より安全です。そちらを使うには、Wi-Fi をオンにしてもう一度お試しください。",
     "Try Mobile Data Mode":
@@ -1408,50 +1408,50 @@ let japaneseStrings: [String: String] = [
         "Wi-Fi を使う",
     "Turn on Airplane Mode":
         "機内モードをオンにする",
-    "The connection SideInstaller kept has closed, so it needs a new one.":
-        "SideInstaller が保っていた接続が閉じたため、新しい接続が必要です。",
+    "The connection Control Center kept has closed, so it needs a new one.":
+        "Control Center が保っていた接続が閉じたため、新しい接続が必要です。",
     "Open Control Center: swipe down from the top-right corner of the screen.":
         "コントロールセンターを開きます：画面の右上隅から下にスワイプします。",
-    "Come back to SideInstaller. It carries on by itself.":
-        "SideInstaller に戻ります。あとは自動で続きます。",
-    "Then pair this iPhone with SideInstaller in Settings, as usual.":
-        "そのあと、いつもどおり設定でこの iPhone を SideInstaller とペアリングします。",
+    "Come back to Control Center. It carries on by itself.":
+        "Control Center に戻ります。あとは自動で続きます。",
+    "Then pair this iPhone with Control Center in Settings, as usual.":
+        "そのあと、いつもどおり設定でこの iPhone を Control Center とペアリングします。",
     "Connecting in Airplane Mode":
         "機内モードで接続中",
-    "Keep Airplane Mode on until SideInstaller asks you to turn it off.":
-        "SideInstaller がオフにするよう知らせるまで、機内モードはオンのままにしてください。",
+    "Keep Airplane Mode on until Control Center asks you to turn it off.":
+        "Control Center がオフにするよう知らせるまで、機内モードはオンのままにしてください。",
     "Turn off Airplane Mode":
         "機内モードをオフにする",
-    "SideInstaller is connected, and keeps its connection once mobile data is back.":
-        "SideInstaller は接続済みで、モバイルデータ通信が戻っても接続を保ちます。",
+    "Control Center is connected, and keeps its connection once mobile data is back.":
+        "Control Center は接続済みで、モバイルデータ通信が戻っても接続を保ちます。",
     "Open Control Center again.":
         "もう一度コントロールセンターを開きます。",
     "Tap Airplane Mode to turn it off.":
         "機内モードをタップしてオフにします。",
-    "Come back to SideInstaller. It carries on once mobile data is back.":
-        "SideInstaller に戻ります。モバイルデータ通信が戻ると続きます。",
+    "Come back to Control Center. It carries on once mobile data is back.":
+        "Control Center に戻ります。モバイルデータ通信が戻ると続きます。",
     "You can turn off Airplane Mode":
         "機内モードをオフにできます",
-    "SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
-        "SideInstaller は今のところ機内モードを必要とせず、次の操作のために接続を保ちます。機内モードはいつでもオフにしてかまいません。",
+    "Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
+        "Control Center は今のところ機内モードを必要とせず、次の操作のために接続を保ちます。機内モードはいつでもオフにしてかまいません。",
     "Waiting for Airplane Mode…":
         "機内モードを待っています…",
     "Waiting for mobile data…":
         "モバイルデータ通信を待っています…",
-    "This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.":
-        "この iPhone はモバイルデータ通信を使っています。SideInstaller で続けて、モバイルデータモードを使ってください。",
+    "This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.":
+        "この iPhone はモバイルデータ通信を使っています。Control Center で続けて、モバイルデータモードを使ってください。",
     "Mobile data":
         "モバイルデータ通信",
     "Mobile Data Mode":
         "モバイルデータモード",
 
-    // My apps: the apps SideInstaller installed.
+    // My apps: the apps Control Center installed.
     "My apps":
         "マイアプリ",
     "No apps yet":
         "まだアプリがありません",
-    "Apps SideInstaller installs show up here, with how long they have left.":
-        "SideInstaller でインストールしたアプリが、残りの期間とともにここに表示されます。",
+    "Apps Control Center installs show up here, with how long they have left.":
+        "Control Center でインストールしたアプリが、残りの期間とともにここに表示されます。",
     "Its IPA is gone. Install it again to refresh it.":
         "IPA が残っていません。更新するには、もう一度インストールしてください。",
 
@@ -1470,20 +1470,20 @@ let japaneseStrings: [String: String] = [
         "この iPhone はモバイルデータ通信を使っています。その間 iOS はペアリング用のポートを閉じているため、%@:%d が接続を拒否しました。機内モードをオンにし、Loopback は接続したままで、もう一度お試しください。",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
         "%@:%d で接続は受け付けられましたが、この iPhone のペアリング用のポートとして応答せず、ほかのポートにも応答するものはありませんでした。オンになっている VPN が Loopback であることと、デベロッパモードがオンであること（設定 › プライバシーとセキュリティ › デベロッパモード）を確認してから、もう一度お試しください。それでも失敗する場合は、iPhone を再起動してください。",
-    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how.":
-        "LocalDevVPN がインストールされておらず、App Store からも削除されています。代わりに WireGuard で Loopback をオンにしてください。方法は SideInstaller の「設定 › Loopback」で確認できます。",
+    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
+        "LocalDevVPN がインストールされておらず、App Store からも削除されています。代わりに WireGuard で Loopback をオンにしてください。方法は Control Center の「設定 › Loopback」で確認できます。",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
         "この iPhone が接続を切断しました。iOS 26.4 以降、Loopback を経由する lockdown 形式のペアリングファイル（このファイルなど）はこのように切断されます。上記の手順をご覧ください。",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
         "デバイス IP が %@ になっています。これはこの iPhone 自身のアドレスの一つで、iOS はアプリがそこへ接続することを許可しません。「設定 › 詳細設定 › デバイス IP」を初期値の 10.7.0.1 に戻してください。これはトンネルの向こう側の端点で、この iPhone 側の端点ではありません。",
     "Get WireGuard from the App Store.": "App Store から WireGuard を入手します。",
-    "Add Loopback to it from SideInstaller: Settings › Loopback.":
-        "SideInstaller から Loopback を追加します：設定 › Loopback。",
+    "Add Loopback to it from Control Center: Settings › Loopback.":
+        "Control Center から Loopback を追加します：設定 › Loopback。",
     "Turn on Loopback in it. Then come back here — this continues automatically.":
         "そのアプリで Loopback をオンにします。その後こちらに戻ってください。続きは自動的に進みます。",
     "Close the other app": "もう一方のアプリを閉じる",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't.":
-        "WireGuard はオンですが、別のアプリ（SideStore か siboot）が応答しているため、SideInstaller は応答できません。",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't.":
+        "WireGuard はオンですが、別のアプリ（SideStore か siboot）が応答しているため、Control Center は応答できません。",
     "Swipe that app away in the App Switcher.": "Appスイッチャーで、そのアプリを上にスワイプして閉じてください。",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
         "初期値の 10.7.0.1 に戻してください。これはトンネルの向こう側の端点で、Loopback がこの iPhone に折り返します。トンネル自身の端点は、VPN アプリがこの iPhone のアドレスとして表示するアドレスです。",
@@ -1494,23 +1494,23 @@ let japaneseStrings: [String: String] = [
         "iOS 26.4 以降は「Remote pairing」形式のファイルが必要です。jitterbugpair で作るような lockdown 形式のファイルは、Loopback を経由するとこの iPhone に切断されます。",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
         "インポートしたペアリングファイルは lockdown 形式です。iOS 26.4 以降、この iPhone は Loopback を経由する lockdown 形式のファイルを切断するため、このファイルでは接続できず、同じ形式で作り直しても同じです。",
-    "Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
-        "今後は、Madeira を開いていて Loopback が接続されているときに、Madeira が自分で署名を更新します。そのために SideInstaller がサインイン情報を渡しました。Apple の開発者サービス用のトークンで、パスワードではありません。Madeira の Settings › Signing で削除できます。",
+    "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
+        "今後は、Madeira を開いていて Loopback が接続されているときに、Madeira が自分で署名を更新します。そのために Control Center がサインイン情報を渡しました。Apple の開発者サービス用のトークンで、パスワードではありません。Madeira の Settings › Signing で削除できます。",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
         "Loopback をオンにしてください。位置情報の偽装も、ここでの他の処理と同様に Loopback 経由で行われます。",
     "Loopback isn't on. Turn it on in WireGuard, then try again.":
         "Loopback がオンになっていません。WireGuard でオンにしてから、もう一度お試しください。",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.":
-        "WireGuard はオンですが、別のアプリ（SideStore か siboot）が応答しているため、SideInstaller は応答できません。そのアプリを閉じてください。Appスイッチャーで上にスワイプします。その後、もう一度お試しください。",
-    "SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
-        "SideInstaller は、この iPhone の接続をこの iPhone 自身に折り返す VPN を通じて、この iPhone に接続します。これまでは LocalDevVPN がその役割でしたが、App Store から削除されました。WireGuard を使ってください。",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.":
+        "WireGuard はオンですが、別のアプリ（SideStore か siboot）が応答しているため、Control Center は応答できません。そのアプリを閉じてください。Appスイッチャーで上にスワイプします。その後、もう一度お試しください。",
+    "Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
+        "Control Center は、この iPhone の接続をこの iPhone 自身に折り返す VPN を通じて、この iPhone に接続します。これまでは LocalDevVPN がその役割でしたが、App Store から削除されました。WireGuard を使ってください。",
     "Tap Share Loopback.conf, pick WireGuard, and allow the VPN configuration.":
         "「Loopback.conf を共有」をタップして WireGuard を選び、VPN 構成の追加を許可します。",
     "Turn on Loopback in WireGuard, then come back here.":
         "WireGuard で Loopback をオンにしてから、こちらに戻ってください。",
     "Share Loopback.conf": "Loopback.conf を共有",
-    "WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
-        "WireGuard は SideInstaller を開いている間だけ動作し、機内モードでは停止するため、モバイルデータモードでは使えません。",
+    "WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
+        "WireGuard は Control Center を開いている間だけ動作し、機内モードでは停止するため、モバイルデータモードでは使えません。",
     "Still have LocalDevVPN? Connecting it works too.": "まだ LocalDevVPN がありますか？それを接続しても使えます。",
     "This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then. Join Wi-Fi: WireGuard stops in Airplane Mode, so Mobile Data Mode can't use it.":
         "この iPhone は Wi-Fi ではなくモバイルデータ通信を使っています。その間 iOS は Loopback からの新しい接続を受け付けません。Wi-Fi に接続してください。WireGuard は機内モードでは停止するため、モバイルデータモードでは使えません。",
@@ -1523,8 +1523,8 @@ let japaneseStrings: [String: String] = [
     "Turn on Loopback to scan and install. The write runs over it.":
         "スキャンとインストールを行うには Loopback をオンにしてください。書き込みは Loopback 経由で行われます。",
     "Loopback app": "Loopback のアプリ",
-    "iOS hands SideInstaller its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
-        "SideInstaller 自身のクラッシュは、次に開いたときに iOS から渡されます。SideStore、LiveContainer、Madeira のクラッシュログは Loopback 経由でこの iPhone から読み取ります。",
+    "iOS hands Control Center its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
+        "Control Center 自身のクラッシュは、次に開いたときに iOS から渡されます。SideStore、LiveContainer、Madeira のクラッシュログは Loopback 経由でこの iPhone から読み取ります。",
     "LocalDevVPN didn't open, so it isn't installed. It's gone from the App Store: use Loopback in WireGuard instead.":
         "LocalDevVPN が開かなかったので、インストールされていません。LocalDevVPN は App Store から削除されました。代わりに WireGuard で Loopback を使ってください。",
     "Off": "オフ",
@@ -1533,8 +1533,8 @@ let japaneseStrings: [String: String] = [
     "Loopback isn't on. Turn it on before this action runs: in Shortcuts, Set VPN can turn on WireGuard's Loopback.":
         "Loopback がオンになっていません。このアクションの実行前にオンにしてください。ショートカットの VPN アクションで WireGuard の Loopback をオンにできます。",
     "Needs Loopback on their iPhone": "相手の iPhone に Loopback が必要",
-    "Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on.":
-        "App Store から WireGuard を入手します。SideInstaller は Loopback を通じて動作し、オンにする方法も表示します。",
+    "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
+        "App Store から WireGuard を入手します。Control Center は Loopback を通じて動作し、オンにする方法も表示します。",
     "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
         "App Store から WireGuard を入手し、sideinstaller.net/loopback から Loopback を追加します。SideStore の設定で「EMProxy (WireGuard) Server」をオンにします。SideStore はそれを通じて動作します。",
 
@@ -1573,8 +1573,8 @@ let japaneseStrings: [String: String] = [
     "Needs %@, which no tweak here adds, so the app may not open.":
         "%@ が必要ですが、ここにある tweak はどれも追加しないため、App が開かない可能性があります。",
     "Reading…": "読み込み中…",
-    "SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
-        "SideInstaller 内蔵の ElleKit が見つからないため、Substrate が必要な tweak は追加できません。",
+    "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
+        "Control Center 内蔵の ElleKit が見つからないため、Substrate が必要な tweak は追加できません。",
     "Signed with the Apple ID as you customized it, without a pairing file.":
         "カスタマイズした内容で Apple アカウントで署名し、ペアリングファイルなしでインストールします。",
     "Tweaks": "tweak",
@@ -1631,11 +1631,11 @@ let japaneseStrings: [String: String] = [
     "Rename translations too": "翻訳名も変更",
     "Reset": "リセット",
     "Show its files in Files": "“ファイル”にファイルを表示",
-    "SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
-        "SideInstaller はこの IPA のアプリを読み取れないため、変更できる項目はありません。そのままインストールを試すことはできます。",
+    "Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
+        "Control Center はこの IPA のアプリを読み取れないため、変更できる項目はありません。そのままインストールを試すことはできます。",
     "Signing": "署名",
-    "Signing adds your team ID to the end, as with every app SideInstaller installs.":
-        "署名時に、SideInstaller がインストールするすべてのアプリと同様、末尾にチーム ID が付きます。",
+    "Signing adds your team ID to the end, as with every app Control Center installs.":
+        "署名時に、Control Center がインストールするすべてのアプリと同様、末尾にチーム ID が付きます。",
     "Signing adds your team ID, so it installs as %@.": "署名時にチーム ID が付くため、%@ としてインストールされます。",
     "The app has no Info.plist to change.": "このアプリには変更できる Info.plist がありません。",
     "The app loads nothing of its own.": "このアプリは独自のライブラリを読み込んでいません。",
@@ -1661,8 +1661,8 @@ let japaneseStrings: [String: String] = [
     "This provisioning profile isn't for iOS.": "このプロビジョニングプロファイルは iOS 用ではありません。",
     "This provisioning profile has expired.": "このプロビジョニングプロファイルは期限切れです。",
     "This certificate has expired.": "この証明書は期限切れです。",
-    "SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
-        "SideInstaller はこの証明書の発行元を特定できないため、iOS はこれで署名したアプリを信頼しません。発行元の証明書を含めて .p12 を書き出し直してください。",
+    "Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
+        "Control Center はこの証明書の発行元を特定できないため、iOS はこれで署名したアプリを信頼しません。発行元の証明書を含めて .p12 を書き出し直してください。",
     "That password doesn't open the .p12 file.": "このパスワードでは .p12 ファイルを開けません。",
     "Couldn't read the files: %@": "ファイルを読み込めませんでした：%@",
     "Couldn't save the certificate: %@": "証明書を保存できませんでした：%@",
@@ -1693,8 +1693,8 @@ let japaneseStrings: [String: String] = [
     "Next: set up %@": "次の手順：%@ の設定",
     "Signs with your certificate “%@”": "自分の証明書「%@」で署名",
     "%@ is installed. Open it from your Home Screen.": "%@ はインストールされています。ホーム画面から開いてください。",
-    "A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
-        "リンクから SideInstaller に証明書とそのプロビジョニングプロファイルが送られてきました。自分で要求した場合のみインポートしてください。今後のインストールと更新は Apple ID の代わりにこれらで署名されます。「設定 › 署名」で元に戻せます。",
+    "A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
+        "リンクから Control Center に証明書とそのプロビジョニングプロファイルが送られてきました。自分で要求した場合のみインポートしてください。今後のインストールと更新は Apple ID の代わりにこれらで署名されます。「設定 › 署名」で元に戻せます。",
     "Refreshed.": "更新しました。",
     "Signed with your certificate, it installs as %@.": "自分の証明書で署名すると、%@ としてインストールされます。",
     "A new identifier installs a separate copy of the app, with its own data.":
@@ -1726,16 +1726,16 @@ let japaneseStrings: [String: String] = [
     "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
         "sideinstaller.net は今は証明書を渡せませんでした。数分後にもう一度お試しください。",
 
-    // MARK: - Re-signing SideInstaller itself
-    "Copy SideInstaller": "SideInstaller をコピー",
+    // MARK: - Re-signing Control Center itself
+    "Copy Control Center": "Control Center をコピー",
     "Couldn't remove the old copy: %@. Delete it from the Home Screen instead.":
         "古いコピーを削除できませんでした：%@。代わりにホーム画面から削除してください。",
-    "Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.":
-        "古い SideInstaller から渡された証明書を取り込めませんでした：%@。「設定 › 署名」で読み込んでください。",
+    "Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.":
+        "古い Control Center から渡された証明書を取り込めませんでした：%@。「設定 › 署名」で読み込んでください。",
     "First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.":
         "まず信頼してください：「設定 › 一般 › VPN とデバイス管理」を開き、「エンタープライズ App」の下にある「%@」をタップし、「信頼」をタップします。",
     "Hand over your certificate": "証明書を引き継ぐ",
-    "Install the new SideInstaller": "新しい SideInstaller をインストール",
+    "Install the new Control Center": "新しい Control Center をインストール",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
         "証明書とペアリングファイルはすでに入っていて、このコピーの削除を勧めます。このコピーは数日後に開かなくなります。",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
@@ -1743,23 +1743,23 @@ let japaneseStrings: [String: String] = [
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
         "「%@」で %@ まで署名されていて、証明書とペアリングファイルも入っています。無料の Apple ID の 7 日間で動く古いコピーは削除できます。削除するとそのデータも消えます。",
     "Keep it for now": "今は残す",
-    "Next: switch to the new SideInstaller": "次の手順：新しい SideInstaller に切り替え",
-    "Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
-        "新しい SideInstaller を開いてください。今はホーム画面に両方のコピーがあります。新しい方は最後のページか App ライブラリにあります。",
-    "Re-sign SideInstaller": "SideInstaller を署名し直す",
+    "Next: switch to the new Control Center": "次の手順：新しい Control Center に切り替え",
+    "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
+        "新しい Control Center を開いてください。今はホーム画面に両方のコピーがあります。新しい方は最後のページか App ライブラリにあります。",
+    "Re-sign Control Center": "Control Center を署名し直す",
     "Re-sign again": "もう一度署名し直す",
-    "Re-signing SideInstaller": "SideInstaller を署名し直しています",
+    "Re-signing Control Center": "Control Center を署名し直しています",
     "Remove the old copy": "古いコピーを削除",
-    "SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
+    "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
         "古いコピーを削除するにはペアリングファイルが必要です。読み込むか、ホーム画面から古いコピーを削除してください。",
-    "SideInstaller stops opening in %d days": "SideInstaller はあと %d 日で開かなくなります",
-    "SideInstaller stops opening tomorrow": "SideInstaller は明日開かなくなります",
-    "Switch to the new SideInstaller": "新しい SideInstaller に切り替え",
-    "The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
-        "「%@」で署名された SideInstaller がこのコピーの横にインストールされています。ホーム画面の最後のページか App ライブラリにあるので開いてください。このコピーの削除を勧めます。",
-    "This is your new SideInstaller": "これが新しい SideInstaller です",
-    "Turn on Loopback first: SideInstaller removes the old copy over it.":
-        "まず Loopback をオンにしてください。SideInstaller はそれを通じて古いコピーを削除します。",
+    "Control Center stops opening in %d days": "Control Center はあと %d 日で開かなくなります",
+    "Control Center stops opening tomorrow": "Control Center は明日開かなくなります",
+    "Switch to the new Control Center": "新しい Control Center に切り替え",
+    "The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
+        "「%@」で署名された Control Center がこのコピーの横にインストールされています。ホーム画面の最後のページか App ライブラリにあるので開いてください。このコピーの削除を勧めます。",
+    "This is your new Control Center": "これが新しい Control Center です",
+    "Turn on Loopback first: Control Center removes the old copy over it.":
+        "まず Loopback をオンにしてください。Control Center はそれを通じて古いコピーを削除します。",
     "Sign it with your certificate": "証明書で署名",
     "Unpack the new version": "新しいバージョンを展開",
     "It already has your certificate and pairing file, and offers to remove this copy.":

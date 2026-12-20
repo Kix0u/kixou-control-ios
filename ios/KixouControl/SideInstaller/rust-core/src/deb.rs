@@ -129,7 +129,7 @@ fn decompress(name: &str, data: &[u8]) -> Result<Vec<u8>, String> {
             let decoder = ruzstd::decoding::StreamingDecoder::new(Cursor::new(data)).map_err(|e| fail("zstd", &e))?;
             limited(decoder, &mut out).map_err(|e| fail("zstd", &e))?;
         }
-        other => return Err(format!("its data is compressed as .{other}, which SideInstaller can't read")),
+        other => return Err(format!("its data is compressed as .{other}, which Control Center can't read")),
     }
     Ok(out)
 }

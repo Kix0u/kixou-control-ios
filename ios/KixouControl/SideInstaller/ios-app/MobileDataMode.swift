@@ -53,13 +53,13 @@ enum MobileDataInternetNeed: Equatable {
     var sentence: String {
         switch self {
         case .install:
-            L("Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.")
+            L("Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.")
         case .signIn:
-            L("Next, SideInstaller signs in to Apple, which needs the internet.")
+            L("Next, Control Center signs in to Apple, which needs the internet.")
         case .signing:
             L("Next, Apple signs the app, which needs the internet.")
         case .diskImageDownload:
-            L("Next, SideInstaller downloads the developer disk image, which needs the internet.")
+            L("Next, Control Center downloads the developer disk image, which needs the internet.")
         case .diskImage:
             L("Next, Apple signs the developer disk image for this iPhone, which needs the internet.")
         }
@@ -485,7 +485,7 @@ struct MobileDataPopup: View {
                 VStack(alignment: .leading, spacing: 16) {
                     BetaBadge()
                     paragraph(L("This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then."))
-                    paragraph(L("Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when."),
+                    paragraph(L("Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when."),
                               secondary: true)
                     Label {
                         Text(L("Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again."))
@@ -514,15 +514,15 @@ struct MobileDataPopup: View {
                       tint: Theme.warning, onClose: { mode.close() }) {
                 VStack(alignment: .leading, spacing: 16) {
                     if again {
-                        paragraph(L("The connection SideInstaller kept has closed, so it needs a new one."))
+                        paragraph(L("The connection Control Center kept has closed, so it needs a new one."))
                     }
                     NumberedSteps(steps: [
                         L("Open Control Center: swipe down from the top-right corner of the screen."),
                         L("Tap Airplane Mode to turn it on. Leave Wi-Fi off and Loopback connected."),
-                        L("Come back to SideInstaller. It carries on by itself."),
+                        L("Come back to Control Center. It carries on by itself."),
                     ])
                     if pairing {
-                        paragraph(L("Then pair this iPhone with SideInstaller in Settings, as usual."),
+                        paragraph(L("Then pair this iPhone with Control Center in Settings, as usual."),
                                   secondary: true)
                     }
                     waitingLine
@@ -534,7 +534,7 @@ struct MobileDataPopup: View {
                       tint: Theme.accent, onClose: { mode.close() }) {
                 HStack(alignment: .center, spacing: 12) {
                     ProgressView()
-                    paragraph(L("Keep Airplane Mode on until SideInstaller asks you to turn it off."))
+                    paragraph(L("Keep Airplane Mode on until Control Center asks you to turn it off."))
                 }
             }
         case .airplaneOff(let need):
@@ -542,12 +542,12 @@ struct MobileDataPopup: View {
                       systemImage: "antenna.radiowaves.left.and.right",
                       tint: Theme.warning, onClose: { mode.close() }) {
                 VStack(alignment: .leading, spacing: 16) {
-                    paragraph(L("SideInstaller is connected, and keeps its connection once mobile data is back."))
+                    paragraph(L("Control Center is connected, and keeps its connection once mobile data is back."))
                     paragraph(need.sentence, secondary: true)
                     NumberedSteps(steps: [
                         L("Open Control Center again."),
                         L("Tap Airplane Mode to turn it off."),
-                        L("Come back to SideInstaller. It carries on once mobile data is back."),
+                        L("Come back to Control Center. It carries on once mobile data is back."),
                     ])
                     waitingLine
                     cancelButton
@@ -556,7 +556,7 @@ struct MobileDataPopup: View {
         case .canTurnOff:
             PopupCard(title: L("You can turn off Airplane Mode"), systemImage: "checkmark.circle",
                       tint: Theme.positive, onClose: { mode.close() }) {
-                paragraph(L("SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like."))
+                paragraph(L("Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like."))
             }
         }
     }

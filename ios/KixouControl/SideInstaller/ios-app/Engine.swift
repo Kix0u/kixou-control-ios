@@ -103,7 +103,7 @@ enum EngineError: LocalizedError {
         case .appLimit:
             return L("This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.")
         case .certExists:
-            return L("Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.")
+            return L("Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.")
         case let .deviceRegistration(udid, raw):
             let tail = udid.isEmpty ? "" : L(" (UDID %@)", udid)
             return L("Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.",
@@ -268,7 +268,7 @@ final class Engine {
     var vpnConnected: Bool = false
     /// What carries the loopback while it's up, when that can be told.
     var loopbackApp: Loopback.App?
-    /// WireGuard carries it, and another app holds the port SideInstaller
+    /// WireGuard carries it, and another app holds the port Control Center
     /// answers it on.
     var wireGuardTaken = false
     /// Wi-Fi state (`NetworkStatus.isLAN`), polled alongside the tunnel.
@@ -334,8 +334,8 @@ final class Engine {
         return value != 0
     }
 
-    /// True when SideInstaller runs as a LiveContainer guest. iOS then applies
-    /// LiveContainer's Info.plist to the process, not SideInstaller's.
+    /// True when Control Center runs as a LiveContainer guest. iOS then applies
+    /// LiveContainer's Info.plist to the process, not Control Center's.
     static var runsInLiveContainer: Bool { getenv("LC_HOME_PATH") != nil }
 
     /// False from iOS 26.4 on, where lockdownd hangs up on a connection that
@@ -474,7 +474,7 @@ final class Engine {
     @ObservationIgnored private var fullTunnelProbe: (key: String, task: Task<NetworkStatus.ProbeResult, Never>)?
 
     /// The build installed, or being installed: the one picked, or the build
-    /// of SideInstaller's own that a custom IPA turned out to be, which is set
+    /// of Control Center's own that a custom IPA turned out to be, which is set
     /// up just like that build's download.
     private var installedBuild: InstallSource {
         let source = downloadedSource ?? installSource
@@ -489,7 +489,7 @@ final class Engine {
 
     /// Name of the build that was installed, or is selected.
     var installedSourceName: String {
-        if resignedItself { return signedDisplayName ?? "SideInstaller" }
+        if resignedItself { return signedDisplayName ?? "Control Center" }
         let source = installedBuild
         if source == .custom, let signed = signedDisplayName { return signed }
         return source.displayName
@@ -497,7 +497,7 @@ final class Engine {
 
     /// Home-screen name of the app that landed on the device.
     var installedAppName: String {
-        if resignedItself { return signedDisplayName ?? "SideInstaller" }
+        if resignedItself { return signedDisplayName ?? "Control Center" }
         return installedBuild.pairingAppDisplayName
             ?? signedDisplayName
             ?? L("your app")
@@ -548,8 +548,8 @@ final class Engine {
     func stepTitle(_ step: Step) -> String {
         if resignedItself {
             switch step {
-            case .download:     return resignedFromRelease ? L("Unpack the new version") : L("Copy SideInstaller")
-            case .install:      return L("Install the new SideInstaller")
+            case .download:     return resignedFromRelease ? L("Unpack the new version") : L("Copy Control Center")
+            case .install:      return L("Install the new Control Center")
             case .writePairing: return L("Hand over your certificate")
             default:            break
             }
@@ -563,7 +563,7 @@ final class Engine {
     private var downloadedSource: InstallSource?
     private var downloadedChannel: ReleaseChannel?
     private var downloadedVersion: String?
-    /// For a custom IPA, the build of SideInstaller's own it is, if it is one
+    /// For a custom IPA, the build of Control Center's own it is, if it is one
     /// (`IPALibrary.knownSource`).
     private var recognizedSource: InstallSource?
     var signedAppPath: String?
@@ -571,7 +571,7 @@ final class Engine {
     private(set) var signedDisplayName: String?
     /// Filename of the IPA imported for `InstallSource.custom`, if any.
     private(set) var customIPAName: String?
-    /// The build of SideInstaller's own that the imported IPA is, if it is one.
+    /// The build of Control Center's own that the imported IPA is, if it is one.
     private(set) var customIPABuild: InstallSource?
     /// A custom IPA's install waiting on the Customize sheet: its icon, name,
     /// bundle ID and the rest, changed before signing (`CustomizeView`).
@@ -586,13 +586,13 @@ final class Engine {
     @ObservationIgnored private var appIDCostReply: CheckedContinuation<Bool, Never>?
     /// The `sideinstaller://` link waiting for the go-ahead.
     private(set) var pendingLink: DeepLink?
-    /// True for a run that re-signs SideInstaller itself (`resignItself`),
+    /// True for a run that re-signs Control Center itself (`resignItself`),
     /// until the next run starts.
     private(set) var resignedItself = false
-    /// True when that run signs a downloaded SideInstaller, an update, rather
+    /// True when that run signs a downloaded Control Center, an update, rather
     /// than a copy of this one.
     private(set) var resignedFromRelease = false
-    /// The bundle ID SideInstaller was last re-signed and installed as, beside
+    /// The bundle ID Control Center was last re-signed and installed as, beside
     /// this copy, which is still on a free Apple ID's signature.
     private(set) var selfResignedBundleID: String? =
         UserDefaults.standard.string(forKey: Engine.selfResignedBundleIDKey)
@@ -634,13 +634,13 @@ final class Engine {
 
     private init() {
         installLogging()
-        log("SideInstaller ready.")
+        log("Control Center ready.")
         // Self-test of the Rust tracing -> FFI callback -> console path.
         ping()
         // Show the tunnel/Wi-Fi status on launch, then keep it live.
         checkVPNAndWifi()
         startStatusMonitor()
-        // WireGuard as the loopback: SideInstaller answers it while in use.
+        // WireGuard as the loopback: Control Center answers it while in use.
         Task { @MainActor in WireGuardServer.shared.begin() }
         // Refresh the anisette server picker from the live community list.
         loadAnisetteServers()
@@ -746,7 +746,7 @@ final class Engine {
         guard !isRunning else { return }
         // Nothing downstream works on an older iOS.
         guard osSupported else {
-            log("⛔️ iOS \(osVersionText) isn't supported — SideInstaller needs iOS \(Engine.minimumTunnelOSText) or later.")
+            log("⛔️ iOS \(osVersionText) isn't supported — Control Center needs iOS \(Engine.minimumTunnelOSText) or later.")
             return
         }
         // Below iOS 27 this iPhone can't pair with itself, so the run needs a
@@ -814,17 +814,17 @@ final class Engine {
             setGuide(Guides.deviceIPMismatch)
             return
         }
-        // SideInstaller itself, an update say, signed with a certificate from
+        // Control Center itself, an update say, signed with a certificate from
         // another team than this copy's: iOS won't take it as an update, so it
         // installs beside this copy and takes over from it.
         if let identity, installSource == .custom, let ipa = IPALibrary.customImport()?.url,
            let id = IPALibrary.appInfo(at: ipa)?.bundleID, SelfResign.isSideInstaller(bundleID: id),
            SelfResign.placement(for: identity.info) == .besideThisCopy {
-            log("This is SideInstaller, and your certificate's team didn't sign this copy, so it installs beside it.")
+            log("This is Control Center, and your certificate's team didn't sign this copy, so it installs beside it.")
             resignItself(release: ipa)
             return
         }
-        // SideInstaller's own builds are set up like their download, so only
+        // Control Center's own builds are set up like their download, so only
         // other apps are offered the sheet.
         if customize, installSource == .custom, let ipa = IPALibrary.customImport()?.url,
            IPALibrary.knownSource(ofIPAAt: ipa) == nil {
@@ -863,7 +863,7 @@ final class Engine {
                 try await download()
                 // Signing registers App IDs, which a free Apple ID has few of,
                 // so an imported IPA waits for the go-ahead first, unless it's
-                // one of SideInstaller's own builds, installed like its download.
+                // one of Control Center's own builds, installed like its download.
                 if installedBuild == .custom {
                     try await confirmAppIDCost()
                 }
@@ -906,9 +906,9 @@ final class Engine {
         }
     }
 
-    // MARK: - Re-signing SideInstaller itself
+    // MARK: - Re-signing Control Center itself
 
-    /// The certificate SideInstaller can move onto, when this copy runs on a
+    /// The certificate Control Center can move onto, when this copy runs on a
     /// free Apple ID's seven-day signature: the one picked under Settings ›
     /// Signing, if it's a paid one that's good and covers this iPhone.
     var selfResignCertificate: ImportedCertificate? {
@@ -921,10 +921,10 @@ final class Engine {
         return certificate
     }
 
-    /// Re-signs this copy of SideInstaller with the imported certificate and
+    /// Re-signs this copy of Control Center with the imported certificate and
     /// installs it beside this one (`SelfResign`), handing it the certificate
     /// and the pairing file. Runs on the Install tab's progress like Install.
-    /// With `release`, a downloaded SideInstaller, an update, is signed in
+    /// With `release`, a downloaded Control Center, an update, is signed in
     /// place of this copy: how an update reaches a copy another team signed.
     @MainActor
     func resignItself(afterProbe: Bool = false, release: URL? = nil) {
@@ -969,7 +969,7 @@ final class Engine {
         resignedItself = true
         resignedFromRelease = release != nil
         isRunning = true
-        let what = release.map { "the downloaded \($0.lastPathComponent)" } ?? "SideInstaller"
+        let what = release.map { "the downloaded \($0.lastPathComponent)" } ?? "Control Center"
         log("=== Signing \(what) with your certificate, as \(newID) beside this copy (\(current)) ===")
         InstallActivity.shared.runStarted()
 
@@ -1000,7 +1000,7 @@ final class Engine {
                 finishedNeedsTrust = certificate.info.profile.kind == .enterprise
                 setGuide(Guides.selfResigned(certificate.info, oldCopyIsFree: SelfResign.freeSignatureExpiry != nil))
                 let until = certificate.info.expires.formatted(.iso8601.year().month().day())
-                log("✅ Done — the new SideInstaller (\(installed)) is installed, signed with your certificate until \(until). Open it: it offers to remove this copy.")
+                log("✅ Done — the new Control Center (\(installed)) is installed, signed with your certificate until \(until). Open it: it offers to remove this copy.")
                 outcome = .installed
             } catch is CancellationError {
                 log("Re-signing cancelled.")
@@ -1066,9 +1066,9 @@ final class Engine {
                                                         profile: handoff.profile)
             let certificate = try SigningIdentityStore.shared.add(p12: handoff.p12, password: handoff.info.password,
                                                                   profile: handoff.profile, info: info)
-            logImportedCertificate(info, from: "the SideInstaller this one replaces")
+            logImportedCertificate(info, from: "the Control Center this one replaces")
             if let pairing = handoff.pairing, !hasPairingFile {
-                try? importPairingFile(data: pairing, name: handoff.info.pairingName ?? "SideInstaller")
+                try? importPairingFile(data: pairing, name: handoff.info.pairingName ?? "Control Center")
             }
             selfResignArrival = SelfResign.Arrival(oldBundleID: handoff.info.oldBundleID,
                                                    oldCopyWasFree: handoff.info.oldCopyWasFree ?? true,
@@ -1076,7 +1076,7 @@ final class Engine {
                                                    until: certificate.info.expires)
         } catch {
             let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-            lastError = L("Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.",
+            lastError = L("Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.",
                           message)
             log("⛔️ \(lastError ?? "")")
         }
@@ -1088,11 +1088,11 @@ final class Engine {
         guard let arrival = selfResignArrival, !isRemovingOldCopy, !isRunning else { return }
         refreshNetworkStatus()
         guard tunnelAvailable else {
-            oldCopyError = L("Turn on Loopback first: SideInstaller removes the old copy over it.")
+            oldCopyError = L("Turn on Loopback first: Control Center removes the old copy over it.")
             return
         }
         guard canSelfPair || hasPairingFile else {
-            oldCopyError = L("SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.")
+            oldCopyError = L("Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.")
             return
         }
         isRemovingOldCopy = true
@@ -1103,12 +1103,12 @@ final class Engine {
             do {
                 try await openDeviceLink { try self.connection.connect(deviceIP: ip, pairingFilePath: path) }
                 try await onDeviceQueue { try self.connection.uninstallApp(bundleID: arrival.oldBundleID) }
-                log("Removed the old SideInstaller (\(arrival.oldBundleID)).")
+                log("Removed the old Control Center (\(arrival.oldBundleID)).")
                 selfResignArrival = nil
             } catch {
                 oldCopyError = L("Couldn't remove the old copy: %@. Delete it from the Home Screen instead.",
                                  short(error))
-                log("⛔️ Removing the old SideInstaller: \(error)")
+                log("⛔️ Removing the old Control Center: \(error)")
             }
             isRemovingOldCopy = false
         }
@@ -1211,7 +1211,7 @@ final class Engine {
         case link(DeepLink)
         /// A certificate bought on sideinstaller.net, downloading.
         case storeOrder
-        /// The re-signed SideInstaller, opened for the first time, offering
+        /// The re-signed Control Center, opened for the first time, offering
         /// to remove the copy it came from.
         case oldCopy(SelfResign.Arrival)
     }
@@ -1386,7 +1386,7 @@ final class Engine {
         await ensureLocalNetworkForImportedPairing()
 
         // Pairing is settled, so sign in while the link opens. Not sooner: Apple
-        // sends its own 2FA alert to this iPhone before SideInstaller is asked
+        // sends its own 2FA alert to this iPhone before Control Center is asked
         // for the code, and it would land on the user typing the pairing code.
         if signsInEarly { startBackgroundSignIn() }
 
@@ -1464,7 +1464,7 @@ final class Engine {
         if await localNetwork.request(timeout: 8) {
             log("Local Network OK.")
         } else {
-            log("⚠️ Local Network didn't confirm. If the link won't open, turn it on in Settings › SideInstaller › Local Network.")
+            log("⚠️ Local Network didn't confirm. If the link won't open, turn it on in Settings › Control Center › Local Network.")
         }
     }
 
@@ -1770,7 +1770,7 @@ final class Engine {
         var error: UnsafeMutablePointer<CChar>?
         // 1 = save and reuse the developer session, so repeat sign-ins skip
         // Apple authentication until the token expires.
-        let rc = si_apple_signin(id, pw, ani, "SideInstaller", dir, 1, team ?? "",
+        let rc = si_apple_signin(id, pw, ani, "Control Center", dir, 1, team ?? "",
                                  appleSignInTwoFactorCallback, appleSignInTeamCallback, ticket.context,
                                  &session, &summary, &error)
         if rc == 0 {
@@ -1844,7 +1844,7 @@ final class Engine {
         let error = failures.shown?.error ?? "no anisette servers configured"
         guard anisetteAuto else {
             return L("Apple ID sign-in failed on %@. Error: %@", anisetteName(for: anisetteURL), error)
-                + " " + L("Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.")
+                + " " + L("Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.")
         }
         guard let shown = failures.shown, failures.tried > 1 else {
             return L("Apple ID sign-in failed on %@. Error: %@", L("the anisette server"), error)
@@ -1911,7 +1911,7 @@ final class Engine {
 
     /// What the user sees when Apple's sign-in server refuses the request itself.
     static var appleServiceRefusalMessage: String {
-        L("Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.")
+        L("Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.")
     }
 
     /// Detects an HTTP 503 from gsa.apple.com. Apple rejects the request before
@@ -1959,7 +1959,7 @@ final class Engine {
     /// server of another kind is left.
     func appleTokenRefusalMessage(through server: String) -> String {
         if AnisetteServer.library(of: server, in: anisetteServers) == .mac {
-            return L("Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.")
+            return L("Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.")
         }
         return L("Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.",
                  anisetteName(for: server))
@@ -1995,17 +1995,17 @@ final class Engine {
                                         failures: Int) -> String? {
         guard !satisfied else {
             guard failures >= 2 else { return nil }
-            return L("SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.")
+            return L("Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.")
         }
         switch reason {
         case .cellularDenied:
-            return L("SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.")
+            return L("Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.")
         case .wifiDenied:
-            return L("SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.")
+            return L("Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.")
         case .vpnInactive:
-            return L("SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.")
+            return L("Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.")
         default:
-            return L("SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.")
+            return L("Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.")
         }
     }
 
@@ -2212,7 +2212,7 @@ final class Engine {
         adopt(entry.url, source: source, channel: channel)
         log("Using your own \(entry.url.lastPathComponent) — skipping the download.")
         if let known = recognizedSource {
-            log("\(entry.url.lastPathComponent) is \(known.displayName): it's set up the same way as SideInstaller's own download.")
+            log("\(entry.url.lastPathComponent) is \(known.displayName): it's set up the same way as Control Center's own download.")
         }
         setStep(.download, .done)
     }
@@ -2255,7 +2255,7 @@ final class Engine {
     func importCustomIPA(fromLink text: String) async -> Bool {
         guard !isImportingIPA else { return false }
         guard let url = Self.downloadLink(text) else {
-            lastError = ErrorHelp.explained(L("That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from."))
+            lastError = ErrorHelp.explained(L("That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from."))
             log("⛔️ Import: \(lastError ?? "")")
             return false
         }
@@ -2350,7 +2350,7 @@ final class Engine {
     }
 
     /// Shows the custom import at `url`, or none, on the Install tab: its name,
-    /// and the build of SideInstaller's own it is.
+    /// and the build of Control Center's own it is.
     private func showCustomImport(_ url: URL?) {
         customIPAName = url?.lastPathComponent
         customIPABuild = url.flatMap(IPALibrary.knownSource(ofIPAAt:))
@@ -2367,14 +2367,14 @@ final class Engine {
             return
         }
         if (error as? SideStoreDownloader.DownloadError)?.isRepoUnavailable == true {
-            log("\(source.displayName)'s repository is gone from GitHub. Have its IPA from somewhere else? Save it as \(wanted) in Files › On My iPhone › SideInstaller, then tap Install again.")
+            log("\(source.displayName)'s repository is gone from GitHub. Have its IPA from somewhere else? Save it as \(wanted) in Files › On My iPhone › Control Center, then tap Install again.")
             return
         }
         guard (error as? SideStoreDownloader.DownloadError)?.manualSideloadHelps ?? true else { return }
-        log("Can't reach \(source.feed?.name ?? "GitHub")? Download \(source.displayName) on another device or through a proxy, then import it under Custom .ipa (it's recognized and set up the same way), or rename it to \(wanted) and copy it into Files › On My iPhone › SideInstaller. Then tap Install again.")
+        log("Can't reach \(source.feed?.name ?? "GitHub")? Download \(source.displayName) on another device or through a proxy, then import it under Custom .ipa (it's recognized and set up the same way), or rename it to \(wanted) and copy it into Files › On My iPhone › Control Center. Then tap Install again.")
     }
 
-    /// Where to get the build in a browser when SideInstaller can't download
+    /// Where to get the build in a browser when Control Center can't download
     /// it: the file itself when it has a fixed link, otherwise the releases page.
     /// None for a build from an AltStore source: the card it's for is about
     /// reaching GitHub.
@@ -2540,7 +2540,7 @@ final class Engine {
     private func performSign(with identity: SigningFiles, ipa: String, udid: String,
                              customizes: Bool = true) throws -> String {
         // As the Customize sheet left it: changed, and with its entitlements.
-        // SideInstaller's own copy, re-signing itself, is signed as it is.
+        // Control Center's own copy, re-signing itself, is signed as it is.
         let customized = customizes
             ? try IPACustomizer.prepare(ipa: ipa, store: .forInstall(of: URL(fileURLWithPath: ipa))) { log($0) }
             : nil
@@ -2571,9 +2571,9 @@ final class Engine {
         }
     }
 
-    /// For a build of SideInstaller signed over this copy (`SelfResign
+    /// For a build of Control Center signed over this copy (`SelfResign
     /// .placement`), the `.app` to sign, moved to this copy's bundle ID so
-    /// iOS takes it as an update rather than a second SideInstaller. Nil for
+    /// iOS takes it as an update rather than a second Control Center. Nil for
     /// any other app, which is signed as it is.
     private func signsOverThisCopy(_ path: String, identity: SigningFiles) throws -> String? {
         let url = URL(fileURLWithPath: path)
@@ -2582,7 +2582,7 @@ final class Engine {
               SelfResign.isSideInstaller(bundleID: id),
               case .overThisCopy(let current)? = SelfResign.placement(for: identity.info) else { return nil }
         guard id != current else { return nil }
-        log("This is SideInstaller, signed by the same team as this copy: signing it as \(current) (it was \(id)) so it updates this copy.")
+        log("This is Control Center, signed by the same team as this copy: signing it as \(current) (it was \(id)) so it updates this copy.")
         if isApp {
             try SelfResign.renameBundle(at: url, from: id, to: current)
             return path
@@ -2724,7 +2724,7 @@ final class Engine {
         installProgress = 0
         let ip = deviceHost
         let path = pairingFilePath ?? PairingController.pairingFilePath()
-        // So My apps can tell it from apps other tools installed. SideInstaller
+        // So My apps can tell it from apps other tools installed. Control Center
         // installing itself is noted first: iOS ends this process as it
         // replaces the app, before anything after the install runs (#194).
         let installed = signedAppBundleID()
@@ -3290,7 +3290,7 @@ final class Engine {
     @MainActor
     func settleNetworkStatus() async {
         // What settles is about to use the tunnel, which WireGuard brings
-        // back only through SideInstaller's server.
+        // back only through Control Center's server.
         WireGuardServer.shared.start()
         let (vpn, wifi, _) = await readNetworkSettled()
         publishNetwork(vpn: vpn, wifi: wifi,
@@ -3460,7 +3460,7 @@ final class Engine {
 
     /// Makes sure the tunnel is up for something about to use it. With “Start
     /// LocalDevVPN when needed” on and no tunnel, hands over to LocalDevVPN and
-    /// waits for the tunnel once SideInstaller is back. Returns whether it's up.
+    /// waits for the tunnel once Control Center is back. Returns whether it's up.
     @MainActor
     func tunnelUp() async -> Bool {
         // A full-tunnel VPN that loops Device IP back is already the tunnel, so
@@ -3478,7 +3478,7 @@ final class Engine {
         if !handingOver {
             guard await startLocalDevVPN() else { return false }
         }
-        // Only time back in SideInstaller counts, so a while spent in
+        // Only time back in Control Center counts, so a while spent in
         // LocalDevVPN (its VPN permission prompt, say) doesn't use up the wait.
         var waited = 0.0
         while waited < 15 {
@@ -3505,9 +3505,9 @@ final class Engine {
         var logText: String {
             switch self {
             case .portTaken:
-                "⚠️ WireGuard is on, but another app holds 127.0.0.1:51820 (SideStore or siboot), so SideInstaller can't answer it, and nothing comes back. Close that app."
+                "⚠️ WireGuard is on, but another app holds 127.0.0.1:51820 (SideStore or siboot), so Control Center can't answer it, and nothing comes back. Close that app."
             case .nothingBack:
-                "⚠️ WireGuard is on, but nothing comes back through it: its tunnel has to be Loopback.conf (or SideStore.conf), whose server SideInstaller is."
+                "⚠️ WireGuard is on, but nothing comes back through it: its tunnel has to be Loopback.conf (or SideStore.conf), whose server Control Center is."
             }
         }
     }
@@ -3730,7 +3730,7 @@ final class Engine {
     // `sideinstaller://install?url=`, `sideinstaller://pairingFile?data=` and
     // `sideinstaller://certificate?data=` (see `DeepLink`). Each puts up a popup
     // first; only its yes acts. SideStore's certificate, sent back because
-    // SideInstaller asked for it, is the exception: SideStore has just asked
+    // Control Center asked for it, is the exception: SideStore has just asked
     // whether to export it.
 
     /// How long after asking SideStore a pairing file counts as its reply.
@@ -3886,7 +3886,7 @@ final class Engine {
     /// Downloads the IPA at `url` as the custom build, then installs it signed
     /// with the Apple ID's certificate. Used by `sideinstaller://install` links
     /// (Sources too), which open the Customize sheet first, and the update
-    /// banner, which installs SideInstaller as it is.
+    /// banner, which installs Control Center as it is.
     @MainActor
     func installLinkedIPA(_ url: URL, customize: Bool = true) {
         guard !isRunning, !isImportingIPA else { return }
@@ -3907,7 +3907,7 @@ final class Engine {
     }
 
     /// True when “Use SideStore's certificate” has somewhere to get it: SideStore
-    /// is on this iPhone, or SideInstaller runs inside LiveContainer, which
+    /// is on this iPhone, or Control Center runs inside LiveContainer, which
     /// keeps SideStore's certificate itself (`LiveContainerCertificate`).
     var canUseSideStoreCertificate: Bool {
         Self.runsInLiveContainer || sideStoreInstalled
@@ -3919,13 +3919,13 @@ final class Engine {
         mayBeInstalled(scheme: "livecontainer")
     }
 
-    /// Bumped each time SideInstaller comes back to the front. Apps installed
+    /// Bumped each time Control Center comes back to the front. Apps installed
     /// or deleted meanwhile aren't observed, so what looks them up reads this
     /// first, and the views showing it redraw then.
     private(set) var foregroundVisits = 0
 
     /// True unless the app opening `scheme://` links is known to be missing,
-    /// read again each time SideInstaller is back in front.
+    /// read again each time Control Center is back in front.
     private func mayBeInstalled(scheme: String) -> Bool {
         _ = foregroundVisits
         return Self.appPresence(scheme: scheme) != .missing
@@ -4043,17 +4043,17 @@ final class Engine {
     @MainActor
     private func offerBuiltInSideStorePairing() {
         lastError = nil
-        log("Pairing import: inside LiveContainer, SideStore can't send its pairing file back, so SideInstaller reads the one LiveContainer's built-in SideStore keeps.")
+        log("Pairing import: inside LiveContainer, SideStore can't send its pairing file back, so Control Center reads the one LiveContainer's built-in SideStore keeps.")
         switch LiveContainerSideStorePairing.find(log: { self.log($0) }) {
         case let .found(file, from: names):
             let link = DeepLink.pairingFile(file)
             pendingLink = link
             log("Pairing import: \(link.logDescription), from \(names.joined(separator: " + ")). Waiting for the go-ahead.")
         case .unreachable:
-            lastError = ErrorHelp.explained(L("In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made."))
+            lastError = ErrorHelp.explained(L("In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made."))
             log("⛔️ Pairing import: \(lastError ?? "")")
         case .notFound:
-            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here."))
+            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here."))
             log("⛔️ Pairing import: \(lastError ?? "")")
         }
     }
@@ -4327,7 +4327,7 @@ final class Engine {
     @MainActor
     func prepareRefresh() async throws {
         guard osSupported else {
-            throw EngineError.message(L("iOS %@ isn't supported — SideInstaller needs iOS %@ or later.",
+            throw EngineError.message(L("iOS %@ isn't supported — Control Center needs iOS %@ or later.",
                                         osVersionText, Engine.minimumTunnelOSText))
         }
         // Signing with an imported certificate needs neither the Apple ID nor
@@ -4652,7 +4652,7 @@ final class Engine {
 
     /// Returns the path of the pairing file to write into other apps.
     ///
-    /// SideInstaller pairs via RPPairing, but minimuxer (SideStore, LiveContainer)
+    /// Control Center pairs via RPPairing, but minimuxer (SideStore, LiveContainer)
     /// and Feather need a classic lockdown record. This creates one over the open
     /// tunnel and merges both records into one file, as iLoader does. From iOS
     /// 26.4 on the RPPairing file goes alone: no app can use a lockdown record
@@ -4943,7 +4943,7 @@ enum Guides {
             systemImage: "link",
             steps: [
                 L("Get WireGuard from the App Store."),
-                L("Add Loopback to it from SideInstaller: Settings › Loopback."),
+                L("Add Loopback to it from Control Center: Settings › Loopback."),
                 L("If GitHub is blocked where you are, use a VPN that can proxy your traffic too: iOS runs one VPN at a time, so a local-only tunnel leaves nothing to download SideStore through."),
                 L("Turn on Loopback in it. Then come back here — this continues automatically."),
             ],
@@ -4952,13 +4952,13 @@ enum Guides {
     }
 
     /// Shown when WireGuard is the loopback but another app holds the port
-    /// SideInstaller answers it on, and doesn't answer.
+    /// Control Center answers it on, and doesn't answer.
     static var wireGuardTaken: Guide {
         Guide(
             title: L("Close the other app"),
             systemImage: "xmark.app",
             steps: [
-                L("WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't."),
+                L("WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't."),
                 L("Swipe that app away in the App Switcher."),
                 L("Then come back here — this continues automatically."),
             ],
@@ -4988,7 +4988,7 @@ enum Guides {
             steps: [
                 L("Apple has locked this Apple Account for security reasons, often after too many sign-in attempts. Every sign-in fails until it's unlocked, so tapping Install again won't help yet."),
                 L("Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password."),
-                L("Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password."),
+                L("Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password."),
                 L("Then tap Install again."),
             ],
             actionLabel: L("Open iForgot"),
@@ -5002,7 +5002,7 @@ enum Guides {
             title: L("This Apple Account can't sign apps"),
             systemImage: "person.crop.circle.badge.exclamationmark",
             steps: [
-                L("Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102)."),
+                L("Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102)."),
                 L("Sign in with an adult's Apple Account instead: open Settings › Account and add it there."),
                 L("Then tap Install again."),
             ],
@@ -5030,7 +5030,7 @@ enum Guides {
             title: L("No App IDs left this week"),
             systemImage: "number.circle",
             steps: [
-                L("Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days."),
+                L("Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days."),
                 L("They can't be deleted sooner. Wait until some expire, then tap Install again."),
                 L("Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again."),
             ],
@@ -5069,9 +5069,9 @@ enum Guides {
             systemImage: "square.and.arrow.down.on.square",
             steps: [
                 L("Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive."),
-                L("Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself."),
-                L("Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker."),
-                L("Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it."),
+                L("Or paste a direct download link under that button, and Control Center fetches the .ipa itself."),
+                L("Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker."),
+                L("Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it."),
                 L("This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here."),
             ],
             actionLabel: nil, actionURLString: nil)
@@ -5086,9 +5086,9 @@ enum Guides {
             steps: [
                 L("%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.",
                   source.displayName),
-                L("To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.",
+                L("To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.",
                   fileName),
-                L("Then tap Install again — SideInstaller uses your file instead of downloading one."),
+                L("Then tap Install again — Control Center uses your file instead of downloading one."),
             ],
             actionLabel: nil, actionURLString: nil)
     }
@@ -5097,7 +5097,7 @@ enum Guides {
     /// reached from here: blocked, filtered or cut off. Where a VPN app is the
     /// way to GitHub, it can't carry the download, since Loopback holds the
     /// one VPN iOS runs. A copy fetched another way goes in as a custom IPA,
-    /// which SideInstaller recognizes and sets up like its own download.
+    /// which Control Center recognizes and sets up like its own download.
     static func githubUnreachable(source: InstallSource, link: URL) -> Guide {
         Guide(
             title: L("Bring the .ipa yourself"),
@@ -5105,7 +5105,7 @@ enum Guides {
             steps: [
                 L("If you reach GitHub through a VPN or proxy app, turn off Loopback and turn that one on: iOS runs only one VPN at a time."),
                 L("Tap “Get the .ipa” below and save the file, or download it on another device and bring it over."),
-                L("Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.",
+                L("Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.",
                   source.displayName),
                 L("Turn Loopback back on, then tap Install."),
             ],
@@ -5118,15 +5118,15 @@ enum Guides {
         let codeOverSettings = PairingLiveActivity.isAvailable || PairingNotification.mayShow
         var steps = [
             L("Open the Settings app, then go to Privacy & Security › Developer Mode."),
-            L("Tap “Pair with SideInstaller”."),
+            L("Tap “Pair with Control Center”."),
             L("Enter your iPhone’s passcode if it asks for it."),
             codeOverSettings
-                ? L("Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.")
-                : L("Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings."),
+                ? L("Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.")
+                : L("Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings."),
         ]
         // The system's prompt gives no reason, and comes up with these steps.
         if PairingNotification.willAsk {
-            steps.insert(L("Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings."), at: 0)
+            steps.insert(L("Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings."), at: 0)
         }
         return Guide(
             title: L("Pair this iPhone in Settings"),
@@ -5199,9 +5199,9 @@ enum Guides {
             systemImage: "exclamationmark.shield",
             steps: [
                 L("Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending."),
-                L("SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone."),
+                L("Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone."),
                 sideStoreCertificate
-                    ? L("If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.")
+                    ? L("If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.")
                     : nil,
                 L("Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there."),
                 L("Revoking is permanent: every app already signed with that certificate stops launching, on every device."),
@@ -5218,7 +5218,7 @@ enum Guides {
             steps.append(L("Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets."))
             steps.append(L("Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again."))
         } else {
-            steps.append(L("SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable."))
+            steps.append(L("Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable."))
         }
         if !udid.isEmpty {
             steps.append(L("If it keeps failing, add the device by hand. Its UDID is:"))
@@ -5250,11 +5250,11 @@ enum Guides {
     /// App”; a paid account's development and ad hoc apps need no trusting, as
     /// iOS checks them itself, so only the app's own setup is left, if any.
     /// Nil when nothing is.
-    /// After SideInstaller was re-signed beside itself: switching to the new
+    /// After Control Center was re-signed beside itself: switching to the new
     /// copy, which removes this one.
     static func selfResigned(_ info: SigningIdentityInfo, oldCopyIsFree: Bool) -> Guide {
         var steps = [
-            L("Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library."),
+            L("Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library."),
             oldCopyIsFree
                 ? L("It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.")
                 : L("It already has your certificate and pairing file, and offers to remove this copy."),
@@ -5264,7 +5264,7 @@ enum Guides {
             steps.insert(L("First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.",
                            developer), at: 0)
         }
-        return Guide(title: L("Next: switch to the new SideInstaller"), systemImage: "arrow.left.arrow.right",
+        return Guide(title: L("Next: switch to the new Control Center"), systemImage: "arrow.left.arrow.right",
                      steps: steps)
     }
 
@@ -5305,10 +5305,10 @@ enum Guides {
         var guide = trust(appName: MadeiraPairingHandoff.appName)
         guide.steps[guide.steps.count - 1] = L("Open Madeira from your Home Screen.")
         guide.steps.append(handoff.pairing
-            ? L("In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.")
+            ? L("In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.")
             : L("In its setup, under “Set up JIT”, pick how this iPhone gets JIT."))
         guide.steps.append(handoff.signIn
-            ? L("Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.")
+            ? L("Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.")
             : L("Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps."))
         return guide
     }

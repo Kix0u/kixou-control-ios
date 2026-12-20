@@ -144,7 +144,7 @@ struct CustomizeView: View {
             Image(systemName: "shippingbox")
                 .font(.largeTitle)
                 .foregroundStyle(Theme.muted)
-            Text(L("SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is."))
+            Text(L("Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -267,7 +267,7 @@ struct CustomizeView: View {
             ? engine.signingTeamID ?? accounts.team(for: accounts.activeAppleID)?.teamId : nil
         let id = text.isEmpty ? original : text
         var lines = [team.map { L("Signing adds your team ID, so it installs as %@.", "\(id).\($0)") }
-                     ?? L("Signing adds your team ID to the end, as with every app SideInstaller installs.")]
+                     ?? L("Signing adds your team ID to the end, as with every app Control Center installs.")]
         if text != original {
             lines.append(L("A new identifier installs a separate copy of the app, with its own data, and takes one of your Apple ID's App IDs."))
         }

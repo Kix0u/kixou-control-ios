@@ -1,26 +1,26 @@
 import SwiftUI
 
-// MARK: - What SideInstaller installed
+// MARK: - What Control Center installed
 
-/// The apps SideInstaller installed, by the bundle ID they have on the device
+/// The apps Control Center installed, by the bundle ID they have on the device
 /// (isideload's `<bundle id>.<team id>`), so My apps can tell them from apps
 /// other tools installed. Each read of the device forgets the ones that are
 /// gone.
 enum InstalledAppsLedger {
-    /// Bundle ID → when SideInstaller installed it.
+    /// Bundle ID → when Control Center installed it.
     private static let key = "installedApps"
 
     private static func all(_ defaults: UserDefaults) -> [String: Date] {
         defaults.dictionary(forKey: key)?.compactMapValues { $0 as? Date } ?? [:]
     }
 
-    /// The bundle IDs SideInstaller installed.
+    /// The bundle IDs Control Center installed.
     static func installed(_ defaults: UserDefaults = .standard) -> Set<String> {
         Set(all(defaults).keys)
     }
 
-    /// Notes an app SideInstaller has just installed. `flush` writes it out at
-    /// once, for when this process is about to end (SideInstaller replacing
+    /// Notes an app Control Center has just installed. `flush` writes it out at
+    /// once, for when this process is about to end (Control Center replacing
     /// itself).
     static func record(_ bundleID: String, flush: Bool = false, defaults: UserDefaults = .standard) {
         var apps = all(defaults)
@@ -37,10 +37,10 @@ enum InstalledAppsLedger {
     }
 }
 
-/// Which listed apps are SideInstaller's own. Static, so it's tested without
+/// Which listed apps are Control Center's own. Static, so it's tested without
 /// a device.
 enum MyApps {
-    /// The apps SideInstaller recorded installing, and, from before it kept a
+    /// The apps Control Center recorded installing, and, from before it kept a
     /// record, the ones it can sign again from an IPA it holds that carry the
     /// team suffix its signing adds.
     static func select(_ entries: [SideloadedAppStatus], recorded: Set<String>,
@@ -52,7 +52,7 @@ enum MyApps {
         return entries.filter { recorded.contains($0.id) || signedHere.contains($0.id) }
     }
 
-    /// Whose icon an installed app gets: SideInstaller's builds by their
+    /// Whose icon an installed app gets: Control Center's builds by their
     /// bundle ID, anything else a custom IPA's plain tile.
     static func source(of bundleID: String) -> InstallSource {
         InstallSource.allCases.first { source in
@@ -63,9 +63,9 @@ enum MyApps {
 
 // MARK: - View
 
-/// The My apps tab: the apps SideInstaller installed that are still on this
+/// The My apps tab: the apps Control Center installed that are still on this
 /// iPhone, with how long each has left, refreshed one at a time or all
-/// together. It's Tools › Sideloaded apps' list cut to SideInstaller's own,
+/// together. It's Tools › Sideloaded apps' list cut to Control Center's own,
 /// from the same manager, so both pages show the same read and the same
 /// refresh.
 struct MyAppsView: View {
@@ -299,7 +299,7 @@ struct MyAppsView: View {
                     .foregroundStyle(Theme.muted)
                 Text(L("No apps yet"))
                     .font(.headline)
-                Text(L("Apps SideInstaller installs show up here, with how long they have left."))
+                Text(L("Apps Control Center installs show up here, with how long they have left."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

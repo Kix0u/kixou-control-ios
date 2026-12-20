@@ -35,7 +35,7 @@ final class UpdateChecker: ObservableObject {
         guard let url = URL(string: Self.latestReleaseAPIURL) else { return }
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        req.setValue("Control Center", forHTTPHeaderField: "User-Agent")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         guard let (data, response) = try? await URLSession.shared.data(for: req),

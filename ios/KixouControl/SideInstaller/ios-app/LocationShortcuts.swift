@@ -85,7 +85,7 @@ struct SavedPlaceQuery: EnumerableEntityQuery, EntityStringQuery {
 struct SetLocationIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Set Location"
     static let description = IntentDescription(
-        "Moves this iPhone's location to a place, as Set location does on SideInstaller's Location spoofing page. It stays there until Reset Location, another place or a route moves it. Runs over Loopback, which has to be on.",
+        "Moves this iPhone's location to a place, as Set location does on Control Center's Location spoofing page. It stays there until Reset Location, another place or a route moves it. Runs over Loopback, which has to be on.",
         categoryName: "Location Spoofing",
         searchKeywords: ["spoof", "fake", "gps", "location", "teleport"])
 
@@ -189,7 +189,7 @@ struct ResetLocationIntent: AppIntent {
 struct GetSpoofedLocationIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Spoofed Location"
     static let description = IntentDescription(
-        "Gives the location SideInstaller is setting now, named after what's there, or nothing when the location isn't spoofed. While a route plays, it's the point the route has got to.",
+        "Gives the location Control Center is setting now, named after what's there, or nothing when the location isn't spoofed. While a route plays, it's the point the route has got to.",
         categoryName: "Location Spoofing",
         searchKeywords: ["spoof", "current", "where", "gps"])
 
@@ -206,7 +206,7 @@ struct GetSpoofedLocationIntent: AppIntent {
 struct IsLocationSpoofedIntent: AppIntent {
     static let title: LocalizedStringResource = "Is Location Spoofed"
     static let description = IntentDescription(
-        "True while SideInstaller is setting this iPhone's location, a route playing included; false once it's reset.",
+        "True while Control Center is setting this iPhone's location, a route playing included; false once it's reset.",
         categoryName: "Location Spoofing",
         searchKeywords: ["spoof", "status", "gps"])
 

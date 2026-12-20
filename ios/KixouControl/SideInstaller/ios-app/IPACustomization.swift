@@ -142,12 +142,12 @@ struct IPACustomization: Codable, Equatable {
 /// what was picked for them beside it: the icon as a PNG, the entitlements
 /// file, and a folder of tweaks. The Install tab keeps them in Application
 /// Support: custom IPAs' in `installs`, the choices made under Advanced for
-/// SideInstaller's own builds (SideStore, LiveContainer + SideStore, Madeira,
+/// Control Center's own builds (SideStore, LiveContainer + SideStore, Madeira,
 /// AltStore) in `knownBuilds`. Side by Side keeps its own with the IPA it
 /// picked, so choices made for someone else's iPhone never touch this one's apps.
 struct IPACustomizationStore: Equatable {
     let folder: URL
-    /// Holds choices for SideInstaller's own builds, which a store of custom
+    /// Holds choices for Control Center's own builds, which a store of custom
     /// IPAs' choices never applies to, and the other way round.
     var forKnownBuilds = false
 
@@ -157,7 +157,7 @@ struct IPACustomizationStore: Equatable {
         forKnownBuilds: true)
 
     /// The Install tab's store for the IPA at `ipa`: `knownBuilds` for one of
-    /// SideInstaller's own builds, `installs` for any other app.
+    /// Control Center's own builds, `installs` for any other app.
     static func forInstall(of ipa: URL) -> IPACustomizationStore {
         IPALibrary.knownSource(ofIPAAt: ipa) == nil ? .installs : .knownBuilds
     }
@@ -250,7 +250,7 @@ struct IPACustomizationStore: Equatable {
 
     /// The choices that apply when the IPA at `ipa` is signed, or nil when
     /// none do: nothing saved for its app, or it isn't the kind of app this
-    /// store is for. SideInstaller's own builds take only what was chosen for
+    /// store is for. Control Center's own builds take only what was chosen for
     /// them under Advanced, never a custom IPA's choices.
     func applicable(to ipa: URL) -> (info: IPALibrary.AppInfo, customization: IPACustomization)? {
         guard let info = IPALibrary.appInfo(at: ipa),

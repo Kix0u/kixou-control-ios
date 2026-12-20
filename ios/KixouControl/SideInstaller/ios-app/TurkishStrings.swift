@@ -28,14 +28,14 @@ let turkishStrings: [String: String] = [
     // Pre-iOS 27: the pairing file has to be imported
 
     "You'll need a pairing file": "Bir eşleme dosyasına ihtiyacın olacak",
-    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. SideInstaller walks you through it.":
-        "Bu iPhone iOS %@ çalıştırıyor. Yalnızca iOS %@ kendi kendine eşlenebilir, bu yüzden bilgisayarda — jitterbugpair veya pymobiledevice3 ile — bir eşleme dosyası oluşturup uygulamaya içe aktarman gerekir. SideInstaller adım adım gösterir.",
+    "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
+        "Bu iPhone iOS %@ çalıştırıyor. Yalnızca iOS %@ kendi kendine eşlenebilir, bu yüzden bilgisayarda — jitterbugpair veya pymobiledevice3 ile — bir eşleme dosyası oluşturup uygulamaya içe aktarman gerekir. Control Center adım adım gösterir.",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "iOS %@ sürümüne güncelle",
-    "This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "Bu iPhone iOS %@ çalıştırabilir; bu sürümde SideInstaller bilgisayarsız çalışır: iPhone kendi kendine eşlenir, böylece eşleme dosyası oluşturman gerekmez. Ayarlar › Genel › Yazılım Güncelleme'den güncelle.",
+    "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
+        "Bu iPhone iOS %@ çalıştırabilir; bu sürümde Control Center bilgisayarsız çalışır: iPhone kendi kendine eşlenir, böylece eşleme dosyası oluşturman gerekmez. Ayarlar › Genel › Yazılım Güncelleme'den güncelle.",
     "OK": "Tamam",
 
     // MARK: - Account setup & Settings › Account
@@ -54,15 +54,15 @@ let turkishStrings: [String: String] = [
     "In use": "Kullanımda",
     "Edit": "Düzenle",
     "Remove": "Kaldır",
-    "No Apple ID saved yet. Add one and SideInstaller will use it for every sign-in.":
-        "Henüz kayıtlı Apple kimliği yok. Bir tane ekle; SideInstaller her oturum açışında onu kullanır.",
+    "No Apple ID saved yet. Add one and Control Center will use it for every sign-in.":
+        "Henüz kayıtlı Apple kimliği yok. Bir tane ekle; Control Center her oturum açışında onu kullanır.",
     "Saved in this iPhone's keychain, and sent only to Apple when signing in. Swipe a row to edit its password or remove it.":
         "Bu iPhone'un anahtar zincirinde saklanır ve yalnızca oturum açılırken Apple'a gönderilir. Parolasını düzenlemek veya silmek için bir satırı kaydır.",
     "Remove this Apple ID?": "Bu Apple kimliği kaldırılsın mı?",
     "“%@” and its saved password will be deleted from this iPhone. Nothing changes on your Apple account.":
         "“%@” ve kayıtlı parolası bu iPhone'dan silinecek. Apple hesabında bir şey değişmez.",
-    "This iPhone's keychain refused to store the password (error %d), so it's kept only until SideInstaller quits.":
-        "Bu iPhone'un anahtar zinciri parolayı saklamayı reddetti (hata %d), bu yüzden yalnızca SideInstaller kapanana kadar tutulur.",
+    "This iPhone's keychain refused to store the password (error %d), so it's kept only until Control Center quits.":
+        "Bu iPhone'un anahtar zinciri parolayı saklamayı reddetti (hata %d), bu yüzden yalnızca Control Center kapanana kadar tutulur.",
     "No Apple ID saved. Add one in Settings › Account.":
         "Kayıtlı Apple kimliği yok. Ayarlar › Hesap bölümünden bir tane ekle.",
     "Add your Apple ID": "Apple kimliğini ekle",
@@ -107,7 +107,7 @@ let turkishStrings: [String: String] = [
     "Tunnel connected": "Tünel bağlı",
     "Tunnel off": "Tünel kapalı",
     "Update available": "Güncelleme mevcut",
-    "SideInstaller %@ is available — you're on %@.": "SideInstaller %@ mevcut — sen %@ sürümündesin.",
+    "Control Center %@ is available — you're on %@.": "Control Center %@ mevcut — sen %@ sürümündesin.",
     "Get the latest version": "En son sürümü al",
 
     // Release notes (About, the update banner's "What's new")
@@ -136,12 +136,12 @@ let turkishStrings: [String: String] = [
     "Replace": "Değiştir",
     "or": "veya",
     "Paste a download link": "Bir indirme bağlantısı yapıştır",
-    "SideInstaller recognizes this as %@ and sets it up just like its own download.":
-        "SideInstaller bunu %@ olarak tanır ve kendi indirmesi gibi kurar.",
+    "Control Center recognizes this as %@ and sets it up just like its own download.":
+        "Control Center bunu %@ olarak tanır ve kendi indirmesi gibi kurar.",
     "Downloading… %d%%": "İndiriliyor… %%%d",
     "iOS %@ required": "iOS %@ gerekli",
-    "This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
-        "Bu iPhone iOS %@ çalıştırıyor; SideInstaller buna yükleme yapamaz. Ayarlar › Genel › Yazılım Güncelleme'den iOS %@ veya sonrasına güncelle.",
+    "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
+        "Bu iPhone iOS %@ çalıştırıyor; Control Center buna yükleme yapamaz. Ayarlar › Genel › Yazılım Güncelleme'den iOS %@ veya sonrasına güncelle.",
     "Pairing code": "Eşleme kodu",
     "Type this into the prompt in Settings.": "Bunu Ayarlar'daki istem alanına yaz.",
     "Install stopped": "Yükleme durdu",
@@ -234,8 +234,8 @@ let turkishStrings: [String: String] = [
     "failed: empty pairing file": "başarısız: boş eşleme dosyası",
     "failed: %@": "başarısız: %@",
     "Pairing is already in progress.": "Eşleme zaten sürüyor.",
-    "Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.":
-        "Yerel Ağ izni kapalı. Ayarlar › SideInstaller › Yerel Ağ'dan aç, sonra yeniden dene.",
+    "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
+        "Yerel Ağ izni kapalı. Ayarlar › Control Center › Yerel Ağ'dan aç, sonra yeniden dene.",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
         "Eşleme boş bir dosya üretti. Eşleme isteğini onayladığından emin ol, sonra yeniden dene.",
 
@@ -259,12 +259,12 @@ let turkishStrings: [String: String] = [
     "Unnamed certificate": "Adsız sertifika",
     "This certificate has no serial number, so it can't be revoked.":
         "Bu sertifikanın seri numarası yok, bu yüzden iptal edilemez.",
-    // Export: the certificate SideInstaller signs with, as a .p12
+    // Export: the certificate Control Center signs with, as a .p12
 
     "This certificate has no serial number, so it can't be exported.":
         "Bu sertifikanın seri numarası yok, bu yüzden dışa aktarılamaz.",
-    "Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
-        "Yalnızca SideInstaller'ın imzaladığı sertifika dışa aktarılabilir: diğerlerinin özel anahtarı, Apple'dan onu isteyen cihazda kalır.",
+    "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
+        "Yalnızca Control Center'ın imzaladığı sertifika dışa aktarılabilir: diğerlerinin özel anahtarı, Apple'dan onu isteyen cihazda kalır.",
     "Couldn't export the certificate: %@": "Sertifika dışa aktarılamadı: %@",
     "Export certificate": "Sertifikayı dışa aktar",
     "Password (optional)": "Parola (isteğe bağlı)",
@@ -272,42 +272,42 @@ let turkishStrings: [String: String] = [
     "Exporting": "Dışa aktarılıyor",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
         "Bu sertifikayı ve özel anahtarını .p12 dosyası olarak kaydeder; başka bir imzalama uygulaması veya bilgisayar bununla imzalayabilir. Dosyayı içe aktarmak için gerekecek bir parola seç veya boş bırak: imzalama uygulamaları parolasız içe aktarır, Mac ise aktarmaz. Dosyayı kendine sakla.",
-    "SideInstaller can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
-        "SideInstaller yalnızca imzaladığı sertifikayı dışa aktarabilir ve bunların hiçbiri o değil: bir sertifikanın özel anahtarı, Apple'dan onu isteyen cihazda kalır.",
-    "SideInstaller signs with this one": "SideInstaller bununla imzalıyor",
-    "SideInstaller itself is signed with this one": "SideInstaller'ın kendisi bununla imzalanmış",
+    "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
+        "Control Center yalnızca imzaladığı sertifikayı dışa aktarabilir ve bunların hiçbiri o değil: bir sertifikanın özel anahtarı, Apple'dan onu isteyen cihazda kalır.",
+    "Control Center signs with this one": "Control Center bununla imzalıyor",
+    "Control Center itself is signed with this one": "Control Center'ın kendisi bununla imzalanmış",
 
     // MARK: - SideStore's certificate (sidestore://certificate)
 
     "Use SideStore's certificate": "SideStore'un sertifikasını kullan",
     "Checking the certificate": "Sertifika kontrol ediliyor",
-    "SideStore opens and sends back its certificate. SideInstaller then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideStore açılır ve sertifikasını geri gönderir. SideInstaller da onunla imzalar; böylece ücretsiz bir Apple kimliğinde iki uygulama birbirinin sertifikasını iptal etmek zorunda kalmaz.",
-    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
-        "Apple bu Apple kimliği için ikinci bir imzalama sertifikası vermez. SideStore elindeki sertifikayı oluşturduysa SideInstaller de onunla imzalayabilir ve hiçbir şey iptal edilmez. İptal etmek yüklemenin sürmesini de sağlar — ama geri alınamaz.",
-    "If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.":
-        "SideStore oluşturduysa yukarıda “SideStore'un sertifikasını kullan”a dokun: SideInstaller de onunla imzalar ve hiçbir şey iptal edilmez.",
-    "SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
-        "SideInstaller bundan sonra “%@” ile imzalıyor. Hiçbir şey iptal edilmedi, bu yüzden zaten bununla imzalanmış uygulamalar çalışmaya devam eder.",
-    "SideInstaller already signs with “%@”.": "SideInstaller zaten “%@” ile imzalıyor.",
+    "SideStore opens and sends back its certificate. Control Center then signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "SideStore açılır ve sertifikasını geri gönderir. Control Center da onunla imzalar; böylece ücretsiz bir Apple kimliğinde iki uygulama birbirinin sertifikasını iptal etmek zorunda kalmaz.",
+    "Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.":
+        "Apple bu Apple kimliği için ikinci bir imzalama sertifikası vermez. SideStore elindeki sertifikayı oluşturduysa Control Center de onunla imzalayabilir ve hiçbir şey iptal edilmez. İptal etmek yüklemenin sürmesini de sağlar — ama geri alınamaz.",
+    "If SideStore made it, tap “Use SideStore's certificate” above: Control Center signs with that one too, and nothing is revoked.":
+        "SideStore oluşturduysa yukarıda “SideStore'un sertifikasını kullan”a dokun: Control Center de onunla imzalar ve hiçbir şey iptal edilmez.",
+    "Control Center signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.":
+        "Control Center bundan sonra “%@” ile imzalıyor. Hiçbir şey iptal edilmedi, bu yüzden zaten bununla imzalanmış uygulamalar çalışmaya devam eder.",
+    "Control Center already signs with “%@”.": "Control Center zaten “%@” ile imzalıyor.",
     "That certificate isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID (SideStore may be signed in with a different one). Nothing was changed.":
         "Bu sertifika bu Apple kimliğine ait değil: iptal edilmiş veya başka bir Apple kimliğine ait (SideStore farklı bir hesapla oturum açmış olabilir). Hiçbir şey değişmedi.",
     "The certificate siboot left isn't one of this Apple ID's: it has been revoked, or siboot signed in with another Apple ID. Nothing was changed.":
         "siboot'un bıraktığı sertifika bu Apple kimliğine ait değil: iptal edilmiş veya siboot başka bir Apple kimliğiyle oturum açmış. Hiçbir şey değişmedi.",
-    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.":
-        "siboot'un bıraktığı sertifika, onunla bıraktığı parolayla açılamadı. Hiçbir şey değişmedi. Aynı sertifikayla imzalamak için SideInstaller'ı siboot ile yeniden yükle.",
+    "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
+        "siboot'un bıraktığı sertifika, onunla bıraktığı parolayla açılamadı. Hiçbir şey değişmedi. Aynı sertifikayla imzalamak için Control Center'ı siboot ile yeniden yükle.",
     "Couldn't use that certificate: %@": "Bu sertifika kullanılamadı: %@",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "Bu iPhone'da SideStore yüklü değil, bu yüzden ondan alınacak sertifika yok.",
-    "Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
-        "LiveContainer içinde SideStore sertifikasını SideInstaller'a geri gönderemez ve LiveContainer henüz bir tane tutmuyor. LiveContainer'ın Ayarlar sekmesinde “Sertifikayı SideStore'dan içe aktar”a dokun (sertifikası yoksa önce SideStore'da oturum aç), sonra burada yeniden dene.",
+    "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
+        "LiveContainer içinde SideStore sertifikasını Control Center'a geri gönderemez ve LiveContainer henüz bir tane tutmuyor. LiveContainer'ın Ayarlar sekmesinde “Sertifikayı SideStore'dan içe aktar”a dokun (sertifikası yoksa önce SideStore'da oturum aç), sonra burada yeniden dene.",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "LiveContainer'ın SideStore için tuttuğu sertifika bu Apple kimliğine ait değil: iptal edilmiş veya başka bir Apple kimliğine ait. Hiçbir şey değiştirilmedi. SideStore o zamandan beri yeni bir tane oluşturduysa LiveContainer'ın Ayarlar sekmesinde “Sertifikayı SideStore'dan yenile”ye dokun, sonra burada yeniden dene.",
-    "SideInstaller takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
-        "SideInstaller, SideStore'un sertifikasını LiveContainer'dan alır ve onunla da imzalar; böylece ücretsiz bir Apple kimliğinde iki uygulama birbirininkini iptal etmek zorunda kalmaz.",
+    "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
+        "Control Center, SideStore'un sertifikasını LiveContainer'dan alır ve onunla da imzalar; böylece ücretsiz bir Apple kimliğinde iki uygulama birbirininkini iptal etmek zorunda kalmaz.",
     "Sign with this certificate?": "Bu sertifika ile imzalansın mı?",
-    "A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
-        "Bir bağlantı SideInstaller'a bir imzalama sertifikası gönderdi. Yalnızca sen istediysen kullan: SideInstaller bundan sonra kendi sertifikası yerine bununla uygulamaları imzalayacak. Yalnızca Apple kimliğinin sertifikalarından biri ise kullanılır.",
+    "A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates.":
+        "Bir bağlantı Control Center'a bir imzalama sertifikası gönderdi. Yalnızca sen istediysen kullan: Control Center bundan sonra kendi sertifikası yerine bununla uygulamaları imzalayacak. Yalnızca Apple kimliğinin sertifikalarından biri ise kullanılır.",
     "Use it": "Kullan",
     "That link was meant to carry a signing certificate, but what it holds can't be read.":
         "Bu bağlantı bir imzalama sertifikası taşıyacaktı, ancak içeriği okunamıyor.",
@@ -410,8 +410,8 @@ let turkishStrings: [String: String] = [
     "%d App ID": "%d App ID",
     "%d App IDs": "%d App ID",
     "No App IDs": "App ID yok",
-    "This Apple ID hasn't registered any apps yet. Install something with SideInstaller first, then come back.":
-        "Bu Apple kimliği henüz hiç uygulama kaydetmemiş. Önce SideInstaller ile bir şey yükle, sonra dön.",
+    "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
+        "Bu Apple kimliği henüz hiç uygulama kaydetmemiş. Önce Control Center ile bir şey yükle, sonra dön.",
     "Memory and performance": "Bellek ve performans",
     "Other free capabilities": "Diğer ücretsiz yetenekler",
     "Beta": "Beta",
@@ -429,8 +429,8 @@ let turkishStrings: [String: String] = [
     "Reading the device": "Cihaz okunuyor",
     // Refresh all: signing the installed apps again.
 
-    "iOS %@ isn't supported — SideInstaller needs iOS %@ or later.":
-        "iOS %@ desteklenmiyor — SideInstaller iOS %@ veya sonrasını ister.",
+    "iOS %@ isn't supported — Control Center needs iOS %@ or later.":
+        "iOS %@ desteklenmiyor — Control Center iOS %@ veya sonrasını ister.",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). Under Tools › Certificates, use SideStore's certificate or revoke that one, then refresh again.":
         "Apple bu Apple kimliği için imzalama sertifikası vermiyor: zaten bir tane olduğunu bildiriyor (hata 7460). Araçlar › Sertifikalar altında SideStore'un sertifikasını kullan veya onu iptal et, sonra yeniden yenile.",
     "An install is already running. Wait for it to finish, then refresh.":
@@ -457,10 +457,10 @@ let turkishStrings: [String: String] = [
     "Waiting": "Bekliyor",
     "In progress": "Devam ediyor",
     "Failed": "Başarısız",
-    "%d app here has no IPA in SideInstaller, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
-        "Buradaki %d uygulamanın SideInstaller'da IPA'sı yok, bu yüzden bu sayfadan yenilenemez. Onu yükleyen uygulamada yenile veya önce .ipa dosyasını içe aktar.",
-    "%d apps here have no IPA in SideInstaller, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
-        "Buradaki %d uygulamanın SideInstaller'da IPA'sı yok, bu yüzden bu sayfadan yenilenemez. Onları yükleyen uygulamada yenile veya önce .ipa dosyalarını içe aktar.",
+    "%d app here has no IPA in Control Center, so it can't be refreshed from this page. Refresh it in whatever installed it, or import its .ipa first.":
+        "Buradaki %d uygulamanın Control Center'da IPA'sı yok, bu yüzden bu sayfadan yenilenemez. Onu yükleyen uygulamada yenile veya önce .ipa dosyasını içe aktar.",
+    "%d apps here have no IPA in Control Center, so they can't be refreshed from this page. Refresh them in whatever installed them, or import their .ipa first.":
+        "Buradaki %d uygulamanın Control Center'da IPA'sı yok, bu yüzden bu sayfadan yenilenemez. Onları yükleyen uygulamada yenile veya önce .ipa dosyalarını içe aktar.",
     "%d app": "%d uygulama",
     "%d apps": "%d uygulama",
     "%d app needs refreshing": "%d uygulamanın yenilenmesi gerekiyor",
@@ -497,7 +497,7 @@ let turkishStrings: [String: String] = [
     "Side by Side": "Side by Side",
     "Pair with their iPhone": "Diğer iPhone ile eşle",
     "Sign in to their Apple ID": "iPhone sahibinin Apple kimliğiyle oturum aç",
-    "Download SideInstaller": "SideInstaller'ı indir",
+    "Download Control Center": "Control Center'ı indir",
     "Install on their iPhone": "Diğer iPhone'a yükle",
     "The iPhone that paired was this one. Pair from their iPhone's Settings instead. To install on this iPhone, use the Install tab.":
         "Eşlenen iPhone bu iPhone'du. Bunun yerine diğer iPhone'un Ayarlar'ından eşle. Bu iPhone'a yüklemek için Yükle sekmesini kullan.",
@@ -506,8 +506,8 @@ let turkishStrings: [String: String] = [
         "Wi-Fi kapalı. Bunun çalışması için her iki iPhone'un da aynı Wi-Fi ağında olması gerekir.",
     "The release download wasn't an IPA. GitHub may be returning an error page, so try again in a minute.":
         "İndirilen sürüm bir IPA değildi. GitHub bir hata sayfası döndürüyor olabilir, bir dakika sonra yeniden dene.",
-    "Couldn't download the latest SideInstaller release: %@": "En son SideInstaller sürümü indirilemedi: %@",
-    "No SideInstaller IPA downloaded.": "SideInstaller IPA indirilmedi.",
+    "Couldn't download the latest Control Center release: %@": "En son Control Center sürümü indirilemedi: %@",
+    "No Control Center IPA downloaded.": "Control Center IPA indirilmedi.",
     "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists (error 7460). One has to be revoked first. Use the Certificates tool if this is the Apple ID saved in Settings › Account, or developer.apple.com signed in as it otherwise.":
         "Apple bu Apple kimliği için imzalama sertifikası vermiyor: zaten bir tane olduğunu bildiriyor (hata 7460). Önce birinin iptal edilmesi gerekir. Bu Ayarlar › Hesap'ta kayıtlı Apple kimliğiyse Sertifikalar aracıyla; değilse developer.apple.com'da o hesapla oturum açarak.",
     "Apple wouldn't register their iPhone with this Apple ID's developer team, so it won't issue a provisioning profile. %@":
@@ -516,8 +516,8 @@ let turkishStrings: [String: String] = [
     "The link to their iPhone dropped. Start again.": "Diğer iPhone ile bağlantı koptu. Yeniden başla.",
     "Set up someone else's iPhone": "Başkasının iPhone'unu kur",
     "Same Wi-Fi network": "Aynı Wi-Fi ağı",
-    "Their iPhone needs iOS %@ — SideInstaller pairs itself once it's installed, and nothing older can.":
-        "Diğer iPhone'da iOS %@ gerekir — SideInstaller yüklendikten sonra kendini eşler, daha eski bir sürüm bunu yapamaz.",
+    "Their iPhone needs iOS %@ — Control Center pairs itself once it's installed, and nothing older can.":
+        "Diğer iPhone'da iOS %@ gerekir — Control Center yüklendikten sonra kendini eşler, daha eski bir sürüm bunu yapamaz.",
     "Apple ID to sign with": "İmzalamak için Apple kimliği",
     "Tip: Use the iPhone/iPad owner's Apple account credentials": "İpucu: iPhone/iPad sahibinin Apple hesap bilgilerini kullan",
     "Use my saved Apple ID instead": "Bunun yerine kayıtlı Apple kimliğimi kullan",
@@ -534,13 +534,13 @@ let turkishStrings: [String: String] = [
     "Type the code that appears here into the prompt on their iPhone.":
         "Burada görünen kodu diğer iPhone'daki istem alanına yaz.",
     "Type this into the prompt on their iPhone.": "Bunu diğer iPhone'daki istem alanına yaz.",
-    "SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again.":
-        "SideInstaller zaten bir iPhone'un eşlenmesini bekliyor: Yükle sekmesinden, Eşleme sayfasından veya buradaki önceki bir denemeden. O eşlemeyi bitir veya SideInstaller'ı kapatıp aç, sonra yeniden dene.",
+    "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
+        "Control Center zaten bir iPhone'un eşlenmesini bekliyor: Yükle sekmesinden, Eşleme sayfasından veya buradaki önceki bir denemeden. O eşlemeyi bitir veya Control Center'ı kapatıp aç, sonra yeniden dene.",
     "Pairing with their iPhone didn't finish: %@": "Diğer iPhone ile eşleme tamamlanmadı: %@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "%@ adresindeki diğer iPhone bağlantıyı reddetti. Yalnızca Geliştirici Modu açıkken bağlantı kabul eder ve iOS her yeniden başlatmadan sonra Geliştirici Modu'nu yeniden onaylatır: diğer iPhone'da Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'ndan aç, sonra yeniden dene.",
-    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "Diğer iPhone'a %@ adresinden ulaşılamadı. İki iPhone'un aynı Wi-Fi ağında olduğunu ve bu iPhone'un Ayarlar'ında SideInstaller için Yerel Ağ'ın açık olduğunu kontrol et. Misafir ve genel ağlar cihazların birbirine ulaşmasını sıkça engeller.",
+    "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "Diğer iPhone'a %@ adresinden ulaşılamadı. İki iPhone'un aynı Wi-Fi ağında olduğunu ve bu iPhone'un Ayarlar'ında Control Center için Yerel Ağ'ın açık olduğunu kontrol et. Misafir ve genel ağlar cihazların birbirine ulaşmasını sıkça engeller.",
     "The link to their iPhone didn't come up: %@": "Diğer iPhone ile bağlantı kurulamadı: %@",
     "%d%% downloaded": "%%%d indirildi",
     "%d%% uploaded": "%%%d yüklendi",
@@ -640,10 +640,10 @@ let turkishStrings: [String: String] = [
     "Starts with %@": "%@ ile başlar",
     "Auto starts with the server that signed in last, then tries the others, the ones most likely to work first.":
         "Otomatik, en son oturum açılan sunucuyla başlar, sonra diğerlerini dener; önce çalışması en olası olanları dener.",
-    "Only this server is tried. If it fails, so does sign-in: choose Auto to have SideInstaller try the others.":
+    "Only this server is tried. If it fails, so does sign-in: choose Auto to have Control Center try the others.":
         "Yalnızca bu sunucu denenir. Başarısız olursa oturum açma da başarısız olur: diğerlerini denemesi için Otomatik'i seç.",
-    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.":
-        "Yalnızca Ayarlar › Anisette sunucusu'nda seçilen sunucu denendi. Biri başarısız olunca SideInstaller'ın diğerlerini denemesi için orada Otomatik'i seç.",
+    "Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let Control Center try the others when one fails.":
+        "Yalnızca Ayarlar › Anisette sunucusu'nda seçilen sunucu denendi. Biri başarısız olunca Control Center'ın diğerlerini denemesi için orada Otomatik'i seç.",
     "Device IP": "Cihaz IP",
     "Advanced": "Gelişmiş",
     "Clear": "Temizle",
@@ -715,28 +715,28 @@ let turkishStrings: [String: String] = [
     "Apple ID sign-in failed on %@. Error: %@": "%@ üzerinde Apple kimliği oturum açma başarısız. Hata: %@",
     "Apple ID sign-in failed on %@. Error via %@: %@":
         "%@ üzerinde Apple kimliği oturum açma başarısız. %@ üzerinden hata: %@",
-    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.":
-        "Apple'ın oturum açma sunucusu isteği reddetti (HTTP 503). Parolan veya anisette sunucusu değil; daha fazla sunucu denemek yardımcı olmaz. Daha sonra yeniden dene veya SideInstaller'ı güncelle.",
+    "Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update Control Center.":
+        "Apple'ın oturum açma sunucusu isteği reddetti (HTTP 503). Parolan veya anisette sunucusu değil; daha fazla sunucu denemek yardımcı olmaz. Daha sonra yeniden dene veya Control Center'ı güncelle.",
     "“%@” makes its anisette data with Apple's Android library, and Apple now refuses to finish signing in through those servers (error -80046), after your password and code. In Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "“%@” anisette verisini Apple'ın Android kütüphanesiyle üretir ve Apple artık bu sunucular üzerinden oturum açmayı tamamlamayı reddediyor (hata -80046), parola ve kodundan sonra. Ayarlar › Anisette sunucusu'nda Otomatik veya “SideStore (New)” gibi bir Mac sunucusu seç.",
-    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.":
-        "Apple oturum açmayı tamamlamayı reddetti (hata -80046), hâlâ kabul ettiği türden bir Mac anisette sunucusu üzerinden bile. Daha sonra yeniden dene veya SideInstaller güncellemesi kontrol et.",
+    "Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a Control Center update.":
+        "Apple oturum açmayı tamamlamayı reddetti (hata -80046), hâlâ kabul ettiği türden bir Mac anisette sunucusu üzerinden bile. Daha sonra yeniden dene veya Control Center güncellemesi kontrol et.",
     "Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.":
         "Apple, “%@” üzerinden oturum açmayı tamamlamayı reddetti (hata -80046). Artık yalnızca macOS kütüphanesindeki anisette sunucuları üzerinden oturum açmayı kabul ediyor: Ayarlar › Anisette sunucusu'nda Otomatik veya “SideStore (New)” gibi bir Mac sunucusu seç.",
     "Apple won't send a code by text or call to this sign-in, so it was sent to your Apple devices.":
         "Apple bu oturum açma için kodu mesaj veya aramayla göndermiyor; bu yüzden Apple cihazlarına gönderildi.",
     "Apple didn't confirm sending a code to your Apple devices. If one arrived, enter it; if not, try another way.":
         "Apple, Apple cihazlarına kod gönderdiğini doğrulamadı. Biri geldiyse gir; gelmediyse başka bir yol dene.",
-    "SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
-        "Bu iPhone internete bağlı olsa da SideInstaller Apple'ın oturum açma sunucusuna (gsa.apple.com) ulaşamıyor. Bir şey engelliyor: güvenlik duvarı, DNS filtresi veya reklam engelleyici, Ekran Süresi içerik kısıtlamaları veya başka bir VPN uygulaması. Kapat veya başka ağ dene, sonra yeniden dene.",
-    "SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
-        "SideInstaller Apple'a ulaşamıyor: Hücresel Veri kapalı. Ayarlar › Hücresel'de SideInstaller'ı aç veya interneti olan bir Wi-Fi ağına bağlan, sonra yeniden dene.",
-    "SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.":
-        "SideInstaller Apple'a ulaşamıyor: iOS Wi-Fi kullanmasına izin vermiyor. Ayarlar › Uygulamalar › SideInstaller › Kablosuz Veri'de WLAN ve Hücresel Veri'yi seç, sonra yeniden dene.",
-    "SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
-        "SideInstaller Apple'a ulaşamıyor: tüm trafiği taşıyan bir VPN bağlantısı kesik; iOS trafiği tutuyor. Yeniden bağlan veya kill switch / İstek Üzerine Bağlan'ı kapat, sonra yeniden dene.",
-    "SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
-        "SideInstaller Apple'a ulaşamıyor: bu iPhone'un internet bağlantısı yok. Wi-Fi'ye bağlan veya hücresel veriyi aç, sonra yeniden dene.",
+    "Control Center can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.":
+        "Bu iPhone internete bağlı olsa da Control Center Apple'ın oturum açma sunucusuna (gsa.apple.com) ulaşamıyor. Bir şey engelliyor: güvenlik duvarı, DNS filtresi veya reklam engelleyici, Ekran Süresi içerik kısıtlamaları veya başka bir VPN uygulaması. Kapat veya başka ağ dene, sonra yeniden dene.",
+    "Control Center can't reach Apple: Cellular Data is turned off for it. Turn Control Center on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.":
+        "Control Center Apple'a ulaşamıyor: Hücresel Veri kapalı. Ayarlar › Hücresel'de Control Center'ı aç veya interneti olan bir Wi-Fi ağına bağlan, sonra yeniden dene.",
+    "Control Center can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › Control Center › Wireless Data, choose WLAN & Cellular Data, then try again.":
+        "Control Center Apple'a ulaşamıyor: iOS Wi-Fi kullanmasına izin vermiyor. Ayarlar › Uygulamalar › Control Center › Kablosuz Veri'de WLAN ve Hücresel Veri'yi seç, sonra yeniden dene.",
+    "Control Center can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.":
+        "Control Center Apple'a ulaşamıyor: tüm trafiği taşıyan bir VPN bağlantısı kesik; iOS trafiği tutuyor. Yeniden bağlan veya kill switch / İstek Üzerine Bağlan'ı kapat, sonra yeniden dene.",
+    "Control Center can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.":
+        "Control Center Apple'a ulaşamıyor: bu iPhone'un internet bağlantısı yok. Wi-Fi'ye bağlan veya hücresel veriyi aç, sonra yeniden dene.",
     "Apple is temporarily limiting sign-ins for this Apple ID or network (HTTP 429). Trying other servers won't help, and every attempt can extend the wait, so leave it a while before signing in again.":
         "Apple bu Apple kimliği veya ağ için oturum açmaları geçici olarak sınırlıyor (HTTP 429). Diğer sunucuları denemek yardımcı olmaz ve her deneme beklemeyi uzatabilir; yeniden oturum açmadan önce bir süre bekle.",
     "If you're sure the password is right, Apple may be limiting sign-in attempts: wait a while before trying again.":
@@ -764,16 +764,16 @@ let turkishStrings: [String: String] = [
     "No IPA imported yet. Tap “Import .ipa” and pick one.":
         "Henüz IPA içe aktarılmadı. “.ipa içe aktar”a dokun ve bir tane seç.",
     "Couldn't import %@: %@": "%@ içe aktarılamadı: %@",
-    "That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from.":
-        "Bu, SideInstaller'ın indirebileceği bir bağlantı değil. .ipa'nın indirildiği tam https:// adresini yapıştır.",
+    "That isn't a link Control Center can download. Paste the whole https:// address the .ipa downloads from.":
+        "Bu, Control Center'ın indirebileceği bir bağlantı değil. .ipa'nın indirildiği tam https:// adresini yapıştır.",
     "That link didn't return an IPA. It has to download the file itself — a page that only links to the .ipa, or one that asks you to sign in first, arrives here as a web page.":
         "Bu bağlantı bir IPA döndürmedi. Dosyanın kendisini indirmesi gerekir — yalnızca .ipa'ya bağlantı veren ya da önce oturum açmanı isteyen bir sayfa buraya web sayfası olarak gelir.",
     "Couldn't download that link: %@": "Bu bağlantı indirilemedi: %@",
     "there's nothing to download for a custom IPA — import one first":
         "özel IPA için indirilecek bir şey yok — önce bir tane içe aktar",
     "your app": "uygulaman",
-    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
-        "Apple bu Apple kimliği için imzalama sertifikası vermiyor: zaten bir tane olduğunu veya isteğin hâlâ beklemede olduğunu bildiriyor (hata 7460). SideInstaller oradaki sertifikayı yeniden kullanamadı, bu yüzden değiştirmek yerine durdu. Yukarıdaki adımlara bak.",
+    "Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). Control Center couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.":
+        "Apple bu Apple kimliği için imzalama sertifikası vermiyor: zaten bir tane olduğunu veya isteğin hâlâ beklemede olduğunu bildiriyor (hata 7460). Control Center oradaki sertifikayı yeniden kullanamadı, bu yüzden değiştirmek yerine durdu. Yukarıdaki adımlara bak.",
     " (UDID %@)": " (UDID %@)",
     "Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.":
         "Bu iPhone%@ Apple kimliğinin geliştirici ekibine kaydedilemedi; Apple sağlama profili vermiyor. %@ — yukarıdaki adımlara bak.",
@@ -781,56 +781,56 @@ let turkishStrings: [String: String] = [
     "Import an .ipa first": "Önce bir .ipa içe aktar",
     "Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive.":
         "Yukarıda “.ipa içe aktar”a dokun ve dosyayı seç — Dosyalar uygulamasının erişebildiği her yerde olabilir; iCloud Drive veya USB sürücü dahil.",
-    "Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself.":
-        "Veya o düğmenin altında doğrudan indirme bağlantısı yapıştır; SideInstaller .ipa'yı kendisi alır.",
-    "Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker.":
-        "Veya Dosyalar uygulamasını aç, .ipa'ya basılı tut, Paylaş'a dokun ve SideInstaller'ı seç — seçici olmadan dosyayı iletir.",
-    "Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it.":
-        "Veya Dosyalar › iPhone'umda › SideInstaller'a kopyala; SideInstaller orada da bulur.",
+    "Or paste a direct download link under that button, and Control Center fetches the .ipa itself.":
+        "Veya o düğmenin altında doğrudan indirme bağlantısı yapıştır; Control Center .ipa'yı kendisi alır.",
+    "Or open the Files app, press and hold the .ipa, tap Share, and pick Control Center — that hands the file over without the picker.":
+        "Veya Dosyalar uygulamasını aç, .ipa'ya basılı tut, Paylaş'a dokun ve Control Center'ı seç — seçici olmadan dosyayı iletir.",
+    "Or copy it into Files › On My iPhone › Control Center, where Control Center also finds it.":
+        "Veya Dosyalar › iPhone'umda › Control Center'a kopyala; Control Center orada da bulur.",
     "This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here.":
         "GitHub'ın engellendiği yerlerde yol bu: IPA'yı herhangi bir cihazda indir, buraya getir ve buradan yükle.",
     "Bring the .ipa yourself": ".ipa'yı kendin getir",
     "%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.":
         "%@, GitHub deposu çevrimdışıyken indirilemez. Diğer uygulamalar her zamanki gibi yüklenir.",
-    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.":
-        "Yine de yüklemek için .ipa'sını güvendiğin bir yerden al, adını %@ koy ve Dosyalar › iPhone'umda › SideInstaller'a kopyala.",
-    "Then tap Install again — SideInstaller uses your file instead of downloading one.":
-        "Sonra Yükle'ye yeniden dokun — SideInstaller indirmek yerine senin dosyanı kullanır.",
+    "To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › Control Center.":
+        "Yine de yüklemek için .ipa'sını güvendiğin bir yerden al, adını %@ koy ve Dosyalar › iPhone'umda › Control Center'a kopyala.",
+    "Then tap Install again — Control Center uses your file instead of downloading one.":
+        "Sonra Yükle'ye yeniden dokun — Control Center indirmek yerine senin dosyanı kullanır.",
     "Tap “Get the .ipa” below and save the file, or download it on another device and bring it over.":
         "Aşağıda “.ipa'yı al”a dokunup dosyayı kaydet veya başka cihazda indirip buraya getir.",
-    "Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.":
-        "SideInstaller'a dön, Yükle altında Özel .ipa'yı seç, “.ipa içe aktar”a dokun ve dosyayı seç. SideInstaller %@ olarak tanır ve kendi indirmesi gibi kurar.",
+    "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
+        "Control Center'a dön, Yükle altında Özel .ipa'yı seç, “.ipa içe aktar”a dokun ve dosyayı seç. Control Center %@ olarak tanır ve kendi indirmesi gibi kurar.",
     "Get the .ipa": ".ipa'yı al",
     "Pair this iPhone in Settings": "Bu iPhone'u Ayarlar'da eşle",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "Ayarlar uygulamasını aç, sonra Gizlilik ve Güvenlik › Geliştirici Modu'na git.",
-    "Tap “Pair with SideInstaller”.": "“SideInstaller ile eşle”ye dokun.",
+    "Tap “Pair with Control Center”.": "“Control Center ile eşle”ye dokun.",
     "Enter your iPhone’s passcode if it asks for it.": "Sorarsa iPhone'unun parolasını gir.",
-    "Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings.":
-        "SideInstaller'a dön, gösterdiği kodu oku, sonra aynı kodu Ayarlar'daki istem alanına yaz.",
-    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.":
-        "Ekranın üstünde görünen kodu Ayarlar'daki istem alanına yaz. Hiçbiri görünmezse okumak için SideInstaller'a dön.",
-    "Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings.":
-        "SideInstaller istediğinde bildirimlere izin ver: eşleme kodunun Ayarlar'da sana ulaşması böyle olur.",
+    "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
+        "Control Center'a dön, gösterdiği kodu oku, sonra aynı kodu Ayarlar'daki istem alanına yaz.",
+    "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
+        "Ekranın üstünde görünen kodu Ayarlar'daki istem alanına yaz. Hiçbiri görünmezse okumak için Control Center'a dön.",
+    "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
+        "Control Center istediğinde bildirimlere izin ver: eşleme kodunun Ayarlar'da sana ulaşması böyle olur.",
     // The pairing Live Activity
 
-    "Privacy & Security › Developer Mode › Pair with SideInstaller":
-        "Gizlilik ve Güvenlik › Geliştirici Modu › SideInstaller ile eşle",
+    "Privacy & Security › Developer Mode › Pair with Control Center":
+        "Gizlilik ve Güvenlik › Geliştirici Modu › Control Center ile eşle",
     "Paired": "Eşlendi",
-    "Tap to return to SideInstaller.": "SideInstaller'a dönmek için dokun.",
+    "Tap to return to Control Center.": "Control Center'a dönmek için dokun.",
     // The install's progress outside the app
 
     "Installing %@": "%@ yükleniyor",
     "Paused": "Duraklatıldı",
-    "Open SideInstaller to finish the install.": "Yüklemeyi bitirmek için SideInstaller'ı aç.",
+    "Open Control Center to finish the install.": "Yüklemeyi bitirmek için Control Center'ı aç.",
     "Check the App IDs it needs, then tap Install.": "İhtiyacı olan App ID'leri kontrol et, sonra Yükle'ye dokun.",
     "Tap Trust": "Güven'e dokun",
     "Unlock this iPhone and tap Trust when it asks.": "Bu iPhone'un kilidini aç ve sorduğunda Güven'e dokun.",
     "A signing certificate already exists": "Bir imzalama sertifikası zaten var",
     "Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending.":
         "Apple hata 7460 döndürdü: bu Apple kimliğinde zaten bir iOS geliştirici sertifikası var veya isteği hâlâ beklemede.",
-    "SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
-        "SideInstaller onu yeniden kullanamadı. Sertifika başka yerde verildiğinde olur — AltStore, SideStore, Sideloadly veya başka cihazdaki Xcode — bu yüzden gereken özel anahtar bu iPhone'da değil.",
+    "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
+        "Control Center onu yeniden kullanamadı. Sertifika başka yerde verildiğinde olur — AltStore, SideStore, Sideloadly veya başka cihazdaki Xcode — bu yüzden gereken özel anahtar bu iPhone'da değil.",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
         "Yukarıda “İptal et ve yeniden dene”yi kullan veya Araçlar sekmesinde Sertifikalar'ı aç, “Sertifikaları yükle”ye dokun ve oradan iptal et.",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
@@ -847,8 +847,8 @@ let turkishStrings: [String: String] = [
         "Apple güvenlik nedeniyle bu Apple Hesabını kilitledi; genellikle çok fazla oturum açma denemesinden sonra. Kilit açılana kadar her oturum açma başarısız olur; şimdilik Yükle'ye yeniden dokunmak yardımcı olmaz.",
     "Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password.":
         "iForgot'u aç, bu Apple Hesabının e-postasını gir ve kilidi açıp parolayı sıfırlamak için Apple'ın adımlarını izle.",
-    "Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
-        "SideInstaller'a dön, Ayarlar › Hesap'ı aç, bu Apple kimliğinde sola kaydır, Düzenle'ye dokun ve yeni parolayı gir.",
+    "Back in Control Center, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password.":
+        "Control Center'a dön, Ayarlar › Hesap'ı aç, bu Apple kimliğinde sola kaydır, Düzenle'ye dokun ve yeni parolayı gir.",
     "Then tap Install again.": "Sonra Yükle'ye yeniden dokun.",
     "Open iForgot": "iForgot'u aç",
     "Apple won't let this Apple Account use developer services because of its owner's age (error 1102). Sign in with an adult's Apple Account instead.":
@@ -858,8 +858,8 @@ let turkishStrings: [String: String] = [
     "This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.":
         "Bu iPhone'da ücretsiz Apple kimliğiyle imzalanmış üç uygulama var — iOS'un izin verdiği en fazla, süresi dolmuşlar dahil. Birini sil, sonra yeniden dene.",
     "This Apple Account can't sign apps": "Bu Apple Hesabı uygulama imzalayamaz",
-    "Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
-        "Apple, SideInstaller'ın uygulamaları imzaladığı geliştirici hizmetlerini yalnızca yetişkinlere açar ve bu Apple Hesabının daha genç birine ait olduğunu bildiriyor (hata 1102).",
+    "Apple only lets adults use the developer services Control Center signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102).":
+        "Apple, Control Center'ın uygulamaları imzaladığı geliştirici hizmetlerini yalnızca yetişkinlere açar ve bu Apple Hesabının daha genç birine ait olduğunu bildiriyor (hata 1102).",
     "Sign in with an adult's Apple Account instead: open Settings › Account and add it there.":
         "Bunun yerine bir yetişkinin Apple Hesabıyla oturum aç: Ayarlar › Hesap'ı aç ve oraya ekle.",
     "Apple won't let this Apple Account use developer services until its email address is verified (error 2160). Verify it at account.apple.com, then try again.":
@@ -871,8 +871,8 @@ let turkishStrings: [String: String] = [
         "account.apple.com'da bu Apple Hesabıyla oturum aç ve Apple istediğinde e-posta adresini doğrula. Apple kodu veya bağlantıyı o adrese gönderir; spam klasörünü de kontrol et.",
     "Open Apple Account": "Apple Hesabını aç",
     "No App IDs left this week": "Bu hafta App ID kalmadı",
-    "Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
-        "SideInstaller'ın imzaladığı her uygulama bir App ID ister; uzantıları da onu paylaşır. Ücretsiz Apple kimliği haftada 10 tane kaydedebilir ve her biri 7 gün sayılır.",
+    "Every app Control Center signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days.":
+        "Control Center'ın imzaladığı her uygulama bir App ID ister; uzantıları da onu paylaşır. Ücretsiz Apple kimliği haftada 10 tane kaydedebilir ve her biri 7 gün sayılır.",
     "They can't be deleted sooner. Wait until some expire, then tap Install again.":
         "Daha erken silinemezler. Bazılarının süresi dolana kadar bekle, sonra Yükle'ye yeniden dokun.",
     "Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again.":
@@ -916,16 +916,16 @@ let turkishStrings: [String: String] = [
     "Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.":
         "Seçtiğin sertifikayla imzalanmış her uygulama, her cihazda açılmayı bırakır — AltStore, SideStore veya bilgisayarla yüklenenler dahil. Bu geri alınamaz. Yükleme hemen ardından yeniden dener.",
     " (expired)": " (süresi dolmuş)",
-    " (signed SideInstaller)": " (SideInstaller'ı imzaladı)",
-    "Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.":
-        "SideInstaller'ın kendisinin imzalandığı sertifikayı iptal etmek, yeniden yüklenene kadar onun da açılmasını engeller.",
+    " (signed Control Center)": " (Control Center'ı imzaladı)",
+    "Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.":
+        "Control Center'ın kendisinin imzalandığı sertifikayı iptal etmek, yeniden yüklenene kadar onun da açılmasını engeller.",
     "Couldn't register this device": "Bu cihaz kaydedilemedi",
     "Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets.":
         "Apple kimliğin kayıtlı cihaz sınırına ulaştı. Ücretsiz hesaplar yılda yalnızca birkaç cihaz kaydedebilir ve yıl sıfırlanana kadar eskileri kaldıramaz.",
     "Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again.":
         "En kolay çözüm: yukarıdaki alanlara farklı (veya yedek) bir Apple kimliği yaz, sonra Yükle'ye yeniden dokun.",
-    "SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
-        "SideInstaller bu iPhone'u Apple kimliğinin geliştirici ekibine otomatik ekleyemedi. Yükle'ye yeniden dokunmak sıkça işe yarar — Apple'ın geliştirici hizmeti bazen kısa süre kullanılamaz.",
+    "Control Center couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable.":
+        "Control Center bu iPhone'u Apple kimliğinin geliştirici ekibine otomatik ekleyemedi. Yükle'ye yeniden dokunmak sıkça işe yarar — Apple'ın geliştirici hizmeti bazen kısa süre kullanılamaz.",
     "If it keeps failing, add the device by hand. Its UDID is:": "Hata sürerse cihazı elle ekle. UDID'si:",
     "Paste that into the “Register a Device” form in the Apple Developer portal (this requires a paid Apple Developer account), then tap Install again.":
         "Bunu Apple Developer portalındaki “Register a Device” formuna yapıştır (ücretli Apple Developer hesabı gerekir), sonra Yükle'ye yeniden dokun.",
@@ -949,16 +949,16 @@ let turkishStrings: [String: String] = [
 
     "About": "Hakkında",
     "Version %@ (%@)": "Sürüm %@ (%@)",
-    "SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
-        "SideInstaller, bilgisayar olmadan SideStore ve LiveContainer'ı doğrudan iPhone'una yükler.",
+    "Control Center installs SideStore and LiveContainer straight onto your iPhone, with no PC involved.":
+        "Control Center, bilgisayar olmadan SideStore ve LiveContainer'ı doğrudan iPhone'una yükler.",
     "Links": "Bağlantılar",
     "Source code": "Kaynak kodu",
     "Support the project": "Projeyi destekle",
     "Crypto": "Kripto",
     "Donation wallets for Bitcoin, Ethereum and Solana.": "Bitcoin, Ethereum ve Solana bağış cüzdanları.",
     "Crypto donations": "Kripto bağışları",
-    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you.":
-        "Bağışlar tamamen isteğe bağlıdır. Bir şey satın almaz, özellik açmaz veya karşılığında bir şey vermez; SideInstaller yardımcı olduysa teşekkür etmenin bir yoludur.",
+    "Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if Control Center has helped you.":
+        "Bağışlar tamamen isteğe bağlıdır. Bir şey satın almaz, özellik açmaz veya karşılığında bir şey vermez; Control Center yardımcı olduysa teşekkür etmenin bir yoludur.",
     "Coin": "Kripto para",
     "Network: %@": "Ağ: %@",
     "QR code for the %@ address": "%@ adresi için QR kodu",
@@ -966,8 +966,8 @@ let turkishStrings: [String: String] = [
     "Send each coin only on the network shown. Crypto sent on another network can't be recovered.":
         "Her kripto parayı yalnızca gösterilen ağda gönder. Başka bir ağda gönderilen kripto para geri alınamaz.",
     "Special thanks": "Özel teşekkürler",
-    "For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it.":
-        "idevice için — SideInstaller'ın iPhone'unla konuştuğu kütüphane. O olmadan bunların hiçbiri olmazdı.",
+    "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
+        "idevice için — Control Center'ın iPhone'unla konuştuğu kütüphane. O olmadan bunların hiçbiri olmazdı.",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "Destek için ve sayesinde düzeltilen hataları bulduğu için.",
     "For the Japanese translation.": "Japonca çeviri için.",
@@ -996,8 +996,8 @@ let turkishStrings: [String: String] = [
 
     "%@ needs iOS %d or later. This iPhone runs iOS %@.": "%@ için iOS %d veya sonrası gerekir. Bu iPhone iOS %@ çalıştırıyor.",
     "Open Madeira from your Home Screen.": "Madeira'yı Ana Ekran'dan aç.",
-    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.":
-        "Kurulumunda “Set up JIT” altında “In-app with pairing file” seç: SideInstaller dosyayı zaten oraya koydu, “Continue”e dokun.",
+    "In its setup, under “Set up JIT”, pick “In-app with pairing file”: Control Center already put the file there, so tap “Continue”.":
+        "Kurulumunda “Set up JIT” altında “In-app with pairing file” seç: Control Center dosyayı zaten oraya koydu, “Continue”e dokun.",
     "In its setup, under “Set up JIT”, pick how this iPhone gets JIT.":
         "Kurulumunda “Set up JIT” altında bu iPhone'un JIT'i nasıl alacağını seç.",
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
@@ -1027,30 +1027,30 @@ let turkishStrings: [String: String] = [
 
     "Install from a link?": "Bağlantıdan yüklensin mi?",
     "Download and install": "İndir ve yükle",
-    "SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
-        "SideInstaller bu .ipa'yı indirir, Apple kimliğinle imzalar ve yükler. Yalnızca bağlantının geldiği yere güveniyorsan devam et.",
+    "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
+        "Control Center bu .ipa'yı indirir, Apple kimliğinle imzalar ve yükler. Yalnızca bağlantının geldiği yere güveniyorsan devam et.",
     "It replaces %@, the custom .ipa you have now.": "Şu anki özel .ipa'nın (%@) yerine geçer.",
     "Use SideStore's pairing file?": "SideStore'un eşleme dosyası kullanılsın mı?",
     "Import this pairing file?": "Bu eşleme dosyası içe aktarılsın mı?",
     "Import": "İçe aktar",
-    "SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.":
-        "SideStore elindeki eşleme dosyasını geri gönderdi. SideInstaller bu iPhone'a onunla bağlanacak.",
-    "A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.":
-        "Bir bağlantı SideInstaller'a eşleme dosyası gönderdi. Yalnızca sen istediysen içe aktar: SideInstaller bu iPhone'a onunla bağlanacak.",
+    "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
+        "SideStore elindeki eşleme dosyasını geri gönderdi. Control Center bu iPhone'a onunla bağlanacak.",
+    "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
+        "Bir bağlantı Control Center'a eşleme dosyası gönderdi. Yalnızca sen istediysen içe aktar: Control Center bu iPhone'a onunla bağlanacak.",
     "It replaces %@.": "%@ yerine geçer.",
     "It replaces the pairing file in use now.": "Şu an kullanılan eşleme dosyasının yerine geçer.",
     "Get it from SideStore": "SideStore'dan al",
     "SideStore opens and sends back the pairing file it has.": "SideStore açılır ve elindeki eşleme dosyasını geri gönderir.",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
         "Bu iPhone'da SideStore yüklü değil, bu yüzden ondan alınacak eşleme dosyası yok.",
-    "SideInstaller takes the pairing file LiveContainer's built-in SideStore has.":
-        "SideInstaller, LiveContainer'ın yerleşik SideStore'undaki eşleme dosyasını alır.",
-    "This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.":
-        "Bu, LiveContainer'ın yerleşik SideStore'undaki eşleme dosyası. SideInstaller bu iPhone'a onunla bağlanacak.",
-    "In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "LiveContainer'ın Çoklu Görev Modu'nda SideInstaller yerleşik SideStore dosyalarını açamaz. SideInstaller'ı LiveContainer'da Çoklu Görev Modu olmadan açıp yeniden dene, veya “Eşleme dosyasını içe aktar”a dokunup bilgisayarının oluşturduğu dosyayı seç.",
-    "Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "LiveContainer içinde SideStore eşleme dosyasını SideInstaller'a geri gönderemez ve LiveContainer'ın yerleşik SideStore'unda SideInstaller'ın kullanabileceği bir dosya yok. “Eşleme dosyasını içe aktar”a dokunup bilgisayarının oluşturduğu dosyayı seç, veya önce SideStore'a bir tane içe aktarıp burada yeniden dene.",
+    "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
+        "Control Center, LiveContainer'ın yerleşik SideStore'undaki eşleme dosyasını alır.",
+    "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
+        "Bu, LiveContainer'ın yerleşik SideStore'undaki eşleme dosyası. Control Center bu iPhone'a onunla bağlanacak.",
+    "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
+        "LiveContainer'ın Çoklu Görev Modu'nda Control Center yerleşik SideStore dosyalarını açamaz. Control Center'ı LiveContainer'da Çoklu Görev Modu olmadan açıp yeniden dene, veya “Eşleme dosyasını içe aktar”a dokunup bilgisayarının oluşturduğu dosyayı seç.",
+    "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
+        "LiveContainer içinde SideStore eşleme dosyasını Control Center'a geri gönderemez ve LiveContainer'ın yerleşik SideStore'unda Control Center'ın kullanabileceği bir dosya yok. “Eşleme dosyasını içe aktar”a dokunup bilgisayarının oluşturduğu dosyayı seç, veya önce SideStore'a bir tane içe aktarıp burada yeniden dene.",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "Bu yükleme bağlantısında .ipa yok. ?url= ve ardından .ipa'nın indirildiği https:// adresi gerekir.",
     "That link was meant to carry a pairing file, but what it holds can't be read.":
@@ -1098,27 +1098,27 @@ let turkishStrings: [String: String] = [
     "Share the report": "Raporu paylaş",
     "Preview the report": "Raporu önizle",
     "Report": "Rapor",
-    "The issue opens filled in. When the log is too long for that, SideInstaller copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "Sorun doldurulmuş olarak açılır. Günlük bunun için çok uzunsa SideInstaller, sorunun sonuna yapıştırman için kopyalar. Tüm rapor ayrıca %@ konumuna kaydedilir.",
+    "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
+        "Sorun doldurulmuş olarak açılır. Günlük bunun için çok uzunsa Control Center, sorunun sonuna yapıştırman için kopyalar. Tüm rapor ayrıca %@ konumuna kaydedilir.",
     "Files › On My iPhone": "Dosyalar › iPhone'umda",
     "Copy the full log": "Tam günlüğü kopyala",
     "Paste the log into the issue": "Günlüğü soruna yapıştır",
     "Open GitHub": "GitHub'ı aç",
-    "The full log is too long to fill in, so SideInstaller copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "Tam günlük doldurulamayacak kadar uzun, bu yüzden SideInstaller kopyaladı. GitHub'da metnin sonuna dokun, Yapıştır'ı seç, sonra sorunu gönder.",
+    "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
+        "Tam günlük doldurulamayacak kadar uzun, bu yüzden Control Center kopyaladı. GitHub'da metnin sonuna dokun, Yapıştır'ı seç, sonra sorunu gönder.",
     "Describe the problem above first.": "Önce yukarıda sorunu açıkla.",
     "Couldn't save the report: %@": "Rapor kaydedilemedi: %@",
 
     // MARK: - Official download check
 
-    "Did you download SideInstaller from sideinstaller.net?": "SideInstaller'ı sideinstaller.net'ten mi indirdin?",
-    "SideInstaller is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "SideInstaller açık kaynaklıdır, bu yüzden herkes içine yazılan Apple kimliğini çalan değiştirilmiş bir kopya yayınlayabilir. Yalnızca sideinstaller.net resmidir.",
+    "Did you download Control Center from sideinstaller.net?": "Control Center'ı sideinstaller.net'ten mi indirdin?",
+    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
+        "Control Center açık kaynaklıdır, bu yüzden herkes içine yazılan Apple kimliğini çalan değiştirilmiş bir kopya yayınlayabilir. Yalnızca sideinstaller.net resmidir.",
     "Yes, from sideinstaller.net": "Evet, sideinstaller.net'ten",
     "No, or I'm not sure": "Hayır veya emin değilim",
     "Don't sign in with this copy": "Bu kopya ile oturum açma",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install SideInstaller from sideinstaller.net, then sign in there.":
-        "sideinstaller.net dışındaki her yerden gelen kopyalar resmi değildir ve Apple kimliğini çalmak için değiştirilmiş olabilir. Bunu sil, SideInstaller'ı sideinstaller.net'ten yükle ve orada oturum aç.",
+    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
+        "sideinstaller.net dışındaki her yerden gelen kopyalar resmi değildir ve Apple kimliğini çalmak için değiştirilmiş olabilir. Bunu sil, Control Center'ı sideinstaller.net'ten yükle ve orada oturum aç.",
     "Open sideinstaller.net": "sideinstaller.net'i aç",
     "Back": "Geri",
     "I understand the risks": "Riskleri anlıyorum",
@@ -1126,10 +1126,10 @@ let turkishStrings: [String: String] = [
     "If this copy was changed, it can send your Apple ID and password to someone else. Continue only if you trust where it came from.":
         "Bu kopya değiştirildiyse Apple kimliğini ve parolanı başkasına gönderebilir. Yalnızca geldiği yere güveniyorsan devam et.",
 
-    // MARK: - Side by Side: their address, and the pairing file SideInstaller gets
+    // MARK: - Side by Side: their address, and the pairing file Control Center gets
 
-    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
-        "Diğer iPhone'a %@ adresinden ulaşılamadı. Adresi (diğer iPhone'da Ayarlar › Wi-Fi › ⓘ), iki iPhone'un aynı Wi-Fi ağında olduğunu ve bu iPhone'un Ayarlar'ında SideInstaller için Yerel Ağ'ın açık olduğunu kontrol et. Misafir ve genel ağlar cihazların birbirine ulaşmasını sıkça engeller.",
+    "Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
+        "Diğer iPhone'a %@ adresinden ulaşılamadı. Adresi (diğer iPhone'da Ayarlar › Wi-Fi › ⓘ), iki iPhone'un aynı Wi-Fi ağında olduğunu ve bu iPhone'un Ayarlar'ında Control Center için Yerel Ağ'ın açık olduğunu kontrol et. Misafir ve genel ağlar cihazların birbirine ulaşmasını sıkça engeller.",
     "Their iPhone": "Diğer iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "Diğer iPhone'da “Güvenme”ye dokunuldu. Yeniden başla ve bu kez Güven'e dokunulmasını iste.",
@@ -1146,17 +1146,17 @@ let turkishStrings: [String: String] = [
         "“%@” bir IPv4 adresi değil. 192.168.1.42 gibi görünmeli.",
     "Do you have the device's IP?": "Cihazın IP adresini biliyor musun?",
     "Optional": "İsteğe bağlı",
-    "SideInstaller asks their iPhone to pair directly. Needed below iOS 27.":
-        "SideInstaller diğer iPhone'dan doğrudan eşlenmesini ister. iOS 27'nin altında gerekir.",
+    "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
+        "Control Center diğer iPhone'dan doğrudan eşlenmesini ister. iOS 27'nin altında gerekir.",
     "Their iPhone pairs from its own Settings, which needs iOS 27.":
         "Diğer iPhone kendi Ayarlar'ından eşlenir, bunun için iOS 27 gerekir.",
     "IP address": "IP adresi",
-    "Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "Diğer iPhone iOS %@ kullanıyor. iOS 26.4'ten itibaren SideInstaller, diğer iPhone'un Wi-Fi üzerinden verdiği eşlemeyi kullanamaz, bu yüzden bilgisayarda yapılmış bir eşleme dosyası gerekir.",
-    "Open SideInstaller. Its pairing file is already in place.":
-        "SideInstaller'ı aç. Eşleme dosyası zaten yerinde.",
-    "Open SideInstaller and import a pairing file made on a computer.":
-        "SideInstaller'ı aç ve bilgisayarda yapılmış bir eşleme dosyasını içe aktar.",
+    "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
+        "Diğer iPhone iOS %@ kullanıyor. iOS 26.4'ten itibaren Control Center, diğer iPhone'un Wi-Fi üzerinden verdiği eşlemeyi kullanamaz, bu yüzden bilgisayarda yapılmış bir eşleme dosyası gerekir.",
+    "Open Control Center. Its pairing file is already in place.":
+        "Control Center'ı aç. Eşleme dosyası zaten yerinde.",
+    "Open Control Center and import a pairing file made on a computer.":
+        "Control Center'ı aç ve bilgisayarda yapılmış bir eşleme dosyasını içe aktar.",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ bu iPhone'un zaten sahip olduğu bir adres. Side by Side başkasının iPhone'una yükler, o yüzden onunkini kullan. Buna yüklemek için Yükle sekmesini kullan.",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
@@ -1190,44 +1190,44 @@ let turkishStrings: [String: String] = [
     "This Apple Account is on %d developer teams. Pick the one that signs.":
         "Bu Apple Hesabı %d geliştirici ekibinde. İmzalayacak ekibi seç.",
     "Which Team?": "Hangi ekip?",
-    "Signed this copy of SideInstaller": "Bu SideInstaller kopyasını imzaladı",
+    "Signed this copy of Control Center": "Bu Control Center kopyasını imzaladı",
     "A free team's apps last 7 days; a paid team's last a year.":
         "Ücretsiz bir ekibin uygulamaları 7 gün, ücretli bir ekibinkiler bir yıl geçerlidir.",
     "An app installed with another team isn't replaced: signing it with this one installs a second copy.":
         "Başka bir ekiple yüklenen uygulama değiştirilmez: onu bu ekiple imzalamak ikinci bir kopya yükler.",
-    "SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
-        "SideInstaller bu Apple kimliği için seçimi hatırlar. Yeniden seçmek için Ayarlar › Hesap'ı aç, Apple kimliğinde sola kaydır ve Ekip'e dokun.",
+    "Control Center remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.":
+        "Control Center bu Apple kimliği için seçimi hatırlar. Yeniden seçmek için Ayarlar › Hesap'ı aç, Apple kimliğinde sola kaydır ve Ekip'e dokun.",
     "No developer team was picked, so the sign-in stopped.":
         "Hiçbir geliştirici ekibi seçilmedi, bu yüzden oturum açma durduruldu.",
-    "Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs.":
-        "Apple Hesabın birden fazla geliştirici ekibinde. SideInstaller'ı aç ve imzalayacak ekibi seç.",
+    "Your Apple Account is on more than one developer team. Open Control Center and pick the one that signs.":
+        "Apple Hesabın birden fazla geliştirici ekibinde. Control Center'ı aç ve imzalayacak ekibi seç.",
     "Pick the team again?": "Ekip yeniden seçilsin mi?",
     "Pick Again": "Yeniden seç",
     "The next sign-in with “%@” asks which developer team signs.":
         "“%@” ile bir sonraki oturum açmada hangi geliştirici ekibinin imzalayacağı sorulur.",
     // Shortcuts actions (ShortcutsSupport.swift and the *Shortcuts.swift files).
-    "%@ can't be refreshed: SideInstaller has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into SideInstaller first.":
-        "%@ yenilenemiyor: SideInstaller'da onu yeniden imzalayacak IPA yok. Onu yükleyen uygulamada yenile ya da önce .ipa dosyasını SideInstaller'a aktar.",
+    "%@ can't be refreshed: Control Center has no IPA to sign it again from. Refresh it in whatever installed it, or import its .ipa into Control Center first.":
+        "%@ yenilenemiyor: Control Center'da onu yeniden imzalayacak IPA yok. Onu yükleyen uygulamada yenile ya da önce .ipa dosyasını Control Center'a aktar.",
     "%@ is installed.":
         "%@ yüklendi.",
-    "Apple is asking you to finish signing in. Continue in SideInstaller to answer it.":
-        "Apple oturum açmayı bitirmeni istiyor. Yanıtlamak için SideInstaller'da devam et.",
+    "Apple is asking you to finish signing in. Continue in Control Center to answer it.":
+        "Apple oturum açmayı bitirmeni istiyor. Yanıtlamak için Control Center'da devam et.",
     "LocalDevVPN is connected.":
         "LocalDevVPN bağlı.",
-    "LocalDevVPN isn't connected. Continue in SideInstaller to connect it.":
-        "LocalDevVPN bağlı değil. Bağlamak için SideInstaller'da devam et.",
+    "LocalDevVPN isn't connected. Continue in Control Center to connect it.":
+        "LocalDevVPN bağlı değil. Bağlamak için Control Center'da devam et.",
     "No route is playing.":
         "Oynatılan bir rota yok.",
-    "Open SideInstaller and accept its terms first.":
-        "Önce SideInstaller'ı aç ve koşullarını kabul et.",
+    "Open Control Center and accept its terms first.":
+        "Önce Control Center'ı aç ve koşullarını kabul et.",
     "Pick where the route starts, or set a location first.":
         "Rotanın nereden başlayacağını seç ya da önce bir konum ayarla.",
     "Route started: %@, about %@.":
         "Rota başladı: %@, yaklaşık %@.",
     "That place has no coordinates. Pick it on the map, or type its address.":
         "Bu yerin koordinatları yok. Haritada seç ya da adresini yaz.",
-    "The install didn't start. Open SideInstaller to see why.":
-        "Yükleme başlamadı. Nedenini görmek için SideInstaller'ı aç.",
+    "The install didn't start. Open Control Center to see why.":
+        "Yükleme başlamadı. Nedenini görmek için Control Center'ı aç.",
 
     // MARK: - Sources
 
@@ -1302,8 +1302,8 @@ let turkishStrings: [String: String] = [
 
     // MARK: - JIT
 
-    "%@ has the JIT memory it asked for, so SideInstaller let go of it. JIT stays on until it quits.":
-        "%@ istediği JIT belleğini aldı, bu yüzden SideInstaller ondan ayrıldı. JIT, uygulama kapanana kadar açık kalır.",
+    "%@ has the JIT memory it asked for, so Control Center let go of it. JIT stays on until it quits.":
+        "%@ istediği JIT belleğini aldı, bu yüzden Control Center ondan ayrıldı. JIT, uygulama kapanana kadar açık kalır.",
     "%@ of JIT memory prepared": "%@ JIT belleği hazırlandı",
     "%d app can use JIT": "%d uygulama JIT kullanabilir",
     "%d apps can use JIT": "%d uygulama JIT kullanabilir",
@@ -1316,39 +1316,39 @@ let turkishStrings: [String: String] = [
         "Bu iPhone'un hata ayıklayıcısına ulaşılamadı: %@",
     "Enable JIT": "JIT'i etkinleştir",
     "JIT is on for %@ until it quits.": "%@ için JIT, uygulama kapanana kadar açık.",
-    "JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.":
-        "JIT açık. %@ çalışırken SideInstaller bağlı kalır: SideInstaller'ı arka planda bırak, çünkü kapatmak JIT'i sonlandırır.",
+    "JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.":
+        "JIT açık. %@ çalışırken Control Center bağlı kalır: Control Center'ı arka planda bırak, çünkü kapatmak JIT'i sonlandırır.",
     "JIT needs Developer Mode. Turn it on under Settings › Privacy & Security › Developer Mode, and confirm it after the restart.":
         "JIT için Geliştirici Modu gerekir. Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu'ndan aç ve yeniden başlatmadan sonra onayla.",
     "JIT on for %@": "%@ için JIT açık",
     "Legacy": "Eski",
-    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again.":
-        "Bu iPhone'da geliştirme için imzalanmış bir uygulama yok, oysa hata ayıklayıcı buna ihtiyaç duyar. Uygulamayı bu şekilde imzalayan SideStore veya SideInstaller ile yükle, ardından uygulamaları yeniden yükle.",
+    "No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again.":
+        "Bu iPhone'da geliştirme için imzalanmış bir uygulama yok, oysa hata ayıklayıcı buna ihtiyaç duyar. Uygulamayı bu şekilde imzalayan SideStore veya Control Center ile yükle, ardından uygulamaları yeniden yükle.",
     "No apps can use JIT": "JIT kullanabilen uygulama yok",
     "Opening %@": "%@ açılıyor",
     "Quit %@": "%@ uygulamasından çık",
-    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or SideInstaller, which sign apps so a debugger can attach.":
-        "Hata ayıklayıcı %@ uygulamasına bağlanamadı (%@). Uygulamaları hata ayıklayıcının bağlanabileceği şekilde imzalayan SideStore veya SideInstaller ile onu yeniden yükle.",
+    "The debugger couldn't attach to %@ (%@). Install it again with SideStore or Control Center, which sign apps so a debugger can attach.":
+        "Hata ayıklayıcı %@ uygulamasına bağlanamadı (%@). Uygulamaları hata ayıklayıcının bağlanabileceği şekilde imzalayan SideStore veya Control Center ile onu yeniden yükle.",
     "The debugger lost %@ (%@). Open it with JIT again.":
         "Hata ayıklayıcı %@ ile bağlantıyı kaybetti (%@). Onu yeniden JIT ile aç.",
     "Universal": "Evrensel",
 
     // MARK: - Mobile Data Mode (beta)
 
-    "Next, SideInstaller signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
-        "Sırada SideInstaller'ın Apple'da oturum açması, uygulamayı indirmesi ve Apple'a imzalatması var; bunun için internet gerekir.",
-    "Next, SideInstaller signs in to Apple, which needs the internet.":
-        "Sırada SideInstaller'ın Apple'da oturum açması var; bunun için internet gerekir.",
+    "Next, Control Center signs in to Apple, downloads the app and has Apple sign it, which needs the internet.":
+        "Sırada Control Center'ın Apple'da oturum açması, uygulamayı indirmesi ve Apple'a imzalatması var; bunun için internet gerekir.",
+    "Next, Control Center signs in to Apple, which needs the internet.":
+        "Sırada Control Center'ın Apple'da oturum açması var; bunun için internet gerekir.",
     "Next, Apple signs the app, which needs the internet.":
         "Sırada Apple'ın uygulamayı imzalaması var; bunun için internet gerekir.",
-    "Next, SideInstaller downloads the developer disk image, which needs the internet.":
-        "Sırada SideInstaller'ın geliştirici disk görüntüsünü indirmesi var; bunun için internet gerekir.",
+    "Next, Control Center downloads the developer disk image, which needs the internet.":
+        "Sırada Control Center'ın geliştirici disk görüntüsünü indirmesi var; bunun için internet gerekir.",
     "Next, Apple signs the developer disk image for this iPhone, which needs the internet.":
         "Sırada Apple'ın geliştirici disk görüntüsünü bu iPhone için imzalaması var; bunun için internet gerekir.",
     "Try Mobile Data Mode?":
         "Mobil Veri Modu denensin mi?",
-    "Mobile Data Mode works around that with Airplane Mode: you turn it on while SideInstaller connects, and off again when SideInstaller needs the internet. SideInstaller tells you when.":
-        "Mobil Veri Modu bunu Uçak Modu ile aşar: SideInstaller bağlanırken Uçak Modu'nu açarsın, SideInstaller'ın internete ihtiyacı olunca yeniden kapatırsın. Ne zaman olduğunu SideInstaller söyler.",
+    "Mobile Data Mode works around that with Airplane Mode: you turn it on while Control Center connects, and off again when Control Center needs the internet. Control Center tells you when.":
+        "Mobil Veri Modu bunu Uçak Modu ile aşar: Control Center bağlanırken Uçak Modu'nu açarsın, Control Center'ın internete ihtiyacı olunca yeniden kapatırsın. Ne zaman olduğunu Control Center söyler.",
     "Wi-Fi is the stable way, and the safer one. To use it, turn on Wi-Fi and try again.":
         "Wi-Fi kararlı yoldur ve daha güvenlidir. Onu kullanmak için Wi-Fi'ı aç ve yeniden dene.",
     "Try Mobile Data Mode":
@@ -1357,50 +1357,50 @@ let turkishStrings: [String: String] = [
         "Wi-Fi kullan",
     "Turn on Airplane Mode":
         "Uçak Modu'nu aç",
-    "The connection SideInstaller kept has closed, so it needs a new one.":
-        "SideInstaller'ın açık tuttuğu bağlantı kapandı, bu yüzden yeni bir bağlantı gerekiyor.",
+    "The connection Control Center kept has closed, so it needs a new one.":
+        "Control Center'ın açık tuttuğu bağlantı kapandı, bu yüzden yeni bir bağlantı gerekiyor.",
     "Open Control Center: swipe down from the top-right corner of the screen.":
         "Denetim Merkezi'ni aç: ekranın sağ üst köşesinden aşağı kaydır.",
-    "Come back to SideInstaller. It carries on by itself.":
-        "SideInstaller'a geri dön. Kendiliğinden devam eder.",
-    "Then pair this iPhone with SideInstaller in Settings, as usual.":
-        "Ardından bu iPhone'u her zamanki gibi Ayarlar'da SideInstaller ile eşle.",
+    "Come back to Control Center. It carries on by itself.":
+        "Control Center'a geri dön. Kendiliğinden devam eder.",
+    "Then pair this iPhone with Control Center in Settings, as usual.":
+        "Ardından bu iPhone'u her zamanki gibi Ayarlar'da Control Center ile eşle.",
     "Connecting in Airplane Mode":
         "Uçak Modu'nda bağlanıyor",
-    "Keep Airplane Mode on until SideInstaller asks you to turn it off.":
-        "SideInstaller kapatmanı isteyene kadar Uçak Modu'nu açık tut.",
+    "Keep Airplane Mode on until Control Center asks you to turn it off.":
+        "Control Center kapatmanı isteyene kadar Uçak Modu'nu açık tut.",
     "Turn off Airplane Mode":
         "Uçak Modu'nu kapat",
-    "SideInstaller is connected, and keeps its connection once mobile data is back.":
-        "SideInstaller bağlandı ve mobil veri geri geldiğinde de bağlantısını korur.",
+    "Control Center is connected, and keeps its connection once mobile data is back.":
+        "Control Center bağlandı ve mobil veri geri geldiğinde de bağlantısını korur.",
     "Open Control Center again.":
         "Denetim Merkezi'ni yeniden aç.",
     "Tap Airplane Mode to turn it off.":
         "Kapatmak için Uçak Modu'na dokun.",
-    "Come back to SideInstaller. It carries on once mobile data is back.":
-        "SideInstaller'a geri dön. Mobil veri gelince devam eder.",
+    "Come back to Control Center. It carries on once mobile data is back.":
+        "Control Center'a geri dön. Mobil veri gelince devam eder.",
     "You can turn off Airplane Mode":
         "Uçak Modu'nu kapatabilirsin",
-    "SideInstaller is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
-        "SideInstaller'ın şimdilik Uçak Modu'na ihtiyacı kalmadı ve sonraki işlerin için bağlantısını koruyor. Uçak Modu'nu istediğin zaman kapat.",
+    "Control Center is done with Airplane Mode for now, and keeps its connection for what you do next. Turn Airplane Mode off whenever you like.":
+        "Control Center'ın şimdilik Uçak Modu'na ihtiyacı kalmadı ve sonraki işlerin için bağlantısını koruyor. Uçak Modu'nu istediğin zaman kapat.",
     "Waiting for Airplane Mode…":
         "Uçak Modu bekleniyor…",
     "Waiting for mobile data…":
         "Mobil veri bekleniyor…",
-    "This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.":
-        "Bu iPhone mobil veri kullanıyor. Mobil Veri Modu'nu kullanmak için SideInstaller'da devam et.",
+    "This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.":
+        "Bu iPhone mobil veri kullanıyor. Mobil Veri Modu'nu kullanmak için Control Center'da devam et.",
     "Mobile data":
         "Mobil veri",
     "Mobile Data Mode":
         "Mobil Veri Modu",
 
-    // My apps: the apps SideInstaller installed.
+    // My apps: the apps Control Center installed.
     "My apps":
         "Uygulamalarım",
     "No apps yet":
         "Henüz uygulama yok",
-    "Apps SideInstaller installs show up here, with how long they have left.":
-        "SideInstaller'ın yüklediği uygulamalar kalan süreleriyle birlikte burada görünür.",
+    "Apps Control Center installs show up here, with how long they have left.":
+        "Control Center'ın yüklediği uygulamalar kalan süreleriyle birlikte burada görünür.",
     "Its IPA is gone. Install it again to refresh it.":
         "IPA'sı artık yok. Yenilemek için yeniden yükleyin.",
 
@@ -1419,20 +1419,20 @@ let turkishStrings: [String: String] = [
         "Bu iPhone mobil veri kullanıyor ve iOS bu durumda eşleme bağlantı noktasını kapalı tutuyor, bu yüzden %@:%d bağlantıyı reddetti. Uçak Modu'nu aç, Loopback'i bağlı tut, sonra yeniden dene.",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
         "%@:%d adresindeki bir şey bağlantıyı kabul etti ama bu iPhone'un eşleme bağlantı noktası gibi yanıt vermedi, başka hiçbir bağlantı noktası da öyle yanıt vermedi. Açık olan VPN'in Loopback olduğunu ve Geliştirici Modu'nun açık olduğunu (Ayarlar › Gizlilik ve Güvenlik › Geliştirici Modu) denetle, sonra yeniden dene. Yine olmazsa iPhone'u yeniden başlat.",
-    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: SideInstaller's Settings › Loopback shows how.":
-        "LocalDevVPN yüklü değil ve App Store'dan kaldırıldı. Bunun yerine WireGuard'da Loopback'i aç: SideInstaller'ın Ayarlar › Loopback bölümü nasıl yapılacağını gösterir.",
+    "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
+        "LocalDevVPN yüklü değil ve App Store'dan kaldırıldı. Bunun yerine WireGuard'da Loopback'i aç: Control Center'ın Ayarlar › Loopback bölümü nasıl yapılacağını gösterir.",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
         "Bu iPhone bağlantıyı kesti: iOS 26.4'ten itibaren, bunun gibi lockdown eşleme dosyaları Loopback üzerinden geldiğinde bunu yapar. Yukarıdaki adımlara bak.",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
         "Cihaz IP %@ — bu iPhone'un kendi adreslerinden biri ve iOS bir uygulamanın bunlara bağlanmasına izin vermez. Ayarlar › Gelişmiş'te Cihaz IP'yi varsayılan 10.7.0.1 değerine geri al: tünelin kendi ucu değil, öbür ucu.",
     "Get WireGuard from the App Store.": "App Store'dan WireGuard'ı indir.",
-    "Add Loopback to it from SideInstaller: Settings › Loopback.":
-        "SideInstaller'dan ona Loopback'i ekle: Ayarlar › Loopback.",
+    "Add Loopback to it from Control Center: Settings › Loopback.":
+        "Control Center'dan ona Loopback'i ekle: Ayarlar › Loopback.",
     "Turn on Loopback in it. Then come back here — this continues automatically.":
         "Orada Loopback'i aç. Sonra buraya dön — bu otomatik devam eder.",
     "Close the other app": "Diğer uygulamayı kapat",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't.":
-        "WireGuard açık ama ona başka bir uygulama (SideStore ya da siboot) yanıt veriyor, bu yüzden SideInstaller veremiyor.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't.":
+        "WireGuard açık ama ona başka bir uygulama (SideStore ya da siboot) yanıt veriyor, bu yüzden Control Center veremiyor.",
     "Swipe that app away in the App Switcher.":
         "Uygulama değiştiricide o uygulamayı yukarı kaydırarak kapat.",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
@@ -1444,23 +1444,23 @@ let turkishStrings: [String: String] = [
         "iOS 26.4'ten itibaren uzaktan eşleme dosyası olmalı: bu iPhone, jitterbugpair'inki gibi lockdown dosyaları Loopback üzerinden geldiğinde bağlantıyı keser.",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
         "İçe aktardığın eşleme dosyası bir lockdown dosyası. iOS 26.4'ten beri bu iPhone, Loopback üzerinden gelen bu tür dosyalarda bağlantıyı keser; bağlanamaz ve aynı türden yenisi de işe yaramaz.",
-    "Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
-        "Madeira bundan sonra kendi imzasını yeniler; açıkken ve Loopback bağlıyken. SideInstaller bunun için bir oturum verdi: Apple'ın geliştirici hizmeti için jeton, parolan değil. Madeira Ayarlar › İmzalama altında bunu unutabilir.",
+    "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
+        "Madeira bundan sonra kendi imzasını yeniler; açıkken ve Loopback bağlıyken. Control Center bunun için bir oturum verdi: Apple'ın geliştirici hizmeti için jeton, parolan değil. Madeira Ayarlar › İmzalama altında bunu unutabilir.",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
         "Loopback'i aç. Konum taklidi de buradaki her şey gibi onun üzerinden çalışır.",
     "Loopback isn't on. Turn it on in WireGuard, then try again.":
         "Loopback açık değil. WireGuard'da aç, sonra yeniden dene.",
-    "WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.":
-        "WireGuard açık ama ona başka bir uygulama (SideStore ya da siboot) yanıt veriyor, bu yüzden SideInstaller veremiyor. O uygulamayı kapat: uygulama değiştiricide yukarı kaydır. Sonra yeniden dene.",
-    "SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
-        "SideInstaller bu iPhone'a, bağlantılarını ona geri veren bir VPN üzerinden ulaşır. Bunu LocalDevVPN yapıyordu ve App Store'dan kaldırıldı: WireGuard'ı kullan.",
+    "WireGuard is on, but another app answers it (SideStore or siboot), so Control Center can't. Close that app: swipe it away in the App Switcher. Then try again.":
+        "WireGuard açık ama ona başka bir uygulama (SideStore ya da siboot) yanıt veriyor, bu yüzden Control Center veremiyor. O uygulamayı kapat: uygulama değiştiricide yukarı kaydır. Sonra yeniden dene.",
+    "Control Center reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard.":
+        "Control Center bu iPhone'a, bağlantılarını ona geri veren bir VPN üzerinden ulaşır. Bunu LocalDevVPN yapıyordu ve App Store'dan kaldırıldı: WireGuard'ı kullan.",
     "Tap Share Loopback.conf, pick WireGuard, and allow the VPN configuration.":
         "Loopback.conf'u paylaş'a dokun, WireGuard'ı seç ve VPN yapılandırmasına izin ver.",
     "Turn on Loopback in WireGuard, then come back here.":
         "WireGuard'da Loopback'i aç, sonra buraya dön.",
     "Share Loopback.conf": "Loopback.conf'u paylaş",
-    "WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
-        "WireGuard yalnızca SideInstaller açıkken çalışır ve Uçak Modu'nda durur, bu yüzden Mobil Veri Modu onu kullanamaz.",
+    "WireGuard works only while Control Center is open, and stops in Airplane Mode, so Mobile Data Mode can't use it.":
+        "WireGuard yalnızca Control Center açıkken çalışır ve Uçak Modu'nda durur, bu yüzden Mobil Veri Modu onu kullanamaz.",
     "Still have LocalDevVPN? Connecting it works too.":
         "LocalDevVPN hâlâ sende mi? Onu bağlamak da işe yarar.",
     "This iPhone is on mobile data, not Wi-Fi, and iOS doesn't accept new connections from Loopback then. Join Wi-Fi: WireGuard stops in Airplane Mode, so Mobile Data Mode can't use it.":
@@ -1474,8 +1474,8 @@ let turkishStrings: [String: String] = [
     "Turn on Loopback to scan and install. The write runs over it.":
         "Taramak ve yüklemek için Loopback'i aç. Yazma işlemi onun üzerinden yapılır.",
     "Loopback app": "Loopback uygulaması",
-    "iOS hands SideInstaller its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
-        "iOS, SideInstaller'ın kendi çökmelerini bir sonraki açılışta iletir. SideStore, LiveContainer ve Madeira çökme günlükleri Loopback üzerinden bu iPhone'dan okunur.",
+    "iOS hands Control Center its own crashes the next time it opens. Crash logs from SideStore, LiveContainer and Madeira are read from this iPhone through Loopback.":
+        "iOS, Control Center'ın kendi çökmelerini bir sonraki açılışta iletir. SideStore, LiveContainer ve Madeira çökme günlükleri Loopback üzerinden bu iPhone'dan okunur.",
     "LocalDevVPN didn't open, so it isn't installed. It's gone from the App Store: use Loopback in WireGuard instead.":
         "LocalDevVPN açılmadı, yani yüklü değil. App Store'dan kaldırıldı: bunun yerine WireGuard'da Loopback'i kullan.",
     "Off": "Kapalı",
@@ -1484,8 +1484,8 @@ let turkishStrings: [String: String] = [
     "Loopback isn't on. Turn it on before this action runs: in Shortcuts, Set VPN can turn on WireGuard's Loopback.":
         "Loopback açık değil. Bu eylem çalışmadan önce aç: Kestirmeler'deki VPN eylemi WireGuard'ın Loopback'ini açabilir.",
     "Needs Loopback on their iPhone": "Onların iPhone'unda Loopback gerekir",
-    "Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on.":
-        "App Store'dan WireGuard'ı indir: SideInstaller Loopback üzerinden çalışır ve onu nasıl açacağını gösterir.",
+    "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
+        "App Store'dan WireGuard'ı indir: Control Center Loopback üzerinden çalışır ve onu nasıl açacağını gösterir.",
     "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
         "App Store'dan WireGuard'ı indir ve sideinstaller.net/loopback'ten Loopback'i ekle. SideStore'un ayarlarında EMProxy (WireGuard) Server'ı aç: SideStore onun üzerinden çalışır.",
 
@@ -1526,8 +1526,8 @@ let turkishStrings: [String: String] = [
     "Needs %@, which no tweak here adds, so the app may not open.":
         "%@ gerekiyor ama buradaki hiçbir tweak bunu eklemiyor, bu yüzden uygulama açılmayabilir.",
     "Reading…": "Okunuyor…",
-    "SideInstaller's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
-        "SideInstaller'ın ElleKit kopyası eksik, bu yüzden Substrate gerektiren bir tweak eklenemiyor.",
+    "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
+        "Control Center'ın ElleKit kopyası eksik, bu yüzden Substrate gerektiren bir tweak eklenemiyor.",
     "Signed with the Apple ID as you customized it, without a pairing file.":
         "Özelleştirdiğin hâliyle Apple Kimliği ile imzalanır, eşleştirme dosyası olmadan.",
     "Tweaks": "Tweak'ler",
@@ -1584,11 +1584,11 @@ let turkishStrings: [String: String] = [
     "Rename translations too": "Çevirileri de yeniden adlandır",
     "Reset": "Sıfırla",
     "Show its files in Files": "Dosyalarını Dosyalar'da göster",
-    "SideInstaller can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
-        "SideInstaller bu IPA'daki uygulamayı okuyamıyor, bu yüzden değiştirilecek bir şey yok. Yine de olduğu gibi yüklemeyi deneyebilir.",
+    "Control Center can't read this IPA's app, so there's nothing to change. It can still try to install it as it is.":
+        "Control Center bu IPA'daki uygulamayı okuyamıyor, bu yüzden değiştirilecek bir şey yok. Yine de olduğu gibi yüklemeyi deneyebilir.",
     "Signing": "İmzalama",
-    "Signing adds your team ID to the end, as with every app SideInstaller installs.":
-        "İmzalama, SideInstaller'ın yüklediği her uygulamada olduğu gibi sona ekip kimliğini ekler.",
+    "Signing adds your team ID to the end, as with every app Control Center installs.":
+        "İmzalama, Control Center'ın yüklediği her uygulamada olduğu gibi sona ekip kimliğini ekler.",
     "Signing adds your team ID, so it installs as %@.":
         "İmzalama ekip kimliğini ekler, bu yüzden %@ olarak yüklenir.",
     "The app has no Info.plist to change.": "Uygulamada değiştirilecek bir Info.plist yok.",
@@ -1615,8 +1615,8 @@ let turkishStrings: [String: String] = [
     "This provisioning profile isn't for iOS.": "Bu sağlama profili iOS için değil.",
     "This provisioning profile has expired.": "Bu sağlama profilinin süresi doldu.",
     "This certificate has expired.": "Bu sertifikanın süresi doldu.",
-    "SideInstaller can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
-        "SideInstaller bu sertifikayı kimin verdiğini anlayamıyor, bu yüzden iOS bununla imzalanan uygulamalara güvenmez. .p12 dosyasını, sertifikayı vereni de içerecek şekilde yeniden dışa aktar.",
+    "Control Center can't tell who issued this certificate, so iOS wouldn't trust apps signed with it. Export the .p12 again with its issuer included.":
+        "Control Center bu sertifikayı kimin verdiğini anlayamıyor, bu yüzden iOS bununla imzalanan uygulamalara güvenmez. .p12 dosyasını, sertifikayı vereni de içerecek şekilde yeniden dışa aktar.",
     "That password doesn't open the .p12 file.": "Bu parola .p12 dosyasını açmıyor.",
     "Couldn't read the files: %@": "Dosyalar okunamadı: %@",
     "Couldn't save the certificate: %@": "Sertifika kaydedilemedi: %@",
@@ -1649,8 +1649,8 @@ let turkishStrings: [String: String] = [
     "Next: set up %@": "Sıradaki: %@ kurulumu",
     "Signs with your certificate “%@”": "“%@” sertifikanla imzalar",
     "%@ is installed. Open it from your Home Screen.": "%@ yüklendi. Ana Ekran'dan aç.",
-    "A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
-        "Bir bağlantı SideInstaller'a bir sertifika ve sağlama profilini gönderdi. Yalnızca sen istediysen içe aktar: Yükleme ve yenilemeler bundan sonra Apple kimliğin yerine bunlarla imzalayacak. Ayarlar › İmzalama bölümünden geri dönebilirsin.",
+    "A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Bir bağlantı Control Center'a bir sertifika ve sağlama profilini gönderdi. Yalnızca sen istediysen içe aktar: Yükleme ve yenilemeler bundan sonra Apple kimliğin yerine bunlarla imzalayacak. Ayarlar › İmzalama bölümünden geri dönebilirsin.",
     "Refreshed.": "Yenilendi.",
     "Signed with your certificate, it installs as %@.": "Sertifikanla imzalandığında %@ olarak yüklenir.",
     "A new identifier installs a separate copy of the app, with its own data.":
@@ -1684,16 +1684,16 @@ let turkishStrings: [String: String] = [
     "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
         "sideinstaller.net şu anda sertifikayı veremedi. Birkaç dakika sonra yeniden dene.",
 
-    // MARK: - Re-signing SideInstaller itself
-    "Copy SideInstaller": "SideInstaller'ı kopyala",
+    // MARK: - Re-signing Control Center itself
+    "Copy Control Center": "Control Center'ı kopyala",
     "Couldn't remove the old copy: %@. Delete it from the Home Screen instead.":
         "Eski kopya kaldırılamadı: %@. Bunun yerine Ana Ekran'dan sil.",
-    "Couldn't take in the certificate the old SideInstaller handed over: %@. Import it under Settings › Signing.":
-        "Eski SideInstaller'ın devrettiği sertifika alınamadı: %@. Ayarlar › İmzalama'dan içe aktar.",
+    "Couldn't take in the certificate the old Control Center handed over: %@. Import it under Settings › Signing.":
+        "Eski Control Center'ın devrettiği sertifika alınamadı: %@. Ayarlar › İmzalama'dan içe aktar.",
     "First trust it: open Settings › General › VPN & Device Management, tap “%@” under “Enterprise App”, then tap Trust.":
         "Önce ona güven: Ayarlar › Genel › VPN ve Aygıt Yönetimi'ni aç, “Kurumsal Uygulama” altındaki “%@” ögesine dokun, sonra Güven'e dokun.",
     "Hand over your certificate": "Sertifikanı devret",
-    "Install the new SideInstaller": "Yeni SideInstaller'ı yükle",
+    "Install the new Control Center": "Yeni Control Center'ı yükle",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
         "Sertifikan ve eşleştirme dosyan zaten onda; birkaç gün içinde açılmayı bırakacak bu kopyayı kaldırmayı da önerir.",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
@@ -1701,23 +1701,23 @@ let turkishStrings: [String: String] = [
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
         "%@ ile %@ tarihine kadar imzalı; sertifikan ve eşleştirme dosyan da onda. Ücretsiz bir Apple kimliğinin 7 gününde çalışan eski kopya gidebilir: kaldırmak verilerini de siler.",
     "Keep it for now": "Şimdilik kalsın",
-    "Next: switch to the new SideInstaller": "Sonraki adım: yeni SideInstaller'a geç",
-    "Open the new SideInstaller. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
-        "Yeni SideInstaller'ı aç. İki kopya da şu anda Ana Ekran'da: yenisi son sayfada ya da Uygulama Arşivi'nde.",
-    "Re-sign SideInstaller": "SideInstaller'ı yeniden imzala",
+    "Next: switch to the new Control Center": "Sonraki adım: yeni Control Center'a geç",
+    "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
+        "Yeni Control Center'ı aç. İki kopya da şu anda Ana Ekran'da: yenisi son sayfada ya da Uygulama Arşivi'nde.",
+    "Re-sign Control Center": "Control Center'ı yeniden imzala",
     "Re-sign again": "Yeniden imzala",
-    "Re-signing SideInstaller": "SideInstaller yeniden imzalanıyor",
+    "Re-signing Control Center": "Control Center yeniden imzalanıyor",
     "Remove the old copy": "Eski kopyayı kaldır",
-    "SideInstaller needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
-        "SideInstaller'ın eski kopyayı kaldırmak için bir eşleştirme dosyasına ihtiyacı var. Bir tane içe aktar ya da eski kopyayı Ana Ekran'dan sil.",
-    "SideInstaller stops opening in %d days": "SideInstaller %d gün sonra açılmayacak",
-    "SideInstaller stops opening tomorrow": "SideInstaller yarın açılmayacak",
-    "Switch to the new SideInstaller": "Yeni SideInstaller'a geç",
-    "The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
-        "“%@” ile imzalı SideInstaller bunun yanına yüklendi. Onu aç: Ana Ekran'ın son sayfasında ya da Uygulama Arşivi'nde; bu kopyayı kaldırmayı önerir.",
-    "This is your new SideInstaller": "Bu senin yeni SideInstaller'ın",
-    "Turn on Loopback first: SideInstaller removes the old copy over it.":
-        "Önce Loopback'i aç: SideInstaller eski kopyayı onun üzerinden kaldırır.",
+    "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
+        "Control Center'ın eski kopyayı kaldırmak için bir eşleştirme dosyasına ihtiyacı var. Bir tane içe aktar ya da eski kopyayı Ana Ekran'dan sil.",
+    "Control Center stops opening in %d days": "Control Center %d gün sonra açılmayacak",
+    "Control Center stops opening tomorrow": "Control Center yarın açılmayacak",
+    "Switch to the new Control Center": "Yeni Control Center'a geç",
+    "The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.":
+        "“%@” ile imzalı Control Center bunun yanına yüklendi. Onu aç: Ana Ekran'ın son sayfasında ya da Uygulama Arşivi'nde; bu kopyayı kaldırmayı önerir.",
+    "This is your new Control Center": "Bu senin yeni Control Center'ın",
+    "Turn on Loopback first: Control Center removes the old copy over it.":
+        "Önce Loopback'i aç: Control Center eski kopyayı onun üzerinden kaldırır.",
     "Sign it with your certificate": "Sertifikanla imzala",
     "Unpack the new version": "Yeni sürümü aç",
     "It already has your certificate and pairing file, and offers to remove this copy.":

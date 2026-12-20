@@ -6,6 +6,32 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Side Installer — identité Control Center partout (4.4, build 26)
+
+- **Nom affiché** : tous les textes visibles de l'installateur (écrans,
+  titres, consignes, erreurs, journal, notifications, Live Activities,
+  descriptions de permissions, raccourcis Siri) disent désormais
+  **Control Center** au lieu de Side Installer / SideInstaller. Les
+  traductions des neuf langues suivent.
+- **Certificats au nom de Control Center** : le nom d'ordinateur envoyé à
+  Apple pour créer un certificat de développement est `Control Center`
+  (nouveau certificat « Apple Development: Control Center (…) »). Les
+  certificats déjà créés sous l'ancien nom restent utilisables ; il faut
+  les révoquer puis en recréer un pour qu'ils portent le nouveau nom.
+- **Appairage** : nom d'hôte « Control Center », prompt
+  « Jumeler avec Control Center » dans Réglages ; Side by Side affiche
+  « Control Center (Side by Side) ».
+- **Nom de l'app dans Réglages et Fichiers** : « Control Center » (dossiers
+  Sur mon iPhone › Control Center), y compris l'extension Live Activity.
+- **Side by Side** : les apps proposées restent SideStore, LiveContainer +
+  SideStore, AltStore ou un IPA au choix (par exemple Kixou Control Center) ;
+  l'ancien téléchargement de SideInstaller n'est plus proposé.
+- **Sources** : aucune source tierce n'est ajoutée d'office ; SideStore,
+  AltStore et LiveContainer restent proposés en un toucher.
+- **Rapport de problème** : l'issue GitHub pointe vers le dépôt du projet et
+  le rapport porte le nom Control Center.
+- **Version** : app + widget + Live Activity **4.4** (build 26).
+
 ### Side Installer — interface Kixou native dans l'annuaire Autre (4.4, build 25)
 
 - **Interface Kixou native** : l'app SideInstaller n'est plus embarquée telle

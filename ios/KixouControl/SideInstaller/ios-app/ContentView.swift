@@ -42,7 +42,7 @@ struct ContentView: View {
                         updateBanner.transition(.cardAppear)
                     }
                     appCard.cascadeItem(1)
-                    // SideInstaller on a free Apple ID's seven days, with a
+                    // Control Center on a free Apple ID's seven days, with a
                     // paid certificate imported to sign it with for longer.
                     if !engine.isRunning, let expiry = SelfResign.freeSignatureExpiry,
                        let certificate = engine.selfResignCertificate {
@@ -174,7 +174,7 @@ struct ContentView: View {
     // MARK: Header
 
     private var header: some View {
-        BrandHeader(icon: "arrow.down.app", image: "AppLogo", title: "SideInstaller") {
+        BrandHeader(icon: "arrow.down.app", image: "AppLogo", title: "Control Center") {
             statusDot
                 .transition(.opacity)
                 .id(statusDotID)
@@ -224,7 +224,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("Update available"))
                             .font(.subheadline.weight(.medium))
-                        Text(L("SideInstaller %@ is available — you're on %@.",
+                        Text(L("Control Center %@ is available — you're on %@.",
                                updateChecker.latestVersion ?? "", updateChecker.currentVersion))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -379,11 +379,11 @@ struct ContentView: View {
         .animation(.smooth(duration: 0.25), value: engine.customIPABuild)
     }
 
-    /// Says the imported IPA is one of SideInstaller's own builds, which the
+    /// Says the imported IPA is one of Control Center's own builds, which the
     /// install sets up just like its download: a LiveContainer + SideStore
     /// brought from elsewhere gets its pairing file where SideStore reads it.
     private func recognizedNote(_ build: InstallSource) -> some View {
-        Text(L("SideInstaller recognizes this as %@ and sets it up just like its own download.",
+        Text(L("Control Center recognizes this as %@ and sets it up just like its own download.",
                build.displayName))
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -603,7 +603,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L("iOS %@ required", Engine.minimumTunnelOSText))
                         .font(.subheadline.weight(.medium))
-                    Text(L("This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.",
+                    Text(L("This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.",
                            engine.osVersionText, Engine.minimumTunnelOSText))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -669,7 +669,7 @@ struct ContentView: View {
             .buttonStyle(.plain, sound: .tap)
             .disabled(engine.isImportingPairing)
             Text(insideLiveContainer
-                 ? L("SideInstaller takes the pairing file LiveContainer's built-in SideStore has.")
+                 ? L("Control Center takes the pairing file LiveContainer's built-in SideStore has.")
                  : L("SideStore opens and sends back the pairing file it has."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -903,7 +903,7 @@ struct ContentView: View {
 
     /// Shown while the tunnel is off: Loopback in WireGuard,
     /// though any loopback VPN works.
-    /// Re-signing SideInstaller itself with the imported certificate, or,
+    /// Re-signing Control Center itself with the imported certificate, or,
     /// once that's done, where the new copy is.
     private func selfResignCard(_ certificate: ImportedCertificate, expiry: Date) -> some View {
         let done = engine.selfResignedBundleID != nil
@@ -917,12 +917,12 @@ struct ContentView: View {
                     .foregroundStyle(done ? Theme.accent : Theme.warning)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(done ? L("Switch to the new SideInstaller")
-                              : days == 1 ? L("SideInstaller stops opening tomorrow")
-                                          : L("SideInstaller stops opening in %d days", days))
+                    Text(done ? L("Switch to the new Control Center")
+                              : days == 1 ? L("Control Center stops opening tomorrow")
+                                          : L("Control Center stops opening in %d days", days))
                         .font(.subheadline.weight(.medium))
                     Text(done
-                         ? L("The SideInstaller signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.",
+                         ? L("The Control Center signed with “%@” is installed beside this one. Open it: it's on your Home Screen's last page, or in the App Library, and offers to remove this copy.",
                              certificate.info.displayName)
                          : L("It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.",
                              certificate.info.displayName, until))
@@ -930,7 +930,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button { engine.resignItself() } label: {
-                        Label(done ? L("Re-sign again") : L("Re-sign SideInstaller"), systemImage: "signature")
+                        Label(done ? L("Re-sign again") : L("Re-sign Control Center"), systemImage: "signature")
                             .font(.footnote.weight(.medium))
                     }
                     .buttonStyle(SecondaryButtonStyle(), sound: .tap)
@@ -995,7 +995,7 @@ struct ContentView: View {
 
     private var progressTitle: String {
         if engine.finished { return L("Installed") }
-        if engine.resignedItself && !engine.isCancelling { return L("Re-signing SideInstaller") }
+        if engine.resignedItself && !engine.isCancelling { return L("Re-signing Control Center") }
         return engine.isCancelling ? L("Cancelling") : L("Installing")
     }
 
@@ -1370,7 +1370,7 @@ struct InstallPopup: View {
             PopupCard(title: L("Sign with this certificate?"), systemImage: "checkmark.seal",
                       tint: Theme.accent, onClose: close) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(L("A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates."))
+                    Text(L("A link sent Control Center a signing certificate. Only use it if you asked for one: Control Center will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1387,7 +1387,7 @@ struct InstallPopup: View {
                     }
                     Text(pair.fromStore
                          ? L("Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.")
-                         : L("A link sent SideInstaller a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing."))
+                         : L("A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1398,12 +1398,12 @@ struct InstallPopup: View {
     }
 
     /// The link popup's go-ahead and Cancel.
-    /// The re-signed SideInstaller's first launch: what it signs with now,
+    /// The re-signed Control Center's first launch: what it signs with now,
     /// and removing the copy it came from.
     private func oldCopyPopup(_ arrival: SelfResign.Arrival) -> some View {
         let until = arrival.until.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted)
             .locale(Localizer.locale))
-        return PopupCard(title: L("This is your new SideInstaller"), systemImage: "checkmark.seal",
+        return PopupCard(title: L("This is your new Control Center"), systemImage: "checkmark.seal",
                          tint: Theme.positive, onClose: { engine.closePopup(.oldCopy(arrival)) }) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(arrival.oldCopyWasFree
@@ -1456,7 +1456,7 @@ struct InstallPopup: View {
     }
 
     private var installLinkMessage: String {
-        let base = L("SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.")
+        let base = L("Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.")
         guard let current = engine.customIPAName else { return base }
         return base + " " + L("It replaces %@, the custom .ipa you have now.", current)
     }
@@ -1464,13 +1464,13 @@ struct InstallPopup: View {
     private func pairingLinkMessage(_ file: LinkedPairingFile) -> String {
         let base: String
         if !file.fromSideStore {
-            base = L("A link sent SideInstaller a pairing file. Only import it if you asked for one: SideInstaller will connect to this iPhone with it.")
+            base = L("A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.")
         } else if Engine.runsInLiveContainer {
             // SideStore's reply can't get there, so it's the file read from
             // the built-in SideStore.
-            base = L("This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.")
+            base = L("This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.")
         } else {
-            base = L("SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.")
+            base = L("SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.")
         }
         if let current = engine.importedPairingName {
             return base + " " + L("It replaces %@.", current)
@@ -1493,7 +1493,7 @@ struct InstallPopup: View {
                          onClose: close) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(sideStoreCertificate
-                     ? L("Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.")
+                     ? L("Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, Control Center can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.")
                      : L("Apple won't issue a second signing certificate for this Apple ID. Revoking the one it already has lets the install continue — but it can't be undone."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -1556,23 +1556,23 @@ struct InstallPopup: View {
                  ? L("Apple reports a certificate on this Apple ID, but none came back in the list. It may be a request that's still pending — wait a few minutes and tap Install again.")
                  : L("Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.")
                     + (certManager.certs.contains(where: \.signedSideInstaller)
-                       ? " " + L("Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.")
+                       ? " " + L("Revoking the certificate Control Center itself is signed with stops it from opening too, until it's installed again.")
                        : ""))
         }
     }
 
-    /// The chooser's certificates, the one SideInstaller was signed with last.
+    /// The chooser's certificates, the one Control Center was signed with last.
     private var revokeChoices: [DevCert] {
         certManager.certs.filter { !$0.signedSideInstaller } + certManager.certs.filter(\.signedSideInstaller)
     }
 
     /// Names a certificate in the chooser, with its machine and expiry, and
-    /// marks the one SideInstaller was signed with.
+    /// marks the one Control Center was signed with.
     private func revokeButtonLabel(for cert: DevCert) -> String {
         var label = cert.displayName
         if let machine = cert.machineLabel { label += " — \(machine)" }
         if cert.isExpired { label += L(" (expired)") }
-        if cert.signedSideInstaller { label += L(" (signed SideInstaller)") }
+        if cert.signedSideInstaller { label += L(" (signed Control Center)") }
         return label
     }
 }

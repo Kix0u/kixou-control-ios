@@ -92,7 +92,7 @@ struct JITView: View {
         case .launching: L("Opening %@", status.app.name)
         case .attaching: L("Attaching the debugger")
         case .attached, .ended:
-            L("JIT is on. SideInstaller stays attached while %@ runs: keep SideInstaller in the background, since closing it ends JIT.",
+            L("JIT is on. Control Center stays attached while %@ runs: keep Control Center in the background, since closing it ends JIT.",
               status.app.name)
         }
     }
@@ -218,7 +218,7 @@ struct JITView: View {
                     .foregroundStyle(Theme.muted)
                 Text(L("No apps can use JIT"))
                     .font(.headline)
-                Text(L("No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or SideInstaller, which sign apps that way, then load the apps again."))
+                Text(L("No app on this iPhone is signed for development, which a debugger needs. Install the app with SideStore or Control Center, which sign apps that way, then load the apps again."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

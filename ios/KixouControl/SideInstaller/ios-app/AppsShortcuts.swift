@@ -5,7 +5,7 @@ import Foundation
 //
 // The Sideloaded apps page (list, Refresh all) and the Install tab as
 // Shortcuts actions. Refreshing runs in the background like the rest; an
-// install brings SideInstaller forward, since it can stop to ask things only
+// install brings Control Center forward, since it can stop to ask things only
 // the app shows (the pairing code, the App IDs an imported IPA costs, the
 // trust step).
 
@@ -36,7 +36,7 @@ struct SideloadedAppEntity: AppEntity {
     @Property(title: "Days Left")
     var daysLeft: Int?
 
-    /// True when SideInstaller has the app's IPA to sign it again from.
+    /// True when Control Center has the app's IPA to sign it again from.
     @Property(title: "Can Be Refreshed")
     var canBeRefreshed: Bool
 
@@ -129,7 +129,7 @@ struct GetSideloadedAppsIntent: AppIntent, ForegroundContinuableIntent {
 struct RefreshAllAppsIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Refresh All Apps"
     static let description = IntentDescription(
-        "Signs every sideloaded app SideInstaller has the IPA of again with your Apple ID and installs it over itself, so its seven days start over, as Refresh all does. The apps keep their data. Runs over Loopback.",
+        "Signs every sideloaded app Control Center has the IPA of again with your Apple ID and installs it over itself, so its seven days start over, as Refresh all does. The apps keep their data. Runs over Loopback.",
         categoryName: "Sideloaded Apps",
         searchKeywords: ["refresh", "resign", "renew", "expire", "seven days"])
 
@@ -149,7 +149,7 @@ struct RefreshAllAppsIntent: AppIntent, ForegroundContinuableIntent {
 struct RefreshAppIntent: AppIntent, ForegroundContinuableIntent {
     static let title: LocalizedStringResource = "Refresh App"
     static let description = IntentDescription(
-        "Signs one sideloaded app again with your Apple ID and installs it over itself, so its seven days start over. SideInstaller needs the app's IPA for that. Runs over Loopback.",
+        "Signs one sideloaded app again with your Apple ID and installs it over itself, so its seven days start over. Control Center needs the app's IPA for that. Runs over Loopback.",
         categoryName: "Sideloaded Apps",
         searchKeywords: ["refresh", "resign", "renew", "expire"])
 
@@ -243,7 +243,7 @@ enum ReleaseTrack: String, AppEnum {
 struct InstallAppIntent: AppIntent {
     static let title: LocalizedStringResource = "Install App"
     static let description = IntentDescription(
-        "Opens SideInstaller and installs SideStore, LiveContainer + SideStore, Madeira or AltStore with your Apple ID, as Install does, then finishes when the install does. A build with only one release installs that one.",
+        "Opens Control Center and installs SideStore, LiveContainer + SideStore, Madeira or AltStore with your Apple ID, as Install does, then finishes when the install does. A build with only one release installs that one.",
         categoryName: "Install",
         searchKeywords: ["sidestore", "livecontainer", "madeira", "altstore", "sideload", "reinstall"])
     static let openAppWhenRun = true
@@ -279,7 +279,7 @@ struct InstallAppIntent: AppIntent {
 struct InstallIPAIntent: AppIntent {
     static let title: LocalizedStringResource = "Install IPA"
     static let description = IntentDescription(
-        "Opens SideInstaller and installs an .ipa file with your Apple ID, as Custom .ipa does under Install. It asks there before signing uses up App IDs.",
+        "Opens Control Center and installs an .ipa file with your Apple ID, as Custom .ipa does under Install. It asks there before signing uses up App IDs.",
         categoryName: "Install",
         searchKeywords: ["ipa", "sideload", "custom", "app"])
     static let openAppWhenRun = true
@@ -311,7 +311,7 @@ struct InstallIPAIntent: AppIntent {
 struct InstallIPAFromURLIntent: AppIntent {
     static let title: LocalizedStringResource = "Install IPA from URL"
     static let description = IntentDescription(
-        "Opens SideInstaller, downloads an .ipa from a link and installs it with your Apple ID, as a sideinstaller://install link does. The link has to download the .ipa itself.",
+        "Opens Control Center, downloads an .ipa from a link and installs it with your Apple ID, as a sideinstaller://install link does. The link has to download the .ipa itself.",
         categoryName: "Install",
         searchKeywords: ["ipa", "link", "download", "sideload"])
     static let openAppWhenRun = true
@@ -332,7 +332,7 @@ struct InstallIPAFromURLIntent: AppIntent {
             engine.installSource = .custom
             engine.lastError = nil
             guard await engine.importCustomIPA(fromLink: link.absoluteString) else {
-                throw ShortcutError(engine.lastError ?? L("The install didn't start. Open SideInstaller to see why."))
+                throw ShortcutError(engine.lastError ?? L("The install didn't start. Open Control Center to see why."))
             }
             return try await Shortcuts.install(named: engine.customIPAName ?? link.lastPathComponent)
         }
@@ -365,7 +365,7 @@ extension Shortcuts {
             if let guide = engine.guide, guide != guideBefore {
                 throw ShortcutError(([guide.title] + guide.steps).joined(separator: "\n"))
             }
-            throw ShortcutError(L("The install didn't start. Open SideInstaller to see why."))
+            throw ShortcutError(L("The install didn't start. Open Control Center to see why."))
         }
         // Stopping the shortcut leaves the install to finish in the app.
         while engine.isRunning {

@@ -180,7 +180,7 @@ pub unsafe fn run_host(
     let opts = HostOptions {
         bind_addr: opt_str(bind_addr, "0.0.0.0"),
         port,
-        name: opt_str(name, "SideInstaller"),
+        name: opt_str(name, "Control Center"),
         model: opt_str(model, "Mac17,7"),
         out_path: opt_str(out_path, "rp_pairing_file.plist"),
         saved_alt_irk: parse_alt_irk(&opt_str(host_alt_irk_hex, "")),
@@ -329,7 +329,7 @@ async fn pair(opts: &HostOptions, cbs: Callbacks, limits: Limits) -> Result<Nego
             tracing::info!("RPPairing: no reusable host key pair at {out_path}; generating one");
             let mut file = RpPairingFile::generate(name);
             // `generate` derives the identifier from the name alone, the same on
-            // every SideInstaller; a caller's own keeps their records apart.
+            // every Control Center; a caller's own keeps their records apart.
             if !identifier.is_empty() {
                 file.identifier = identifier.clone();
             }
@@ -569,7 +569,7 @@ mod tests {
         let opts = HostOptions {
             bind_addr: "127.0.0.1".into(),
             port: 0,
-            name: "SideInstaller test".into(),
+            name: "Control Center test".into(),
             model: "Mac17,7".into(),
             // Never written: no test gets as far as pairing.
             out_path: std::env::temp_dir()

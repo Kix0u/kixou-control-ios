@@ -4,7 +4,7 @@ import UIKit
 
 // MARK: - Shortcuts actions
 //
-// SideInstaller's actions in the Shortcuts app, also offered to Siri and
+// Control Center's actions in the Shortcuts app, also offered to Siri and
 // Spotlight. iOS runs them in the app's own process, started in the background
 // when it isn't running, so they drive the same shared managers as the pages
 // (`LocationManager.shared`, `SideloadedAppsManager.shared`, `Engine.shared`)
@@ -38,7 +38,7 @@ enum Shortcuts {
     /// terms are accepted, as in the app.
     static func run<T>(_ action: String, _ work: () async throws -> T) async throws -> T {
         guard UserDefaults.standard.bool(forKey: SetupView.acceptedTermsKey) else {
-            throw ShortcutError(L("Open SideInstaller and accept its terms first."))
+            throw ShortcutError(L("Open Control Center and accept its terms first."))
         }
         let engine = Engine.shared
         engine.log("Shortcuts: \(action)")
@@ -57,7 +57,7 @@ enum Shortcuts {
         }
     }
 
-    /// True while SideInstaller is on screen.
+    /// True while Control Center is on screen.
     static var isInForeground: Bool {
         UIApplication.shared.applicationState == .active
     }
@@ -72,7 +72,7 @@ enum Shortcuts {
 
     /// Makes sure the loopback can be used. In the background nothing else
     /// can be opened, so when the tunnel is down and “Start LocalDevVPN when
-    /// needed” is on, it asks to bring SideInstaller forward; what runs next
+    /// needed” is on, it asks to bring Control Center forward; what runs next
     /// opens LocalDevVPN and comes back. Otherwise the action stops and says
     /// how to turn Loopback on. WireGuard is up by its route alone, so it's
     /// asked whether anything comes back through it.
@@ -91,24 +91,24 @@ enum Shortcuts {
         }
         guard !isInForeground else { return }
         try await intent.requestToContinueInForeground(
-            Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in SideInstaller to connect it.")))
+            Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in Control Center to connect it.")))
     }
 
     /// On mobile data alone a new tunnel needs Mobile Data Mode, which asks
-    /// and has Airplane Mode turned on in SideInstaller: from the background,
+    /// and has Airplane Mode turned on in Control Center: from the background,
     /// the action asks to come forward first. A tunnel Mobile Data Mode kept
     /// open needs none of that.
     private static func offerMobileDataMode<Intent: ForegroundContinuableIntent>(for intent: Intent) async throws {
         guard NetworkStatus.links().mobileDataOnly, !MobileDataMode.shared.mayHaveOpenTunnel,
               !isInForeground else { return }
         try await intent.requestToContinueInForeground(
-            Shortcuts.dialog(L("This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.")))
+            Shortcuts.dialog(L("This iPhone is on mobile data. Continue in Control Center to use Mobile Data Mode.")))
     }
 
     // MARK: Apple sign-in
 
     /// Runs `work`, which may sign in to Apple. A two-factor code or a choice
-    /// of team is asked in a sheet in SideInstaller, which nobody sees while
+    /// of team is asked in a sheet in Control Center, which nobody sees while
     /// it's in the background, so the action asks to bring it forward. Turning
     /// that down cancels the question, and the sign-in with it.
     static func answeringSignIn<Intent: ForegroundContinuableIntent, T>(
@@ -124,7 +124,7 @@ enum Shortcuts {
                 guard phase?.isAsking == true || question != nil, !isInForeground else { continue }
                 do {
                     try await intent.requestToContinueInForeground(
-                        Shortcuts.dialog(L("Apple is asking you to finish signing in. Continue in SideInstaller to answer it.")))
+                        Shortcuts.dialog(L("Apple is asking you to finish signing in. Continue in Control Center to answer it.")))
                 } catch {
                     if let phase = engine.twoFactor { engine.cancelTwoFactor(phase) }
                     if let question = engine.teamQuestion { engine.cancelTeamQuestion(question) }
@@ -142,7 +142,7 @@ enum Shortcuts {
 
     // MARK: Files
 
-    /// A file handed to an action, as a file of SideInstaller's own in its
+    /// A file handed to an action, as a file of Control Center's own in its
     /// temporary folder, where imports delete what they were given once
     /// they're done.
     static func temporaryCopy(of file: IntentFile, defaultName: String) throws -> URL {
@@ -173,7 +173,7 @@ enum Shortcuts {
 struct SideInstallerShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         // KixouControl's own PC shortcuts. An app can have only one
-        // AppShortcutsProvider, so they live here with SideInstaller's. (The
+        // AppShortcutsProvider, so they live here with Control Center's. (The
         // cap of 10 App Shortcuts leaves the night-mode phrase to the
         // Shortcuts app's action list.)
         AppShortcut(
