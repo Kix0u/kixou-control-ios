@@ -61,6 +61,39 @@ jobs:
                 "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks/"
           ls "$GITHUB_WORKSPACE/ios/KixouControl/WorkSlop/Frameworks/AirliftFFI.xcframework"
 
+      # Side Installer tab: the copied Rust backend (ios/KixouControl/SideInstaller)
+      # is compiled into SideInstallerFFI.xcframework. It only changes with
+      # rust-core or build-rust.sh, so it is cached and skipped when nothing moved.
+      - name: Restore SideInstallerFFI.xcframework
+        id: sideinstaller-ffi-cache
+        uses: actions/cache@v4
+        with:
+          path: ios/KixouControl/SideInstaller/SideInstallerFFI.xcframework
+          key: sideinstaller-ffi-${{ runner.os }}-${{ hashFiles('ios/KixouControl/SideInstaller/rust-core/**', 'ios/KixouControl/SideInstaller/build-rust.sh') }}
+
+      - name: Cache Cargo downloads
+        if: steps.sideinstaller-ffi-cache.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: sideinstaller-cargo-${{ runner.os }}-${{ hashFiles('ios/KixouControl/SideInstaller/rust-core/Cargo.lock') }}
+          restore-keys: sideinstaller-cargo-${{ runner.os }}-
+
+      - name: Build SideInstallerFFI.xcframework
+        if: steps.sideinstaller-ffi-cache.outputs.cache-hit != 'true'
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+        run: |
+          set -euo pipefail
+          command -v cargo >/dev/null || { echo "::error::cargo (Rust) is not installed on this runner"; exit 1; }
+          rustup target add aarch64-apple-ios
+          cd ios/KixouControl/SideInstaller
+          SIMULATOR=0 bash ./build-rust.sh
+          ls -la SideInstallerFFI.xcframework
+
       - name: Generate Xcode Project
         working-directory: ios/KixouControl
         run: xcodegen generate
@@ -115,6 +148,9 @@ jobs:
           grep "Payload/KixouControl.app/PlugIns/KixouWidgets.appex/KixouWidgets" ipa-contents.txt \
             && echo "[+] Widget extension embedded" \
             || { echo "::error::Widget extension missing from the IPA"; exit 1; }
+          grep "Payload/KixouControl.app/PlugIns/SideInstallerLiveActivity.appex/SideInstallerLiveActivity" ipa-contents.txt \
+            && echo "[+] Side Installer Live Activity extension embedded" \
+            || { echo "::error::Side Installer Live Activity extension missing from the IPA"; exit 1; }
 
       - name: Upload KixouControl.ipa
         uses: actions/upload-artifact@v4

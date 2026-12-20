@@ -8,12 +8,19 @@ struct KixouControlApp: App {
     init() {
         // Native iOS chrome: system navigation bars and controls, system tint.
         KixouAppearance.apply()
+        // Side Installer: same launch work as SideInstallerApp.init().
+        _ = SideInstallerRuntime.bootstrap
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            KixouContentView()
                 .environmentObject(api)
+                // Side Installer: `sideinstaller://` links, imported IPAs and
+                // pairing files, at the app level so they work from any tab.
+                .onOpenURL { url in
+                    SideInstallerRuntime.handle(url)
+                }
         }
     }
 }

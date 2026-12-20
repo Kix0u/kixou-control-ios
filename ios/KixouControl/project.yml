@@ -37,6 +37,20 @@ targets:
           # Tweaks iOS: VideoCAML template is added below as a folder reference
           # so Bundle.main can find the "VideoCAML" directory for video wallpapers.
           - IOSTweaks/Resources/VideoCAML
+          # Side Installer tab: copied verbatim from FrizzleM/SideInstaller
+          # (see SideInstaller/LICENSE.md). The Rust core, the prebuilt FFI
+          # and the docs are not app resources; the shared Info.plist keys are
+          # merged into Info.plist; the tile logos moved into Assets.xcassets
+          # (AppIcon stays Kixou's); SideInstallerApp.swift declares the app's
+          # @main, so SideInstallerHost.swift does its launch work instead.
+          - SideInstaller/rust-core
+          - SideInstaller/ios-live-activity
+          - SideInstaller/build-rust.sh
+          - SideInstaller/LICENSE.md
+          - SideInstaller/SideInstallerFFI.xcframework
+          - SideInstaller/ios-app/Info.plist
+          - SideInstaller/ios-app/SideInstallerApp.swift
+          - SideInstaller/ios-app/Assets.xcassets
       - path: WorkSlop/iOS18Icons
         type: folder
       - path: IOSTweaks/Resources/VideoCAML
@@ -44,6 +58,13 @@ targets:
     dependencies:
       - target: KixouWidgets
         embed: true
+      # Side Installer tab: the Live Activity extension (pairing code and
+      # install progress) and the Rust static library, built by CI from the
+      # copied rust-core into SideInstallerFFI.xcframework.
+      - target: SideInstallerLiveActivity
+        embed: true
+      - framework: SideInstaller/SideInstallerFFI.xcframework
+        embed: false
       # WorkSlop tab: sqlite (backup manifests / databases), ZIPFoundation
       # (.passthm, .tendies) and AirliftFFI (AirCard method for AirFlit).
       # AirliftFFI is downloaded by CI before xcodegen runs; Swift code
@@ -55,18 +76,41 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
-        MARKETING_VERSION: "4.2"
-        CURRENT_PROJECT_VERSION: "23"
+        MARKETING_VERSION: "4.3"
+        CURRENT_PROJECT_VERSION: "24"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
         SWIFT_OBJC_BRIDGING_HEADER: IOSTweaks/Engine/KixouTweaks-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/IOSTweaks/Engine"
+        # Side Installer: idevice's static library pulls in C++ (aws-lc).
+        OTHER_LDFLAGS: "-lc++"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: KixouControl.entitlements
+  SideInstallerLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SideInstaller/ios-live-activity
+        excludes:
+          - Info.plist
+      # What the activities show, shared with the app (as upstream does).
+      - path: SideInstaller/ios-app/PairingActivityAttributes.swift
+      - path: SideInstaller/ios-app/InstallActivityAttributes.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.LiveActivity
+        PRODUCT_NAME: SideInstallerLiveActivity
+        MARKETING_VERSION: "4.3"
+        CURRENT_PROJECT_VERSION: "24"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: SideInstaller/ios-live-activity/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
   KixouControlTests:
     type: bundle.unit-test
     platform: iOS
@@ -95,8 +139,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
-        MARKETING_VERSION: "4.2"
-        CURRENT_PROJECT_VERSION: "23"
+        MARKETING_VERSION: "4.3"
+        CURRENT_PROJECT_VERSION: "24"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

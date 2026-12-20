@@ -816,6 +816,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
     case apps
     case power
     case modules
+    case sideInstaller
     case autre
 
     var id: String { rawValue }
@@ -826,6 +827,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .apps: return "Apps"
         case .power: return "Puissance"
         case .modules: return "Tweaks"
+        case .sideInstaller: return "Side Installer"
         case .autre: return "Autre"
         }
     }
@@ -836,6 +838,7 @@ enum KixouTab: String, CaseIterable, Identifiable {
         case .apps: return "square.grid.2x2"
         case .power: return "bolt"
         case .modules: return "wrench.and.screwdriver"
+        case .sideInstaller: return "square.and.arrow.down.on.square"
         case .autre: return "ellipsis.circle"
         }
     }

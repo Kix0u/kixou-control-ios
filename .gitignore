@@ -67,6 +67,9 @@ ios/KixouControl/*.xcworkspace/
 ios/KixouControl/DerivedData/
 # WorkSlop tab: prebuilt AirliftFFI fetched by CI, never committed.
 ios/KixouControl/WorkSlop/Frameworks/
+# Side Installer tab: Rust FFI built by CI, never committed.
+ios/KixouControl/SideInstaller/SideInstallerFFI.xcframework/
+ios/KixouControl/SideInstaller/rust-core/target/
 .ci-cache/
 DerivedData/
 build/

@@ -189,14 +189,14 @@ struct IOSTweaksHomeView: View {
     private var deviceAccessSection: some View {
         Section {
             HStack(spacing: 8) {
-                StatusDot(active: status.pairingImported)
+                KixouStatusDot(active: status.pairingImported)
                 Text("Fichier d'appairage")
                 Spacer(minLength: 8)
                 Text(status.pairingImported ? "Importé" : "Absent")
                     .foregroundStyle(KixouTheme.secondary)
             }
             HStack(spacing: 8) {
-                StatusDot(active: status.vpnDetected)
+                KixouStatusDot(active: status.vpnDetected)
                 Text("Tunnel VPN")
                 Spacer(minLength: 8)
                 Text(status.vpnDetected ? "Détecté" : "Absent")

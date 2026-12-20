@@ -248,7 +248,7 @@ struct ConsoleSectionHeader: View {
     }
 }
 
-struct SectionTitle: View {
+struct KixouSectionTitle: View {
     let text: String
     var body: some View {
         Text(text.uppercased())
@@ -833,7 +833,7 @@ struct MiniButton: View {
     }
 }
 
-struct StatusDot: View {
+struct KixouStatusDot: View {
     var active: Bool
     var color: Color = KixouTheme.green
 

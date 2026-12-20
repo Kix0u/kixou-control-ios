@@ -23,7 +23,7 @@ struct HotspotShareSheet: View {
                     Section {
                         HStack {
                             Spacer()
-                            QRCodeView(payload: payload, size: 220)
+                            KixouQRCodeView(payload: payload, size: 220)
                             Spacer()
                         }
                         .listRowBackground(Color.clear)
@@ -100,7 +100,7 @@ struct FileShareSheet: View {
                 Section {
                     HStack {
                         Spacer()
-                        QRCodeView(payload: link.url.absoluteString, size: 220)
+                        KixouQRCodeView(payload: link.url.absoluteString, size: 220)
                         Spacer()
                     }
                     .listRowBackground(Color.clear)

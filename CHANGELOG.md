@@ -4,6 +4,41 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-20
+
+### Side Installer — onglet intégré, backend copié à l'identique (4.3, build 24)
+
+- **Onglet Side Installer** : nouvel onglet de KixouControl (entre Tweaks et
+  Autre) qui affiche l'app SideInstaller complète : installation de SideStore,
+  LiveContainer, Madeira ou AltStore et d'IPA personnalisés, écran « My apps »
+  (expiration, rafraîchissement), outils (Side by Side, Pairing, JIT,
+  Certificats, Droits, Localisation, Sources, Personnalisation, Mobile Data
+  Mode), réglages, à propos et assistant de premier lancement (conditions,
+  source officielle, compte Apple).
+- **Backend exact** : `SideInstaller/rust-core` (Rust, dépendances vendoriées,
+  en-têtes C), `SideInstaller/ios-app`, `SideInstaller/ios-live-activity` et
+  `SideInstaller/build-rust.sh` sont copiés tels quels depuis
+  FrizzleM/SideInstaller (commit `c4681c8`). GitHub Actions compile
+  `SideInstallerFFI.xcframework` (mis en cache) ; le projet Xcode lie la
+  bibliothèque avec `-lc++`.
+- **Intégration** : `SideInstallerHost.swift` reprend le travail de lancement de
+  `SideInstallerApp` et fournit la racine à l'onglet ; les liens
+  `sideinstaller://` et les fichiers `.ipa` / `.mobiledevicepairing` / `.plist`
+  ouverts dans Kixou sont transmis à SideInstaller. `Info.plist` reprend les
+  clés de SideInstaller (types de fichiers, schéma d'URL, services Bonjour,
+  tâches d'arrière-plan, modes d'arrière-plan audio et localisation,
+  descriptions de permission). Les logos des tuiles sont ajoutés au catalogue
+  d'assets ; l'icône de l'app reste celle de Kixou.
+- **Live Activities** : nouvelle extension `SideInstallerLiveActivity`
+  (identifiant `com.kixou.control.LiveActivity`) pour le code d'appairage et la
+  progression d'installation.
+- **Raccourcis** : un seul `AppShortcutsProvider` (limite Apple de 10
+  raccourcis) avec les 7 raccourcis SideInstaller et 3 raccourcis PC de Kixou ;
+  « Mode nuit » reste une action dans l'app Raccourcis.
+- **Renommages** : types Kixou en collision renommés (`KixouContentView`,
+  `KixouAppsView`, `KixouQRCodeView`, `KixouSectionTitle`, `KixouStatusDot`).
+- **Version** : app + widgets **4.3** (build 24).
+
 ## 2026-12-19
 
 ### Tweaks — journal lisible pendant pathleak (4.2, build 23)

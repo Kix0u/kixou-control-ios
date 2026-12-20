@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import Combine
 
-struct ContentView: View {
+struct KixouContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var router = KixouRouter()
@@ -25,13 +25,18 @@ struct ContentView: View {
                 NavigationStack { HomeView() }
             }
             Tab(KixouTab.apps.title, systemImage: KixouTab.apps.icon, value: KixouTab.apps) {
-                NavigationStack { AppsView() }
+                NavigationStack { KixouAppsView() }
             }
             Tab(KixouTab.power.title, systemImage: KixouTab.power.icon, value: KixouTab.power) {
                 NavigationStack { PowerView() }
             }
             Tab(KixouTab.modules.title, systemImage: KixouTab.modules.icon, value: KixouTab.modules) {
                 NavigationStack { IOSTweaksHomeView() }
+            }
+            // Side Installer: the copied SideInstaller app, its own setup gate
+            // and its own tabs (Install, My apps, Tools, About).
+            Tab(KixouTab.sideInstaller.title, systemImage: KixouTab.sideInstaller.icon, value: KixouTab.sideInstaller) {
+                SideInstallerRootView()
             }
             Tab(KixouTab.autre.title, systemImage: KixouTab.autre.icon, value: KixouTab.autre) {
                 NavigationStack { AutreView() }
@@ -481,7 +486,7 @@ struct ConnectionSettingsView: View {
                 Section("Accès rapide") {
                     HStack {
                         Spacer()
-                        QRCodeView(payload: api.baseURL)
+                        KixouQRCodeView(payload: api.baseURL)
                         Spacer()
                     }
                     Button {
@@ -502,7 +507,7 @@ struct ConnectionSettingsView: View {
 
                 Section("État") {
                     HStack {
-                        StatusDot(active: api.isConnected)
+                        KixouStatusDot(active: api.isConnected)
                         Text(api.isConnected ? "Connecté" : "Hors ligne")
                         Spacer()
                         Text(api.baseURL)

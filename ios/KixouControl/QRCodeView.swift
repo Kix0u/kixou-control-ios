@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import CoreImage.CIFilterBuiltins
 
-struct QRCodeView: View {
+struct KixouQRCodeView: View {
     let payload: String
     var size: CGFloat = 160
     private let context = CIContext()

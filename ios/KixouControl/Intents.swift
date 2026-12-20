@@ -148,31 +148,7 @@ struct NightModeIntent: AppIntent {
 
 // MARK: - Siri phrases
 
-struct KixouShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: PCStatusIntent(),
-            phrases: ["État du PC avec \(.applicationName)", "Statut \(.applicationName)"],
-            shortTitle: "État du PC",
-            systemImageName: "cpu"
-        )
-        AppShortcut(
-            intent: LockSessionIntent(),
-            phrases: ["Verrouille le PC avec \(.applicationName)"],
-            shortTitle: "Verrouiller le PC",
-            systemImageName: "lock.fill"
-        )
-        AppShortcut(
-            intent: ShutdownPCIntent(),
-            phrases: ["Éteins le PC avec \(.applicationName)"],
-            shortTitle: "Éteindre le PC",
-            systemImageName: "power"
-        )
-        AppShortcut(
-            intent: NightModeIntent(enabled: true),
-            phrases: ["Active le mode nuit avec \(.applicationName)"],
-            shortTitle: "Mode nuit",
-            systemImageName: "moon.fill"
-        )
-    }
-}
+// Kixou's Siri shortcuts (PC status, lock, shutdown) moved into
+// `SideInstallerShortcuts` (`SideInstaller/ios-app/ShortcutsSupport.swift`),
+// the app's single AppShortcutsProvider; `NightModeIntent` stays available in
+// the Shortcuts app's action list.

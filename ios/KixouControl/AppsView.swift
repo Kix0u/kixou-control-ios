@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Applications : liste native avec recherche, tri et fin de tâche.
-struct AppsView: View {
+struct KixouAppsView: View {
     @EnvironmentObject var api: KixouAPI
     @EnvironmentObject var router: KixouRouter
 
