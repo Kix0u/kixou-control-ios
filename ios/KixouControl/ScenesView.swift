@@ -185,8 +185,12 @@ struct SceneEditorView: View {
                     }
                 }
 
-                Section("Mode nuit") {
+                Section {
                     triState("Mode nuit", value: $actions.nightMode)
+                } header: {
+                    Text("Action mode nuit")
+                } footer: {
+                    Text("S'applique au lancement de la scène. Pour régler le mode nuit ou son horaire quotidien : Outils PC › Mode nuit.")
                 }
 
                 Section("Écran et son") {

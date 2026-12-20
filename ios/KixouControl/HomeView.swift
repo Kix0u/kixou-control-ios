@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Console : tableau de bord natif en liste groupée. Profil + consommation en
-/// tête, chiffres live, scènes, protection thermique et résumé d'énergie.
-/// Les liens vers les autres écrans vivent dans leurs onglets ou dans Autre.
+/// Console : pilotage rapide en liste groupée. Profil, mode nuit, Live Activity
+/// et scènes. Les mesures détaillées vivent dans Apps et Puissance, l'énergie
+/// dans Puissance › Énergie, la protection thermique dans Puissance.
 struct HomeView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -12,20 +12,13 @@ struct HomeView: View {
     @State private var editingScene: KixouScene?
     @State private var prefillScene = false
 
-    private var snapshot: TelemetrySnapshot { api.telemetry }
-    private var power: PowerMetrics? { snapshot.power }
-    private var cpu: CPUMetrics? { snapshot.cpu }
-    private var gpu: GPUMetrics? { snapshot.gpu }
-    private var network: NetworkMetrics? { snapshot.network }
+    private var power: PowerMetrics? { api.telemetry.power }
 
     var body: some View {
         List {
             profileSection
             liveActivitySection
-            liveSection
             scenesSection
-            protectionSection
-            energySection
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Console")
@@ -33,15 +26,6 @@ struct HomeView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ConnectionStatusButton()
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    KixouHaptics.warning()
-                    showEmergency = true
-                } label: {
-                    Image(systemName: "power")
-                }
-                .accessibilityLabel("Arrêt d'urgence")
             }
         }
         .refreshable { await loadAll() }
@@ -71,10 +55,8 @@ struct HomeView: View {
         async let telemetry: Void = api.fetchTelemetry()
         async let bootstrap: Void = api.fetchBootstrap()
         async let night: Void = api.fetchNight()
-        async let watchdog: Void = api.fetchWatchdog()
-        async let energy: Void = api.fetchEnergy(days: 1)
         async let scenes: Void = api.fetchScenes()
-        _ = await (telemetry, bootstrap, night, watchdog, energy, scenes)
+        _ = await (telemetry, bootstrap, night, scenes)
     }
 
     private var profileTitle: String {
@@ -119,7 +101,7 @@ struct HomeView: View {
             }
             .padding(.vertical, 6)
         } footer: {
-            Text(profileTitle)
+            Text("\(profileTitle) · Réglages complets et horaire du mode nuit dans Outils PC.")
         }
     }
 
@@ -135,31 +117,6 @@ struct HomeView: View {
             Text("Live Activity")
         } footer: {
             Text("CPU, GPU, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock et Verrouiller.")
-        }
-    }
-
-    // MARK: - Live
-
-    private var liveSection: some View {
-        Section("Live") {
-            MetricRow(label: "CPU package",
-                      value: "\(Fmt.number(power?.cpuPackageWatts, digits: 1)) W · \(Fmt.celsius(cpu?.packageTempC)) · \(Fmt.percent(cpu?.totalUsagePct))",
-                      tone: .cyan)
-            MetricRow(label: "GPU board",
-                      value: "\(Fmt.number(power?.gpuBoardWatts, digits: 1)) W · \(Fmt.celsius(gpu?.coreTempC)) · \(gpu?.pstate ?? "P8")",
-                      tone: .orange)
-            MetricRow(label: "Hotspot",
-                      value: "\(Fmt.number(network?.hotspotTotalMbps, digits: 1)) Mbps · \(network?.activeClientsCount ?? 0) client(s)",
-                      tone: .green)
-            MetricRow(label: "VRAM",
-                      value: "\(Fmt.number(gpu?.vramPercent, digits: 0)) % · \(Fmt.number((gpu?.vramUsedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number((gpu?.vramTotalMb ?? 0) / 1024, digits: 1)) Go",
-                      tone: .orange)
-            MetricRow(label: "RAM",
-                      value: "\(Fmt.number(snapshot.memory?.percent, digits: 0)) % · \(Fmt.number((snapshot.memory?.usedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number((snapshot.memory?.totalMb ?? 0) / 1024, digits: 1)) Go",
-                      tone: .green)
-            MetricRow(label: "Économisé",
-                      value: "\(Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1)) Wh · cumul à vie",
-                      tone: .green)
         }
     }
 
@@ -202,59 +159,8 @@ struct HomeView: View {
             }
         } header: {
             Text("Scènes")
-        }
-    }
-
-    // MARK: - Protection
-
-    private var protectionSection: some View {
-        let alert = api.telemetry.watchdogAlert ?? api.watchdog.activeAlert
-        let level = (alert?.level ?? "normal").lowercased()
-        let color = level == "critical" ? KixouTheme.red : (level == "warning" ? KixouTheme.orange : KixouTheme.green)
-        return Section {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: alert == nil ? "checkmark.shield" : "exclamationmark.triangle")
-                    .foregroundStyle(color)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(alert?.message ?? "Aucune alerte thermique")
-                        .font(.body)
-                        .foregroundStyle(KixouTheme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Arrêt d'urgence à \(Fmt.int(api.watchdog.config?.shutdownCpuC ?? 90)) °C")
-                        .font(.caption)
-                        .foregroundStyle(KixouTheme.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            ForEach(api.watchdog.recentEvents.prefix(2)) { event in
-                HStack(alignment: .top, spacing: 10) {
-                    Text(event.formattedTime ?? Fmt.clock(event.timestamp))
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(KixouTheme.secondary)
-                    Text(event.message ?? event.type ?? "")
-                        .font(.footnote)
-                        .foregroundStyle(KixouTheme.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .lineLimit(2)
-                }
-            }
-        } header: {
-            Text("Protection thermique")
         } footer: {
-            Text(level == "critical" ? "Alerte critique" : (level == "warning" ? "Alerte" : "Surveillance active"))
-        }
-    }
-
-    // MARK: - Énergie
-
-    private var energySection: some View {
-        Section("Énergie") {
-            MetricRow(label: "Économie instantanée",
-                      value: "\(Fmt.number(api.savings?.savedW, digits: 0)) W",
-                      tone: .green)
-            MetricRow(label: "Par mois",
-                      value: Fmt.eur(api.savings?.savedEurMonth, digits: 2),
-                      tone: .green)
+            Text("Raccourcis manuels à un toucher. Le mode nuit a son propre écran avec horaire dans Outils PC.")
         }
     }
 }

@@ -139,7 +139,7 @@ struct SideInstallerHomeView: View {
             Section("Réglages") {
                 NavigationLink { SideInstallerSettingsView() } label: {
                     KixouLinkRow(title: "Réglages et journal",
-                                 subtitle: "Signature, connexion, serveur Anisette, IPA et journal",
+                                 subtitle: "Signature, connexion iPhone, serveur Anisette, IPA, journal, mise à jour",
                                  icon: "gearshape", tone: .neutral)
                 }
             }
@@ -1415,7 +1415,7 @@ struct SideInstallerSettingsView: View {
             updateSection
             aboutSection
         }
-        .navigationTitle("Réglages")
+        .navigationTitle("Réglages Control Center")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             downloads.refresh()
@@ -1586,7 +1586,7 @@ struct SideInstallerSettingsView: View {
                 .autocorrectionDisabled()
             Toggle("Démarrer le tunnel automatiquement", isOn: Binding(get: { engine.autoStartVPN }, set: { engine.autoStartVPN = $0 }))
         } header: {
-            Text("Connexion")
+            Text("Connexion à l'iPhone")
         } footer: {
             Text("L'IP de l'iPhone est l'adresse du tunnel local (10.7.0.1 par défaut). Ne la change que si tu sais pourquoi. L'état du tunnel et du Wi-Fi est affiché dans Control Center.")
         }

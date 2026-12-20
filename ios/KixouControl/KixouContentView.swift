@@ -170,7 +170,7 @@ struct ConnectionStatusButton: View {
                 Image(systemName: "gearshape")
             }
         }
-        .accessibilityLabel("Connexion et réglages")
+        .accessibilityLabel("Connexion au PC et réglages")
         .sheet(isPresented: $showSettings) {
             ConnectionSettingsView()
                 .environmentObject(api)
@@ -353,7 +353,7 @@ struct ConnectionSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Serveur Kixou") {
+                Section {
                     TextField("Adresse IP ou nom", text: $api.serverHost)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -361,6 +361,10 @@ struct ConnectionSettingsView: View {
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
                     Toggle("Connexion HTTPS", isOn: $api.useHTTPS)
+                } header: {
+                    Text("Serveur Kixou")
+                } footer: {
+                    Text("Côté app : adresse, port et HTTPS du PC. Le certificat HTTPS du serveur se génère dans Outils PC › Système.")
                 }
 
                 Section("Sécurité") {
@@ -592,26 +596,13 @@ struct ConnectionSettingsView: View {
                     .disabled(api.isRefreshing)
                 }
 
-                Section("Application") {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.2")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                    }
-                    Text("Télémétrie live via WebSocket, avec repli HTTP automatique si le flux se coupe.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
                 Section {
                     Text("Connecte l'iPhone au hotspot Wi-Fi du PC, puis utilise 192.168.137.1:8080. Sur le réseau Bbox, utilise l'IP LAN du PC ou kixou.local:8080.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Connexion")
+            .navigationTitle("Connexion au PC")
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear { discovery.stop() }
             .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }

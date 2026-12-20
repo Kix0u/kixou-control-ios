@@ -472,7 +472,9 @@ struct SystemView: View {
                 }
             }
         } header: {
-            sectionHeader("HTTPS & PWA", badge: enabled ? "TLS" : "HTTP", tone: enabled ? .green : .orange)
+            sectionHeader("HTTPS serveur", badge: enabled ? "TLS" : "HTTP", tone: enabled ? .green : .orange)
+        } footer: {
+            Text("Certificat et CA du serveur PC. Côté app, active « Connexion HTTPS » dans Connexion au PC.")
         }
     }
 

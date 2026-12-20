@@ -131,7 +131,9 @@ struct NightView: View {
                 }
             }
         } header: {
-            Text("Scheduler minuit")
+            Text("Horaire quotidien")
+        } footer: {
+            Text("Le mode nuit suit cet horaire automatiquement. Les scènes restent des raccourcis manuels, sans horaire.")
         }
     }
 

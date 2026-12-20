@@ -204,10 +204,6 @@ struct IOSTweaksHomeView: View {
             }
             MetricRow(label: "Modèle", value: KITRuntime.machine, monospaced: true)
             MetricRow(label: "iOS", value: KITRuntime.versionLabel, monospaced: true)
-            MetricRow(label: "MobileGestalt",
-                      value: gestalt.hasDocument ? (gestalt.sourceIsDevice ? "appareil prêt" : "fichier local") : "non chargé",
-                      tone: gestalt.hasDocument ? .green : .neutral)
-            MetricRow(label: "Sauvegardes", value: "\(gestalt.backups.count)")
 
             if gestalt.needsRespring {
                 KITNotice(text: "Des changements attendent un respring ou un redémarrage pour apparaître.")
@@ -259,6 +255,8 @@ struct IOSTweaksHomeView: View {
                 TechBadge(text: status.unlocked ? "PRÊT" : "VERROUILLÉ",
                           tone: status.unlocked ? .green : .orange)
             }
+        } footer: {
+            Text("Le pairing de cet onglet sert uniquement aux tweaks (fichier lockdown). Pour installer et signer des apps, le pairage est dans Control Center › Pairage.")
         }
     }
 
@@ -311,12 +309,14 @@ struct IOSTweaksHomeView: View {
                              badge: "\(gestalt.logs.count)", tone: .neutral)
             }
         } header: {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("MobileGestalt")
                 Spacer()
                 if gestalt.changeCount > 0 {
                     TechBadge(text: "\(gestalt.changeCount) modif.", tone: .cyan)
                 }
+                TechBadge(text: gestalt.hasDocument ? (gestalt.sourceIsDevice ? "PRÊT" : "LOCAL") : "NON CHARGÉ",
+                          tone: gestalt.hasDocument ? .green : .orange)
             }
         }
     }

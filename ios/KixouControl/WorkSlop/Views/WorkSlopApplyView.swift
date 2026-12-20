@@ -87,7 +87,6 @@ struct WorkSlopApplyView: View {
             if !logLines.isEmpty {
                 logSection
             }
-            notesSection
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Appliquer")
@@ -278,23 +277,6 @@ struct WorkSlopApplyView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-
-    private var notesSection: some View {
-        Section {
-            Text("iOS 26 et moins : restauration partielle (sparse), sans effacement. iOS 27 : sauvegarde complète → modification → restauration avec toutes les données, la méthode du bureau.")
-                .font(.footnote)
-                .foregroundStyle(KixouTheme.secondary)
-            Text("Localiser mon iPhone doit être désactivé avant une application et réactivé après.")
-                .font(.footnote)
-                .foregroundStyle(KixouTheme.secondary)
-            Text("Une restauration en cours ne s'interrompt pas toujours à mi-chemin. En cas de blocage, coupe le tunnel VPN puis force le redémarrage (Volume +, Volume −, maintien du bouton latéral).")
-                .font(.footnote)
-                .foregroundStyle(KixouTheme.secondary)
-            Text("Cette app ne peut pas redémarrer ton iPhone : après une application, fais-le à la main.")
-                .font(.footnote)
-                .foregroundStyle(KixouTheme.secondary)
         }
     }
 

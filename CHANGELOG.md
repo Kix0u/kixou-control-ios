@@ -6,6 +6,31 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Doublons retirés entre les écrans (4.4, build 35)
+
+- **Console / Puissance** : Console se limite au pilotage rapide (profil, mode
+  nuit, Live Activity, scènes). Les sections Live, Protection thermique et
+  Énergie qui répétaient Puissance et Énergie sont retirées, ainsi que le
+  bouton d'arrêt en double dans la barre d'outils. Puissance ne répète plus le
+  sélecteur de profil, la jauge ni le débit hotspot : il affiche le profil
+  actif (à changer dans Console) et garde le relevé détaillé, les limites, les
+  graphes, la matrice et la protection thermique.
+- **Scènes / Mode nuit** : le rôle de chacun est clarifié. L'éditeur de scène
+  parle d'« Action mode nuit » (raccourci manuel) ; le Mode nuit garde l'état
+  global et son horaire quotidien, renommé « Horaire quotidien », avec un texte
+  qui renvoie aux scènes pour les enchaînements manuels.
+- **Tweaks / MobileGestalt** : le statut MobileGestalt et le nombre de
+  sauvegardes ne sont plus affichés deux fois dans le hub ; le statut passe
+  dans l'en-tête de la section MobileGestalt et le pairing Tweaks est distingué
+  du pairage Control Center par un texte. Dans Appliquer, les notes qui
+  répétaient les contrôles (et se contredisaient sur le redémarrage iOS 27)
+  sont supprimées.
+- **Connexion** : la feuille s'appelle « Connexion au PC » et la section
+  Control Center « Connexion à l'iPhone » pour ne plus confondre les deux. La
+  version en double est retirée de la feuille de connexion ; « HTTPS serveur »
+  (Système) et « Connexion HTTPS » (app) sont reliés par un texte.
+- **Version** : app + widget + Live Activity **4.4** (build 35).
+
 ### Navigation réorganisée : une seule entrée par écran (4.4, build 34)
 
 - **Table « Autre » allégée** : elle ne contient plus qu'un annuaire de

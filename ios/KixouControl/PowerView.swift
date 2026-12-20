@@ -1,8 +1,9 @@
 import SwiftUI
 import Charts
 
-/// Puissance : formulaire natif en sections (profil, mesures, limites, graphes,
-/// matrice silicon, protection thermique).
+/// Puissance : formulaire natif en sections (énergie & mesures, relevé, limites,
+/// graphes, matrice silicon, protection thermique). Le profil et le mode nuit
+/// se pilotent depuis Console ; les détails de l'énergie sont dans Énergie.
 struct PowerView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -22,15 +23,9 @@ struct PowerView: View {
     private var power: PowerMetrics? { snapshot.power }
     private var cpu: CPUMetrics? { snapshot.cpu }
     private var gpu: GPUMetrics? { snapshot.gpu }
-    private var network: NetworkMetrics? { snapshot.network }
 
     var body: some View {
         List {
-            Section("Profil") {
-                ProfileRail(current: api.profile) { profile in
-                    Task { await api.setProfile(profile) }
-                }
-            }
             energyLinksSection
             metricsSection
             limitsSection
@@ -110,15 +105,20 @@ struct PowerView: View {
         }
     }
 
+    private var profileLabel: String {
+        switch api.profile {
+        case "SUPREME_ECO": return "SUPRÊME"
+        case "ULTRA_ECO": return "ULTRA-ECO"
+        case "LIGHT_ECO": return "LIGHT-ECO"
+        default: return "STOCK"
+        }
+    }
+
     // MARK: - Relevé
 
     private var metricsSection: some View {
-        Section("Relevé") {
-            VStack(spacing: 12) {
-                PowerDial(watts: power?.totalWallWatts, size: 170)
-                BaselineRail(watts: power?.totalWallWatts)
-            }
-            .padding(.vertical, 4)
+        Section {
+            MetricRow(label: "Profil actif", value: profileLabel, tone: .cyan)
             MetricRow(label: "Puissance murale",
                       value: Fmt.watts(power?.totalWallWatts, digits: 1))
             MetricRow(label: "CPU package",
@@ -131,11 +131,10 @@ struct PowerView: View {
                       value: "\(gpu?.pstate ?? "P8") · \(Fmt.int(gpu?.coreClockMhz))/\(Fmt.int(gpu?.memoryClockMhz)) MHz")
             MetricRow(label: "Threads parked",
                       value: "\(cpu?.parkedThreadsCount ?? 22) / 24")
-            MetricRow(label: "Hotspot",
-                      value: "\(Fmt.number(network?.hotspotTotalMbps, digits: 1)) Mbps · \(network?.activeClientsCount ?? 1) client(s)")
-            MetricRow(label: "Énergie économisée",
-                      value: "\(Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1)) Wh",
-                      tone: .green)
+        } header: {
+            Text("Relevé")
+        } footer: {
+            Text("Le profil actif se change dans Console.")
         }
     }
 
