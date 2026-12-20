@@ -33,9 +33,6 @@ func sideInstallerDestination(_ route: SideInstallerRoute) -> some View {
 struct SideShareItem: Identifiable {
     let urls: [URL]
     var id: String { urls.map(\.absoluteString).joined(separator: "|") }
-
-    init(url: URL) { self.urls = [url] }
-    init(urls: [URL]) { self.urls = urls }
 }
 
 /// Message en ligne dans une section : erreur, succès ou information.
@@ -1233,9 +1230,9 @@ struct SideInstallerPairingView: View {
         .navigationTitle("Pairage")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { manager.refresh() }
-        .sheet(item: Binding(get: { shareURL.map { SideShareItem(url: $0) } },
+        .sheet(item: Binding(get: { shareURL.map { (url: URL) in SideShareItem(urls: [url]) } },
                              set: { if $0 == nil { shareURL = nil } })) { item in
-            ShareSheet(items: [item.url])
+            ShareSheet(items: item.urls)
                 .presentationDetents([.medium, .large])
         }
     }
@@ -1739,9 +1736,9 @@ struct SideInstallerLogView: View {
                 }
             }
         }
-        .sheet(item: Binding(get: { shareURL.map { SideShareItem(url: $0) } },
+        .sheet(item: Binding(get: { shareURL.map { (url: URL) in SideShareItem(urls: [url]) } },
                              set: { if $0 == nil { shareURL = nil } })) { item in
-            ShareSheet(items: [item.url])
+            ShareSheet(items: item.urls)
                 .presentationDetents([.medium, .large])
         }
     }

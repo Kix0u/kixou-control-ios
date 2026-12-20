@@ -307,10 +307,10 @@ struct CertsView: View {
         exportPassword = ""
     }
 
-    /// Offers the exported .p12 to Files, AirDrop or a signing app, then deletes
-    /// it and its folder: it holds the private key.
-    private func share(_ file: URL) {
-        let folder = file.deletingLastPathComponent()
+    /// Offers the exported .p12 and .mobileprovision to Files, AirDrop or a
+    /// signing app, then deletes them and their folder: it holds the private key.
+    private func share(_ files: [URL]) {
+        let folder = files[0].deletingLastPathComponent()
         // The password prompt may still be animating away.
         var top = UIApplication.shared.topViewController
         while let leaving = top, leaving.isBeingDismissed { top = leaving.presentingViewController }
@@ -318,7 +318,7 @@ struct CertsView: View {
             try? FileManager.default.removeItem(at: folder)
             return
         }
-        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
         sheet.completionWithItemsHandler = { _, _, _, _ in
             try? FileManager.default.removeItem(at: folder)
         }
