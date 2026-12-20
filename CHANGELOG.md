@@ -19,8 +19,10 @@ encore de version numérotée, les sections sont datées.
   en-têtes C), `SideInstaller/ios-app`, `SideInstaller/ios-live-activity` et
   `SideInstaller/build-rust.sh` sont copiés tels quels depuis
   FrizzleM/SideInstaller (commit `c4681c8`). GitHub Actions compile
-  `SideInstallerFFI.xcframework` (mis en cache) ; le projet Xcode lie la
-  bibliothèque avec `-lc++`.
+  `SideInstallerFFI.xcframework` (mis en cache) ; le projet Xcode lie
+  directement la tranche `ios-arm64` avec `-lc++` et importe le module via le
+  `rust-core/include/module.modulemap` copié (évite le conflit de
+  `module.modulemap` avec AirliftFFI).
 - **Intégration** : `SideInstallerHost.swift` reprend le travail de lancement de
   `SideInstallerApp` et fournit la racine à l'onglet ; les liens
   `sideinstaller://` et les fichiers `.ipa` / `.mobiledevicepairing` / `.plist`

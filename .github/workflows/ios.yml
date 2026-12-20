@@ -93,6 +93,8 @@ jobs:
           cd ios/KixouControl/SideInstaller
           SIMULATOR=0 bash ./build-rust.sh
           ls -la SideInstallerFFI.xcframework
+          # project.yml links this device slice directly (LIBRARY_SEARCH_PATHS).
+          ls -la SideInstallerFFI.xcframework/ios-arm64/libsideinstaller_ffi.a
 
       - name: Generate Xcode Project
         working-directory: ios/KixouControl

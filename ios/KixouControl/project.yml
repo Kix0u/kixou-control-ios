@@ -59,12 +59,10 @@ targets:
       - target: KixouWidgets
         embed: true
       # Side Installer tab: the Live Activity extension (pairing code and
-      # install progress) and the Rust static library, built by CI from the
-      # copied rust-core into SideInstallerFFI.xcframework.
+      # install progress), plus the Rust static library linked below from
+      # SideInstallerFFI.xcframework (built by CI from the copied rust-core).
       - target: SideInstallerLiveActivity
         embed: true
-      - framework: SideInstaller/SideInstallerFFI.xcframework
-        embed: false
       # WorkSlop tab: sqlite (backup manifests / databases), ZIPFoundation
       # (.passthm, .tendies) and AirliftFFI (AirCard method for AirFlit).
       # AirliftFFI is downloaded by CI before xcodegen runs; Swift code
@@ -83,8 +81,14 @@ targets:
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
         SWIFT_OBJC_BRIDGING_HEADER: IOSTweaks/Engine/KixouTweaks-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/IOSTweaks/Engine"
-        # Side Installer: idevice's static library pulls in C++ (aws-lc).
-        OTHER_LDFLAGS: "-lc++"
+        # Side Installer: idevice's static library pulls in C++ (aws-lc). The
+        # Rust FFI is linked straight from its built xcframework slice and
+        # imported through the copied rust-core/include/module.modulemap:
+        # going through ProcessXCFramework would copy both its module.modulemap
+        # and AirliftFFI's into the same Products/include folder.
+        OTHER_LDFLAGS: "-lc++ -lsideinstaller_ffi"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/SideInstaller/SideInstallerFFI.xcframework/ios-arm64"
+        SWIFT_INCLUDE_PATHS: "$(SRCROOT)/SideInstaller/rust-core/include"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
