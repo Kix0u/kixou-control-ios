@@ -178,7 +178,8 @@ enum DeviceStatus {
     static let model: String = {
         var sys = utsname()
         uname(&sys)
-        let bytes = Mirror(reflecting: sys.machine).children
+        // Swift.Mirror: Side Installer's own `Mirror` type shadows the standard one.
+        let bytes = Swift.Mirror(reflecting: sys.machine).children
             .compactMap { $0.value as? Int8 }
             .filter { $0 != 0 }
             .map { UInt8(bitPattern: $0) }
