@@ -1311,6 +1311,26 @@ struct SideInstallerAppsView: View {
         .navigationTitle("Mes apps")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { manager.autoLoadMine() }
+        .sheet(item: signInSheetBinding) { item in
+            SideSignInSheetHost(kind: item.kind)
+        }
+    }
+
+    /// Feuilles 2FA et choix d'équipe : la connexion Apple ID lancée par
+    /// l'actualisation les demande, comme depuis l'onglet Installer.
+    private var signInSheetBinding: Binding<SideSignInSheet?> {
+        Binding(
+            get: {
+                if let phase = engine.twoFactor { return SideSignInSheet(kind: .twoFactor(phase.request)) }
+                if let question = engine.teamQuestion { return SideSignInSheet(kind: .team(question.request)) }
+                return nil
+            },
+            set: { newValue in
+                guard newValue == nil else { return }
+                if let phase = engine.twoFactor { engine.cancelTwoFactor(phase) }
+                if let question = engine.teamQuestion { engine.cancelTeamQuestion(question) }
+            }
+        )
     }
 
     private func appRow(_ status: SideloadedAppStatus) -> some View {
@@ -1324,20 +1344,35 @@ struct SideInstallerAppsView: View {
             case .unknown: return KixouTheme.secondary
             }
         }()
-        return HStack(spacing: 12) {
-            KixouIconTile(icon: "app.badge", tone: tone(for: urgency), size: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(status.app.name)
-                    .font(.body)
-                    .lineLimit(1)
-                Text((status.app.version.map { "v\($0) · " } ?? "") + ExpiryUrgency.text(for: status.current))
-                    .font(.caption)
-                    .foregroundStyle(color)
-                    .lineLimit(2)
+        let refreshable = manager.job(for: status.id) != nil
+        let job = manager.jobs.first { $0.bundleID == status.id }
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                KixouIconTile(icon: "app.badge", tone: tone(for: urgency), size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(status.app.name)
+                        .font(.body)
+                        .lineLimit(1)
+                    Text((status.app.version.map { "v\($0) · " } ?? "") + ExpiryUrgency.text(for: status.current))
+                        .font(.caption)
+                        .foregroundStyle(color)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                trailing(job: job, status: status, refreshable: refreshable)
+            }
+            if case let .failed(message)? = job?.state {
+                Text(message)
+                    .font(.caption2)
+                    .foregroundStyle(KixouTheme.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if manager.hasLoaded, !refreshable {
+                Text("Aucun IPA de cette app sur cet iPhone : réinstalle-la pour pouvoir l'actualiser.")
+                    .font(.caption2)
+                    .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 6)
-            trailing(job: manager.job(for: status.id), status: status, refreshable: manager.job(for: status.id) != nil)
         }
     }
 
@@ -1371,6 +1406,9 @@ struct SideInstallerAppsView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(manager.isRefreshing || manager.isWorking)
+            } else if case .failed? = job?.state {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(KixouTheme.red)
             }
         }
     }

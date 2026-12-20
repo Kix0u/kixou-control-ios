@@ -6,6 +6,19 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Mes apps — actualisation par app : connexion Apple et erreurs visibles (4.4, build 32)
+
+- **Feuilles de connexion Apple dans Mes apps** : l'actualisation se connecte
+  à l'Apple ID ; la demande de code à deux facteurs et le choix de l'équipe
+  s'affichent maintenant aussi depuis Mes apps (avant, seul l'écran Installer
+  les montrait, l'actualisation pouvait rester bloquée).
+- **État en direct et raison d'un échec** : chaque ligne suit la tâche en cours
+  (en attente, en cours, terminée) et affiche le message d'erreur si
+  l'actualisation échoue, au lieu d'un simple « Rien n'a été actualisé ».
+- **App sans IPA** : la ligne indique qu'il n'y a pas d'IPA sur l'iPhone pour
+  resigner l'app.
+- **Version** : app + widget + Live Activity **4.4** (build 32).
+
 ### Export des certificats — profil vérifié et feuille avec les apps installées (4.4, build 31)
 
 - **Profil vérifié avant partage** : le `.mobileprovision` généré est lu et
