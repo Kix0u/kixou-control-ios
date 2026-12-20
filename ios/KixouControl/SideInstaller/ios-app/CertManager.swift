@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import SideInstallerFFI
 
 /// One iOS development certificate, decoded from `si_cert_list`'s JSON, where
@@ -209,18 +210,22 @@ final class CertManager: ObservableObject {
     }
 
     /// Writes the certificate Control Center signs with and its private key to a
-    /// .p12 file protected by `password`, then hands the file to `share`. The
-    /// file is alone in a temporary folder, for `share` to delete when done. An
-    /// empty `password` makes a file that signing apps import without one, but
-    /// a Mac doesn't (see `p12::archive` in rust-core).
+    /// .p12 file protected by `password`, plus a .mobileprovision for the same
+    /// team (some signing apps ask for one beside the .p12), then hands both
+    /// files to `share`. They sit alone in a temporary folder, for `share` to
+    /// delete when done. An empty `password` makes a .p12 that signing apps
+    /// import without one, but a Mac doesn't (see `p12::archive` in rust-core).
+    /// A profile that can't be made leaves the .p12 usable and says why.
     @MainActor
-    func export(_ cert: DevCert, password: String, share: @escaping (URL) -> Void) {
+    func export(_ cert: DevCert, password: String, share: @escaping ([URL]) -> Void) {
         guard session != nil, !isBusy else { return }
         let serial = cert.serialNumber
         guard !serial.isEmpty else {
             lastError = ErrorHelp.explained(L("This certificate has no serial number, so it can't be exported."))
             return
         }
+        let udid = thisDeviceUDID()
+        let deviceName = UIDevice.current.name
         exportingID = cert.id
         lastError = nil
         lastSuccess = nil
@@ -236,12 +241,34 @@ final class CertManager: ObservableObject {
                     throw error
                 }
                 engine.log("Certificates: exported \(cert.displayName) as a .p12 file.")
-                share(file)
+                var files = [file]
+                let profile = file.deletingPathExtension().appendingPathExtension("mobileprovision")
+                do {
+                    try await onQueue {
+                        try self.performProfile(udid: udid, deviceName: deviceName, to: profile)
+                    }
+                    engine.log("Certificates: exported a .mobileprovision for \(cert.displayName).")
+                    files.append(profile)
+                } catch {
+                    // The .p12 alone still signs where no profile is asked for.
+                    let why = short(error)
+                    engine.log("⛔️ Certificates: the .mobileprovision couldn't be made: \(why)")
+                    lastError = ErrorHelp.explained(L("The certificate was exported, but its provisioning profile couldn't be made: %@", why))
+                }
+                share(files)
             } catch {
                 lastError = short(error)
                 engine.log("⛔️ Certificates: \(lastError ?? "export failed")")
             }
         }
+    }
+
+    /// This iPhone's UDID, so the exported profile lists it. Empty when no
+    /// pairing file or device has been seen yet.
+    @MainActor
+    private func thisDeviceUDID() -> String {
+        if let udid = engine.deviceUDID, !udid.isEmpty { return udid }
+        return PairingFileKind.of(path: PairingController.pairingFilePath()).udid ?? ""
     }
 
     /// Where an export goes: `<temporary>/Certificate export/<name>.p12`, the
@@ -721,6 +748,17 @@ final class CertManager: ObservableObject {
             throw EngineError.message(L("Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it."))
         }
         throw EngineError.message(L("Couldn't export the certificate: %@", msg))
+    }
+
+    private func performProfile(udid: String, deviceName: String, to file: URL) throws {
+        guard let session = self.session else { throw EngineError.message("Not signed in.") }
+        var error: UnsafeMutablePointer<CChar>?
+        let rc = si_cert_export_profile(session, udid, deviceName, file.path, &error)
+        if rc == 0 { return }
+        let msg = error.map { String(cString: $0) } ?? "rc=\(rc)"
+        error.map { si_string_free($0) }
+        engine.log("Provisioning profile export: \(msg)")
+        throw EngineError.message(msg)
     }
 
     /// Error 3 from `si_cert_import`: no certificate on the team has the key.

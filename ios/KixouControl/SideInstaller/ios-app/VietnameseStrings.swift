@@ -297,6 +297,8 @@ let vietnameseStrings: [String: String] = [
     "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
         "Chỉ có thể xuất chứng chỉ mà Control Center dùng để ký: khóa riêng của mọi chứng chỉ khác nằm trên thiết bị đã yêu cầu nó từ Apple.",
     "Couldn't export the certificate: %@": "Không thể xuất chứng chỉ: %@",
+    "The certificate was exported, but its provisioning profile couldn't be made: %@":
+        "The certificate was exported, but its provisioning profile couldn't be made: %@",
     "Export certificate": "Xuất chứng chỉ",
     "Password (optional)": "Mật khẩu (không bắt buộc)",
     "Export": "Xuất",

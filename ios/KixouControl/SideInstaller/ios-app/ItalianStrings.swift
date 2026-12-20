@@ -296,6 +296,8 @@ let italianStrings: [String: String] = [
     "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
         "Si può esportare solo il certificato con cui firma Control Center: la chiave privata di ogni altro resta sul dispositivo che l'ha chiesto ad Apple.",
     "Couldn't export the certificate: %@": "Impossibile esportare il certificato: %@",
+    "The certificate was exported, but its provisioning profile couldn't be made: %@":
+        "The certificate was exported, but its provisioning profile couldn't be made: %@",
     "Export certificate": "Esporta il certificato",
     "Password (optional)": "Password (facoltativa)",
     "Export": "Esporta",

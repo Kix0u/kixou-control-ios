@@ -266,6 +266,8 @@ let turkishStrings: [String: String] = [
     "Only the certificate Control Center signs with can be exported: the private key of any other stays on the device that asked Apple for it.":
         "Yalnızca Control Center'ın imzaladığı sertifika dışa aktarılabilir: diğerlerinin özel anahtarı, Apple'dan onu isteyen cihazda kalır.",
     "Couldn't export the certificate: %@": "Sertifika dışa aktarılamadı: %@",
+    "The certificate was exported, but its provisioning profile couldn't be made: %@":
+        "The certificate was exported, but its provisioning profile couldn't be made: %@",
     "Export certificate": "Sertifikayı dışa aktar",
     "Password (optional)": "Parola (isteğe bağlı)",
     "Export": "Dışa aktar",

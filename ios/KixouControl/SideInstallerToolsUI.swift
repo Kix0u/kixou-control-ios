@@ -11,7 +11,7 @@ struct SideInstallerCertsView: View {
     @State private var revoking: DevCert?
     @State private var exporting: DevCert?
     @State private var exportPassword = ""
-    @State private var shareURL: URL?
+    @State private var shareURLs: [URL] = []
 
     var body: some View {
         List {
@@ -93,8 +93,8 @@ struct SideInstallerCertsView: View {
             Button("Exporter") {
                 if let cert = exporting {
                     let password = exportPassword
-                    manager.export(cert, password: password) { url in
-                        shareURL = url
+                    manager.export(cert, password: password) { urls in
+                        shareURLs = urls
                     }
                 }
                 exporting = nil
@@ -105,11 +105,11 @@ struct SideInstallerCertsView: View {
                 exportPassword = ""
             }
         } message: {
-            Text("Choisis un mot de passe pour protéger le fichier .p12 exporté.")
+            Text("Choisis un mot de passe pour protéger le fichier .p12. Le certificat et son profil .mobileprovision sont exportés ensemble.")
         }
-        .sheet(item: Binding(get: { shareURL.map { SideShareItem(url: $0) } },
-                             set: { if $0 == nil { shareURL = nil } })) { item in
-            ShareSheet(items: [item.url])
+        .sheet(item: Binding(get: { shareURLs.isEmpty ? nil : SideShareItem(urls: shareURLs) },
+                             set: { if $0 == nil { shareURLs = [] } })) { item in
+            ShareSheet(items: item.urls)
                 .presentationDetents([.medium, .large])
         }
     }

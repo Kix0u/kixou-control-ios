@@ -6,6 +6,18 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Export des certificats — .mobileprovision avec le .p12 (4.4, build 29)
+
+- **Deux fichiers à l'export** : l'export d'un certificat produit maintenant
+  le `.p12` **et** un `.mobileprovision` (profil de développement de l'équipe
+  Apple), partagés ensemble vers l'app de signature ou Fichiers.
+- **Profil généré depuis Apple** : il utilise l'App ID générique (`*`) quand
+  le compte Apple en a un, sinon un App ID existant de l'équipe (celui de
+  Control Center en priorité) ; l'iPhone est enregistré dans l'équipe au
+  passage pour figurer dans le profil. Si le profil ne peut pas être créé, le
+  `.p12` est quand même exporté et la raison est affichée.
+- **Version** : app + widget + Live Activity **4.4** (build 29).
+
 ### Dynamic Island — Live Activity « PC en direct » (4.4, build 28)
 
 - **PC en direct dans la Dynamic Island** : nouvelle Live Activity (bouton

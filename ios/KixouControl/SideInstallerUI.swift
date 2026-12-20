@@ -31,8 +31,11 @@ func sideInstallerDestination(_ route: SideInstallerRoute) -> some View {
 // MARK: - Shared pieces
 
 struct SideShareItem: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
+    let urls: [URL]
+    var id: String { urls.map(\.absoluteString).joined(separator: "|") }
+
+    init(url: URL) { self.urls = [url] }
+    init(urls: [URL]) { self.urls = urls }
 }
 
 /// Message en ligne dans une section : erreur, succès ou information.

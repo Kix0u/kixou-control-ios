@@ -13,9 +13,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use isideload::{
     dev::{
+        app_ids::AppIdsApi,
         certificates::{CertificatesApi, DevelopmentCertificate},
         developer_session::DeveloperSession,
         device_type::DeveloperDeviceType,
+        devices::DevicesApi,
         teams::DeveloperTeam,
     },
     sideload::cert_identity::CertificateIdentity,
@@ -505,6 +507,115 @@ pub unsafe fn cert_export(
         }
         Err(_) => {
             *out_error = cstr("panic while exporting the certificate");
+            2
+        }
+    }
+}
+
+/// Write a development provisioning profile for the session's team to
+/// `out_path` as a `.mobileprovision` file, for another signing app that asks
+/// for one beside the `.p12`.
+///
+/// A wildcard App ID is used when the team has one (paid accounts), so the
+/// profile covers every bundle ID; otherwise an existing App ID (Control
+/// Center's own first), and only a team with none gets a new one registered.
+/// `device_udid`, when not empty, is registered with the team first so the
+/// profile lists this iPhone.
+///
+/// # Safety
+/// `session` must be a valid pointer from `cert_signin`; `device_udid`,
+/// `device_name` and `out_path` null or valid C strings; `out_error` valid and
+/// writable.
+pub unsafe fn cert_export_profile(
+    session: *mut CertSession,
+    device_udid: *const c_char,
+    device_name: *const c_char,
+    out_path: *const c_char,
+    out_error: *mut *mut c_char,
+) -> i32 {
+    if session.is_null() {
+        *out_error = cstr("null session");
+        return 2;
+    }
+    let session = &mut *session;
+    let Some(out_path) = req_str(out_path) else {
+        *out_error = cstr("missing destination");
+        return 2;
+    };
+    let udid = opt_str(device_udid, "");
+    let name = opt_str(device_name, "");
+    let device_name = if name.is_empty() { "iPhone".to_string() } else { name };
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        session.rt.block_on(async {
+            let dev = &mut session.dev;
+            let team = &session.team;
+            if !udid.is_empty() {
+                dev.ensure_device_registered(team, &device_name, &udid, None)
+                    .await
+                    .map_err(|e| {
+                        format!("device registration failed for UDID {udid}: {}", report_text(&e))
+                    })?;
+            }
+            let listing = dev
+                .list_app_ids(team, DeveloperDeviceType::Ios)
+                .await
+                .map_err(|e| format!("list app IDs failed: {}", report_text(&e)))?;
+            let chosen = listing
+                .app_ids
+                .iter()
+                .find(|a| a.identifier == "*" || a.identifier.ends_with(".*"))
+                .or_else(|| {
+                    listing
+                        .app_ids
+                        .iter()
+                        .find(|a| a.identifier.starts_with("com.frizzlem.sideinstaller"))
+                })
+                .or_else(|| listing.app_ids.first())
+                .cloned();
+            let app_id = match chosen {
+                Some(app_id) => app_id,
+                None => {
+                    // Paid teams take the wildcard; free teams can't have one
+                    // and get a plain identifier, reused on later exports.
+                    match dev.add_app_id(team, "ControlCenterExport", "*", None).await {
+                        Ok(app_id) => app_id,
+                        Err(_) => dev
+                            .add_app_id(team, "ControlCenterExport", "com.kixou.control.export", None)
+                            .await
+                            .map_err(|e| format!("add app ID failed: {}", report_text(&e)))?,
+                    }
+                }
+            };
+            let profile = dev
+                .download_team_provisioning_profile(team, &app_id, None)
+                .await
+                .map_err(|e| {
+                    format!("download provisioning profile failed: {}", report_text(&e))
+                })?;
+            let bytes: &[u8] = profile.encoded_profile.as_ref();
+            if bytes.is_empty() {
+                return Err("Apple sent an empty provisioning profile".to_string());
+            }
+            std::fs::write(&out_path, bytes)
+                .map_err(|e| format!("couldn't write the provisioning profile: {e}"))?;
+            tracing::info!(
+                "Certs: exported a provisioning profile for {} ({} bytes)",
+                app_id.identifier,
+                bytes.len()
+            );
+            Ok::<_, String>(())
+        })
+    }));
+
+    match result {
+        Ok(Ok(())) => 0,
+        Ok(Err(e)) => {
+            *out_error = cstr(e);
+            1
+        }
+        Err(_) => {
+            *out_error = cstr("panic while exporting the provisioning profile");
             2
         }
     }
