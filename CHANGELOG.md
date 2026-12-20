@@ -6,6 +6,25 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Nettoyage du code mort (4.4, build 37)
+
+- **KixouAPI** : suppression de `saveEnergyTariff` (remplacé par
+  `saveEnergySettings`), de `refreshLive` et de `setPowerLed`, sans appelant.
+- **Thème et composants** : suppression des vues et composants jamais
+  instanciés (`BaselineRail`, `KpiCard`, `MetricTile`, `CommandTile`,
+  `KixouCard`, `ConsoleHeader`, `ConsoleSectionHeader`, `KixouSectionTitle`,
+  `Hairline`, `TwoColumnGrid`, `ThreeColumnGrid`, `KixouActionFace`,
+  `KixouNavButton`, `KixouNavValueButton`, `KITTextField`, `KITCategoryChips`,
+  `KITMenuButton`, `WorkSlopDivider`, `WorkSlopField`).
+- **Thème** : suppression des jetons et helpers inutilisés (anciens dégradés,
+  rayons de carte, échelle typographique, espacements, `kixouFormStyle`).
+- **Navigation** : suppression de `KixouRouter` et de son environnement, aucun
+  écran ne l'utilisait pour changer d'onglet.
+- **Vérification** : aucune référence restante à `SideInstallerRoute` ni aux
+  sections retirées ; le toast d'enregistrement énergie indique bien tarif et
+  CO₂.
+- **Version** : app + widget + Live Activity **4.4** (build 37).
+
 ### Doublons retirés dans Control Center, Énergie et Réseau (4.4, build 36)
 
 - **Control Center — hub** : le sous-titre de Mes apps ne répète plus

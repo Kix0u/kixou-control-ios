@@ -46,53 +46,6 @@ struct KITInfoRow: View {
     }
 }
 
-/// Text field styled for the grouped system background.
-struct KITTextField: View {
-    let placeholder: String
-    @Binding var text: String
-    var lineLimit: ClosedRange<Int> = 1...1
-    var monospaced = true
-
-    var body: some View {
-        TextField(placeholder, text: $text, axis: lineLimit.upperBound > 1 ? .vertical : .horizontal)
-            .lineLimit(lineLimit)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .font(monospaced ? .system(.body, design: .monospaced) : .body)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
-/// Scrollable chip selector used for capability categories.
-struct KITCategoryChips<T: Hashable>: View {
-    let options: [(title: String, tag: T)]
-    @Binding var selection: T
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(options.indices, id: \.self) { index in
-                    let option = options[index]
-                    let active = option.tag == selection
-                    Button {
-                        KixouHaptics.tap()
-                        selection = option.tag
-                    } label: {
-                        Text(option.title)
-                            .font(.subheadline)
-                            .fontWeight(active ? .semibold : .regular)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .tint(active ? KixouTheme.accent : KixouTheme.secondary)
-                }
-            }
-        }
-    }
-}
-
 /// Alert bound to an optional message string; dismiss clears it.
 extension View {
     func kitAlert(_ title: String, message: Binding<String?>, confirmTitle: String = "OK") -> some View {
@@ -103,21 +56,6 @@ extension View {
             Button(confirmTitle, role: .cancel) { message.wrappedValue = nil }
         } message: {
             Text(message.wrappedValue ?? "")
-        }
-    }
-}
-
-/// Action row used inside `Menu` or native sections.
-struct KITMenuButton: View {
-    let title: String
-    let icon: String
-    var tone: KixouTone = .neutral
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .foregroundStyle(tone == .red ? KixouTheme.red : KixouTheme.text)
         }
     }
 }

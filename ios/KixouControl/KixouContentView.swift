@@ -5,7 +5,7 @@ import Combine
 struct KixouContentView: View {
     @EnvironmentObject var api: KixouAPI
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var router = KixouRouter()
+    @State private var selectedTab: KixouTab = .home
     @State private var showAuthSheet = false
     /// Banners the user hid for now; they come back when the state changes.
     @State private var hiddenOfflineBanner: String?
@@ -42,7 +42,7 @@ struct KixouContentView: View {
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
-            TabView(selection: $router.tab) {
+            TabView(selection: $selectedTab) {
                 Tab(KixouTab.home.title, systemImage: KixouTab.home.icon, value: KixouTab.home) {
                     NavigationStack { HomeView() }
                 }
@@ -71,7 +71,6 @@ struct KixouContentView: View {
         .onChange(of: api.authRequired) { _, required in
             if !required { hiddenAuthBanner = false }
         }
-        .environmentObject(router)
         .environmentObject(workSlopSelection)
         .environmentObject(workSlopStatus)
         .environmentObject(workSlopIconStage)

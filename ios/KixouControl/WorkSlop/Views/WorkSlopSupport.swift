@@ -206,13 +206,6 @@ enum WorkSlopText {
 
 // MARK: - Shared small views
 
-/// Native divider used between rows.
-struct WorkSlopDivider: View {
-    var body: some View {
-        Divider()
-    }
-}
-
 /// Check / cross line used by the Apply preflight and the device section.
 struct WorkSlopCheckRow: View {
     let title: String
@@ -249,27 +242,6 @@ struct WorkSlopCheckRow: View {
             }
         }
         .frame(minHeight: 32)
-    }
-}
-
-/// Native labelled text field.
-struct WorkSlopField: View {
-    let title: String
-    @Binding var text: String
-    var placeholder: String = ""
-    var mono: Bool = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(KixouTheme.secondary)
-            TextField(placeholder, text: $text)
-                .font(mono ? .body.monospaced() : .body)
-                .textInputAutocapitalization(mono ? .never : .words)
-                .autocorrectionDisabled(mono)
-                .textFieldStyle(.roundedBorder)
-        }
     }
 }
 

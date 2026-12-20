@@ -558,13 +558,6 @@ final class KixouAPI: ObservableObject {
     }
 
 
-    /// Forces a single telemetry round-trip while keeping the busy flag in sync.
-    func refreshLive() async {
-        isRefreshing = true
-        await fetchTelemetry()
-        isRefreshing = false
-    }
-
     private var webSocketURL: URL? {
         var components = URLComponents()
         components.scheme = useHTTPS ? "wss" : "ws"
@@ -985,7 +978,6 @@ final class KixouAPI: ObservableObject {
         await fetchBootstrap()
     }
     func setChassisLed(_ off: Bool) async { await postAction("/api/peripherals/chassis-led", ["enabled": off]); await fetchBootstrap() }
-    func setPowerLed(_ off: Bool) async { await postAction("/api/peripherals/power-led", ["enabled": off]); await fetchBootstrap() }
 
     // MARK: - Media
     func setVolume(_ level: Int) async {
@@ -2142,11 +2134,6 @@ final class KixouAPI: ObservableObject {
         }
     }
 
-    func saveEnergyTariff(_ tariff: Double) async {
-        guard await postAction("/api/energy/config", ["tariff_eur_kwh": tariff], success: "Tarif enregistré") else { return }
-        await fetchEnergy(days: energySummary?.days ?? 1)
-    }
-
     func downloadEnergyCSV(days: Int = 7) async {
         guard let url = URL(string: "\(baseURL)/api/energy/export.csv?days=\(days)") else { return }
         do {
@@ -2430,7 +2417,7 @@ final class KixouAPI: ObservableObject {
             "tariff_eur_kwh": tariff,
             "co2_g_per_kwh": co2GPerKwh
         ]
-        guard await postAction("/api/energy/config", body, success: "Tarif enregistré") else { return }
+        guard await postAction("/api/energy/config", body, success: "Tarif et CO₂ enregistrés") else { return }
         await fetchMonthlyReport(days: monthlyReport?.days ?? 30)
         await fetchEnergy(days: energySummary?.days ?? 1)
     }

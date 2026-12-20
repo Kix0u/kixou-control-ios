@@ -1,38 +1,18 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Dynamic Type
-
-extension Font {
-    /// System font that follows the user's Dynamic Type setting.
-    static func kixou(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
-        let base = max(size, 11)
-        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: base)
-        let face: Font.Design = design == .monospaced ? .monospaced : .default
-        return .system(size: min(scaled, base * 1.6), weight: weight, design: face)
-    }
-}
-
 // MARK: - Palette (system semantic colors, light + dark)
 
 /// Native iOS palette: every token maps to a system semantic color, so the
 /// app follows light/dark mode, Increase Contrast and the user's tint.
 enum KixouTheme {
     static let background = Color(.systemGroupedBackground)
-    static let backgroundLift = Color(.secondarySystemGroupedBackground)
-    static let card = Color(.secondarySystemGroupedBackground)
-    static let cardRaised = Color(.secondarySystemFill)
-    static let stroke = Color(.separator).opacity(0.5)
-    static let strokeStrong = Color(.separator)
 
     /// System accent (systemBlue), the one action colour.
     static let accent = Color(.systemBlue)
-    static let accentDeep = Color(.systemBlue)
     /// Warm partner colour for a second chart series.
     static let accentSecondary = Color(.systemOrange)
 
-    static let blue = Color(.systemBlue)
-    static let cyan = Color(.systemTeal)
     static let green = Color(.systemGreen)
     static let orange = Color(.systemOrange)
     static let purple = Color(.systemIndigo)
@@ -42,59 +22,11 @@ enum KixouTheme {
     static let text = Color(.label)
     static let secondary = Color(.secondaryLabel)
     static let muted = Color(.secondaryLabel)
-    static let onAccent = Color.white
 
-    /// Kept for older screens: solid accent fill, no gradient.
-    static let accentGradient = LinearGradient(colors: [accent, accent],
-                                               startPoint: .top, endPoint: .bottom)
-    static let cardGradient = LinearGradient(colors: [card, card],
-                                             startPoint: .top, endPoint: .bottom)
-    static let tileGradient = LinearGradient(colors: [card, card],
-                                             startPoint: .top, endPoint: .bottom)
-    static let cardStroke = LinearGradient(colors: [Color(.separator), Color(.separator)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing)
-
-    /// Stock draw of the PC before any eco tuning. The rail measures against it.
+    /// Stock draw of the PC before any eco tuning.
     static let stockBaselineWatts: Double = 115
 
-    static let cardRadius: CGFloat = 12
-    static let tileRadius: CGFloat = 12
     static let controlRadius: CGFloat = 10
-    static let gutter: CGFloat = 16
-}
-
-// MARK: - Type scale
-
-enum KixouType {
-    static let display = Font.largeTitle.weight(.bold)
-    static let title = Font.title.weight(.semibold)
-    static let headline = Font.headline
-    static let body = Font.body
-    static let note = Font.footnote
-    static let label = Font.subheadline
-    static let micro = Font.caption2.weight(.semibold)
-
-    /// Monospaced figures: every measurement, so columns never shift.
-    static func mono(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
-        .kixou(size: size, weight: weight, design: .monospaced)
-    }
-}
-
-// MARK: - Spacing (grid 4 pt)
-
-enum KixouSpace {
-    static let xxs: CGFloat = 2
-    static let xs: CGFloat = 4
-    static let s: CGFloat = 8
-    static let m: CGFloat = 12
-    static let l: CGFloat = 16
-    static let xl: CGFloat = 22
-    static let xxl: CGFloat = 32
-
-    /// Gap between two sections of a screen.
-    static let section: CGFloat = 22
-    /// Horizontal page gutter, shared with ``KixouTheme/gutter``.
-    static let page: CGFloat = KixouTheme.gutter
 }
 
 // MARK: - Haptics
@@ -196,74 +128,6 @@ struct KixouIconTile: View {
 
 // MARK: - Headers
 
-/// Plain header for screens that are not a `List` yet: large title, subtitle,
-/// optional trailing control. No pill, no gradient.
-struct ConsoleHeader: View {
-    let eyebrow: String
-    let title: String
-    var subtitle: String? = nil
-    var trailing: AnyView? = nil
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(KixouTheme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(KixouTheme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 8)
-            if let trailing {
-                trailing
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Grouped section header in the iOS Settings style.
-struct ConsoleSectionHeader: View {
-    let title: String
-    var trailing: String? = nil
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title.uppercased())
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(KixouTheme.secondary)
-            Spacer(minLength: 8)
-            if let trailing {
-                Text(trailing)
-                    .font(.footnote)
-                    .foregroundStyle(KixouTheme.secondary)
-            }
-        }
-    }
-}
-
-struct KixouSectionTitle: View {
-    let text: String
-    var body: some View {
-        Text(text.uppercased())
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(KixouTheme.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct Hairline: View {
-    var body: some View {
-        Divider()
-    }
-}
-
 struct StatusPill: View {
     let text: String
     var active: Bool = true
@@ -285,65 +149,6 @@ struct StatusPill: View {
     }
 }
 
-// MARK: - Card (inset grouped section)
-
-/// Card container for scroll screens: native grouped look (no border, no
-/// gradient, no shadow), section title above the block.
-struct KixouCard<Content: View>: View {
-    var title: String?
-    var icon: String?
-    var badge: String?
-    var badgeTone: KixouTone
-    var accent: Color?
-    @ViewBuilder var content: () -> Content
-
-    init(title: String? = nil,
-         icon: String? = nil,
-         badge: String? = nil,
-         badgeTone: KixouTone = .neutral,
-         accent: Color? = nil,
-         @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
-        self.icon = icon
-        self.badge = badge
-        self.badgeTone = badgeTone
-        self.accent = accent
-        self.content = content
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if title != nil || badge != nil {
-                HStack(alignment: .center, spacing: 6) {
-                    if let icon {
-                        Image(systemName: icon)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(KixouTheme.accent)
-                    }
-                    if let title {
-                        Text(title.uppercased())
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(KixouTheme.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    Spacer(minLength: 8)
-                    if let badge {
-                        TechBadge(text: badge, tone: badgeTone)
-                    }
-                }
-                .padding(.horizontal, 4)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                content()
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.cardRadius, style: .continuous))
-        }
-    }
-}
-
 /// States and counts as quiet secondary text with a dot.
 struct TechBadge: View {
     let text: String
@@ -361,148 +166,6 @@ struct TechBadge: View {
                 .lineLimit(1)
                 .foregroundStyle(tone == .neutral ? KixouTheme.secondary : tone.color)
         }
-    }
-}
-
-// MARK: - Tiles
-
-/// Compact KPI used by the Files hub.
-struct KpiCard: View {
-    let label: String
-    let value: String
-    let unit: String?
-    let detail: String?
-    var icon: String?
-    var tone: KixouTone = .cyan
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(tone == .neutral ? KixouTheme.accent : tone.color)
-                }
-                Text(label.uppercased())
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(KixouTheme.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 0)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(KixouTheme.text)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .contentTransition(.numericText())
-                if let unit {
-                    Text(unit)
-                        .font(.footnote)
-                        .foregroundStyle(KixouTheme.secondary)
-                }
-            }
-            if let detail {
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(KixouTheme.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
-    }
-}
-
-/// Compact metric tile: caption label, bold figure, quiet detail.
-struct MetricTile: View {
-    let label: String
-    let value: String
-    var unit: String? = nil
-    var detail: String? = nil
-    var tone: KixouTone = .neutral
-
-    private var tint: Color { tone == .neutral ? KixouTheme.accent : tone.color }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                Text(label.uppercased())
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(KixouTheme.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 4)
-                Circle()
-                    .fill(tint)
-                    .frame(width: 6, height: 6)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(KixouTheme.text)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.55)
-                    .contentTransition(.numericText())
-                if let unit {
-                    Text(unit)
-                        .font(.footnote)
-                        .foregroundStyle(KixouTheme.secondary)
-                }
-            }
-            if let detail {
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(KixouTheme.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
-        .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
-    }
-}
-
-/// Command tile used by the explorer grids: SF Symbol, title, detail, state.
-struct CommandTile: View {
-    let title: String
-    let detail: String
-    let icon: String
-    var badge: String? = nil
-    var tone: KixouTone = .neutral
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(tone == .neutral ? KixouTheme.accent : tone.color)
-                Spacer(minLength: 6)
-                if let badge {
-                    TechBadge(text: badge, tone: tone)
-                }
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KixouTheme.text)
-                    .lineLimit(1)
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(KixouTheme.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
-        .background(KixouTheme.card, in: RoundedRectangle(cornerRadius: KixouTheme.tileRadius, style: .continuous))
     }
 }
 
@@ -639,31 +302,6 @@ struct ScoreRing: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Score éco")
         .accessibilityValue(Text("\(score) sur 100"))
-    }
-}
-
-struct BaselineRail: View {
-    var watts: Double?
-    var baseline: Double = KixouTheme.stockBaselineWatts
-    var tint: Color = KixouTheme.accent
-
-    private var ratio: Double {
-        guard baseline > 0 else { return 0 }
-        return min(1, max(0, (watts ?? 0) / baseline))
-    }
-
-    var body: some View {
-        VStack(spacing: 4) {
-            ProgressView(value: ratio)
-                .tint(tint)
-            HStack {
-                Text("0 W")
-                Spacer()
-                Text("\(Int(baseline)) W stock")
-            }
-            .font(.caption)
-            .foregroundStyle(KixouTheme.secondary)
-        }
     }
 }
 
@@ -972,34 +610,6 @@ struct EmptyStateRow: View {
     }
 }
 
-// MARK: - Layout helpers
-
-struct TwoColumnGrid<Content: View>: View {
-    private let content: () -> Content
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-
-    init(@ViewBuilder content: @escaping () -> Content) {
-        self.content = content
-    }
-
-    var body: some View {
-        LazyVGrid(columns: columns, spacing: 12) { content() }
-    }
-}
-
-struct ThreeColumnGrid<Content: View>: View {
-    private let content: () -> Content
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
-
-    init(@ViewBuilder content: @escaping () -> Content) {
-        self.content = content
-    }
-
-    var body: some View {
-        LazyVGrid(columns: columns, spacing: 8) { content() }
-    }
-}
-
 // MARK: - Toast
 
 struct ToastOverlay: View {
@@ -1081,9 +691,4 @@ struct ShareSheetModifier: ViewModifier {
 
 extension View {
     func kixouShareSheet() -> some View { modifier(ShareSheetModifier()) }
-
-    /// Native Form look: system grouped background and the app tint.
-    func kixouFormStyle() -> some View {
-        self.tint(KixouTheme.accent)
-    }
 }
