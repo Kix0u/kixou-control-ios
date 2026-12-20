@@ -144,6 +144,18 @@ final class KixouAPI: ObservableObject {
     }
     @Published var wakeInProgress = false
     @Published var wakeProgress: String?
+    /// « PC en direct » Live Activity (Dynamic Island) : choix de l'utilisateur,
+    /// mémorisé entre les lancements.
+    @Published var liveActivityOn: Bool {
+        didSet {
+            UserDefaults.standard.set(liveActivityOn, forKey: KixouPcLiveActivity.enabledKey)
+            if liveActivityOn {
+                KixouPcLiveActivity.start(pcLiveState)
+            } else {
+                KixouPcLiveActivity.end()
+            }
+        }
+    }
     /// Face ID / Touch ID gate for destructive actions.
     @Published var requireBiometrics: Bool {
         didSet { UserDefaults.standard.set(requireBiometrics, forKey: "kixou_biometrics") }
@@ -288,6 +300,7 @@ final class KixouAPI: ObservableObject {
         self.wakeProfile = UserDefaults.standard.string(forKey: "kixou_wake_profile") ?? WakeProfile.keep.rawValue
         self.bootProfile = UserDefaults.standard.string(forKey: "kixou_boot_profile") ?? BootProfile.stock.rawValue
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
+        self.liveActivityOn = UserDefaults.standard.bool(forKey: KixouPcLiveActivity.enabledKey)
         self.adaptiveQuality = UserDefaults.standard.object(forKey: "kixou_adaptive_quality") as? Bool ?? true
         self.activeProfileID = UserDefaults.standard.string(forKey: "kixou_active_profile")
         self.terminalHistory = UserDefaults.standard.stringArray(forKey: "kixou_terminal_history") ?? []
@@ -365,6 +378,21 @@ final class KixouAPI: ObservableObject {
         telemetry.profile ?? bootstrap.profile ?? "STOCK_GAMING"
     }
 
+    /// Ce que montre la Live Activity « PC en direct » en ce moment.
+    var pcLiveState: KixouPcActivityAttributes.ContentState {
+        KixouPcActivityAttributes.ContentState(
+            connected: isConnected,
+            cpuUsage: telemetry.cpu?.totalUsagePct,
+            gpuUsage: telemetry.gpu?.utilizationPct,
+            cpuTemp: telemetry.cpu?.packageTempC,
+            gpuTemp: telemetry.gpu?.coreTempC,
+            watts: telemetry.power?.totalWallWatts,
+            profile: profile,
+            nightMode: isNightActive,
+            updatedAt: Date()
+        )
+    }
+
     var isNightActive: Bool {
         telemetry.nightMode ?? night.isNightModeActive ?? night.isNightMode ?? false
     }
@@ -437,6 +465,9 @@ final class KixouAPI: ObservableObject {
             }
         }
         Task { await bootstrapAll() }
+        if liveActivityOn, KixouPcLiveActivity.isActive {
+            KixouPcLiveActivity.sync(pcLiveState)
+        }
     }
 
     func stop() {
@@ -580,6 +611,7 @@ final class KixouAPI: ObservableObject {
                 lastError = nil
                 telemetry = snapshot
                 ingest(snapshot)
+                KixouPcLiveActivity.sync(pcLiveState)
             } catch {
                 guard !Task.isCancelled else { return }
                 isSocketConnected = false
@@ -590,6 +622,7 @@ final class KixouAPI: ObservableObject {
                     // instead of hammering the server (which rate-limits).
                     authRequired = true
                     lastError = "Jeton d'accès requis"
+                    KixouPcLiveActivity.sync(pcLiveState)
                 }
                 scheduleSocketReconnect()
                 return
@@ -798,9 +831,11 @@ final class KixouAPI: ObservableObject {
             isConnected = true
             lastError = nil
             ingest(snapshot)
+            KixouPcLiveActivity.sync(pcLiveState)
         } catch {
             isConnected = false
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            KixouPcLiveActivity.sync(pcLiveState)
         }
     }
 

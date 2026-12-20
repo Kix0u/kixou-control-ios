@@ -6,6 +6,17 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Dynamic Island — Live Activity « PC en direct » (4.4, build 28)
+
+- **PC en direct dans la Dynamic Island** : nouvelle Live Activity (bouton
+  dans Console › Live Activity) avec CPU et charge GPU, température,
+  consommation murale, profil et mode nuit, mis à jour en direct par la
+  télémétrie. Repli « PC injoignable » quand le PC ne répond plus.
+- **Actions depuis la Dynamic Island et l'écran verrouillé** : Mode nuit,
+  Éco/Stock et Verrouiller, exécutées directement par l'extension (sans ouvrir
+  l'app) et qui rafraîchissent aussitôt l'activité.
+- **Version** : app + widget + Live Activity **4.4** (build 28).
+
 ### Side Installer — thème Kixou partout, zéro sideinstaller.net, bandeaux masquables (4.4, build 27)
 
 - **Plus de `sideinstaller.net`** : l'écran d'installation affiche

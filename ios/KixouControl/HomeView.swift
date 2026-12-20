@@ -21,6 +21,7 @@ struct HomeView: View {
     var body: some View {
         List {
             profileSection
+            liveActivitySection
             liveSection
             measurementSection
             exploreSection
@@ -122,6 +123,21 @@ struct HomeView: View {
             .padding(.vertical, 6)
         } footer: {
             Text(profileTitle)
+        }
+    }
+
+    // MARK: - Live Activity (Dynamic Island)
+
+    private var liveActivitySection: some View {
+        Section {
+            Toggle(isOn: $api.liveActivityOn) {
+                Label("PC en direct (Dynamic Island)", systemImage: "rectangle.topthird.inset.filled")
+            }
+            .tint(KixouTheme.accent)
+        } header: {
+            Text("Live Activity")
+        } footer: {
+            Text("CPU, GPU, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock et Verrouiller.")
         }
     }
 
