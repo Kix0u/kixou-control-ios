@@ -1111,15 +1111,15 @@ let turkishStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?": "Control Center'ı sideinstaller.net'ten mi indirdin?",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center açık kaynaklıdır, bu yüzden herkes içine yazılan Apple kimliğini çalan değiştirilmiş bir kopya yayınlayabilir. Yalnızca sideinstaller.net resmidir.",
-    "Yes, from sideinstaller.net": "Evet, sideinstaller.net'ten",
+    "Is this copy of Control Center from an official source?": "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source": "Yes, from an official source",
     "No, or I'm not sure": "Hayır veya emin değilim",
     "Don't sign in with this copy": "Bu kopya ile oturum açma",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "sideinstaller.net dışındaki her yerden gelen kopyalar resmi değildir ve Apple kimliğini çalmak için değiştirilmiş olabilir. Bunu sil, Control Center'ı sideinstaller.net'ten yükle ve orada oturum aç.",
-    "Open sideinstaller.net": "sideinstaller.net'i aç",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site": "Open the official site",
     "Back": "Geri",
     "I understand the risks": "Riskleri anlıyorum",
     "Use an unofficial copy?": "Resmi olmayan bir kopya kullanılsın mı?",
@@ -1486,8 +1486,8 @@ let turkishStrings: [String: String] = [
     "Needs Loopback on their iPhone": "Onların iPhone'unda Loopback gerekir",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "App Store'dan WireGuard'ı indir: Control Center Loopback üzerinden çalışır ve onu nasıl açacağını gösterir.",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "App Store'dan WireGuard'ı indir ve sideinstaller.net/loopback'ten Loopback'i ekle. SideStore'un ayarlarında EMProxy (WireGuard) Server'ı aç: SideStore onun üzerinden çalışır.",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1657,15 +1657,15 @@ let turkishStrings: [String: String] = [
         "Yeni bir tanımlayıcı, uygulamanın kendi verileriyle ayrı bir kopyasını yükler.",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "Bu bağlantı bir sertifika ve sağlama profilini taşıyacaktı, ancak içeriği okunamıyor.",
-    "Couldn't get your certificate from sideinstaller.net: %@": "Sertifikan sideinstaller.net'ten alınamadı: %@",
-    "Couldn't reach sideinstaller.net: %@": "sideinstaller.net'e ulaşılamadı: %@",
-    "Downloading your certificate from sideinstaller.net…": "Sertifikan sideinstaller.net'ten indiriliyor…",
+    "Couldn't get your certificate: %@": "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "Sertifikan alınıyor",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         ".p12 ve .mobileprovision dosyalarını birlikte ya da tek tek seç veya geldikleri .zip dosyasını seç.",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "Bu .zip dosyasında .p12 ve .mobileprovision yok.",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "Bu bağlantı sertifikanı sideinstaller.net'ten getirecekti, ancak sipariş numarası okunamıyor.",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "Bu bağlantıda bir sipariş yok. Stripe'ın gönderdiği e-postadan yeniden aç.",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1676,13 +1676,13 @@ let turkishStrings: [String: String] = [
     "This order was refunded, so it has no certificate.": "Bu sipariş iade edildi, bu yüzden sertifikası yok.",
     "This order's payment is disputed, so its certificate can't be downloaded.":
         "Bu siparişin ödemesine itiraz edildi, bu yüzden sertifikası indirilemez.",
-    "Use your sideinstaller.net certificate?": "sideinstaller.net sertifikan kullanılsın mı?",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "sideinstaller.net sertifikan hazır. İçe aktarıldıktan sonra yükleme ve yenilemeler Apple kimliğin yerine bununla imzalar. Ayarlar › İmzalama bölümünden geri dönebilirsin.",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.":
         "Sertifikan hâlâ hazırlanıyor. Bağlantıyı bir dakika sonra yeniden aç.",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net şu anda sertifikayı veremedi. Birkaç dakika sonra yeniden dene.",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "Control Center'ı kopyala",

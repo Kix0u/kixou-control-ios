@@ -7,6 +7,9 @@ struct KixouContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var router = KixouRouter()
     @State private var showAuthSheet = false
+    /// Banners the user hid for now; they come back when the state changes.
+    @State private var hiddenOfflineBanner: String?
+    @State private var hiddenAuthBanner = false
     @State private var deepLink: KixouNotificationRoute?
     @State private var showOnboarding = false
     @AppStorage("kixou_onboarded") private var onboarded = false
@@ -28,11 +31,16 @@ struct KixouContentView: View {
             // The PC banners sit above the tabs, not over them: they push the
             // screen down instead of covering the top of the current tab.
             if api.authRequired {
-                AuthBanner { showAuthSheet = true }
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            } else if let error = api.lastError, !api.isConnected {
-                OfflineBanner(message: error)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                if !hiddenAuthBanner {
+                    AuthBanner(action: { showAuthSheet = true },
+                               onClose: { withAnimation(.snappy) { hiddenAuthBanner = true } })
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            } else if let error = api.lastError, !api.isConnected, hiddenOfflineBanner != error {
+                OfflineBanner(message: error) {
+                    withAnimation(.snappy) { hiddenOfflineBanner = error }
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
             TabView(selection: $router.tab) {
                 Tab(KixouTab.home.title, systemImage: KixouTab.home.icon, value: KixouTab.home) {
@@ -55,6 +63,14 @@ struct KixouContentView: View {
         }
         .animation(.snappy, value: api.authRequired)
         .animation(.snappy, value: api.isConnected)
+        .animation(.snappy, value: hiddenAuthBanner)
+        .animation(.snappy, value: hiddenOfflineBanner)
+        .onChange(of: api.isConnected) { _, connected in
+            if connected { hiddenOfflineBanner = nil }
+        }
+        .onChange(of: api.authRequired) { _, required in
+            if !required { hiddenAuthBanner = false }
+        }
         .environmentObject(router)
         .environmentObject(workSlopSelection)
         .environmentObject(workSlopStatus)
@@ -167,6 +183,7 @@ struct ConnectionStatusButton: View {
 struct OfflineBanner: View {
     @EnvironmentObject var api: KixouAPI
     let message: String
+    let onClose: () -> Void
     @State private var retrying = false
 
     var body: some View {
@@ -212,6 +229,18 @@ struct OfflineBanner: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 .disabled(retrying)
+                Button {
+                    KixouHaptics.tap()
+                    onClose()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Masquer le bandeau")
             }
 
             if api.pendingActionCount > 0 {
@@ -265,6 +294,7 @@ struct OfflineBanner: View {
 
 struct AuthBanner: View {
     let action: () -> Void
+    let onClose: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -282,6 +312,18 @@ struct AuthBanner: View {
             Button("Configurer", action: action)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
+            Button {
+                KixouHaptics.tap()
+                onClose()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Masquer le bandeau")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

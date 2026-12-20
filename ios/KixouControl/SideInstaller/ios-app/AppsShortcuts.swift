@@ -311,7 +311,7 @@ struct InstallIPAIntent: AppIntent {
 struct InstallIPAFromURLIntent: AppIntent {
     static let title: LocalizedStringResource = "Install IPA from URL"
     static let description = IntentDescription(
-        "Opens Control Center, downloads an .ipa from a link and installs it with your Apple ID, as a sideinstaller://install link does. The link has to download the .ipa itself.",
+        "Opens Control Center, downloads an .ipa from a link and installs it with your Apple ID. The link has to download the .ipa itself.",
         categoryName: "Install",
         searchKeywords: ["ipa", "link", "download", "sideload"])
     static let openAppWhenRun = true

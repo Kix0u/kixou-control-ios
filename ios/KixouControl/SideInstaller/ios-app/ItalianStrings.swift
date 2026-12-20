@@ -1191,20 +1191,20 @@ let italianStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?":
-        "Hai scaricato Control Center da sideinstaller.net?",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center è open source, quindi chiunque può pubblicarne una copia modificata che ruba l'Apple ID inserito. Solo sideinstaller.net è ufficiale.",
-    "Yes, from sideinstaller.net":
-        "Sì, da sideinstaller.net",
+    "Is this copy of Control Center from an official source?":
+        "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source":
+        "Yes, from an official source",
     "No, or I'm not sure":
         "No, o non ne sono sicuro",
     "Don't sign in with this copy":
         "Non accedere con questa copia",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "Le copie scaricate da siti diversi da sideinstaller.net non sono ufficiali e potrebbero essere state modificate per rubare il tuo Apple ID. Elimina questa, installa Control Center da sideinstaller.net e accedi da lì.",
-    "Open sideinstaller.net":
-        "Apri sideinstaller.net",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site":
+        "Open the official site",
     "Back":
         "Indietro",
     "I understand the risks":
@@ -1573,8 +1573,8 @@ let italianStrings: [String: String] = [
     "Needs Loopback on their iPhone": "Serve Loopback sul loro iPhone",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "Scarica WireGuard dall'App Store: Control Center funziona attraverso Loopback e mostra come attivarlo.",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "Scarica WireGuard dall'App Store e aggiungi Loopback da sideinstaller.net/loopback. Nelle impostazioni di SideStore attiva EMProxy (WireGuard) Server: SideStore funziona attraverso di esso.",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1743,16 +1743,16 @@ let italianStrings: [String: String] = [
         "Un nuovo identificativo installa una copia separata dell'app, con i suoi dati.",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "Quel link doveva contenere un certificato e il suo profilo di provisioning, ma il contenuto non si può leggere.",
-    "Couldn't get your certificate from sideinstaller.net: %@":
-        "Impossibile ottenere il tuo certificato da sideinstaller.net: %@",
-    "Couldn't reach sideinstaller.net: %@": "Impossibile raggiungere sideinstaller.net: %@",
-    "Downloading your certificate from sideinstaller.net…": "Download del tuo certificato da sideinstaller.net…",
+    "Couldn't get your certificate: %@":
+        "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "Recupero del tuo certificato",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         "Scegli il .p12 e il .mobileprovision, insieme o uno alla volta, oppure il .zip in cui sono arrivati.",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "Quel .zip non contiene un .p12 e un .mobileprovision.",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "Quel link doveva portare il tuo certificato da sideinstaller.net, ma il numero d'ordine non si può leggere.",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "Non c'è nessun ordine a quel link. Riaprilo dall'email che ti ha inviato Stripe.",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1764,13 +1764,13 @@ let italianStrings: [String: String] = [
         "Questo ordine è stato rimborsato, quindi non ha un certificato.",
     "This order's payment is disputed, so its certificate can't be downloaded.":
         "Il pagamento di questo ordine è contestato, quindi il suo certificato non si può scaricare.",
-    "Use your sideinstaller.net certificate?": "Usare il tuo certificato di sideinstaller.net?",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "Il tuo certificato di sideinstaller.net è pronto. Una volta importato, l'installazione e i rinnovi firmano con esso al posto del tuo Apple ID. Puoi tornare indietro in Impostazioni › Firma.",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.":
         "Il tuo certificato è ancora in preparazione. Riapri il link tra un minuto.",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net non è riuscito a fornire il certificato in questo momento. Riprova tra qualche minuto.",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "Copia Control Center",

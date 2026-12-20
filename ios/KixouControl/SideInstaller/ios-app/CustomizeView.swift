@@ -182,7 +182,7 @@ struct CustomizeView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 4)
-            .background(Theme.page.opacity(0.92).ignoresSafeArea())
+            .background(.bar)
         }
     }
 

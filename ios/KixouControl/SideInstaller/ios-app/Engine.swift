@@ -3748,7 +3748,7 @@ final class Engine {
                               answersCertificateRequest: answersCertificateRequest) {
         case .ignored(let action):
             // LocalDevVPN comes back with a bare `sideinstaller://`.
-            if let action { log("Ignored a sideinstaller://\(action) link: this version has no such action.") }
+            if let action { log("Ignored a link the app doesn't handle (\(action)).") }
         case .invalid(let message):
             log("⛔️ Link: \(message)")
             // A run's own popups come first; the log keeps the reason.
@@ -3801,10 +3801,10 @@ final class Engine {
             do {
                 try SigningIdentityStore.shared.add(p12: pair.p12, password: password,
                                                     profile: pair.profile, info: info)
-                logImportedCertificate(info, from: pair.fromStore ? "sideinstaller.net" : "a link")
+                logImportedCertificate(info, from: pair.fromStore ? "the certificate service" : "a link")
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-                lastError = pair.fromStore ? L("Couldn't get your certificate from sideinstaller.net: %@", message)
+                lastError = pair.fromStore ? L("Couldn't get your certificate: %@", message)
                     : L("Couldn't import the certificate from that link: %@", message)
                 log("⛔️ Link: \(lastError ?? "")")
             }
@@ -3819,21 +3819,21 @@ final class Engine {
         storeOrderTask?.cancel()
         isFetchingStoreOrder = true
         // Never the order's id: it's all it takes to download the certificate.
-        log("Link: a certificate bought on sideinstaller.net. Downloading it.")
+        log("Link: a certificate order. Downloading it.")
         storeOrderTask = Task { @MainActor in
             do {
                 let zip = try await CertificateStore.certificate(forOrder: id)
                 try Task.checkCancellation()
                 isFetchingStoreOrder = false
-                log("Downloaded \(zip.p12Name) and \(zip.profileName) from sideinstaller.net.")
+                log("Downloaded \(zip.p12Name) and \(zip.profileName) from the certificate service.")
                 readLinkedSigningIdentity(LinkedSigningIdentity(p12: zip.p12, profile: zip.profile,
                                                                 passwords: zip.passwords, fromStore: true))
             } catch is CancellationError {
-                log("Stopped downloading the certificate from sideinstaller.net.")
+                log("Stopped downloading the certificate from the certificate service.")
             } catch {
                 isFetchingStoreOrder = false
                 let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-                let text = L("Couldn't get your certificate from sideinstaller.net: %@", message)
+                let text = L("Couldn't get your certificate: %@", message)
                 log("⛔️ Link: \(text)")
                 if !isRunning { lastError = ErrorHelp.explained(text) }
             }
@@ -3875,7 +3875,7 @@ final class Engine {
                 log("Link: \(DeepLink.signingIdentity(read).logDescription). \(isRunning ? "It asks once this install ends." : "Waiting for the go-ahead.")")
             case .failure(let error):
                 let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-                let text = pair.fromStore ? L("Couldn't get your certificate from sideinstaller.net: %@", message)
+                let text = pair.fromStore ? L("Couldn't get your certificate: %@", message)
                     : L("Couldn't import the certificate from that link: %@", message)
                 log("⛔️ Link: \(text)")
                 if !isRunning { lastError = ErrorHelp.explained(text) }

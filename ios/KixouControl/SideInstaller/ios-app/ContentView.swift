@@ -1167,7 +1167,7 @@ struct InstallPopup: View {
                       tint: Theme.accent, onClose: close) {
                 HStack(spacing: 12) {
                     ProgressView().controlSize(.small)
-                    Text(L("Downloading your certificate from sideinstaller.net…"))
+                    Text(L("Downloading your certificate…"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1378,7 +1378,7 @@ struct InstallPopup: View {
                 }
             }
         case .signingIdentity(let pair):
-            PopupCard(title: pair.fromStore ? L("Use your sideinstaller.net certificate?")
+            PopupCard(title: pair.fromStore ? L("Use this certificate?")
                                             : L("Sign with this certificate?"),
                       systemImage: "checkmark.seal", tint: Theme.accent, onClose: close) {
                 VStack(alignment: .leading, spacing: 16) {
@@ -1386,7 +1386,7 @@ struct InstallPopup: View {
                         SigningIdentitySummary(info: info, udid: engine.deviceUDID, emphasized: true)
                     }
                     Text(pair.fromStore
-                         ? L("Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.")
+                         ? L("Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.")
                          : L("A link sent Control Center a certificate and its provisioning profile. Only import them if you asked for them: Install and refreshes will sign with them in place of your Apple ID. You can switch back under Settings › Signing."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

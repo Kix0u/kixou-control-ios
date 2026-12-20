@@ -234,7 +234,8 @@ struct LoopbackSetup: View {
                     ShareLink(item: configURL) {
                         Label(L("Share Loopback.conf"), systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(.bordered)
+                    .tint(KixouTheme.accent)
                     .controlSize(.small)
                 }
             }
@@ -253,7 +254,8 @@ struct LoopbackSetup: View {
         Button { openURL(url) } label: {
             Label(title, systemImage: "arrow.up.right")
         }
-        .buttonStyle(SecondaryButtonStyle(), sound: .tap)
+        .buttonStyle(.bordered)
+        .tint(KixouTheme.accent)
         .controlSize(.small)
     }
 

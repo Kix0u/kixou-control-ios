@@ -1189,20 +1189,20 @@ let vietnameseStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?":
-        "Bạn đã tải Control Center từ sideinstaller.net phải không?",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center là mã nguồn mở, nên bất kỳ ai cũng có thể phát hành một bản đã chỉnh sửa để đánh cắp Apple ID được nhập vào. Chỉ sideinstaller.net là chính thức.",
-    "Yes, from sideinstaller.net":
-        "Có, từ sideinstaller.net",
+    "Is this copy of Control Center from an official source?":
+        "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source":
+        "Yes, from an official source",
     "No, or I'm not sure":
         "Không, hoặc tôi không chắc",
     "Don't sign in with this copy":
         "Đừng đăng nhập bằng bản này",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "Các bản tải từ nơi khác ngoài sideinstaller.net không chính thức và có thể đã bị chỉnh sửa để đánh cắp Apple ID của bạn. Hãy xoá bản này, cài Control Center từ sideinstaller.net rồi đăng nhập ở đó.",
-    "Open sideinstaller.net":
-        "Mở sideinstaller.net",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site":
+        "Open the official site",
     "Back":
         "Quay lại",
     "I understand the risks":
@@ -1571,8 +1571,8 @@ let vietnameseStrings: [String: String] = [
     "Needs Loopback on their iPhone": "Cần Loopback trên iPhone của họ",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "Tải WireGuard từ App Store: Control Center hoạt động thông qua Loopback, và sẽ chỉ cách bật nó.",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "Tải WireGuard từ App Store và thêm Loopback từ sideinstaller.net/loopback. Trong cài đặt của SideStore, hãy bật EMProxy (WireGuard) Server: SideStore hoạt động thông qua nó.",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1742,16 +1742,16 @@ let vietnameseStrings: [String: String] = [
         "Mã định danh mới sẽ cài một bản sao riêng của ứng dụng, với dữ liệu riêng.",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "Liên kết đó lẽ ra chứa một chứng chỉ và hồ sơ cấp phép của nó, nhưng không đọc được nội dung.",
-    "Couldn't get your certificate from sideinstaller.net: %@":
-        "Không thể lấy chứng chỉ của bạn từ sideinstaller.net: %@",
-    "Couldn't reach sideinstaller.net: %@": "Không thể kết nối sideinstaller.net: %@",
-    "Downloading your certificate from sideinstaller.net…": "Đang tải chứng chỉ của bạn từ sideinstaller.net…",
+    "Couldn't get your certificate: %@":
+        "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "Đang lấy chứng chỉ của bạn",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         "Chọn tệp .p12 và .mobileprovision, cùng lúc hoặc lần lượt từng tệp, hoặc tệp .zip chứa chúng.",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "Tệp .zip đó không chứa tệp .p12 và .mobileprovision.",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "Liên kết đó lẽ ra mang chứng chỉ của bạn từ sideinstaller.net, nhưng không đọc được mã đơn hàng.",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "Không có đơn hàng nào ở liên kết đó. Hãy mở lại từ email Stripe đã gửi cho bạn.",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1762,13 +1762,13 @@ let vietnameseStrings: [String: String] = [
     "This order was refunded, so it has no certificate.": "Đơn hàng này đã được hoàn tiền nên không có chứng chỉ.",
     "This order's payment is disputed, so its certificate can't be downloaded.":
         "Khoản thanh toán của đơn hàng này đang bị khiếu nại nên không thể tải chứng chỉ.",
-    "Use your sideinstaller.net certificate?": "Dùng chứng chỉ sideinstaller.net của bạn?",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "Chứng chỉ của bạn từ sideinstaller.net đã sẵn sàng. Sau khi nhập, việc cài đặt và gia hạn sẽ ký bằng chứng chỉ này thay cho Apple ID của bạn. Bạn có thể chuyển lại trong Cài đặt › Ký.",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.":
         "Chứng chỉ của bạn vẫn đang được tạo. Hãy mở lại liên kết sau một phút.",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net hiện chưa thể cung cấp chứng chỉ. Hãy thử lại sau vài phút.",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "Sao chép Control Center",

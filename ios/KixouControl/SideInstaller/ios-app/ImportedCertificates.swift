@@ -463,8 +463,8 @@ enum CertificateStore {
         var errorDescription: String? {
             switch self {
             case .notReady(let why):     return why
-            case .unreachable(let why):  return L("Couldn't reach sideinstaller.net: %@", why)
-            case .downloadFailed:        return L("sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.")
+            case .unreachable(let why):  return L("Couldn't reach the certificate service: %@", why)
+            case .downloadFailed:        return L("The certificate service couldn't hand over the certificate just now. Try again in a few minutes.")
             case .unreadableZip:         return L("That .zip doesn't hold a .p12 and a .mobileprovision.")
             }
         }

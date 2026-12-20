@@ -1161,20 +1161,20 @@ let japaneseStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?":
-        "Control Center を sideinstaller.net からダウンロードしましたか？",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center はオープンソースのため、入力された Apple ID を盗むように改変したコピーを誰でも公開できます。公式は sideinstaller.net だけです。",
-    "Yes, from sideinstaller.net":
-        "はい、sideinstaller.net から",
+    "Is this copy of Control Center from an official source?":
+        "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source":
+        "Yes, from an official source",
     "No, or I'm not sure":
         "いいえ、またはわからない",
     "Don't sign in with this copy":
         "このコピーではサインインしないでください",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "sideinstaller.net 以外から入手したコピーは非公式で、Apple ID を盗むように改変されている可能性があります。このコピーを削除し、sideinstaller.net から Control Center をインストールしてからサインインしてください。",
-    "Open sideinstaller.net":
-        "sideinstaller.net を開く",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site":
+        "Open the official site",
     "Back":
         "戻る",
     "I understand the risks":
@@ -1535,8 +1535,8 @@ let japaneseStrings: [String: String] = [
     "Needs Loopback on their iPhone": "相手の iPhone に Loopback が必要",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "App Store から WireGuard を入手します。Control Center は Loopback を通じて動作し、オンにする方法も表示します。",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "App Store から WireGuard を入手し、sideinstaller.net/loopback から Loopback を追加します。SideStore の設定で「EMProxy (WireGuard) Server」をオンにします。SideStore はそれを通じて動作します。",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1701,15 +1701,15 @@ let japaneseStrings: [String: String] = [
         "新しい識別子にすると、独自のデータを持つ別のアプリとしてインストールされます。",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "このリンクには証明書とそのプロビジョニングプロファイルが含まれているはずですが、内容を読み取れません。",
-    "Couldn't get your certificate from sideinstaller.net: %@": "sideinstaller.net から証明書を取得できませんでした：%@",
-    "Couldn't reach sideinstaller.net: %@": "sideinstaller.net に接続できませんでした：%@",
-    "Downloading your certificate from sideinstaller.net…": "sideinstaller.net から証明書をダウンロードしています…",
+    "Couldn't get your certificate: %@": "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "証明書を取得中",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         ".p12 と .mobileprovision を一緒に、または 1 つずつ選ぶか、それらが入っていた .zip を選んでください。",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "この .zip には .p12 と .mobileprovision が入っていません。",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "このリンクは sideinstaller.net の証明書を届けるためのものですが、注文番号を読み取れません。",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "このリンクに対応する注文はありません。Stripe から届いたメールからもう一度開いてください。",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1719,12 +1719,12 @@ let japaneseStrings: [String: String] = [
     "This order was refunded, so it has no certificate.": "この注文は返金済みのため、証明書はありません。",
     "This order's payment is disputed, so its certificate can't be downloaded.":
         "この注文の支払いは異議申し立て中のため、証明書をダウンロードできません。",
-    "Use your sideinstaller.net certificate?": "sideinstaller.net の証明書を使いますか？",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "sideinstaller.net の証明書の準備ができました。インポートすると、インストールと更新は Apple ID の代わりにこの証明書で署名されます。「設定 › 署名」で元に戻せます。",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.": "証明書はまだ作成中です。1 分ほどしてからもう一度リンクを開いてください。",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net は今は証明書を渡せませんでした。数分後にもう一度お試しください。",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "Control Center をコピー",

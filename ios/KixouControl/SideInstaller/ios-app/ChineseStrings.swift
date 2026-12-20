@@ -1154,20 +1154,20 @@ let chineseStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?":
-        "你是从 sideinstaller.net 下载的 Control Center 吗？",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center 是开源的，任何人都可以发布经过修改、会窃取所输入 Apple ID 的副本。只有 sideinstaller.net 是官方来源。",
-    "Yes, from sideinstaller.net":
-        "是，来自 sideinstaller.net",
+    "Is this copy of Control Center from an official source?":
+        "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source":
+        "Yes, from an official source",
     "No, or I'm not sure":
         "不是，或不确定",
     "Don't sign in with this copy":
         "请勿用此副本登录",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "来自 sideinstaller.net 以外的副本均非官方，可能已被修改以窃取你的 Apple ID。请删除此副本，从 sideinstaller.net 安装 Control Center，然后在那里登录。",
-    "Open sideinstaller.net":
-        "打开 sideinstaller.net",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site":
+        "Open the official site",
     "Back":
         "返回",
     "I understand the risks":
@@ -1522,8 +1522,8 @@ let chineseStrings: [String: String] = [
     "Needs Loopback on their iPhone": "对方的 iPhone 需要 Loopback",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "从 App Store 获取 WireGuard：Control Center 要通过 Loopback 工作，并会告诉你如何打开它。",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "从 App Store 获取 WireGuard，并从 sideinstaller.net/loopback 添加 Loopback。在 SideStore 的设置中打开“EMProxy (WireGuard) Server”：SideStore 要通过它工作。",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1685,15 +1685,15 @@ let chineseStrings: [String: String] = [
     "A new identifier installs a separate copy of the app, with its own data.": "新的标识符会安装一份独立的应用副本，拥有自己的数据。",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "该链接本应包含证书及其描述文件，但其内容无法读取。",
-    "Couldn't get your certificate from sideinstaller.net: %@": "无法从 sideinstaller.net 获取你的证书：%@",
-    "Couldn't reach sideinstaller.net: %@": "无法连接 sideinstaller.net：%@",
-    "Downloading your certificate from sideinstaller.net…": "正在从 sideinstaller.net 下载你的证书…",
+    "Couldn't get your certificate: %@": "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "正在获取你的证书",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         "选择 .p12 和 .mobileprovision（可以一起选，也可以分别选），或者选择装有它们的 .zip。",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "该 .zip 中没有 .p12 和 .mobileprovision。",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "该链接本应从 sideinstaller.net 带来你的证书，但无法读取其中的订单号。",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "该链接没有对应的订单。请从 Stripe 发给你的邮件中再次打开。",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1702,12 +1702,12 @@ let chineseStrings: [String: String] = [
     "This order hasn't been paid for, so it has no certificate.": "此订单尚未付款，因此没有证书。",
     "This order was refunded, so it has no certificate.": "此订单已退款，因此没有证书。",
     "This order's payment is disputed, so its certificate can't be downloaded.": "此订单的付款存在争议，因此无法下载其证书。",
-    "Use your sideinstaller.net certificate?": "使用你的 sideinstaller.net 证书？",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "你在 sideinstaller.net 购买的证书已准备好。导入后，安装和续签将用它代替你的 Apple ID 签名。你可以在“设置 › 签名”中切换回来。",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.": "你的证书仍在生成中。请一分钟后再次打开该链接。",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net 暂时无法提供证书。请几分钟后再试。",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "复制 Control Center",

@@ -49,12 +49,12 @@ struct OfficialSourceQuestion: View {
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4)
                 .setupObject(0)
-            Text(L("Did you download Control Center from sideinstaller.net?"))
+            Text(L("Is this copy of Control Center from an official source?"))
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .setupObject(1)
-            Text(L("Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official."))
+            Text(L("Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct OfficialSourceAnswers: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Button(L("Yes, from sideinstaller.net"), action: onYes)
+            Button(L("Yes, from an official source"), action: onYes)
                 .buttonStyle(PrimaryButtonStyle())
                 .setupObject(3)
             Button(action: onNo) {
@@ -98,7 +98,7 @@ struct OfficialSourceWarning: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Don't sign in with this copy"))
                     .font(.headline)
-                Text(L("Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there."))
+                Text(L("Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -121,7 +121,7 @@ struct OfficialSourceWarningActions: View {
     var body: some View {
         VStack(spacing: 16) {
             Link(destination: OfficialSourceCheck.websiteURL) {
-                Text(L("Open sideinstaller.net"))
+                Text(L("Open the official site"))
             }
             .buttonStyle(PrimaryButtonStyle())
             Button(L("Back"), action: onBack)

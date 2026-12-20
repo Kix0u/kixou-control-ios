@@ -248,7 +248,7 @@ private struct TermsPage: View {
                        isOn: $accepted.animation(.smooth(duration: 0.2)))
             }
 
-            Link(destination: URL(string: "https://sideinstaller.net/terms.html")!) {
+            Link(destination: URL(string: "https://github.com/Kix0u/kixou-control-ios")!) {
                 Text("TOS")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.accent)

@@ -11,7 +11,7 @@ final class UpdateChecker: ObservableObject {
     static let latestReleaseAPIURL =
         "https://api.github.com/repos/FrizzleM/SideInstaller/releases/latest"
     /// The install page the banner offers first, which carries the OTA links.
-    static let installPageURL = "https://sideinstaller.net/"
+    static let installPageURL = "https://github.com/Kix0u/kixou-control-ios"
     /// The latest release's unsigned IPA, for the banner's other two ways:
     /// signed with the Apple ID's certificate, or installed in LiveContainer.
     static let releaseIPAURL =

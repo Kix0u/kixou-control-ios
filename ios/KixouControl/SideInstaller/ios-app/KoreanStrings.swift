@@ -1162,20 +1162,20 @@ let koreanStrings: [String: String] = [
 
     // MARK: - Official download check
 
-    "Did you download Control Center from sideinstaller.net?":
-        "sideinstaller.net에서 Control Center를 받으셨습니까?",
-    "Control Center is open source, so anyone can publish a modified copy that steals the Apple ID typed into it. Only sideinstaller.net is official.":
-        "Control Center는 오픈 소스이므로 누구나 입력한 Apple ID를 훔치도록 수정한 복사본을 배포할 수 있습니다. 공식 사이트는 sideinstaller.net뿐입니다.",
-    "Yes, from sideinstaller.net":
-        "예, sideinstaller.net에서 받았습니다",
+    "Is this copy of Control Center from an official source?":
+        "Is this copy of Control Center from an official source?",
+    "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.":
+        "Anyone can publish a modified copy of Control Center that steals the Apple ID typed into it. Only install copies you got from a source you trust.",
+    "Yes, from an official source":
+        "Yes, from an official source",
     "No, or I'm not sure":
         "아니요, 또는 잘 모르겠습니다",
     "Don't sign in with this copy":
         "이 복사본으로 로그인하지 마세요",
-    "Copies from anywhere other than sideinstaller.net are unofficial and may have been changed to steal your Apple ID. Delete this one and install Control Center from sideinstaller.net, then sign in there.":
-        "sideinstaller.net이 아닌 곳에서 받은 복사본은 비공식이며 Apple ID를 훔치도록 변경되었을 수 있습니다. 이 앱을 삭제하고 sideinstaller.net에서 Control Center를 설치한 뒤 그곳에서 로그인하세요.",
-    "Open sideinstaller.net":
-        "sideinstaller.net 열기",
+    "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.":
+        "Copies from anywhere else are unofficial and may have been changed to steal your Apple ID. Delete this one, install Control Center from an official source, then sign in there.",
+    "Open the official site":
+        "Open the official site",
     "Back":
         "뒤로",
     "I understand the risks":
@@ -1536,8 +1536,8 @@ let koreanStrings: [String: String] = [
     "Needs Loopback on their iPhone": "상대방 iPhone에 Loopback 필요",
     "Get WireGuard from the App Store: Control Center works through Loopback, and shows how to turn it on.":
         "App Store에서 WireGuard를 받으세요. Control Center는 Loopback을 통해 작동하며, 켜는 방법도 알려 줍니다.",
-    "Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
-        "App Store에서 WireGuard를 받고 sideinstaller.net/loopback에서 Loopback을 추가하세요. SideStore 설정에서 “EMProxy (WireGuard) Server”를 켜세요. SideStore는 이를 통해 작동합니다.",
+    "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.":
+        "Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it.",
 
     // MARK: - Customize: tweaks and entitlements
     "Customize %@":
@@ -1702,15 +1702,15 @@ let koreanStrings: [String: String] = [
         "새 식별자를 쓰면 자체 데이터를 가진 별도의 앱 사본이 설치됩니다.",
     "That link was meant to carry a certificate and its provisioning profile, but what it holds can't be read.":
         "이 링크는 인증서와 프로비저닝 프로파일을 전달하려는 것이었지만, 담긴 내용을 읽을 수 없습니다.",
-    "Couldn't get your certificate from sideinstaller.net: %@": "sideinstaller.net에서 인증서를 가져오지 못했습니다: %@",
-    "Couldn't reach sideinstaller.net: %@": "sideinstaller.net에 연결할 수 없습니다: %@",
-    "Downloading your certificate from sideinstaller.net…": "sideinstaller.net에서 인증서를 다운로드하는 중…",
+    "Couldn't get your certificate: %@": "Couldn't get your certificate: %@",
+    "Couldn't reach the certificate service: %@": "Couldn't reach the certificate service: %@",
+    "Downloading your certificate…": "Downloading your certificate…",
     "Getting your certificate": "인증서 가져오는 중",
     "Pick the .p12 and the .mobileprovision, together or one at a time, or the .zip they came in.":
         ".p12와 .mobileprovision을 함께 또는 하나씩 선택하거나, 둘이 들어 있던 .zip을 선택하세요.",
     "That .zip doesn't hold a .p12 and a .mobileprovision.": "이 .zip에는 .p12와 .mobileprovision이 없습니다.",
-    "That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read.":
-        "이 링크는 sideinstaller.net의 인증서를 전달하려는 것이었지만, 주문 번호를 읽을 수 없습니다.",
+    "That link was meant to bring your certificate, but its order number can't be read.":
+        "That link was meant to bring your certificate, but its order number can't be read.",
     "There's no order at that link. Open it again from the email Stripe sent you.":
         "이 링크에 해당하는 주문이 없습니다. Stripe에서 보낸 이메일에서 다시 여세요.",
     "This order couldn't be finished. You'll get the certificate or a full refund: ask on the Discord with the email you paid with.":
@@ -1720,12 +1720,12 @@ let koreanStrings: [String: String] = [
     "This order was refunded, so it has no certificate.": "이 주문은 환불되어 인증서가 없습니다.",
     "This order's payment is disputed, so its certificate can't be downloaded.":
         "이 주문의 결제에 이의가 제기되어 인증서를 다운로드할 수 없습니다.",
-    "Use your sideinstaller.net certificate?": "sideinstaller.net 인증서를 사용하시겠습니까?",
-    "Your certificate from sideinstaller.net is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
-        "sideinstaller.net에서 구입한 인증서가 준비되었습니다. 가져오면 설치와 갱신이 Apple ID 대신 이 인증서로 서명합니다. 설정 › 서명에서 다시 바꿀 수 있습니다.",
+    "Use this certificate?": "Use this certificate?",
+    "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.":
+        "Your certificate is ready. Once it's imported, Install and refreshes sign with it in place of your Apple ID. You can switch back under Settings › Signing.",
     "Your certificate is still being made. Open the link again in a minute.": "인증서를 아직 만드는 중입니다. 1분 뒤에 링크를 다시 여세요.",
-    "sideinstaller.net couldn't hand over the certificate just now. Try again in a few minutes.":
-        "sideinstaller.net에서 지금은 인증서를 전달하지 못했습니다. 몇 분 뒤에 다시 시도하세요.",
+    "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.":
+        "The certificate service couldn't hand over the certificate just now. Try again in a few minutes.",
 
     // MARK: - Re-signing Control Center itself
     "Copy Control Center": "Control Center 복사",

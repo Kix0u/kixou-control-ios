@@ -96,7 +96,7 @@ enum DeepLink: Hashable {
                     .trimmingCharacters(in: .whitespaces).lowercased(),
                   CertificateStore.isOrderID(id)
             else {
-                return .invalid(L("That link was meant to bring your certificate from sideinstaller.net, but its order number can't be read."))
+                return .invalid(L("That link was meant to bring your certificate, but its order number can't be read."))
             }
             return .storeOrder(id)
 
@@ -165,7 +165,7 @@ enum DeepLink: Hashable {
             return "signing certificate\(cert.fromSideStore ? " from SideStore" : "") (\(cert.data.count) bytes)"
         case .signingIdentity(let pair):
             let what = pair.info.map { " \($0.certificate.name), profile “\($0.profile.name)” (\($0.profile.kind.rawValue))" } ?? ""
-            return "certificate and provisioning profile\(pair.fromStore ? " from sideinstaller.net" : "")\(what) (\(pair.p12.count) + \(pair.profile.count) bytes)"
+            return "certificate and provisioning profile\(pair.fromStore ? " from the certificate service" : "")\(what) (\(pair.p12.count) + \(pair.profile.count) bytes)"
         }
     }
 }

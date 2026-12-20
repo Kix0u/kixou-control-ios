@@ -389,6 +389,7 @@ struct SideInstallerInstallView: View {
                     .environment(engine)
                     .environmentObject(Localizer.shared)
                     .environmentObject(AccountStore.shared)
+                    .tint(KixouTheme.accent)
             }
             if let error = engine.buildCustomizeError {
                 Text(error).font(.footnote).foregroundStyle(KixouTheme.orange)
@@ -666,7 +667,7 @@ struct SideInstallerInstallView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
-                    Text("Téléchargement du certificat depuis sideinstaller.net…").foregroundStyle(KixouTheme.secondary)
+                    Text("Téléchargement du certificat…").foregroundStyle(KixouTheme.secondary)
                 }
                 Button("Annuler", role: .cancel) { engine.closePopup(popup) }
             }
@@ -686,10 +687,8 @@ struct SideInstallerInstallView: View {
             return "Importer le fichier de pairage reçu par lien ?"
         case .certificate:
             return "Utiliser le certificat de signature reçu par lien ?"
-        case .signingIdentity(let pair):
-            return pair.fromStore
-                ? "Importer ton certificat acheté sur sideinstaller.net ?"
-                : "Importer le certificat de signature et son profil reçus par lien ?"
+        case .signingIdentity:
+            return "Importer le certificat de signature et son profil ?"
         }
     }
 
@@ -1412,6 +1411,7 @@ struct SideInstallerSettingsView: View {
             ReportProblemView()
                 .environment(engine)
                 .environmentObject(Localizer.shared)
+                .tint(KixouTheme.accent)
         }
     }
 

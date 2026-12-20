@@ -2928,10 +2928,10 @@ struct SideBySideView: View {
                          ? L("Open Control Center. Its pairing file is already in place.")
                          : L("Open Control Center and import a pairing file made on a computer."))
         case .sideStore?:
-            steps.append(L("Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
+            steps.append(L("Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
             steps.append(L("Open SideStore and sign in with the same Apple ID. Its pairing file is already in place."))
         case .liveContainer?:
-            steps.append(L("Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
+            steps.append(L("Get WireGuard from the App Store and add the Loopback tunnel. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
             steps.append(L("Open LiveContainer, go to its Settings tab, and tap “Import Certificate From SideStore”."))
         case .altStore?:
             steps.append(L("Open AltStore and sign in with the same Apple ID."))

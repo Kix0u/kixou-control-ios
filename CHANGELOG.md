@@ -6,6 +6,23 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Side Installer — thème Kixou partout, zéro sideinstaller.net, bandeaux masquables (4.4, build 27)
+
+- **Plus de `sideinstaller.net`** : l'écran d'installation affiche
+  « Téléchargement du certificat… » et « Importer le certificat de signature
+  et son profil ? » ; les messages du service de certificats, les journaux,
+  les guides Loopback et le contrôle de source parlent du « service de
+  certificats » ou de Control Center. Seule la mention de licence, en bas des
+  Réglages, nomme encore le moteur SideInstaller (FrizzleM).
+- **Thème Kixou partout** : les écrans réutilisés de l'ancien design
+  (Personnaliser un IPA et ses sous-pages, Signaler un problème, Loopback)
+  passent sur la palette native de Kixou (clair/sombre, fond groupé, boutons
+  système, accent bleu).
+- **Bandeaux masquables** : les bandeaux « PC injoignable » et « Jeton d'accès
+  requis » ont un bouton croix pour les cacher ; ils réapparaissent quand la
+  connexion change ou que l'erreur change.
+- **Version** : app + widget + Live Activity **4.4** (build 27).
+
 ### Side Installer — identité Control Center partout (4.4, build 26)
 
 - **Nom affiché** : tous les textes visibles de l'installateur (écrans,
