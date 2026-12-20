@@ -1,5 +1,8 @@
 name: Build iOS IPA
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -160,3 +163,25 @@ jobs:
           name: KixouControl-ipa
           path: ios/KixouControl/KixouControl.ipa
           if-no-files-found: error
+
+      - name: Publish latest CI build (ci-latest release)
+        if: github.ref == 'refs/heads/main'
+        working-directory: ios/KixouControl
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          INFO="build/Build/Products/Release-iphoneos/KixouControl.app/Info.plist"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$INFO")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$INFO")
+          NOTES=$(printf 'version: %s\nbuild: %s\ncommit: %s\nrun: %s/%s/actions/runs/%s\n' \
+            "$VERSION" "$BUILD" "${{ github.sha }}" "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}")
+          TITLE="Dernier build CI · $VERSION ($BUILD) · #${{ github.run_number }}"
+          REPO="${{ github.repository }}"
+          if gh release view ci-latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit ci-latest --repo "$REPO" --title "$TITLE" --notes "$NOTES"
+            gh release upload ci-latest KixouControl.ipa --repo "$REPO" --clobber
+          else
+            gh release create ci-latest KixouControl.ipa --repo "$REPO" \
+              --prerelease --title "$TITLE" --notes "$NOTES" --target "${{ github.sha }}"
+          fi

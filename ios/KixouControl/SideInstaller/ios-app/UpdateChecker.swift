@@ -74,3 +74,99 @@ final class UpdateChecker: ObservableObject {
         return false
     }
 }
+
+
+// MARK: - Builds published by GitHub Actions
+
+/// Checks the rolling `ci-latest` pre-release that the iOS workflow republishes
+/// after every green build of `main`, and points at its IPA so the app can
+/// install it over this copy through the normal install pipeline.
+@MainActor
+final class CIUpdateChecker: ObservableObject {
+
+    /// The pre-release the workflow keeps up to date.
+    static let releaseRepo = "Kix0u/kixou-control-ios"
+    static let releaseTag = "ci-latest"
+    static let assetName = "KixouControl.ipa"
+    static let releaseAPIURL =
+        "https://api.github.com/repos/Kix0u/kixou-control-ios/releases/tags/ci-latest"
+
+    enum Status: Equatable {
+        case idle
+        case checking
+        case upToDate
+        case available(version: String, build: Int, url: URL)
+        case failed(String)
+    }
+
+    @Published private(set) var status: Status = .idle
+
+    /// This build's version (e.g. "4.4") and build number (e.g. "33").
+    let currentVersion =
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0"
+    let currentBuild =
+        Int((Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "") ?? 0
+
+    private struct Release: Decodable {
+        struct Asset: Decodable {
+            let name: String
+            let browser_download_url: String
+        }
+        let assets: [Asset]
+        let body: String?
+    }
+
+    /// Asks GitHub for the rolling release; one fetch at a time.
+    func check() async {
+        guard status != .checking else { return }
+        status = .checking
+        guard let url = URL(string: Self.releaseAPIURL) else {
+            status = .failed("Adresse GitHub invalide.")
+            return
+        }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        req.setValue("Control Center", forHTTPHeaderField: "User-Agent")
+        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard code == 200 else {
+                status = .failed(code == 404
+                    ? "Aucun build CI publié pour l'instant : le workflow GitHub Actions publiera l'IPA à son prochain passage sur main."
+                    : "GitHub a répondu \(code). Réessaie plus tard.")
+                return
+            }
+            let release = try JSONDecoder().decode(Release.self, from: data)
+            guard let asset = release.assets.first(where: { $0.name == Self.assetName }),
+                  let download = URL(string: asset.browser_download_url) else {
+                status = .failed("La release \(Self.releaseTag) ne contient pas \(Self.assetName).")
+                return
+            }
+            let info = Self.fields(in: release.body ?? "")
+            guard let build = Int(info["build"] ?? "") else {
+                status = .failed("Le numéro de build est illisible dans la release \(Self.releaseTag).")
+                return
+            }
+            let version = info["version"] ?? currentVersion
+            status = build > currentBuild
+                ? .available(version: version, build: build, url: download)
+                : .upToDate
+        } catch {
+            status = .failed("Impossible de joindre GitHub : \(error.localizedDescription)")
+        }
+    }
+
+    /// Reads the `clé: valeur` lines the workflow writes in the release notes
+    /// (`version: 4.4`, `build: 33`, `commit: …`).
+    nonisolated static func fields(in body: String) -> [String: String] {
+        var out: [String: String] = [:]
+        for line in body.split(whereSeparator: \.isNewline) {
+            let parts = line.split(separator: ":", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let key = String(parts[0]).trimmingCharacters(in: .whitespaces).lowercased()
+            let value = String(parts[1]).trimmingCharacters(in: .whitespaces)
+            if ["version", "build", "commit"].contains(key), !value.isEmpty { out[key] = value }
+        }
+        return out
+    }
+}

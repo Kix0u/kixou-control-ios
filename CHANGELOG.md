@@ -6,6 +6,21 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Mise à jour de l'app depuis les builds GitHub Actions (4.4, build 33)
+
+- **Release roulante `ci-latest`** : après chaque build réussi de `main`, le
+  workflow GitHub Actions publie `KixouControl.ipa` dans une release
+  pré-versionnée `ci-latest` (titre, numéro de build, commit et lien du run
+  dans les notes). L'artefact de workflow reste disponible.
+- **Réglages › Control Center › Mise à jour** : l'écran Réglages et journal
+  affiche la version installée, vérifie le dernier build publié et propose
+  « Installer la mise à jour » : l'IPA est téléchargé puis installé par-dessus
+  cette copie avec le compte Apple ou le certificat importé, sans passer par
+  l'app Fichiers ni par l'onglet Installer. La progression, la confirmation
+  des App ID, l'annulation et les erreurs s'affichent dans la section ; la
+  connexion Apple (2FA, choix d'équipe) y fonctionne aussi.
+- **Version** : app + widget + Live Activity **4.4** (build 33).
+
 ### Mes apps — actualisation par app : connexion Apple et erreurs visibles (4.4, build 32)
 
 - **Feuilles de connexion Apple dans Mes apps** : l'actualisation se connecte

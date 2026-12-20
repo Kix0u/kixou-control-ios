@@ -1420,6 +1420,8 @@ struct SideInstallerAppsView: View {
 struct SideInstallerSettingsView: View {
     @State private var engine = Engine.shared
     @StateObject private var downloads = DownloadsManager()
+    @StateObject private var updates = CIUpdateChecker()
+    @State private var updateRequested = false
     @State private var signingRevision = 0
     @State private var showReport = false
     @State private var showSigningImporter = false
@@ -1437,6 +1439,7 @@ struct SideInstallerSettingsView: View {
             anisetteSection
             downloadsSection
             troubleshootingSection
+            updateSection
             aboutSection
         }
         .navigationTitle("Réglages")
@@ -1445,12 +1448,35 @@ struct SideInstallerSettingsView: View {
             downloads.refresh()
             signingRevision += 1
         }
+        .task {
+            if case .idle = updates.status { await updates.check() }
+        }
         .sheet(isPresented: $showReport) {
             ReportProblemView()
                 .environment(engine)
                 .environmentObject(Localizer.shared)
                 .tint(KixouTheme.accent)
         }
+        .sheet(item: signInSheetBinding) { item in
+            SideSignInSheetHost(kind: item.kind)
+        }
+    }
+
+    /// Feuilles 2FA et choix d'équipe : la connexion Apple ID lancée par la
+    /// mise à jour les demande, comme depuis l'onglet Installer.
+    private var signInSheetBinding: Binding<SideSignInSheet?> {
+        Binding(
+            get: {
+                if let phase = engine.twoFactor { return SideSignInSheet(kind: .twoFactor(phase.request)) }
+                if let question = engine.teamQuestion { return SideSignInSheet(kind: .team(question.request)) }
+                return nil
+            },
+            set: { newValue in
+                guard newValue == nil else { return }
+                if let phase = engine.twoFactor { engine.cancelTwoFactor(phase) }
+                if let question = engine.teamQuestion { engine.cancelTeamQuestion(question) }
+            }
+        )
     }
 
     // MARK: Signing
@@ -1712,6 +1738,109 @@ struct SideInstallerSettingsView: View {
             Text("Dépannage")
         } footer: {
             Text("Le journal détaillé ajoute les échanges avec l'iPhone : à n'activer que pour diagnostiquer un problème.")
+        }
+    }
+
+    // MARK: Update
+
+    /// Builds published by the GitHub Actions workflow, installed over this copy.
+    @ViewBuilder
+    private var updateSection: some View {
+        Section {
+            LabeledContent("Version installée", value: "\(updates.currentVersion) (\(updates.currentBuild))")
+            if engine.isRunning {
+                VStack(alignment: .leading, spacing: 6) {
+                    ProgressView(value: engine.overallProgress)
+                        .tint(KixouTheme.accent)
+                    HStack {
+                        Text(engine.installedSourceName)
+                        Spacer()
+                        Text("\(Int(engine.overallProgress * 100)) %")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(KixouTheme.secondary)
+                }
+                if let cost = engine.appIDCost {
+                    SideMessageCard(
+                        text: cost.isAffordable
+                            ? "Cette app a besoin de \(cost.cost) App ID (il en reste \(cost.available.map { "\($0)" } ?? "–"))."
+                            : "Pas assez d'App ID disponibles : cette app en demande \(cost.cost).",
+                        tint: cost.isAffordable ? KixouTheme.accent : KixouTheme.orange)
+                    HStack(spacing: 10) {
+                        if cost.isAffordable {
+                            Button("Continuer") { engine.answerAppIDCost(true) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                        Button("Annuler", role: .cancel) { engine.answerAppIDCost(false) }
+                            .buttonStyle(.bordered)
+                    }
+                }
+                Button("Annuler l'installation", role: .cancel) {
+                    engine.cancelOneClick()
+                }
+                .disabled(engine.isCancelling)
+            } else {
+                switch updates.status {
+                case .available(let version, let build, let url):
+                    Button {
+                        updateRequested = true
+                        engine.installLinkedIPA(url, customize: false)
+                    } label: {
+                        Label("Installer la mise à jour \(version) (\(build))", systemImage: "arrow.down.circle")
+                    }
+                    .disabled(engine.isImportingIPA)
+                    if engine.isImportingIPA {
+                        if let progress = engine.importProgress {
+                            ProgressView(value: progress).tint(KixouTheme.accent)
+                        }
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Téléchargement de la mise à jour…")
+                                .font(.footnote)
+                                .foregroundStyle(KixouTheme.secondary)
+                        }
+                    }
+                case .checking:
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Recherche d'un nouveau build…")
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                case .upToDate:
+                    Label("Control Center est à jour.", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(KixouTheme.green)
+                case .failed(let message):
+                    SideMessageCard(text: message)
+                case .idle:
+                    EmptyView()
+                }
+                Button {
+                    Task { await updates.check() }
+                } label: {
+                    Label("Vérifier les mises à jour", systemImage: "arrow.clockwise")
+                }
+                .disabled(updates.status == .checking || engine.isImportingIPA)
+                if updateRequested {
+                    if let error = engine.lastError {
+                        SideMessageCard(text: error)
+                    } else if let guide = engine.guide {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(guide.title, systemImage: guide.systemImage)
+                                .font(.subheadline.weight(.semibold))
+                            ForEach(Array(guide.steps.enumerated()), id: \.offset) { _, step in
+                                Text(step)
+                                    .font(.footnote)
+                                    .foregroundStyle(KixouTheme.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Mise à jour")
+        } footer: {
+            Text("Le workflow GitHub Actions republie chaque build réussi de main dans la release ci-latest. La mise à jour se télécharge ici puis s'installe par-dessus cette copie, signée avec ton compte Apple ou ton certificat importé. Garde Control Center ouvert : il se ferme et se rouvre à la fin.")
         }
     }
 
