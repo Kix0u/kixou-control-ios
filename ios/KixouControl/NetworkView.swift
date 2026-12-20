@@ -115,8 +115,6 @@ struct NetworkView: View {
             }
         } header: {
             Text("Double réseau")
-        } footer: {
-            Text(mode == "LAN_ONLY" ? "LAN seulement : la radio hotspot est coupée." : "LAN et hotspot : Bbox et Wi-Fi 6 actifs.")
         }
     }
 
@@ -256,27 +254,10 @@ struct NetworkView: View {
                 .onChange(of: autoStart) { _, value in
                     Task { await api.setHotspotAutostart(value) }
                 }
-            if api.hotspotInfo.clients.isEmpty {
-                EmptyStateRow(text: "Aucun client connecté au hotspot")
-            } else {
-                ForEach(api.hotspotInfo.clients) { client in
-                    HStack(spacing: 10) {
-                        Image(systemName: "iphone")
-                            .foregroundStyle(.secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(client.hostname ?? client.ip ?? "Client")
-                                .font(.body)
-                            Text("\(client.ip ?? "--") · \(client.mac ?? "--")")
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 4)
-                        TechBadge(text: client.type ?? "DHCP", tone: .neutral)
-                    }
-                }
-            }
         } header: {
             Text("Hotspot Wi-Fi 6")
+        } footer: {
+            Text("Les appareils connectés et les actions Approuver / Bloquer sont dans Sécurité Wi-Fi ci-dessous.")
         }
     }
 
@@ -359,6 +340,8 @@ struct NetworkView: View {
 
     private var securitySection: some View {
         let overview = api.wifiSecurity
+        let activeIDs = Set(overview.activeClients.map(\.id))
+        let knownOnly = overview.allKnownDevices.filter { !activeIDs.contains($0.id) }
         return Section {
             if let message = overview.alertMessage {
                 Label(message, systemImage: "exclamationmark.shield")
@@ -388,11 +371,11 @@ struct NetworkView: View {
                     wifiRow(client)
                 }
             }
-            if !overview.allKnownDevices.isEmpty {
-                Text("Appareils connus")
+            if !knownOnly.isEmpty {
+                Text("Autres appareils connus")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
-                ForEach(overview.allKnownDevices) { device in
+                ForEach(knownOnly) { device in
                     HStack(spacing: 8) {
                         Circle()
                             .fill((device.status ?? "").uppercased() == "BLOCKED" ? KixouTheme.red : KixouTheme.green)
@@ -508,7 +491,9 @@ struct NetworkView: View {
                 .accessibilityLabel("Ajouter l'adresse")
             }
         } header: {
-            Text("Whitelist hotspot · \(api.whitelist.count) adresse(s)")
+            Text("Adresses MAC autorisées · \(api.whitelist.count) adresse(s)")
+        } footer: {
+            Text("Utilisées par la whitelist MAC stricte de Sécurité Wi-Fi : un appareil non listé est bloqué.")
         }
     }
 
@@ -551,7 +536,7 @@ struct NetworkView: View {
             }
             .pickerStyle(.menu)
         } header: {
-            Text("QoS et priorité · \((status.qosEnabled ?? false) ? "Priorité iPhone" : "Standard")")
+            Text("QoS et priorité")
         }
     }
 

@@ -7,6 +7,7 @@ struct EnergyView: View {
 
     @State private var days = 1
     @State private var tariffText = ""
+    @State private var co2Text = ""
     @State private var didLoad = false
 
     private var summary: EnergySummary? { api.energySummary }
@@ -22,7 +23,6 @@ struct EnergyView: View {
             historySection
             chartSection
             totalsSection
-            windowSection
             tariffSection
             savingsSection
             reportSection
@@ -44,8 +44,10 @@ struct EnergyView: View {
     private func loadAll() async {
         async let energy: Void = api.fetchEnergy(days: days)
         async let meter: Void = api.fetchPowerMeter()
-        _ = await (energy, meter)
+        async let report: Void = api.fetchMonthlyReport(days: 30)
+        _ = await (energy, meter, report)
         tariffText = String(format: "%.4f", api.energyConfig.tariffEurKwh ?? 0.2516)
+        co2Text = String(format: "%.0f", api.monthlyReport?.co2GPerKwh ?? 56)
     }
 
     // MARK: - Score
@@ -61,7 +63,6 @@ struct EnergyView: View {
     private var scoreSection: some View {
         let score = ecoScore
         let tone: KixouTone = score >= 60 ? .green : score >= 30 ? .yellow : .orange
-        let day = api.savings?.savedEurDay ?? 0
         return Section {
             HStack(spacing: 16) {
                 ScoreRing(score: score, size: 92, tint: tone.color)
@@ -73,20 +74,13 @@ struct EnergyView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Le score compare la consommation instantanée au PC stock.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 2)
-
-            MetricRow(label: "Projection jour", value: Fmt.eur(day, digits: 2), tone: .green)
-            MetricRow(label: "Projection mois", value: Fmt.eur(day * 30, digits: 2), tone: .green)
-            MetricRow(label: "Projection an", value: Fmt.eur(day * 365, digits: 2), tone: .green)
         } header: {
             Text("Score éco")
         } footer: {
-            Text("Projection linéaire au tarif actuel. Le cumul réel dépend des profils et du temps d'utilisation.")
+            Text("Le score compare la consommation instantanée au PC stock. Le détail des économies est plus bas.")
         }
     }
 
@@ -109,18 +103,18 @@ struct EnergyView: View {
     // MARK: - Historique
 
     private var historySection: some View {
-        Section("Historique") {
+        Section {
             KixouSegmented(options: [("24 heures", 1), ("7 jours", 7)], selection: $days)
                 .onChange(of: days) { _, value in
                     Task { await api.fetchEnergy(days: value) }
                 }
-            MetricRow(label: "Énergie sur la période",
-                      value: "\(Fmt.number(summary?.window?.kwh, digits: 2)) kWh")
-            MetricRow(label: "Coût au tarif actuel",
-                      value: Fmt.eur(summary?.window?.costEur, digits: 2))
             ActionButton(title: "Exporter le CSV (7 j)", icon: "square.and.arrow.up", filled: false) {
                 Task { await api.downloadEnergyCSV(days: 7) }
             }
+        } header: {
+            Text("Historique")
+        } footer: {
+            Text("La période choisie s'applique au graphique de puissance moyenne ci-dessous.")
         }
     }
 
@@ -207,33 +201,37 @@ struct EnergyView: View {
         .padding(.vertical, 2)
     }
 
-    private var windowSection: some View {
-        Section("Fenêtre analysée") {
-            MetricRow(label: "Moyenne", value: Fmt.watts(summary?.window?.avgW, digits: 0))
-            MetricRow(label: "Pic", value: Fmt.watts(summary?.window?.peakW, digits: 0))
-            MetricRow(label: "Échantillons (10 s)", value: "\(summary?.window?.samples ?? 0)")
-        }
-    }
-
     // MARK: - Tariff
 
     private var tariffSection: some View {
         Section {
-            HStack(spacing: 8) {
+            LabeledContent("Prix du kWh (€)") {
                 TextField("0.2516", text: $tariffText)
                     .keyboardType(.decimalPad)
-                    .font(.body.monospacedDigit())
-                Button("Enregistrer") {
-                    let value = Double(tariffText.replacingOccurrences(of: ",", with: ".")) ?? 0.2516
-                    Task { await api.saveEnergyTariff(value) }
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+            }
+            LabeledContent("Intensité carbone (gCO₂/kWh)") {
+                TextField("56", text: $co2Text)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+            }
+            Button {
+                let tariff = Double(tariffText.replacingOccurrences(of: ",", with: ".")) ?? 0.2516
+                let co2 = Double(co2Text.replacingOccurrences(of: ",", with: ".")) ?? 56
+                Task {
+                    await api.saveEnergySettings(tariff: tariff, co2GPerKwh: co2)
+                    tariffText = String(format: "%.4f", api.energyConfig.tariffEurKwh ?? tariff)
+                    co2Text = String(format: "%.0f", api.monthlyReport?.co2GPerKwh ?? co2)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+            } label: {
+                Label("Enregistrer", systemImage: "checkmark")
             }
         } header: {
-            Text("Tarif électrique")
+            Text("Tarif et CO₂")
         } footer: {
-            Text("Le tarif convertit les kWh en euros sur les cartes de coût et dans le CSV.")
+            Text("Le tarif convertit les kWh en euros sur les cartes de coût, dans le rapport et le CSV. 56 gCO₂/kWh est l'ordre de grandeur du réseau français.")
         }
     }
 
@@ -241,17 +239,21 @@ struct EnergyView: View {
 
     private var savingsSection: some View {
         let savings = api.savings
-        return Section("Économies vs stock 115 W") {
-            MetricRow(label: "Économie instantanée",
-                      value: Fmt.watts(savings?.savedW, digits: 0), tone: .green)
+        let day = savings?.savedEurDay ?? 0
+        return Section {
             MetricRow(label: "Actuel", value: Fmt.watts(savings?.currentW, digits: 0))
             MetricRow(label: "Par jour",
-                      value: "\(Fmt.kwh(savings?.savedKwhDay, digits: 2)) · \(Fmt.eur(savings?.savedEurDay, digits: 2))")
+                      value: "\(Fmt.kwh(savings?.savedKwhDay, digits: 2)) · \(Fmt.eur(day, digits: 2))")
             MetricRow(label: "Par mois",
                       value: Fmt.eur(savings?.savedEurMonth, digits: 2), tone: .green)
+            MetricRow(label: "Projection an",
+                      value: Fmt.eur(day * 365, digits: 2), tone: .green)
             MetricRow(label: "Cumul",
                       value: "\(Fmt.number(savings?.lifetimeWhSaved, digits: 1)) Wh", tone: .green)
-            MetricRow(label: "Baseline", value: Fmt.watts(savings?.baselineW, digits: 0))
+        } header: {
+            Text("Économies vs stock")
+        } footer: {
+            Text("Référence : PC stock 115 W. Projection annuelle linéaire au tarif actuel ; le cumul réel dépend des profils et du temps d'utilisation.")
         }
     }
 

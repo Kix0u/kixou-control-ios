@@ -159,8 +159,6 @@ struct PowerMeterView: View {
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
             MetricRow(label: "Baseline stock comparée", value: "115 W")
-            MetricRow(label: "Fréquence de lecture", value: "5 s")
-            MetricRow(label: "Réseau", value: "LAN uniquement")
         } header: {
             Text("Pourquoi une prise")
         }

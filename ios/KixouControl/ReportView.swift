@@ -6,8 +6,6 @@ struct ReportView: View {
     @EnvironmentObject var api: KixouAPI
 
     @State private var days = 30
-    @State private var tariffText = ""
-    @State private var co2Text = ""
     @State private var didLoad = false
 
     private var report: MonthlyReport? { api.monthlyReport }
@@ -52,7 +50,7 @@ struct ReportView: View {
                         .foregroundStyle(KixouTheme.secondary)
                 }
             } footer: {
-                Text("CO₂ : \(Fmt.number(report?.co2GPerKwh, digits: 0)) g/kWh.")
+                Text("CO₂ : \(Fmt.number(report?.co2GPerKwh, digits: 0)) g/kWh · modifiable dans Énergie.")
             }
 
             Section("kWh par jour") {
@@ -110,35 +108,6 @@ struct ReportView: View {
             }
 
             Section {
-                LabeledContent("Prix du kWh (€)") {
-                    TextField("0.2516", text: $tariffText)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .monospacedDigit()
-                }
-                LabeledContent("Intensité carbone (gCO₂/kWh)") {
-                    TextField("56", text: $co2Text)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                        .monospacedDigit()
-                }
-                Button {
-                    let tariff = Double(tariffText.replacingOccurrences(of: ",", with: ".")) ?? 0.2516
-                    let co2 = Double(co2Text.replacingOccurrences(of: ",", with: ".")) ?? 56
-                    Task {
-                        await api.saveEnergySettings(tariff: tariff, co2GPerKwh: co2)
-                        await loadAll()
-                    }
-                } label: {
-                    Label("Enregistrer", systemImage: "checkmark")
-                }
-            } header: {
-                Text("Tarif et CO₂")
-            } footer: {
-                Text("56 gCO₂/kWh est l'ordre de grandeur du réseau français. Ajuste la valeur si ton fournisseur publie un chiffre annuel.")
-            }
-
-            Section {
                 ActionButton(title: "Partager l'image du rapport",
                              icon: "square.and.arrow.up",
                              tone: .cyan) {
@@ -159,8 +128,5 @@ struct ReportView: View {
 
     private func loadAll() async {
         await api.fetchMonthlyReport(days: days)
-        let loaded = api.monthlyReport
-        tariffText = String(format: "%.4f", loaded?.tariffEurKwh ?? api.energyConfig.tariffEurKwh ?? 0.2516)
-        co2Text = String(format: "%.0f", loaded?.co2GPerKwh ?? 56)
     }
 }

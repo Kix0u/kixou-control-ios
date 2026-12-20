@@ -63,7 +63,7 @@ struct SideInstallerHomeView: View {
                 }
                 NavigationLink { SideInstallerAppsView() } label: {
                     KixouLinkRow(title: "Mes apps",
-                                 subtitle: "Expiration, actualisation et rafraîchissement",
+                                 subtitle: "Expiration et actualisation",
                                  icon: "square.grid.2x2", tone: .purple)
                 }
             } header: {
@@ -126,7 +126,7 @@ struct SideInstallerHomeView: View {
                 }
                 NavigationLink { SideInstallerSourcesView() } label: {
                     KixouLinkRow(title: "Sources",
-                                 subtitle: "Catalogues d'apps AltStore et installations",
+                                 subtitle: "Ajouter des catalogues AltStore et installer leurs apps",
                                  icon: "tray.and.arrow.down", tone: .cyan)
                 }
                 NavigationLink { SideInstallerSideBySideView() } label: {
@@ -310,9 +310,9 @@ struct SideInstallerInstallView: View {
             Text("Source")
         } footer: {
             if source == .custom {
-                Text("Importe l'IPA à installer : il est signé avec ton compte Apple puis installé sur l'iPhone.")
+                Text("Choisis un IPA sur l'iPhone ou colle son lien direct. Il sera signé puis installé avec le bouton ci-dessous.")
             } else {
-                Text("Choisis l'app à installer ou l'IPA à signer. Control Center télécharge l'app, la signe avec ton compte Apple et l'installe sur l'iPhone.")
+                Text("Choisis l'app et sa version. La signature et l'installation se font avec le bouton ci-dessous.")
             }
         }
     }
@@ -1516,7 +1516,7 @@ struct SideInstallerSettingsView: View {
                     .foregroundStyle(KixouTheme.red)
             }
         } header: {
-            Text("Signature")
+            Text("Signature (certificat importé)")
         } footer: {
             Text("Un certificat importé remplace le compte Apple pour signer les apps installées et actualisées. Touche un certificat pour l'utiliser, retouche-le pour revenir au compte Apple.")
         }
@@ -1797,12 +1797,11 @@ struct SideInstallerSettingsView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("Version", value: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.4")
-                           + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")")
+            Text("L'installation, la signature et les outils intégrés à Kixou Control Center reposent sur le moteur SideInstaller (FrizzleM), sous sa licence (SideInstaller/LICENSE.md).")
+                .font(.footnote)
+                .foregroundStyle(KixouTheme.secondary)
         } header: {
             Text("À propos")
-        } footer: {
-            Text("L'installation, la signature et les outils intégrés à Kixou Control Center reposent sur le moteur SideInstaller (FrizzleM), sous sa licence (SideInstaller/LICENSE.md).")
         }
     }
 }

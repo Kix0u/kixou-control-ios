@@ -6,6 +6,30 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Doublons retirés dans Control Center, Énergie et Réseau (4.4, build 36)
+
+- **Control Center — hub** : le sous-titre de Mes apps ne répète plus
+  « actualisation » et « rafraîchissement » ; la ligne Sources dit clairement
+  qu'elle sert à ajouter des catalogues AltStore.
+- **Control Center — Installer** : le texte sous la source ne répète plus le
+  flux signature/installation déjà expliqué sous le bouton Installer ; chaque
+  texte dit seulement ce qu'il faut faire à son endroit.
+- **Control Center — Réglages** : la version n'est plus affichée deux fois
+  (Mise à jour et À propos) ; la section Signature devient « Signature
+  (certificat importé) » pour la distinguer des certificats Apple ID.
+- **Énergie** : le score, les économies et les totaux ne répètent plus les
+  mêmes montants ; la section « Fenêtre analysée » en double est retirée ; le
+  tarif et le CO₂ se règlent uniquement dans Énergie (le rapport mensuel ne
+  les réédite plus).
+- **Prise connectée** : les lignes fréquence et réseau qui répétaient le texte
+  de configuration sont retirées.
+- **Réseau** : la liste des appareils n'apparaît plus deux fois dans Hotspot
+  et Sécurité Wi-Fi ; les appareils déjà actifs ne sont plus répétés dans
+  « Autres appareils connus » ; le pied du double réseau et le statut QoS en
+  double sont retirés ; la liste MAC autorisée est reliée à la whitelist
+  stricte par un texte.
+- **Version** : app + widget + Live Activity **4.4** (build 36).
+
 ### Doublons retirés entre les écrans (4.4, build 35)
 
 - **Console / Puissance** : Console se limite au pilotage rapide (profil, mode
