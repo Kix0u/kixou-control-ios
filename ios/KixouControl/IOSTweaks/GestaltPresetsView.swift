@@ -21,6 +21,11 @@ struct GestaltPresetsView: View {
             if !gestalt.hasDocument {
                 Section {
                     EmptyStateRow(text: "Aucun MobileGestalt chargé. Touche « Lire l'appareil » ou « Importer » pour commencer.")
+                    Button {
+                        showRespring = true
+                    } label: {
+                        Label("Respring (NeoSpring)", systemImage: "arrow.clockwise")
+                    }
                 }
             } else {
                 Section {

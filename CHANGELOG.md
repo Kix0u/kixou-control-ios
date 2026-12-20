@@ -6,6 +6,13 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Respring visible sans document chargé (4.4, build 40)
+
+- **Préréglages** : le bouton « Respring (NeoSpring) » est aussi affiché
+  quand aucun MobileGestalt n'est chargé. Il reste unique : la section
+  Appliquer le remplace une fois un document ouvert.
+- **Version** : app + widget + Live Activity **4.4** (build 40).
+
 ### Respring remis dans Préréglages (4.4, build 39)
 
 - **Préréglages** : bouton « Respring (NeoSpring) » toujours visible (devient
