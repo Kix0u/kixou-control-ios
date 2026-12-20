@@ -3,7 +3,6 @@ import SwiftUI
 /// Applications : liste native avec recherche, tri et fin de tâche.
 struct KixouAppsView: View {
     @EnvironmentObject var api: KixouAPI
-    @EnvironmentObject var router: KixouRouter
 
     @State private var query = ""
     @State private var sort = "load"
@@ -42,14 +41,6 @@ struct KixouAppsView: View {
                 MetricRow(label: "Puissance / limite", value: powerText)
                 MetricRow(label: "Ventilateur", value: fanText)
                 MetricRow(label: "Lien PCIe", value: pcieText)
-            }
-
-            Section("Énergie") {
-                NavigationLink {
-                    AppEnergyView()
-                } label: {
-                    Label("Énergie par application", systemImage: "chart.bar.fill")
-                }
             }
 
             Section {
@@ -96,6 +87,11 @@ struct KixouAppsView: View {
                     } label: {
                         Label("Réduire le bloat", systemImage: "scissors")
                     }
+                    Button {
+                        Task { await api.restoreBloat() }
+                    } label: {
+                        Label("Restaurer le bloat", systemImage: "arrow.uturn.backward")
+                    }
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                 }
@@ -104,11 +100,9 @@ struct KixouAppsView: View {
         }
         .refreshable {
             await api.fetchProcesses()
-            await api.fetchAppEnergy()
         }
         .task {
             await api.fetchProcesses()
-            await api.fetchAppEnergy()
         }
     }
 

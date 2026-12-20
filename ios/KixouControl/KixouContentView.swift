@@ -24,9 +24,9 @@ struct KixouContentView: View {
 
     var body: some View {
         // Five tabs only (Console, Apps, Puissance, Tweaks, Autre): iPhone
-        // collapses a sixth one into a system « Plus » list, which pushed
-        // Autre behind a second tap. Side Installer lives in the Autre
-        // directory, every feature one tap away.
+        // collapses a sixth one into a system « Plus » list. Each tab owns its
+        // screens; Autre only holds Control Center and a PC tools sub-list, so
+        // no tab is reachable from another tab.
         VStack(spacing: 0) {
             // The PC banners sit above the tabs, not over them: they push the
             // screen down instead of covering the top of the current tab.

@@ -103,11 +103,6 @@ struct EnergyView: View {
                     .lineLimit(2)
                 Spacer(minLength: 0)
             }
-            NavigationLink {
-                PowerMeterView()
-            } label: {
-                Label("Prise connectée", systemImage: "powerplug")
-            }
         }
     }
 

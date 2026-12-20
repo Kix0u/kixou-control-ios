@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Console : accueil natif en liste groupée. Profil + consommation en tête,
-/// chiffres live, mesure, pilotage des écrans, scènes, protection et énergie.
+/// Console : tableau de bord natif en liste groupée. Profil + consommation en
+/// tête, chiffres live, scènes, protection thermique et résumé d'énergie.
+/// Les liens vers les autres écrans vivent dans leurs onglets ou dans Autre.
 struct HomeView: View {
     @EnvironmentObject var api: KixouAPI
-    @EnvironmentObject var router: KixouRouter
 
     @State private var didLoad = false
     @State private var showEmergency = false
@@ -23,8 +23,6 @@ struct HomeView: View {
             profileSection
             liveActivitySection
             liveSection
-            measurementSection
-            exploreSection
             scenesSection
             protectionSection
             energySection
@@ -74,10 +72,9 @@ struct HomeView: View {
         async let bootstrap: Void = api.fetchBootstrap()
         async let night: Void = api.fetchNight()
         async let watchdog: Void = api.fetchWatchdog()
-        async let limits: Void = api.fetchLimits()
         async let energy: Void = api.fetchEnergy(days: 1)
         async let scenes: Void = api.fetchScenes()
-        _ = await (telemetry, bootstrap, night, watchdog, limits, energy, scenes)
+        _ = await (telemetry, bootstrap, night, watchdog, energy, scenes)
     }
 
     private var profileTitle: String {
@@ -163,68 +160,6 @@ struct HomeView: View {
             MetricRow(label: "Économisé",
                       value: "\(Fmt.number(power?.lifetimeWhSaved ?? power?.cumulativeWhSaved, digits: 1)) Wh · cumul à vie",
                       tone: .green)
-        }
-    }
-
-    // MARK: - Mesure
-
-    private var measurementSection: some View {
-        let measured = api.telemetry.power?.isMeasured == true
-        return Section {
-            MetricRow(label: "Puissance murale", value: Fmt.watts(power?.totalWallWatts, digits: 1))
-            MetricRow(label: "Source",
-                      value: measured
-                        ? (api.powerMeter.driverLabel.isEmpty ? "Prise locale" : api.powerMeter.driverLabel)
-                        : "Estimation CPU + GPU")
-            if let target = api.telemetry.powerTarget, target.enabled == true {
-                MetricRow(label: "Cible",
-                          value: Fmt.watts(target.targetWatts, digits: 0),
-                          tone: .green)
-            }
-            NavigationLink {
-                PowerMeterView()
-            } label: {
-                Label("Prise connectée", systemImage: "powerplug")
-            }
-            NavigationLink {
-                TargetPowerView()
-            } label: {
-                Label("Cible de puissance", systemImage: "target")
-            }
-            NavigationLink {
-                AppEnergyView()
-            } label: {
-                Label("Énergie par app", systemImage: "chart.bar.fill")
-            }
-        } header: {
-            Text("Mesure")
-        } footer: {
-            Text(measured ? "Valeur mesurée par la prise locale." : "Valeur estimée à partir du CPU et du GPU.")
-        }
-    }
-
-    // MARK: - Explorer
-
-    private var exploreSection: some View {
-        Section("Pilotage") {
-            NavigationLink { NightView() } label: {
-                Label("Mode nuit", systemImage: "moon.stars")
-            }
-            NavigationLink { ScreenView() } label: {
-                Label("Écran distant", systemImage: "display")
-            }
-            NavigationLink { FilesView() } label: {
-                Label("Fichiers", systemImage: "folder")
-            }
-            NavigationLink { SystemView() } label: {
-                Label("Système", systemImage: "gearshape")
-            }
-            NavigationLink { EnergyView() } label: {
-                Label("Énergie", systemImage: "chart.bar")
-            }
-            NavigationLink { NetworkView() } label: {
-                Label("Réseau", systemImage: "wifi")
-            }
         }
     }
 

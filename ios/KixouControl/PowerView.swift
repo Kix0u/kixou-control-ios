@@ -107,11 +107,6 @@ struct PowerView: View {
             } label: {
                 Label("Énergie par app", systemImage: "chart.bar.xaxis")
             }
-            NavigationLink {
-                ReportView()
-            } label: {
-                Label("Rapport mensuel", systemImage: "doc.text")
-            }
         }
     }
 

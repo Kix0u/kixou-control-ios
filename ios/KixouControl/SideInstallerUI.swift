@@ -1,33 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-// MARK: - Routes
-
-/// Écrans Control Center. Ils se poussent dans la pile de l'onglet Autre (ou
-/// du hub) : chaque fonctionnalité s'ouvre en un seul toucher.
-enum SideInstallerRoute: Hashable {
-    case hub, install, apps, account, pairing, certs, jit, location, entitlements, sources, sideBySide, settings
-}
-
-@MainActor
-@ViewBuilder
-func sideInstallerDestination(_ route: SideInstallerRoute) -> some View {
-    switch route {
-    case .hub:          SideInstallerHomeView()
-    case .install:      SideInstallerInstallView()
-    case .apps:         SideInstallerAppsView()
-    case .account:      SideInstallerAccountView()
-    case .pairing:      SideInstallerPairingView()
-    case .certs:        SideInstallerCertsView()
-    case .jit:          SideInstallerJITView()
-    case .location:     SideInstallerLocationView()
-    case .entitlements: SideInstallerEntitlementsView()
-    case .sources:      SideInstallerSourcesView()
-    case .sideBySide:   SideInstallerSideBySideView()
-    case .settings:     SideInstallerSettingsView()
-    }
-}
-
 // MARK: - Shared pieces
 
 struct SideShareItem: Identifiable {
@@ -1317,7 +1290,7 @@ struct SideInstallerAppsView: View {
     }
 
     /// Feuilles 2FA et choix d'équipe : la connexion Apple ID lancée par
-    /// l'actualisation les demande, comme depuis l'onglet Installer.
+    /// l'actualisation les demande, comme depuis l'écran Installer.
     private var signInSheetBinding: Binding<SideSignInSheet?> {
         Binding(
             get: {
@@ -1603,43 +1576,19 @@ struct SideInstallerSettingsView: View {
 
     // MARK: Connection
 
+    /// Seule la configuration reste ici : l'état du tunnel, du Wi-Fi et de
+    /// l'appareil est affiché une seule fois, dans le hub Control Center.
     private var connectionSection: some View {
         Section {
-            LabeledContent("Tunnel") {
-                statusValue(engine.vpnConnected, on: "Connecté", off: "Hors ligne")
-            }
-            LabeledContent("Wi-Fi") {
-                statusValue(engine.wifiConnected, on: "Connecté", off: "Déconnecté")
-            }
-            if let summary = engine.deviceSummary {
-                LabeledContent("Appareil", value: summary)
-            }
-            LabeledContent("iOS", value: engine.osVersionText)
             TextField("IP de l'iPhone", text: Binding(get: { engine.deviceIP }, set: { engine.deviceIP = $0 }))
                 .keyboardType(.numbersAndPunctuation)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             Toggle("Démarrer le tunnel automatiquement", isOn: Binding(get: { engine.autoStartVPN }, set: { engine.autoStartVPN = $0 }))
-            Button {
-                engine.refreshNetworkStatus()
-                engine.checkVPNAndWifi()
-            } label: {
-                Label("Actualiser l'état", systemImage: "arrow.clockwise")
-            }
         } header: {
             Text("Connexion")
         } footer: {
-            Text("L'IP de l'iPhone est l'adresse du tunnel local (10.7.0.1 par défaut). Ne la change que si tu sais pourquoi.")
-        }
-    }
-
-    private func statusValue(_ on: Bool, on onText: String, off offText: String) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(on ? KixouTheme.green : KixouTheme.red)
-                .frame(width: 7, height: 7)
-            Text(on ? onText : offText)
-                .foregroundStyle(KixouTheme.secondary)
+            Text("L'IP de l'iPhone est l'adresse du tunnel local (10.7.0.1 par défaut). Ne la change que si tu sais pourquoi. L'état du tunnel et du Wi-Fi est affiché dans Control Center.")
         }
     }
 

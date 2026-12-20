@@ -305,7 +305,7 @@ struct IOSTweaksHomeView: View {
                              badge: "\(gestalt.backups.count)", tone: .green)
             }
             NavigationLink(value: TweakRoute.logs) {
-                KixouLinkRow(title: "Journal",
+                KixouLinkRow(title: "Journal MobileGestalt",
                              subtitle: "Lecture, différences, écritures vérifiées et journal worse_query.",
                              icon: "text.alignleft",
                              badge: "\(gestalt.logs.count)", tone: .neutral)

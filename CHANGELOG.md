@@ -6,6 +6,35 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Navigation réorganisée : une seule entrée par écran (4.4, build 34)
+
+- **Table « Autre » allégée** : elle ne contient plus qu'un annuaire de
+  quelques lignes : Control Center et Outils PC. Les outils PC (mode nuit,
+  écran distant, réseau, fichiers, système, Lean 4, journal d'audit) sont
+  rangés dans une sous-liste en deux sections (Pilotage, Système). La version
+  reste affichée en pied de table.
+- **Suppression des doublons d'entrée** : plus d'entrées vers les onglets
+  Console, Apps, Puissance et Tweaks dans Autre ; plus de section Connexion ni
+  de miroir des onglets dans Autre ; les écrans Tweaks restent uniquement dans
+  l'onglet Tweaks et les écrans Control Center uniquement dans le hub Control
+  Center.
+- **Énergie et mesures regroupées** : Énergie, Prise connectée, Cible de
+  puissance et Énergie par app n'ont plus qu'une entrée permanente, dans
+  Puissance › Énergie & mesures ; le rapport mensuel s'ouvre depuis Énergie.
+  Les liens en double de Console, Apps et Autre sont retirés.
+- **Console = tableau de bord** : profil, Live Activity, chiffres live, scènes,
+  protection thermique et résumé d'énergie, sans les liens de navigation qui
+  répétaient les autres onglets.
+- **Apps = processus et GPU** : la gestion des processus (réduire et restaurer
+  le bloat) n'existe plus qu'ici ; Système ne la répète plus.
+- **Control Center** : l'état du tunnel, du Wi-Fi et de l'appareil n'est affiché
+  que dans le hub ; Réglages ne garde que la configuration (IP de l'iPhone,
+  démarrage automatique du tunnel).
+- **Clarté** : le journal MobileGestalt de Tweaks est renommé « Journal
+  MobileGestalt » pour ne pas être confondu avec le journal d'audit du PC ni
+  le journal d'activité de Control Center.
+- **Version** : app + widget + Live Activity **4.4** (build 34).
+
 ### Mise à jour de l'app depuis les builds GitHub Actions (4.4, build 33)
 
 - **Release roulante `ci-latest`** : après chaque build réussi de `main`, le

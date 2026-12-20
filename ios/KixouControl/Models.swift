@@ -809,8 +809,8 @@ struct ToastMessage: Identifiable, Equatable {
 }
 
 /// Cinq onglets de la coque Kixou. « Tweaks » est le module fusionné WorkSlop
-/// + Erosion + GestaltX ; « Autre » est l'annuaire universel : il contient
-/// toutes les catégories, tous les onglets et tous les écrans.
+/// + Erosion + GestaltX ; « Autre » ne garde que deux entrées (Control Center
+/// et la sous-liste des outils PC). Chaque écran a une seule entrée.
 enum KixouTab: String, CaseIterable, Identifiable {
     case home
     case apps

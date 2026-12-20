@@ -3,7 +3,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// System screen: native grouped `List` — restart, session, power off,
-/// processes, diagnostics, alerts, push, HTTPS and configuration backup.
+/// diagnostics, alerts, push, HTTPS and configuration backup. Process
+/// management lives in the Apps tab.
 struct SystemView: View {
     @EnvironmentObject var api: KixouAPI
 
@@ -27,8 +28,6 @@ struct SystemView: View {
     @State private var showImport = false
     @State private var importText = ""
     @State private var didLoad = false
-    @State private var processQuery = ""
-    @State private var processSort = "cpu"
     @State private var showConfigImporter = false
 
     private let shutdownChoices = [0, 1, 5, 10, 15, 30, 60]
@@ -38,7 +37,6 @@ struct SystemView: View {
             rebootSection
             sessionSection
             shutdownSection
-            processesSection
             diagnosticsSection
             restoreSection
             alertsSection
@@ -48,7 +46,6 @@ struct SystemView: View {
         }
         .navigationTitle("Système")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $processQuery, prompt: "Rechercher un processus")
         .refreshable { await loadAll() }
         .task {
             if !didLoad {
@@ -105,24 +102,7 @@ struct SystemView: View {
         }
     }
 
-    /// Search and sort are local: the backend already returns the top processes.
-    private var filteredProcesses: [ProcessItem] {
-        let query = processQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = query.isEmpty
-            ? api.processes
-            : api.processes.filter { $0.name.localizedCaseInsensitiveContains(query) }
-        switch processSort {
-        case "memory":
-            return filtered.sorted { ($0.memoryMb ?? 0) > ($1.memoryMb ?? 0) }
-        case "name":
-            return filtered.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        default:
-            return filtered.sorted { ($0.cpuPercent ?? 0) > ($1.cpuPercent ?? 0) }
-        }
-    }
-
     private func loadAll() async {
-        await api.fetchProcesses()
         await api.fetchAlerts()
         await api.fetchHttpsStatus()
         await api.fetchWatchdog()
@@ -223,57 +203,6 @@ struct SystemView: View {
             }
         } header: {
             sectionHeader("Arrêt programmé", badge: "TIMER", tone: .orange)
-        }
-    }
-
-    // MARK: - Processes
-
-    private var processesSection: some View {
-        let processes = filteredProcesses
-        return Section {
-            Picker("Tri", selection: $processSort) {
-                Text("CPU").tag("cpu")
-                Text("RAM").tag("memory")
-                Text("Nom").tag("name")
-            }
-            HStack(spacing: 8) {
-                ActionButton(title: "Réduire bloat", icon: "scissors", tone: .orange, filled: false, compact: true) {
-                    Task { await api.shedBloat() }
-                }
-                ActionButton(title: "Restaurer", icon: "arrow.uturn.backward", tone: .green, filled: false, compact: true) {
-                    Task { await api.restoreBloat() }
-                }
-                ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral, filled: false, compact: true) {
-                    Task { await api.fetchProcesses() }
-                }
-            }
-            if processes.isEmpty {
-                EmptyStateRow(text: processQuery.isEmpty ? "Aucun processus chargé."
-                              : "Aucun processus pour « \(processQuery) ».")
-            } else {
-                ForEach(processes.prefix(15)) { proc in
-                    HStack(spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(proc.name)
-                                .font(.body)
-                                .lineLimit(1)
-                            Text("PID \(proc.pid) · \(Fmt.number(proc.cpuPercent, digits: 1)) % · \(Fmt.number(proc.memoryMb, digits: 0)) Mo")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(KixouTheme.secondary)
-                        }
-                        Spacer(minLength: 4)
-                        Button(role: .destructive) {
-                            Task { await api.killProcess(pid: proc.pid) }
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Fermer \(proc.name)")
-                    }
-                }
-            }
-        } header: {
-            sectionHeader("Gestionnaire de processus", badge: "TOP \(min(processes.count, 15))", tone: .cyan)
         }
     }
 
