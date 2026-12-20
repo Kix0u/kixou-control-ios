@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 enum TweakRoute: Hashable {
     // Erosion / GestaltX
     case presets, changes, fields, backups, logs
-    case poster, videos, launchImages, appAudio, dialer, config, files
+    case poster, videos, launchImages, appAudio, dialer, config, files, intelligence
     // WorkSlop
     case apply, group(String), icons, airFlit, guide, about
 }
@@ -21,6 +21,7 @@ struct IOSTweaksHomeView: View {
     @StateObject private var dialer = DialerThemeStore()
     @StateObject private var config = ConfigTweaksStore()
     @StateObject private var files = FileBrowserStore()
+    @StateObject private var intelligence = AppleIntelligenceStore()
     @EnvironmentObject private var selection: SelectionStore
     @EnvironmentObject private var status: StatusStore
     @EnvironmentObject private var iconStage: IconStage
@@ -140,6 +141,7 @@ struct IOSTweaksHomeView: View {
             .environmentObject(dialer)
             .environmentObject(config)
             .environmentObject(files)
+            .environmentObject(intelligence)
             .environmentObject(selection)
             .environmentObject(status)
             .environmentObject(iconStage)
@@ -161,6 +163,7 @@ struct IOSTweaksHomeView: View {
         case .dialer: DialerThemerView()
         case .config: ConfigTweaksView()
         case .files: FileBrowserTweaksView()
+        case .intelligence: AppleIntelligenceView()
         // WorkSlop
         case .apply: WorkSlopApplyView()
         case .group(let id): WorkSlopTweaksView(group: WorkSlopCatalog.group(id))
@@ -346,6 +349,11 @@ struct IOSTweaksHomeView: View {
                 KixouLinkRow(title: "Fichiers système",
                              subtitle: "Groupes, conteneurs, plists et texte, import / export.",
                              icon: "folder.badge.gearshape", tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.intelligence) {
+                KixouLinkRow(title: "Apple Intelligence",
+                             subtitle: "Localise les modèles UAF_FM sur l'iPhone et tente leur suppression manuelle.",
+                             icon: "sparkles", tone: .purple)
             }
             Button {
                 KixouHaptics.tap()

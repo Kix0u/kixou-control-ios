@@ -213,3 +213,61 @@ final class KeychainTests: XCTestCase {
         XCTAssertNil(KixouKeychain.string(for: account))
     }
 }
+
+final class AppleIntelligenceTests: XCTestCase {
+    func testFolderNameMapsDotsToUnderscores() {
+        XCTAssertEqual(AppleIntelligenceCatalog.folderName(forAssetType: "com.apple.MobileAsset.UAF.FM.GenerativeModels"),
+                       "com_apple_MobileAsset_UAF_FM_GenerativeModels")
+    }
+
+    func testCatalogCoversThreeUAFTypesAndLocations() {
+        XCTAssertEqual(AppleIntelligenceCatalog.types.map(\.id), [
+            "com.apple.MobileAsset.UAF.FM.GenerativeModels",
+            "com.apple.MobileAsset.UAF.FM.Overrides",
+            "com.apple.MobileAsset.UAF.FM.Visual"
+        ])
+        let generative = AppleIntelligenceCatalog.types[0]
+        XCTAssertEqual(AppleIntelligenceCatalog.assetsFolder(for: generative),
+                       "/private/var/MobileAsset/AssetsV2/com_apple_MobileAsset_UAF_FM_GenerativeModels")
+        XCTAssertEqual(AppleIntelligenceCatalog.purposeFolder(for: generative),
+                       AppleIntelligenceCatalog.assetsFolder(for: generative) + "/purpose_auto")
+        XCTAssertEqual(AppleIntelligenceCatalog.preinstalledRoots.count, 2)
+        XCTAssertTrue(AppleIntelligenceCatalog.types.allSatisfy { !$0.assetSets.isEmpty })
+    }
+
+    func testAppleIntelligenceFolderFilter() {
+        XCTAssertTrue(AppleIntelligenceCatalog.isAppleIntelligenceFolder("com_apple_MobileAsset_UAF_FM_Visual"))
+        XCTAssertTrue(AppleIntelligenceCatalog.isAppleIntelligenceFolder("/var/MobileAsset/AssetsV2/com_apple_MobileAsset_UAF_FM_GenerativeModels"))
+        XCTAssertFalse(AppleIntelligenceCatalog.isAppleIntelligenceFolder("com_apple_MobileAsset_TTSAXResourceModelAssets"))
+        XCTAssertFalse(AppleIntelligenceCatalog.isAppleIntelligenceFolder("com_apple_MobileAsset_UAF_IF_Planner"))
+    }
+
+    func testQueryParserReadsAssetsAndErrors() {
+        let assets: [[String: Any]] = [
+            ["id": "hash.asset", "state": 3, "size": 33_800_000, "downloadSize": 12_000_000],
+            ["id": "", "state": 1]
+        ]
+        let parsed = AppleIntelligenceQueryParser.parse([
+            "ok": true,
+            "code": 0,
+            "assets": assets
+        ])
+        XCTAssertTrue(parsed.ok)
+        XCTAssertNil(parsed.error)
+        XCTAssertEqual(parsed.assets.count, 1)
+        XCTAssertEqual(parsed.assets[0].size, 33_800_000)
+        XCTAssertEqual(parsed.assets[0].state, 3)
+
+        let scan = AppleIntelligenceScan(type: AppleIntelligenceCatalog.types[0], queryOK: false, assets: parsed.assets)
+        XCTAssertEqual(scan.totalBytes, 33_800_000)
+
+        let denied = AppleIntelligenceQueryParser.parse([
+            "ok": false,
+            "code": 2,
+            "error": "requête refusée (code 2)"
+        ])
+        XCTAssertFalse(denied.ok)
+        XCTAssertEqual(denied.code, 2)
+        XCTAssertTrue(denied.assets.isEmpty)
+    }
+}

@@ -176,6 +176,14 @@ route `/api/tweaks*` n'existe plus.
   favoris, aller à un dossier, intensité pathleak (inode max), import, export,
   renommage, suppression, nouveau dossier, extraction ZIP, édition de texte et
   de plist XML avec validation.
+- **Apple Intelligence** (`AppleIntelligenceView`, `AppleIntelligenceStore`,
+  `Engine/KITMobileAsset.h/.m`) : localise les assets `UAF.FM.GenerativeModels`,
+  `UAF.FM.Overrides` et `UAF.FM.Visual` (dossiers `AssetsV2`, copies
+  préinstallées en lecture seule), interroge MobileAsset (états, tailles),
+  liste les `.asset` par accès direct ou pathleak, puis tente la suppression
+  (`MAAsset purgeSync`, suppression des `.asset` si l'accès est accordé, repli
+  `ResetAssetSets` via UnifiedAssetFramework) avec rapport par étape et repli
+  documenté (langue Siri).
 - **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
   `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
   `GXEntitlementsReader`, `GXDeviceIdentity`, `GXCustomizationAccess`,

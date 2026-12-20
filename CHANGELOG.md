@@ -6,6 +6,25 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Localise et supprime le paquet Apple Intelligence (4.4, build 42)
+
+- **Apple Intelligence** : nouvel écran Tweaks › Thèmes & système › Apple
+  Intelligence (`AppleIntelligenceView`, `AppleIntelligenceStore`,
+  `Engine/KITMobileAsset.h/.m`). Il couvre les assets `UAF.FM.GenerativeModels`,
+  `UAF.FM.Overrides` et `UAF.FM.Visual` et affiche leurs emplacements
+  (`/private/var/MobileAsset/AssetsV2`, copies préinstallées en lecture seule).
+- **Localisation** : requête `MAAssetQuery` (MobileAsset) avec état et tailles
+  du catalogue, accès direct via `worse_query` puis recherche disque par
+  pathleak (`purpose_auto`, `.asset`) quand la lecture est refusée.
+- **Suppression manuelle** : confirmation puis `MAAsset purgeSync` par asset,
+  suppression directe des `.asset` si l'accès est accordé, repli
+  `ResetAssetSets` via UnifiedAssetFramework (`com.apple.siri.uaf.*`), relecture
+  et rapport détaillé (codes par étape). Si iOS refuse l'accès, l'écran affiche
+  le repli documenté (changer la langue de Siri puis redémarrer l'iPhone).
+- **Tests** : `AppleIntelligenceTests` (nom de dossier, catalogue, filtre de
+  dossiers, analyse des réponses MobileAsset).
+- **Version** : app + widget + Live Activity **4.4** (build 42).
+
 ### Passe doublons Outils PC / Connexion, garde-fou et tests (4.4, build 41)
 
 - **Écran distant** : titre aligné sur « Écran distant », section « Flux vidéo »,

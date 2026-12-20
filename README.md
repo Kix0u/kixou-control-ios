@@ -336,6 +336,11 @@ Windows.
   groupes d'apps, démons, plugins), favoris, aller à un dossier, import,
   export, renommage, suppression, création de dossier, extraction ZIP, édition
   de texte et de plist XML.
+- **Apple Intelligence** : localisation des assets `UAF.FM.*` dans
+  `AssetsV2` (MobileAsset, accès direct ou pathleak) et suppression manuelle
+  (purge MobileAsset, fichiers `.asset` si l'accès est accordé, repli
+  `ResetAssetSets` UAF), avec rapport par étape et repli documenté (langue
+  Siri).
 - **Journal et respring** : journal MobileGestalt et journal général
   (`worse_query`, modules), respring NeoSpring.
 

@@ -20,5 +20,6 @@
 #import "GXDeviceIdentity.h"
 #import "GXCustomizationAccess.h"
 #import "KITHelpers.h"
+#import "KITMobileAsset.h"
 
 #endif /* KixouTweaks_Bridging_Header_h */
