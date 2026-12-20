@@ -11,6 +11,7 @@ struct SideInstallerCertsView: View {
     @State private var revoking: DevCert?
     @State private var exporting: DevCert?
     @State private var exportPassword = ""
+    @State private var exportBundleID = ""
     @State private var shareURLs: [URL] = []
 
     var body: some View {
@@ -88,24 +89,30 @@ struct SideInstallerCertsView: View {
             Text("Les apps déjà signées avec ce certificat ne se lanceront plus, sur tous les appareils. Cette action est irréversible.")
         }
         .alert("Exporter le certificat", isPresented: Binding(get: { exporting != nil },
-                                                              set: { if !$0 { exporting = nil; exportPassword = "" } })) {
+                                                              set: { if !$0 { exporting = nil; exportPassword = ""; exportBundleID = "" } })) {
             SecureField("Mot de passe du fichier .p12", text: $exportPassword)
+            TextField("Bundle ID de l'app à signer (ex. com.exemple.app)", text: $exportBundleID)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             Button("Exporter") {
                 if let cert = exporting {
                     let password = exportPassword
-                    manager.export(cert, password: password) { urls in
+                    let bundleID = exportBundleID
+                    manager.export(cert, password: password, bundleID: bundleID) { urls in
                         shareURLs = urls
                     }
                 }
                 exporting = nil
                 exportPassword = ""
+                exportBundleID = ""
             }
             Button("Annuler", role: .cancel) {
                 exporting = nil
                 exportPassword = ""
+                exportBundleID = ""
             }
         } message: {
-            Text("Choisis un mot de passe pour protéger le fichier .p12. Le certificat et son profil .mobileprovision sont exportés ensemble.")
+            Text("Choisis un mot de passe pour protéger le fichier .p12. Le profil .mobileprovision est créé pour le Bundle ID de l'app à signer, ou pour un App ID wildcard qui le couvre. Laisse le Bundle ID vide pour un profil wildcard * (compte Apple payant).")
         }
         .sheet(item: Binding(get: { shareURLs.isEmpty ? nil : SideShareItem(urls: shareURLs) },
                              set: { if $0 == nil { shareURLs = [] } })) { item in
@@ -138,6 +145,7 @@ struct SideInstallerCertsView: View {
                 Button("Exporter") {
                     exporting = cert
                     exportPassword = ""
+                    exportBundleID = ""
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)

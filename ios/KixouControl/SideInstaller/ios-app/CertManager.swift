@@ -210,14 +210,16 @@ final class CertManager: ObservableObject {
     }
 
     /// Writes the certificate Control Center signs with and its private key to a
-    /// .p12 file protected by `password`, plus a .mobileprovision for the same
-    /// team (some signing apps ask for one beside the .p12), then hands both
-    /// files to `share`. They sit alone in a temporary folder, for `share` to
-    /// delete when done. An empty `password` makes a .p12 that signing apps
-    /// import without one, but a Mac doesn't (see `p12::archive` in rust-core).
-    /// A profile that can't be made leaves the .p12 usable and says why.
+    /// .p12 file protected by `password`, plus a .mobileprovision made for the
+    /// app `bundleID` (some signing apps ask for one beside the .p12), then
+    /// hands both files to `share`. They sit alone in a temporary folder, for
+    /// `share` to delete when done. An empty `password` makes a .p12 that
+    /// signing apps import without one, but a Mac doesn't (see `p12::archive`
+    /// in rust-core). An empty `bundleID` asks for a wildcard (`*`) profile. A
+    /// profile that can't be made leaves the .p12 usable and says why.
     @MainActor
-    func export(_ cert: DevCert, password: String, share: @escaping ([URL]) -> Void) {
+    func export(_ cert: DevCert, password: String, bundleID: String = "",
+                share: @escaping ([URL]) -> Void) {
         guard session != nil, !isBusy else { return }
         let serial = cert.serialNumber
         guard !serial.isEmpty else {
@@ -226,6 +228,7 @@ final class CertManager: ObservableObject {
         }
         let udid = thisDeviceUDID()
         let deviceName = UIDevice.current.name
+        let bundle = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
         exportingID = cert.id
         lastError = nil
         lastSuccess = nil
@@ -245,9 +248,10 @@ final class CertManager: ObservableObject {
                 let profile = file.deletingPathExtension().appendingPathExtension("mobileprovision")
                 do {
                     try await onQueue {
-                        try self.performProfile(udid: udid, deviceName: deviceName, to: profile)
+                        try self.performProfile(udid: udid, deviceName: deviceName,
+                                                bundleID: bundle, to: profile)
                     }
-                    engine.log("Certificates: exported a .mobileprovision for \(cert.displayName).")
+                    engine.log("Certificates: exported a .mobileprovision for \(bundle.isEmpty ? "a wildcard app" : bundle).")
                     files.append(profile)
                 } catch {
                     // The .p12 alone still signs where no profile is asked for.
@@ -750,10 +754,11 @@ final class CertManager: ObservableObject {
         throw EngineError.message(L("Couldn't export the certificate: %@", msg))
     }
 
-    private func performProfile(udid: String, deviceName: String, to file: URL) throws {
+    private func performProfile(udid: String, deviceName: String, bundleID: String,
+                                to file: URL) throws {
         guard let session = self.session else { throw EngineError.message("Not signed in.") }
         var error: UnsafeMutablePointer<CChar>?
-        let rc = si_cert_export_profile(session, udid, deviceName, file.path, &error)
+        let rc = si_cert_export_profile(session, udid, deviceName, bundleID, file.path, &error)
         if rc == 0 { return }
         let msg = error.map { String(cString: $0) } ?? "rc=\(rc)"
         error.map { si_string_free($0) }

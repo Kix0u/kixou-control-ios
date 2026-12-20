@@ -6,6 +6,18 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-20
 
+### Export des certificats — .mobileprovision pour le bon App ID (4.4, build 30)
+
+- **App ID de l'app à signer** : le champ « Exporter le certificat » demande
+  maintenant le Bundle ID de l'app à signer. Le `.mobileprovision` est créé
+  pour cet App ID : celui de l'équipe s'il existe déjà, sinon un App ID
+  wildcard qui le couvre, sinon l'App ID du Bundle ID est enregistré.
+- **Bundle ID vide** : demande un profil wildcard `*` (comptes Apple payants
+  uniquement) ; un compte gratuit reçoit un message lui demandant le Bundle ID
+  de l'app.
+- Plus aucun App ID arbitraire de l'équipe n'est choisi.
+- **Version** : app + widget + Live Activity **4.4** (build 30).
+
 ### Export des certificats — .mobileprovision avec le .p12 (4.4, build 29)
 
 - **Deux fichiers à l'export** : l'export d'un certificat produit maintenant

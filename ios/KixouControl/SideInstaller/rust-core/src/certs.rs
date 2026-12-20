@@ -512,24 +512,41 @@ pub unsafe fn cert_export(
     }
 }
 
+/// True when the wildcard App ID `identifier` (`*` or `prefix.*`) covers
+/// `bundle_id`.
+fn wildcard_covers(identifier: &str, bundle_id: &str) -> bool {
+    if identifier == "*" {
+        return true;
+    }
+    match identifier.strip_suffix(".*") {
+        Some(prefix) => {
+            bundle_id.starts_with(prefix) && bundle_id.as_bytes().get(prefix.len()) == Some(&b'.')
+        }
+        None => false,
+    }
+}
+
 /// Write a development provisioning profile for the session's team to
 /// `out_path` as a `.mobileprovision` file, for another signing app that asks
 /// for one beside the `.p12`.
 ///
-/// A wildcard App ID is used when the team has one (paid accounts), so the
-/// profile covers every bundle ID; otherwise an existing App ID (Control
-/// Center's own first), and only a team with none gets a new one registered.
+/// `bundle_id` is the app to sign: the profile is made for that App ID (reused
+/// when the team has it, or a wildcard App ID that covers it), and registered
+/// when the team doesn't have it yet. Empty `bundle_id` asks for a wildcard
+/// app (`*`) profile covering every bundle ID, which only paid accounts can
+/// have; free accounts get an error asking for the app's bundle ID instead.
 /// `device_udid`, when not empty, is registered with the team first so the
 /// profile lists this iPhone.
 ///
 /// # Safety
 /// `session` must be a valid pointer from `cert_signin`; `device_udid`,
-/// `device_name` and `out_path` null or valid C strings; `out_error` valid and
-/// writable.
+/// `device_name`, `bundle_id` and `out_path` null or valid C strings;
+/// `out_error` valid and writable.
 pub unsafe fn cert_export_profile(
     session: *mut CertSession,
     device_udid: *const c_char,
     device_name: *const c_char,
+    bundle_id: *const c_char,
     out_path: *const c_char,
     out_error: *mut *mut c_char,
 ) -> i32 {
@@ -545,6 +562,14 @@ pub unsafe fn cert_export_profile(
     let udid = opt_str(device_udid, "");
     let name = opt_str(device_name, "");
     let device_name = if name.is_empty() { "iPhone".to_string() } else { name };
+    let bundle_id = opt_str(bundle_id, "").trim().to_string();
+    if !bundle_id.is_empty()
+        && (bundle_id.starts_with('.') || bundle_id.ends_with('.')
+            || !bundle_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'))
+    {
+        *out_error = cstr(format!("invalid bundle ID: {bundle_id}"));
+        return 2;
+    }
 
     let result = catch_unwind(AssertUnwindSafe(|| {
         session.rt.block_on(async {
@@ -561,30 +586,44 @@ pub unsafe fn cert_export_profile(
                 .list_app_ids(team, DeveloperDeviceType::Ios)
                 .await
                 .map_err(|e| format!("list app IDs failed: {}", report_text(&e)))?;
-            let chosen = listing
-                .app_ids
-                .iter()
-                .find(|a| a.identifier == "*" || a.identifier.ends_with(".*"))
-                .or_else(|| {
-                    listing
-                        .app_ids
-                        .iter()
-                        .find(|a| a.identifier.starts_with("com.frizzlem.sideinstaller"))
-                })
-                .or_else(|| listing.app_ids.first())
-                .cloned();
+            let chosen = if bundle_id.is_empty() {
+                // No app named: only a full wildcard covers whatever gets signed.
+                listing.app_ids.iter().find(|a| a.identifier == "*").cloned()
+            } else {
+                // The app's own App ID first, then a wildcard that covers it
+                // (the longest prefix wins).
+                listing
+                    .app_ids
+                    .iter()
+                    .find(|a| a.identifier == bundle_id)
+                    .cloned()
+                    .or_else(|| {
+                        listing
+                            .app_ids
+                            .iter()
+                            .filter(|a| wildcard_covers(&a.identifier, &bundle_id))
+                            .max_by_key(|a| a.identifier.len())
+                            .cloned()
+                    })
+            };
             let app_id = match chosen {
                 Some(app_id) => app_id,
                 None => {
-                    // Paid teams take the wildcard; free teams can't have one
-                    // and get a plain identifier, reused on later exports.
-                    match dev.add_app_id(team, "ControlCenterExport", "*", None).await {
-                        Ok(app_id) => app_id,
-                        Err(_) => dev
-                            .add_app_id(team, "ControlCenterExport", "com.kixou.control.export", None)
-                            .await
-                            .map_err(|e| format!("add app ID failed: {}", report_text(&e)))?,
-                    }
+                    let (name, identifier) = if bundle_id.is_empty() {
+                        ("ControlCenterExport", "*")
+                    } else {
+                        ("ControlCenterExport", bundle_id.as_str())
+                    };
+                    dev.add_app_id(team, name, identifier, None).await.map_err(|e| {
+                        if bundle_id.is_empty() {
+                            format!(
+                                "no wildcard App ID on this team and Apple refused a new one ({}) \n                                 — enter the bundle ID of the app to sign",
+                                report_text(&e)
+                            )
+                        } else {
+                            format!("add app ID failed: {}", report_text(&e))
+                        }
+                    })?
                 }
             };
             let profile = dev

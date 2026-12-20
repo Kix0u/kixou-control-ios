@@ -593,7 +593,8 @@ pub unsafe extern "C" fn si_cert_export(
 }
 
 /// Write a development provisioning profile for the session's team to
-/// `out_path` as a `.mobileprovision` file. `device_udid` (NULL or empty to
+/// `out_path` as a `.mobileprovision` file, for the app `bundle_id` (or for a
+/// wildcard `*` when `bundle_id` is empty). `device_udid` (NULL or empty to
 /// skip) is registered with the team first. Blocks.
 ///
 /// # Safety
@@ -603,10 +604,11 @@ pub unsafe extern "C" fn si_cert_export_profile(
     session: *mut CertSession,
     device_udid: *const c_char,
     device_name: *const c_char,
+    bundle_id: *const c_char,
     out_path: *const c_char,
     out_error: *mut *mut c_char,
 ) -> i32 {
-    certs::cert_export_profile(session, device_udid, device_name, out_path, out_error)
+    certs::cert_export_profile(session, device_udid, device_name, bundle_id, out_path, out_error)
 }
 
 /// Free a certificate session.
