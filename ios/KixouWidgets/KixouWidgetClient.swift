@@ -16,6 +16,15 @@ struct KixouWidgetSnapshot: Decodable {
         var totalWallWatts: Double?
     }
 
+    struct Memory: Decodable {
+        var percent: Double?
+    }
+
+    struct Peripherals: Decodable {
+        var audioMuted: Bool?
+        var screenOff: Bool?
+    }
+
     struct Network: Decodable {
         var activeClientsCount: Int?
     }
@@ -25,6 +34,8 @@ struct KixouWidgetSnapshot: Decodable {
     var cpu: CPU?
     var gpu: GPU?
     var power: Power?
+    var memory: Memory?
+    var peripherals: Peripherals?
     var network: Network?
 
     static let decoder: JSONDecoder = {

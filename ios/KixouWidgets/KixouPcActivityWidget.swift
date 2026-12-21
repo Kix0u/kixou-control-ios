@@ -1,8 +1,9 @@
 import ActivityKit
+import Foundation
 import SwiftUI
 import WidgetKit
 
-/// Draws `KixouPcActivityAttributes`: the PC's live numbers (CPU, GPU,
+/// Draws `KixouPcActivityAttributes`: the PC's live numbers (CPU, GPU, RAM,
 /// temperature, wall power, profile, night mode) in the Dynamic Island and on
 /// the Lock Screen, with quick actions that talk to the PC directly.
 struct KixouPcActivityWidget: Widget {
@@ -26,14 +27,14 @@ struct KixouPcActivityWidget: Widget {
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text("PC en direct")
+                    Text(state.connected ? "PC en direct" : "PC injoignable")
                         .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if state.connected {
-                        VStack(spacing: 10) {
+                        VStack(spacing: 8) {
                             PcMetricsRow(state: state)
                             PcQuickActions(state: state)
                         }
@@ -41,32 +42,48 @@ struct KixouPcActivityWidget: Widget {
                         .padding(.horizontal, 2)
                         .padding(.bottom, 4)
                     } else {
-                        Text("PC injoignable — ouvre Control Center pour réessayer.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.bottom, 6)
+                        VStack(spacing: 8) {
+                            Text("Vérifie le réseau puis réessaie.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                            Button(intent: KixouPcRefreshIntent()) {
+                                Label("Réessayer", systemImage: "arrow.clockwise")
+                                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.black.opacity(0.85))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 6)
+                                    .background(Capsule().fill(KixouWidgetTint.cyan))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 4)
                     }
                 }
             } compactLeading: {
                 Image(systemName: state.connected ? "desktopcomputer" : "wifi.slash")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(state.connected ? KixouWidgetTint.green : KixouWidgetTint.red)
+                    .foregroundStyle(state.statusTint)
             } compactTrailing: {
-                if state.connected {
-                    Text(PcFormat.percent(state.cpuUsage))
-                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(KixouWidgetTint.cyan)
-                } else {
+                if !state.connected {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(KixouWidgetTint.red)
+                } else if state.isHot, let temp = state.hottestTemp {
+                    Text(PcFormat.compactTemperature(temp))
+                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(KixouWidgetTint.red)
+                } else {
+                    Text(PcFormat.percent(state.cpuUsage))
+                        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(KixouWidgetTint.cyan)
                 }
             } minimal: {
                 Image(systemName: state.connected ? "desktopcomputer" : "wifi.slash")
-                    .foregroundStyle(state.connected ? KixouWidgetTint.green : KixouWidgetTint.red)
+                    .foregroundStyle(state.statusTint)
             }
-            .keylineTint(state.connected ? KixouWidgetTint.green : KixouWidgetTint.red)
+            .keylineTint(state.statusTint)
         }
     }
 }
@@ -75,14 +92,33 @@ struct KixouPcActivityWidget: Widget {
 
 private typealias PcState = KixouPcActivityAttributes.ContentState
 
-/// A small badge: the PC symbol on green while connected, red once offline.
+private extension PcState {
+    /// Hottest of the CPU and GPU readings, when one is available.
+    var hottestTemp: Double? {
+        [cpuTemp, gpuTemp].compactMap { $0 }.max()
+    }
+
+    /// True from 85 °C: the island then warns in red/orange instead of green.
+    var isHot: Bool { (hottestTemp ?? 0) >= 85 }
+
+    /// Any profile other than STOCK is an eco profile.
+    var isEco: Bool { profile != "STOCK_GAMING" }
+
+    var statusTint: Color {
+        if !connected { return KixouWidgetTint.red }
+        return isHot ? KixouWidgetTint.orange : KixouWidgetTint.green
+    }
+}
+
+/// A small badge: the PC symbol on green while connected, red once offline,
+/// orange when running hot.
 private struct PcGlyph: View {
     var state: PcState
     var size: CGFloat
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-            .fill(state.connected ? KixouWidgetTint.green : KixouWidgetTint.red)
+            .fill(state.statusTint)
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: state.connected ? "desktopcomputer" : "wifi.slash")
@@ -92,15 +128,17 @@ private struct PcGlyph: View {
     }
 }
 
-/// CPU, GPU, temperature and wall power in one line of four cells.
+/// CPU, GPU, RAM, temperature and wall power in one line of five cells.
 private struct PcMetricsRow: View {
     var state: PcState
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             cell("CPU", PcFormat.percent(state.cpuUsage), KixouWidgetTint.cyan)
             cell("GPU", PcFormat.percent(state.gpuUsage), KixouWidgetTint.violet)
-            cell("TEMP", PcFormat.temperature(state.cpuTemp ?? state.gpuTemp), KixouWidgetTint.orange)
+            cell("RAM", PcFormat.percent(state.ramUsage), KixouWidgetTint.green)
+            cell("TEMP", PcFormat.temperature(state.hottestTemp),
+                 state.isHot ? KixouWidgetTint.red : KixouWidgetTint.orange)
             cell("WATT", PcFormat.watts(state.watts), KixouWidgetTint.green)
         }
     }
@@ -112,25 +150,28 @@ private struct PcMetricsRow: View {
                 .foregroundStyle(.white.opacity(0.55))
                 .lineLimit(1)
             Text(value)
-                .font(.system(size: 14, weight: .heavy, design: .rounded))
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
                 .foregroundStyle(tint)
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
     }
 }
 
-/// The three quick actions: night mode, eco/stock profile, lock. Each button
-/// runs its intent in the extension, which also refreshes the activity.
+/// The five quick actions: night mode, eco/stock profile, sound, screens and
+/// lock. Each button runs its intent in the extension, which also refreshes
+/// the activity.
 private struct PcQuickActions: View {
     var state: PcState
 
-    private var isEco: Bool { state.profile == "ULTRA_ECO" }
+    private var isEco: Bool { state.profile != "STOCK_GAMING" }
+    private var isMuted: Bool { state.audioMuted ?? false }
+    private var screenOff: Bool { state.screenOff ?? false }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             Button(intent: KixouPcNightModeIntent()) {
                 actionLabel("Nuit",
                             symbol: state.nightMode ? "moon.fill" : "moon",
@@ -140,34 +181,56 @@ private struct PcQuickActions: View {
             .buttonStyle(.plain)
 
             Button(intent: KixouPcProfileToggleIntent()) {
-                actionLabel(isEco ? "Stock" : "Éco",
-                            symbol: isEco ? "bolt.fill" : "leaf.fill",
-                            tint: isEco ? KixouWidgetTint.cyan : KixouWidgetTint.green,
+                actionLabel(isEco ? "Éco" : "Stock",
+                            symbol: isEco ? "leaf.fill" : "bolt.fill",
+                            tint: KixouWidgetTint.green,
                             active: isEco)
             }
             .buttonStyle(.plain)
 
+            Button(intent: KixouPcAudioIntent()) {
+                actionLabel(isMuted ? "Muet" : "Son",
+                            symbol: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                            tint: KixouWidgetTint.cyan,
+                            active: isMuted)
+            }
+            .buttonStyle(.plain)
+
+            Button(intent: KixouPcScreenIntent()) {
+                actionLabel(screenOff ? "Éteint" : "Écran",
+                            symbol: "desktopcomputer",
+                            tint: KixouWidgetTint.orange,
+                            active: screenOff)
+            }
+            .buttonStyle(.plain)
+
             Button(intent: KixouPcLockIntent()) {
-                actionLabel("Verrouiller", symbol: "lock.fill",
+                actionLabel("Verrou", symbol: "lock.fill",
                             tint: KixouWidgetTint.orange, active: false)
             }
             .buttonStyle(.plain)
         }
     }
 
+    /// One pill of the five-button row. The font, spacing and paddings keep
+    /// the longest label ("Verrou") inside its 64 pt share of the 371 pt
+    /// expanded island; `minimumScaleFactor` is only a safety net.
     private func actionLabel(_ title: String, symbol: String,
                              tint: Color, active: Bool) -> some View {
-        Label(title, systemImage: symbol)
-            .font(.system(size: 11, weight: .bold, design: .rounded))
-            .foregroundStyle(active ? Color.black.opacity(0.85) : Color.white.opacity(0.9))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(
-                Capsule().fill(active ? tint : Color.white.opacity(0.12))
-            )
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .font(.system(size: 10, weight: .bold, design: .rounded))
+        .foregroundStyle(active ? Color.black.opacity(0.85) : Color.white.opacity(0.9))
+        .padding(.horizontal, 3)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .background(
+            Capsule().fill(active ? tint : Color.white.opacity(0.12))
+        )
     }
 }
 
@@ -180,6 +243,11 @@ private struct KixouPcLockScreenCard: View {
         if !state.connected { return "PC injoignable" }
         let profile = PcFormat.profileShort(state.profile)
         return state.nightMode ? "\(profile) · mode nuit" : profile
+    }
+
+    private var headerTint: Color {
+        if state.isHot { return KixouWidgetTint.red }
+        return state.nightMode ? KixouWidgetTint.violet : KixouWidgetTint.green
     }
 
     var body: some View {
@@ -197,20 +265,36 @@ private struct KixouPcLockScreenCard: View {
                 }
                 Spacer(minLength: 0)
                 if state.connected {
-                    Image(systemName: state.nightMode ? "moon.fill" : "desktopcomputer")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(state.nightMode ? KixouWidgetTint.violet
-                                                          : KixouWidgetTint.green)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Image(systemName: state.nightMode ? "moon.fill" : "desktopcomputer")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(headerTint)
+                        Text("maj \(PcFormat.clock(state.updatedAt))")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .monospacedDigit()
+                    }
                 }
             }
             if state.connected {
                 PcMetricsRow(state: state)
                 PcQuickActions(state: state)
             } else {
-                Text("Ouvre Control Center pour te reconnecter au PC.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 10) {
+                    Text("PC injoignable — vérifie le réseau.")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(intent: KixouPcRefreshIntent()) {
+                        Label("Réessayer", systemImage: "arrow.clockwise")
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(.black.opacity(0.85))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(KixouWidgetTint.cyan))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .padding(16)
@@ -241,9 +325,17 @@ private enum PcFormat {
         return String(format: "%.0f °C", value)
     }
 
+    static func compactTemperature(_ value: Double) -> String {
+        String(format: "%.0f°", value)
+    }
+
     static func watts(_ value: Double?) -> String {
         guard let value else { return "—" }
         return String(format: "%.0f W", value)
+    }
+
+    static func clock(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
     }
 
     static func profileShort(_ raw: String) -> String {

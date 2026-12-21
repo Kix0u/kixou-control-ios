@@ -661,18 +661,28 @@ la route à `ContentView`, qui bascule d'onglet ou présente l'écran concerné.
 - **Configuration** : import d'un fichier JSON via le sélecteur iOS en plus du
   collage de texte.
 
-## Live Activity
+## Live Activity (Dynamic Island)
 
-`KixouActivity.swift` démarre une `ActivityKit` « arrêt programmé » après
-`POST /api/system/shutdown` avec un délai > 0 :
+`KixouActivity.swift` définit deux Live Activities, dont les attributs sont
+partagés entre l'app et l'extension (`ios/KixouWidgets`) :
 
-- compte à rebours `Text(timerInterval:)` sur l'écran verrouillé et dans la
-  Dynamic Island (régions compacte, minimale et étendue) ;
-- l'activité est terminée à l'annulation (`/api/system/shutdown-cancel`), au
-  redémarrage ou à l'arrêt d'urgence ;
-- les attributs partagés app ↔ extension sont compilés dans les deux cibles
-  (`ios/KixouControl/KixouActivity.swift`, rendu dans
-  `ios/KixouWidgets/KixouShutdownActivity.swift`).
+- **Arrêt programmé** : démarrée après `POST /api/system/shutdown` avec un
+  délai > 0. Compte à rebours `Text(timerInterval:)` sur l'écran verrouillé et
+  dans la Dynamic Island (régions compacte, minimale et étendue), heure
+  d'extinction, et bouton **Annuler** (`KixouShutdownCancelIntent`) qui appelle
+  `/api/system/shutdown-cancel` puis referme l'activité ; si le PC est
+  injoignable, l'îlot affiche l'erreur. L'activité est aussi terminée au
+  redémarrage, à l'arrêt d'urgence ou à l'annulation depuis l'app. Rendu dans
+  `ios/KixouWidgets/KixouShutdownActivity.swift`.
+- **PC en direct** : activée par le commutateur *Console → PC en direct*.
+  L'îlot étendu et l'écran verrouillé montrent CPU, GPU, RAM, température
+  (rouge à partir de 85 °C ; l'îlot compact affiche alors la température),
+  watts, profil et mode nuit, avec cinq actions qui parlent au PC directement
+  (`KixouPcLiveIntents.swift`) : Nuit, Éco/Stock (bascule STOCK ↔ ULTRA_ECO
+  depuis n'importe quel profil), Son (muet), Écran (veille / réveil des
+  moniteurs) et Verrouiller. Hors ligne, un bouton **Réessayer** relit
+  `/api/telemetry` sans ouvrir l'app. Rendu dans
+  `ios/KixouWidgets/KixouPcActivityWidget.swift`.
 
 ## Partage invités
 
@@ -726,7 +736,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `Biometrics.swift` | Porte Face ID / Touch ID pour les actions critiques. |
 | `Discovery.swift` | Découverte du PC : Bonjour `_http._tcp` + balayage `/api/health` du hotspot et du sous-réseau Box. |
 | `KixouShared.swift` | Réglages partagés app ↔ widget via l'App Group (avec repli `UserDefaults.standard`). |
-| `KixouActivity.swift` | Attributs et pilotage de la Live Activity « arrêt programmé » (`ActivityKit`). |
+| `KixouActivity.swift` | Attributs et pilotage des Live Activities « arrêt programmé » et « PC en direct » (`ActivityKit`). |
 | `QRScannerView.swift` | Scanner AVFoundation, feuille d'appairage et parsing de l'URL `?token=…`. |
 | `ShareViews.swift` | Feuilles « Partager le Wi-Fi » (QR `WIFI:`) et « Partager le fichier » (lien signé + QR). |
 | `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
@@ -765,7 +775,9 @@ et signalent un jeton manquant par un dialogue explicite.
 | `../KixouWidgets/KixouWidgetClient.swift` | Lecture de `/api/telemetry` avec jeton pour le widget. |
 | `../KixouWidgets/KixouControls.swift` | Contrôles du Centre de contrôle (verrouillage, mode nuit, profil éco, scène Focus). |
 | `../KixouWidgets/KixouScenesWidget.swift` | Widget « Scènes » et App Intent d'application d'une scène. |
-| `../KixouWidgets/KixouShutdownActivity.swift` | Rendu de la Live Activity (écran verrouillé + Dynamic Island). |
+| `../KixouWidgets/KixouShutdownActivity.swift` | Rendu et bouton Annuler de la Live Activity « arrêt programmé » (écran verrouillé + Dynamic Island). |
+| `../KixouWidgets/KixouPcActivityWidget.swift` | Rendu de la Live Activity « PC en direct » : métriques, actions, alerte chaleur, réessai hors ligne. |
+| `../KixouWidgets/KixouPcLiveIntents.swift` | Boutons de la Dynamic Island (Nuit, Éco/Stock, Son, Écran, Verrouiller, Réessayer) et relecture de la télémétrie. |
 
 ## Branding
 

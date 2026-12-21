@@ -133,6 +133,7 @@ struct PeripheralStatus: Decodable {
     var bluetoothDisabled: Bool?
     var webcamDisabled: Bool?
     var audioMuted: Bool?
+    var screenOff: Bool?
     var rgbBlackout: Bool?
     var refreshRate60hz: Bool?
     var powerButtonLocked: Bool?

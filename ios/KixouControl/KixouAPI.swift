@@ -389,7 +389,10 @@ final class KixouAPI: ObservableObject {
             watts: telemetry.power?.totalWallWatts,
             profile: profile,
             nightMode: isNightActive,
-            updatedAt: Date()
+            updatedAt: Date(),
+            ramUsage: telemetry.memory?.percent,
+            audioMuted: peripherals.audioMuted,
+            screenOff: peripherals.screenOff
         )
     }
 
