@@ -490,7 +490,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
                     bookmarkURL = [NSURL URLByResolvingBookmarkData:bookmarkData options:0 relativeToURL:nil bookmarkDataIsStale:&isStale error:&err];
                     bool access = [bookmarkURL startAccessingSecurityScopedResource];
                     if(!bookmarkURL || !access) {
-                        return [@"Bookmark resolution failed or unable to access the container. You might need to readd the data storage. %@" stringByAppendingString:err.localizedDescription];
+                        return [@"Bookmark resolution failed or unable to access the container. You might need to readd the data storage. %@" stringByAppendingString:(err.localizedDescription ?: @"unknown error")];
                     }
                     [lcUserDefaults removeObjectForKey:@"error"];
                 }
@@ -737,13 +737,39 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     return [NSString stringWithFormat:@"L'app s'est arrêtée (code %d).", ret];
 }
 
+// Kixou Control: store only a short one-line reason in the defaults read by
+// Control Center's alert. The full error and any stack trace go to the log.
+static void storeBootError(NSString *raw) {
+    if (raw.length == 0) {
+        return;
+    }
+    NSLog(@"[LCBootstrap] boot error: %@", raw);
+    NSString *line = [[raw componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet] componentsJoinedByString:@" "];
+    line = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (line.length == 0) {
+        return;
+    }
+    if (line.length > 220) {
+        line = [[line substringToIndex:220] stringByAppendingString:@"…"];
+    }
+    [lcUserDefaults setObject:line forKey:@"error"];
+}
+
 static void exceptionHandler(NSException *exception) {
-    NSString *error = [NSString stringWithFormat:@"%@\nCall stack: %@", exception.reason, exception.callStackSymbols];
+    NSString *name = exception.name ?: @"NSException";
+    NSString *reason = exception.reason ?: @"";
+    NSLog(@"[LCBootstrap] uncaught exception %@: %@\n%@", name, reason, exception.callStackSymbols);
+    NSString *firstLine = [[reason componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet] firstObject] ?: @"";
+    firstLine = [firstLine stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    NSString *summary = [name stringByAppendingFormat:@": %@", firstLine.length ? firstLine : @"unknown error"];
+    if (summary.length > 220) {
+        summary = [[summary substringToIndex:220] stringByAppendingString:@"…"];
+    }
     if(isLiveProcess) {
         NSExtensionContext *context = [NSClassFromString(@"LiveProcessHandler") extensionContext];
-        [context cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 userInfo:@{NSLocalizedDescriptionKey: error}]];
+        [context cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 userInfo:@{NSLocalizedDescriptionKey: summary}]];
     } else {
-        [lcUserDefaults setObject:error forKey:@"error"];
+        [lcUserDefaults setObject:summary forKey:@"error"];
     }
 }
 
@@ -814,9 +840,13 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
         }
         NSString *appError = invokeAppMain(selectedApp, selectedContainer, argc, argv);
         if (appError) {
-            // The guest did not start: store why, then let Control Center's UI
-            // start immediately and show the alert.
-            [lcUserDefaults setObject:appError forKey:@"error"];
+            // The guest did not start: store a short reason, then let Control
+            // Center's UI start immediately and show the alert.
+            storeBootError(appError);
+        } else {
+            // The guest returned normally: drop an error left by an earlier
+            // failed launch so it does not pop up now.
+            [lcUserDefaults removeObjectForKey:@"error"];
         }
     }
     return 0;

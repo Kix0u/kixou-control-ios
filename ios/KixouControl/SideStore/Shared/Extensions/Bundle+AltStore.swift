@@ -96,10 +96,13 @@ public extension Bundle
         }
     }
     
-    // @livecontainer
+    // @livecontainer / Kixou Control: built-in SideStore runs inside Control
+    // Center's sandbox without a signed App Group entitlement, so `appGroups`
+    // is empty. Fall back to the group ID used by SideStoreSupport's hooks and
+    // the sandbox shared directory, so callers never see a nil app group.
     @objc dynamic var altstoreAppGroup: String? {
         let appGroup = self.appGroups.first { $0.contains(Bundle.baseAltStoreAppGroupID) }
-        return appGroup
+        return appGroup ?? "group.com.kixou.control"
     }
     
 }

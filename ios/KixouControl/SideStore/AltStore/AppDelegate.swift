@@ -28,8 +28,16 @@ extension AppDelegate
     
     static func dumpSideBackupLogsIfNeeded() async {
         await Task.detached {
-            for appGroup in Bundle.main.appGroups {
-                guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { continue }
+            var groupDirectories = Bundle.main.appGroups.compactMap { appGroup -> (String, URL)? in
+                guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+                return (appGroup, containerURL)
+            }
+            // Kixou Control: built-in SideStore has no App Group entitlement,
+            // so also check its sandbox shared directory for the log file.
+            if groupDirectories.isEmpty, let containerURL = FileManager.default.altstoreSharedDirectory {
+                groupDirectories.append((Bundle.main.altstoreAppGroup ?? "SideStoreShared", containerURL))
+            }
+            for (appGroup, containerURL) in groupDirectories {
                 let logFileURL = containerURL.appendingPathComponent("Logs", isDirectory: true).appendingPathComponent("SideBackup.log")
                 debugLog("[AppDelegate] Checking for SideBackup log in group '\(appGroup)' at: \(logFileURL.path)")
                 if FileManager.default.fileExists(atPath: logFileURL.path) {
@@ -655,8 +663,9 @@ private extension AppDelegate {
     }
     
     static func reconcileSelfReinstallationIfNeeded() {
-        guard let appGroup = Bundle.main.altstoreAppGroup,
-              let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
+        // Kixou Control: built-in SideStore has no App Group entitlement, so
+        // resolve the shared directory inside its sandbox.
+        guard let containerURL = FileManager.default.altstoreSharedDirectory else {
             debugLog("[AppDelegate] reconcileSelfReinstallation: Failed to get App Group container.")
             return
         }

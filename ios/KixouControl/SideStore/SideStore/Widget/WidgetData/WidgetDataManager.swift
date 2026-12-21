@@ -119,6 +119,12 @@ public final class WidgetDataManager: @unchecked Sendable {
 public extension WidgetDataManager {
     static let sharedDefaults: UserDefaults? = {
         guard let appGroup = Bundle.main.altstoreAppGroup else { return nil }
+        // Kixou Control: built-in SideStore has no App Group entitlement. Its
+        // shared defaults live in a local suite inside SideStore's sandbox, so
+        // use that suite directly instead of relying on the suite-name hook.
+        if appGroup == "group.com.kixou.control" {
+            return UserDefaults(suiteName: "com.kdt.livecontainer.shared")
+        }
         return UserDefaults(suiteName: appGroup)
     }()
 

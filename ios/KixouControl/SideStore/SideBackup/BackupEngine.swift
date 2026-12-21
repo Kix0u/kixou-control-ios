@@ -166,10 +166,10 @@ final class BackupEngine: NSObject, Sendable {
             throw BackupError(.invalidBundleID, context: .createBackup)
         }
         
-        guard
-            let altstoreAppGroup = Bundle.main.altstoreAppGroup,
-            let sharedDirectoryURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: altstoreAppGroup)
-        else {
+        let altstoreAppGroup = Bundle.main.altstoreAppGroup ?? Bundle.baseAltStoreAppGroupID
+        // Kixou Control: built-in SideStore has no App Group entitlement; use
+        // the sandbox shared directory (falls back inside the fork itself).
+        guard let sharedDirectoryURL = FileManager.default.altstoreSharedDirectory else {
             throw BackupError(.appGroupNotFound(nil), context: .createBackup)
         }
         
@@ -207,10 +207,10 @@ final class BackupEngine: NSObject, Sendable {
             throw BackupError(.invalidBundleID, context: .accessBackup)
         }
         
-        guard
-            let altstoreAppGroup = Bundle.main.altstoreAppGroup,
-            let sharedDirectoryURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: altstoreAppGroup)
-        else {
+        let altstoreAppGroup = Bundle.main.altstoreAppGroup ?? Bundle.baseAltStoreAppGroupID
+        // Kixou Control: built-in SideStore has no App Group entitlement; use
+        // the sandbox shared directory (falls back inside the fork itself).
+        guard let sharedDirectoryURL = FileManager.default.altstoreSharedDirectory else {
             throw BackupError(.appGroupNotFound(nil), context: .accessBackup)
         }
         

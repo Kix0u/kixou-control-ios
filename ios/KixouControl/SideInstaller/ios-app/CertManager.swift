@@ -246,6 +246,7 @@ final class CertManager: ObservableObject {
                 engine.log("Certificates: exported \(cert.displayName) as a .p12 file.")
                 var files = [file]
                 let profile = file.deletingPathExtension().appendingPathExtension("mobileprovision")
+                var profileError: Error?
                 do {
                     try await onQueue {
                         try self.performProfile(serial: serial, udid: udid, deviceName: deviceName,
@@ -254,10 +255,33 @@ final class CertManager: ObservableObject {
                     engine.log("Certificates: exported a .mobileprovision for \(bundle.isEmpty ? "a wildcard app" : bundle).")
                     files.append(profile)
                 } catch {
-                    // The .p12 alone still signs where no profile is asked for.
+                    profileError = error
+                }
+                // A team without a wildcard App ID cannot get a wildcard profile:
+                // Apple refuses to add a new App ID (developer error 1200). Try
+                // once with an App ID the team already has: Control Center's own.
+                if let error = profileError, bundle.isEmpty, Self.isWildcardRefused(error),
+                   let ownBundleID = Bundle.main.bundleIdentifier, !ownBundleID.isEmpty {
+                    engine.log("Certificates: no wildcard App ID on this team; trying the .mobileprovision for \(ownBundleID) instead.")
+                    do {
+                        try await onQueue {
+                            try self.performProfile(serial: serial, udid: udid, deviceName: deviceName,
+                                                    bundleID: ownBundleID, to: profile)
+                        }
+                        engine.log("Certificates: exported a .mobileprovision for \(ownBundleID).")
+                        files.append(profile)
+                        profileError = nil
+                    } catch {
+                        profileError = error
+                    }
+                }
+                if let error = profileError {
+                    // The .p12 alone still signs where no profile is asked for
+                    // (LiveContainer, SideStore): share it and keep the screen
+                    // message short; the raw Rust/Apple dump stays in the log.
                     let why = short(error)
                     engine.log("⛔️ Certificates: the .mobileprovision couldn't be made: \(why)")
-                    lastError = ErrorHelp.explained(L("The certificate was exported, but its provisioning profile couldn't be made: %@", why))
+                    lastError = ErrorHelp.explained(Self.profileFailureMessage(error))
                 }
                 share(files)
             } catch {
@@ -816,6 +840,25 @@ final class CertManager: ObservableObject {
 
     private func short(_ error: Error) -> String {
         (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+    }
+
+    /// True for Apple's refusal when the team has no wildcard App ID and may
+    /// not add one (developer error 1200, free or personal team).
+    private static func isWildcardRefused(_ error: Error) -> Bool {
+        let text = ((error as? LocalizedError)?.errorDescription ?? String(describing: error)).lowercased()
+        return text.contains("wildcard") || text.contains("error 1200")
+            || text.contains("failed to add developer app id")
+    }
+
+    /// Short French message shown on the Certificats screen when the .p12 was
+    /// exported but the .mobileprovision could not be made. The rest of the
+    /// app's copy is French, so the text is written in French directly; the
+    /// full error is in the activity log.
+    private static func profileFailureMessage(_ error: Error) -> String {
+        if isWildcardRefused(error) {
+            return "Le fichier .p12 a été exporté. Apple n'a pas créé de profil de provisionnement : cette équipe n'a pas d'App ID wildcard et Apple refuse d'en créer un (erreur 1200). Le .p12 suffit pour LiveContainer et SideStore ; pour obtenir aussi un profil, relance l'export avec le bundle ID de l'app à signer."
+        }
+        return "Le fichier .p12 a été exporté, mais le profil de provisionnement n'a pas pu être créé. Le .p12 suffit pour LiveContainer et SideStore ; pour un profil, relance l'export avec le bundle ID de l'app à signer. Le détail est dans le journal d'activité."
     }
 
     /// Bridge a blocking FFI body on the cert queue to async.

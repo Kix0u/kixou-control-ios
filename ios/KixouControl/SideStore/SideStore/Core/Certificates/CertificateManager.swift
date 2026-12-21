@@ -35,7 +35,65 @@ public final class CertificateManager: @unchecked Sendable {
     public private(set) var activeCertificate: ActiveSigningCertificate?
     
     private init() {
-        _ = try? loadActiveCertificate()
+        // Kixou Control: adopt the certificate staged by Control Center first.
+        // Only on success is the staged file removed; on failure it stays for
+        // the next launch. Never called from +load: the first access to
+        // CertificateManager.shared happens once SideStore's hooks are active,
+        // so the Keychain item uses SideStore's service name.
+        if !adoptStagedControlCenterCertificateIfNeeded() {
+            _ = try? loadActiveCertificate()
+        }
+    }
+
+    /// Kixou Control: reads `<HOME>/KixouCertificate.plist` (HOME being
+    /// Documents/SideStore for the built-in SideStore), written by Control
+    /// Center's Autre › LiveContainer screen with keys `p12` (Data) and
+    /// `password` (String). Returns true when the certificate is now SideStore's
+    /// active one. The file is kept until adoption is confirmed.
+    @discardableResult
+    private func adoptStagedControlCenterCertificateIfNeeded() -> Bool {
+        // HOME is the path LCBootstrap set (Documents/SideStore) even if
+        // Foundation cached NSHomeDirectory() earlier in the process.
+        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let stagedURL = URL(fileURLWithPath: home).appendingPathComponent("KixouCertificate.plist")
+        guard FileManager.default.fileExists(atPath: stagedURL.path) else { return false }
+
+        guard let plist = NSDictionary(contentsOf: stagedURL) as? [String: Any],
+              let p12Data = plist["p12"] as? Data, !p12Data.isEmpty else {
+            debugLog("[CertificateManager] adoptStagedControlCenterCertificate: staged file is unreadable; kept for the next launch.")
+            return false
+        }
+        let rawPassword = plist["password"] as? String ?? ""
+        var parsed: ALTCertificate?
+        var parseError: Error?
+        do {
+            parsed = try Self.parse(p12Data, password: rawPassword.isEmpty ? nil : rawPassword)
+        } catch {
+            parseError = error
+            // Some exports carry an empty password that only the nil-password
+            // initialiser accepts.
+            parsed = try? Self.parse(p12Data, password: nil)
+        }
+        guard let cert = parsed else {
+            debugLog("[CertificateManager] adoptStagedControlCenterCertificate: can't read the p12: \(String(describing: parseError)); file kept for the next launch.")
+            return false
+        }
+
+        do {
+            try setActiveCertificate(cert)
+            UserDefaults.standard.set(true, forKey: "KixouControlCertificateInUse")
+            // Adoption confirmed: only now remove the staged file.
+            do {
+                try FileManager.default.removeItem(at: stagedURL)
+            } catch {
+                debugLog("[CertificateManager] adoptStagedControlCenterCertificate: adopted but couldn't remove the staged file: \(error)")
+            }
+            debugLog("[CertificateManager] adoptStagedControlCenterCertificate: Control Center certificate adopted (serial \(cert.serialNumber)).")
+            return true
+        } catch {
+            debugLog("[CertificateManager] adoptStagedControlCenterCertificate: setActiveCertificate failed: \(error); file kept for the next launch.")
+            return false
+        }
     }
     
     public static func parse(_ data: Data, password: String?) throws -> ALTCertificate {

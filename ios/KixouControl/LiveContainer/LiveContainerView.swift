@@ -6,6 +6,7 @@ struct LiveContainerView: View {
     @ObservedObject private var store = LiveContainerStore.shared
     @State private var importing = false
     @State private var importingCertificate = false
+    @State private var importingP12 = false
 
     /// Certificats de Control Center (@Observable) : la vue se redessine quand
     /// la sélection ou la liste change.
@@ -37,16 +38,31 @@ struct LiveContainerView: View {
                 Task { await store.install(from: url) }
             }
         }
-        .sheet(isPresented: $importingCertificate) {
+        .sheet(isPresented: $importingCertificate, onDismiss: {
+            if !store.certificateState.isReady { _ = store.ensureCertificateReady() }
+        }) {
             CertificateImportSheet()
                 .environmentObject(Localizer.shared)
+        }
+        .sheet(isPresented: $importingP12) {
+            P12ImportSheet()
         }
         .overlay {
             if let message = store.busyMessage {
                 LiveContainerBusyOverlay(message: message)
             }
         }
-        .onAppear { store.refresh(showBootError: true) }
+        .onAppear {
+            store.refresh(showBootError: true)
+            _ = store.ensureCertificateReady()
+        }
+        .onChange(of: signing.selectedID) { _, newID in
+            // Un certificat qui vient d'être coché ou importé dans Control
+            // Center est repris tout de suite : plus besoin de toucher
+            // « Utiliser le certificat de signature ».
+            guard newID != nil else { return }
+            store.autoApplySelectedControlCenterCertificate()
+        }
         .refreshable { await store.refresh() }
         .alert(store.alertTitle, isPresented: alertBinding) {
             Button("OK", role: .cancel) {}
@@ -104,9 +120,15 @@ struct LiveContainerView: View {
                 }
             }
             Button {
+                importingP12 = true
+            } label: {
+                Label("Importer un certificat .p12 (sans profil)…", systemImage: "key.fill")
+            }
+            .disabled(store.busyMessage != nil)
+            Button {
                 importingCertificate = true
             } label: {
-                Label("Importer un certificat…", systemImage: "plus.circle")
+                Label("Importer un certificat avec profil…", systemImage: "plus.circle")
             }
             .disabled(store.busyMessage != nil)
             Button("Utiliser le certificat de signature") {
@@ -129,9 +151,9 @@ struct LiveContainerView: View {
     /// Explique le rôle du certificat choisi pour les apps invitées et SideStore.
     private var certificateFooter: String {
         if LiveContainerStore.hasBuiltInSideStore {
-            return "Choisis un certificat importé ou importe un .p12 avec son profil : il signe les apps invitées, et le SideStore intégré s'en sert à son lancement (« Ouvrir SideStore »). « Utiliser le certificat de signature » l'enregistre tout de suite pour les deux ; « Utiliser le certificat de SideStore (intégré) » reprend celui du SideStore."
+            return "Choisis un certificat importé ou importe un .p12 seul, avec ou sans profil : il signe les apps invitées et le SideStore intégré s'en sert à son lancement. La sélection est enregistrée tout de suite pour les deux ; « Utiliser le certificat de SideStore (intégré) » reprend celui du SideStore."
         }
-        return "Choisis un certificat importé ou importe un .p12 avec son profil : il signe les apps invitées. « Utiliser le certificat de signature » l'enregistre pour LiveContainer."
+        return "Choisis un certificat importé ou importe un .p12 seul, avec ou sans profil : il signe les apps invitées. La sélection est enregistrée tout de suite pour LiveContainer."
     }
 
     @ViewBuilder
@@ -151,7 +173,7 @@ struct LiveContainerView: View {
                 }
             }
         case .missing:
-            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe-le avec « Importer un certificat… », puis touche « Utiliser le certificat de signature ».")
+            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe un fichier .p12 seul ou un certificat avec son profil : il est enregistré tout de suite pour LiveContainer\(LiveContainerStore.hasBuiltInSideStore ? " et le SideStore intégré" : "").")
         case .mismatch(let team, let expected):
             SideMessageCard(text: "Le certificat enregistré appartient à l'équipe \(team), pas à celle de Control Center (\(expected)).")
         }
@@ -239,7 +261,10 @@ struct LiveContainerAppDetailView: View {
                 LiveContainerBusyOverlay(message: message)
             }
         }
-        .onAppear { store.refresh() }
+        .onAppear {
+            store.refresh()
+            _ = store.ensureCertificateReady()
+        }
         .confirmationDialog("Réinitialiser les données de cette app ?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Réinitialiser", role: .destructive) {
                 store.resetData(appID: appID)

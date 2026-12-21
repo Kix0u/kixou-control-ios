@@ -6,7 +6,6 @@
 //  Copyright © 2025 SideStore. All rights reserved.
 //
 #include "XPCServer.h"
-#include "SideStoreCertificateSync.h"
 #include "../LiveContainer/utils.h"
 #include "../LiveContainer/LCSharedUtils.h"
 @import UIKit;
@@ -37,9 +36,6 @@ void installSideStoreHooks(void);
     if(!NSUserDefaults.isSideStore) return;
     
     installSideStoreHooks();
-    // Kixou Control: adopt Control Center's staged certificate, if any,
-    // before SideStore's UI reads CertificateManager.shared.
-    KixouSyncStagedCertificate();
     
     if(!NSUserDefaults.isLiveProcess) return;
     

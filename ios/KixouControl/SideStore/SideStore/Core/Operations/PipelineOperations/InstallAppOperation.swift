@@ -153,8 +153,7 @@ final class InstallAppOperation: BasePipelineOperation<InstallAppOperationContex
                                    installedApp.storeApp?.bundleIdentifier.range(of: Bundle.Info.appbundleIdentifier) != nil
             if isSelfReinstall {
                 if let _ = provisioningProfiles[self.context.targetBundleIdentifier],
-                   let appGroup = Bundle.main.altstoreAppGroup,
-                   let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) 
+                   let containerURL = FileManager.default.altstoreSharedDirectory
                 {
                     let jsonURL = containerURL.appendingPathComponent("StagedSelfReinstall.json")
                     

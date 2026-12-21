@@ -25,6 +25,15 @@ NSString *KixouLCCertificateTeamID(NSData *data, NSString *password) {
     return certificate.organizationalUnit;
 }
 
+BOOL KixouLCInspectPKCS12(NSData *data, NSString *password, NSString * _Nullable * _Nullable team) {
+    if (!data.length) return NO;
+    NSError *ignored = nil;
+    LCCertWrapper *certificate = [LCCertWrapper certificateWithPKCS12Data:data password:password error:&ignored];
+    if (!certificate) return NO;
+    if (team) *team = certificate.organizationalUnit;
+    return YES;
+}
+
 void KixouLCSignAppBundle(NSURL *appURL, void (^completion)(BOOL success, NSString *error)) {
     NSData *certificate = [LCUtils certificateData];
     NSString *password = [LCSharedUtils certificatePassword];

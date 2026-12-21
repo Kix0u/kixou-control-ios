@@ -6,6 +6,40 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### Certificat .p12 seul, adoption SideStore sécurisée et erreurs lisibles (4.4, build 49)
+
+- **Import d'un certificat `.p12` seul** : depuis `Autre › LiveContainer`,
+  « Importer un certificat .p12 (sans profil)… » accepte un `.p12` et son mot de passe sans
+  `.mobileprovision`. Le certificat est validé (équipe), enregistré pour les
+  apps invitées (`LCCertificateData`, `LCCertificatePassword`) et déposé pour
+  le SideStore intégré (`Documents/SideStore/KixouCertificate.plist`).
+- **Certificat sélectionné appliqué automatiquement** : choisir ou importer un
+  certificat dans Control Center le synchronise tout de suite avec LiveContainer
+  et SideStore ; l'import d'un IPA et le lancement d'une app invitée
+  resynchronisent le certificat sélectionné avant de refuser. Plus d'alerte
+  « Certificat requis » alors qu'un certificat est coché.
+- **Adoption sécurisée par SideStore intégré** : plus aucun appel Swift ni
+  Keychain pendant le `+load` de `SideStoreSupport` (suppression de
+  `SideStoreCertificateSync` et de `KixouCertificateBridge`). L'adoption se
+  fait dans `CertificateManager.init()` du fork SideStore, et le fichier
+  `KixouCertificate.plist` n'est supprimé qu'après le succès de
+  `setActiveCertificate` ; en cas d'échec il reste pour le prochain lancement.
+- **Pop-up d'erreur géante au lancement** : le gestionnaire d'exceptions de
+  `LCBootstrap` n'écrit plus que le nom et le motif court de l'exception dans
+  les préférences (la pile complète reste dans les logs système) et
+  `LiveContainerStore` résume les erreurs avant affichage : plus de suite
+  d'erreurs à défiler dans l'alerte.
+- **SideStore intégré, conteneur partagé** : le fork SideStore résout le
+  répertoire partagé et les réglages par défaut directement dans son bac à
+  sable (`SideStoreShared`, suite `com.kdt.livecontainer.shared`) sans dépendre
+  des swizzles de `SideStoreSupport` (qui restent en secours) : plus d'erreur
+  « App Group Container Inaccessible ».
+- **Export de certificat** : si Apple refuse de créer un App ID générique
+  (erreur 1200), le profil de provisionnement est redemandé avec le bundle ID
+  de Control Center (`com.kixou.control`) ; à défaut le `.p12` est exporté et
+  l'erreur est résumée en une phrase courte (détail complet dans le journal).
+- **Version** : app + widget + Live Activity **4.4** (build 49).
+
 ### SideStore intégré : certificat de Control Center et conteneur de données (4.4, build 48)
 
 - **Erreur « App Group Container Inaccessible »** : au lancement du SideStore

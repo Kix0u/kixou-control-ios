@@ -227,9 +227,11 @@ depuis Control Center sans les installer.
 - **Écran** : `Autre › LiveContainer` (`LiveContainerView`) affiche l'état du
   certificat, la liste des certificats importés dans Control Center (toucher
   pour choisir celui qui signe), l'import d'un certificat (`.p12` +
-  `.mobileprovision`, `CertificateImportSheet`), la liste des apps invitées et
+  `.mobileprovision`, `CertificateImportSheet`), l'import d'un `.p12` seul
+  avec son mot de passe, la liste des apps invitées et
   l'import d'IPA ; le détail d'une app propose Lancer, Ré-signer,
-  Réinitialiser les données et Supprimer.
+  Réinitialiser les données et Supprimer. Le certificat choisi ou importé est
+  appliqué automatiquement à LiveContainer et à SideStore.
 - **Lancement** : `main.swift` appelle `KixouLiveContainerBoot` avant
   `KixouControlApp.main()`. « Lancer » patche et signe l'app
   (`LCAppInfo.patchExecAndSignIfNeed` + `CodeSigner`), écrit `selected` et
@@ -242,7 +244,9 @@ depuis Control Center sans les installer.
   (`SigningIdentityStore`) est enregistré pour LiveContainer
   (`LCCertificateData`, `LCCertificatePassword`) après contrôle de l'équipe
   (`LCSharedUtils.teamIdentifier()`), et synchronisé avec SideStore (`Documents/SideStore/KixouCertificate.plist`).
-  Obligatoire depuis iOS 26.
+  Un `.p12` seul (sans `.mobileprovision`) peut aussi être importé depuis
+  `Autre › LiveContainer` : il est validé, enregistré pour les apps invitées
+  et déposé pour SideStore. Obligatoire depuis iOS 26.
 - **SideStore intégré** : les sources du fork SideStore `LiveContainerSupport`
   (https://github.com/LiveContainer/SideStore, AGPL-3.0) sont vendorées dans
   `ios/KixouControl/SideStore/` (sous-modules SideSign et minimuxer compris).
@@ -258,18 +262,19 @@ depuis Control Center sans les installer.
   comme `SideInstaller`) et l'enregistre pour les apps invitées. `Info.plist`
   déclare les schémas `sidestore` / `sidestore-com.kixou.control`,
   `ALTAppGroups` et les intents `RefreshAllIntent` / `ViewAppIntent`.
-  - **Conteneur de données** : `SideStoreSupport` redirige le conteneur App
-    Group de SideStore (`containerURL(forSecurityApplicationGroupIdentifier:)`)
-    vers `<Documents/SideStore>/Library/Application Support/SideStoreShared`
-    et sa suite de réglages partagés vers `com.kdt.livecontainer.shared`, car
-    l'IPA non signé n'a pas de droit App Group signé (corrige « App Group
-    Container Inaccessible »).
-  - **Certificat** : au lancement, `SideStoreSupport` lit
-    `KixouCertificate.plist` et appelle le pont
-    `KixouSideStoreCertificateBridge` du fork SideStore
-    (`CertificateManager.shared.setActiveCertificate`). SideStore signe donc
-    avec le certificat de Control Center sans en créer ni en révoquer ; le
-    drapeau `KixouControlCertificateInUse` le protège dans
+  - **Conteneur de données** : le fork SideStore résout lui-même son répertoire
+    partagé (`altstoreSharedDirectory`) dans son bac à sable
+    (`<Documents/SideStore>/Library/Application Support/SideStoreShared`) et
+    ses réglages partagés vers `com.kdt.livecontainer.shared`, car l'IPA non
+    signé n'a pas de droit App Group signé. `SideStoreSupport` redirige aussi
+    `containerURL(forSecurityApplicationGroupIdentifier:)` vers ce dossier (en
+    secours) : plus d'erreur « App Group Container Inaccessible ».
+  - **Certificat** : l'adoption se fait dans `CertificateManager.init()` du fork
+    SideStore (aucun appel Swift/Keychain pendant le `+load`) : il lit
+    `KixouCertificate.plist`, appelle `setActiveCertificate` et ne supprime le
+    fichier qu'après succès (sinon il reste pour le prochain lancement).
+    SideStore signe donc avec le certificat de Control Center sans en créer ni
+    en révoquer ; le drapeau `KixouControlCertificateInUse` le protège dans
     `CertificateProvisioningFlow`.
 - **Stockage** : apps dans `Documents/Applications/<bundleid>.app`, conteneurs
   dans `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData,

@@ -186,7 +186,7 @@ private struct CertExportSheet: View {
                 } header: {
                     Text("App à signer")
                 } footer: {
-                    Text("Le profil .mobileprovision est créé pour ce Bundle ID, ou pour un App ID wildcard qui le couvre. Laisse vide pour un profil wildcard * (compte Apple payant).")
+                    Text("Le profil .mobileprovision est créé pour ce Bundle ID. Laisse vide pour tenter un App ID wildcard * : si l'équipe n'en a pas et qu'Apple refuse d'en créer un, Control Center réessaie avec son propre Bundle ID, et le .p12 est exporté quand même pour LiveContainer et SideStore.")
                 }
 
                 Section {

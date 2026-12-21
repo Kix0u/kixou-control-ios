@@ -10,16 +10,33 @@ import Foundation
 
 public extension FileManager
 {
+    // @livecontainer / Kixou Control: built-in SideStore runs inside Control
+    // Center's sandbox without a signed App Group entitlement. The system
+    // container URL is nil there, so the shared directory falls back to
+    // Application Support/SideStoreShared inside SideStore's own home (the
+    // same folder SideStoreSupport's hook returns). This does not depend on
+    // the ObjC hook being installed.
+    private var kixouSideStoreFallbackSharedDirectory: URL {
+        let base = self.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? self.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? self.temporaryDirectory
+        let directory = base.appendingPathComponent("SideStoreShared", isDirectory: true)
+        if !self.fileExists(atPath: directory.path) {
+            try? self.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        }
+        return directory
+    }
+
     var altstoreSharedDirectory: URL? {
         #if os(tvOS)
         return self.cachesDirectory
         #else
-        guard let appGroup = Bundle.main.altstoreAppGroup else {
-            return nil
+        if let appGroup = Bundle.main.altstoreAppGroup,
+           let sharedDirectoryURL = self.containerURL(forSecurityApplicationGroupIdentifier: appGroup) {
+            return sharedDirectoryURL
         }
-        
-        let sharedDirectoryURL = self.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
-        return sharedDirectoryURL
+
+        return self.kixouSideStoreFallbackSharedDirectory
         #endif
     }
     

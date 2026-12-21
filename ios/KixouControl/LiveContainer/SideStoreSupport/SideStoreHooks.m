@@ -139,8 +139,22 @@ static NSURL *KixouSideStoreSharedDirectory(void) {
 @end
 
 static void KixouSwizzleInstanceMethod(Class cls, SEL originalSelector, SEL replacementSelector) {
+    if (!cls) {
+        return;
+    }
     Method originalMethod = class_getInstanceMethod(cls, originalSelector);
     Method replacementMethod = class_getInstanceMethod(cls, replacementSelector);
+    if (originalMethod && replacementMethod) {
+        method_exchangeImplementations(originalMethod, replacementMethod);
+    }
+}
+
+static void KixouSwizzleClassMethod(Class cls, SEL originalSelector, SEL replacementSelector) {
+    if (!cls) {
+        return;
+    }
+    Method originalMethod = class_getClassMethod(cls, originalSelector);
+    Method replacementMethod = class_getClassMethod(cls, replacementSelector);
     if (originalMethod && replacementMethod) {
         method_exchangeImplementations(originalMethod, replacementMethod);
     }
@@ -279,30 +293,47 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
 
 void installSideStoreHooks(void) {
 
-    swizzleClassMethod(NSBundle.class, @selector(appbundleIdentifier), @selector(hook_appbundleIdentifier));
-    swizzleClassMethod(NSBundle.class, @selector(storeAppBundleIdentifier), @selector(hook_storeAppBundleIdentifier));
-    swizzle(NSBundle.class, @selector(altstoreAppGroup), @selector(hook_altstoreAppGroup));
-    swizzleClassMethod(NSBundle.class, @selector(activeBundle), @selector(hook_activeBundle));
-    swizzleClassMethod(NSBundle.class, @selector(baseAltStoreAppGroupID), @selector(hook_baseAltStoreAppGroupID));
+    // All swizzles are guarded: a missing method must never crash SideStore.
+    KixouSwizzleClassMethod(NSBundle.class, @selector(appbundleIdentifier), @selector(hook_appbundleIdentifier));
+    KixouSwizzleClassMethod(NSBundle.class, @selector(storeAppBundleIdentifier), @selector(hook_storeAppBundleIdentifier));
+    KixouSwizzleInstanceMethod(NSBundle.class, @selector(altstoreAppGroup), @selector(hook_altstoreAppGroup));
+    KixouSwizzleClassMethod(NSBundle.class, @selector(activeBundle), @selector(hook_activeBundle));
+    KixouSwizzleClassMethod(NSBundle.class, @selector(baseAltStoreAppGroupID), @selector(hook_baseAltStoreAppGroupID));
 
     // Keep SideStore's shared container and shared defaults inside its own sandbox.
-    KixouSwizzleInstanceMethod(NSFileManager.class,
-                               @selector(containerURLForSecurityApplicationGroupIdentifier:),
-                               @selector(kixou_containerURLForSecurityApplicationGroupIdentifier:));
+    // NSFileManager.defaultManager may be a private subclass that overrides
+    // containerURLForSecurityApplicationGroupIdentifier:; swizzle the class that
+    // actually implements it (the fork also has a direct sandbox fallback).
+    SEL containerSelector = @selector(containerURLForSecurityApplicationGroupIdentifier:);
+    SEL kixouContainerSelector = @selector(kixou_containerURLForSecurityApplicationGroupIdentifier:);
+    Class containerClass = NSFileManager.class;
+    Class concreteFileManagerClass = object_getClass(NSFileManager.defaultManager);
+    if (concreteFileManagerClass && concreteFileManagerClass != containerClass &&
+        class_getInstanceMethod(concreteFileManagerClass, containerSelector) != class_getInstanceMethod(containerClass, containerSelector)) {
+        containerClass = concreteFileManagerClass;
+    }
+    KixouSwizzleInstanceMethod(containerClass, containerSelector, kixouContainerSelector);
     KixouSwizzleInstanceMethod(NSUserDefaults.class,
                                @selector(initWithSuiteName:),
                                @selector(kixou_initWithSuiteName:));
     
     // replace altStoreSourceURL
     Method altStoreSourceURLMethod = class_getClassMethod(PrivClass(Source), @selector(altStoreSourceURL));
-    method_setImplementation(altStoreSourceURLMethod, (IMP)SideStoreSource_hook_altStoreSourceURL);
+    if (altStoreSourceURLMethod) {
+        method_setImplementation(altStoreSourceURLMethod, (IMP)SideStoreSource_hook_altStoreSourceURL);
+    }
     
     if (!NSUserDefaults.isLiveProcess) {
         // add escape button
-        Method viewDidLoadMethod = class_getInstanceMethod(PrivClass(MyAppsViewController), @selector(viewDidLoad));
-        SideStoreMyAppsViewController_orig_viewDidload = (void (*)(UICollectionViewController *, SEL))method_getImplementation(viewDidLoadMethod);
-        method_setImplementation(viewDidLoadMethod, (IMP)SideStoreMyAppsViewController_hook_viewDidload);
-        class_addMethod(PrivClass(MyAppsViewController), @selector(escapeButtonTapped:), (IMP)SideStoreMyAppsViewController_hook_escapeButtonTapped, "v@:@");
+        Class myAppsClass = PrivClass(MyAppsViewController);
+        Method viewDidLoadMethod = class_getInstanceMethod(myAppsClass, @selector(viewDidLoad));
+        if (viewDidLoadMethod) {
+            SideStoreMyAppsViewController_orig_viewDidload = (void (*)(UICollectionViewController *, SEL))method_getImplementation(viewDidLoadMethod);
+            method_setImplementation(viewDidLoadMethod, (IMP)SideStoreMyAppsViewController_hook_viewDidload);
+        }
+        if (myAppsClass) {
+            class_addMethod(myAppsClass, @selector(escapeButtonTapped:), (IMP)SideStoreMyAppsViewController_hook_escapeButtonTapped, "v@:@");
+        }
         
         // add version number
         SSVersionWindows = [NSMutableDictionary dictionary];
@@ -328,13 +359,13 @@ void installSideStoreHooks(void) {
 #pragma clang diagnostic pop
 
 void installSideStoreNotificationHooks(void) {
-    swizzle(UNUserNotificationCenter.class,
-            @selector(addNotificationRequest:withCompletionHandler:),
-            @selector(lc_addNotificationRequest:withCompletionHandler:));
-    swizzle(UNUserNotificationCenter.class,
-            @selector(removePendingNotificationRequestsWithIdentifiers:),
-            @selector(lc_removePendingNotificationRequestsWithIdentifiers:));
-    swizzle(UNUserNotificationCenter.class,
-            @selector(getNotificationSettingsWithCompletionHandler:),
-            @selector(lc_getNotificationSettingsWithCompletionHandler:));
+    KixouSwizzleInstanceMethod(UNUserNotificationCenter.class,
+                               @selector(addNotificationRequest:withCompletionHandler:),
+                               @selector(lc_addNotificationRequest:withCompletionHandler:));
+    KixouSwizzleInstanceMethod(UNUserNotificationCenter.class,
+                               @selector(removePendingNotificationRequestsWithIdentifiers:),
+                               @selector(lc_removePendingNotificationRequestsWithIdentifiers:));
+    KixouSwizzleInstanceMethod(UNUserNotificationCenter.class,
+                               @selector(getNotificationSettingsWithCompletionHandler:),
+                               @selector(lc_getNotificationSettingsWithCompletionHandler:));
 }
