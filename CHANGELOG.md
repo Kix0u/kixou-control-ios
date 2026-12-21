@@ -6,6 +6,23 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### Dynamic Island : annulation d'arrêt et nouvelles actions « PC en direct » (4.4, build 44)
+
+- **Arrêt programmé** : bouton « Annuler » dans la Dynamic Island étendue et
+  sur l'écran verrouillé (`KixouShutdownCancelIntent`), heure d'extinction
+  affichée, erreur visible dans l'îlot si le PC est injoignable.
+- **PC en direct — plus de chiffres** : RAM ajoutée à la ligne CPU / GPU /
+  TEMP / WATT ; la température passe en rouge et l'îlot compact affiche la
+  température au lieu du CPU à partir de 85 °C ; heure de dernière lecture
+  (« maj ») sur l'écran verrouillé.
+- **PC en direct — plus d'actions** : « Son » (muet / son) et « Écran »
+  (veille / réveil des moniteurs) rejoignent Nuit, Éco/Stock et Verrouiller.
+  La bascule Éco/Stock repasse bien en STOCK depuis LIGHT_ECO et SUPREME_ECO.
+- **Hors ligne** : bouton « Réessayer » dans l'îlot et sur l'écran verrouillé
+  (`KixouPcRefreshIntent`) qui relit la télémétrie sans ouvrir l'app.
+- **Backend** : `peripherals.screen_off` exposé dans la télémétrie.
+- **Version** : app + widget + Live Activity **4.4** (build 44).
+
 ### Entitlement MobileAsset pour Apple Intelligence (4.4, build 43)
 
 - **Entitlement privé** : `KixouControl.entitlements` déclare

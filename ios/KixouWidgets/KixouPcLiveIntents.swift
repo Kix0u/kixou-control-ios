@@ -37,7 +37,7 @@ enum KixouPcIntentRunner {
 
     /// Same `/api/telemetry` read as the Control Center widget, through the
     /// settings shared in the App Group.
-    private static func freshState() async -> KixouPcActivityAttributes.ContentState? {
+    static func freshState() async -> KixouPcActivityAttributes.ContentState? {
         let host = KixouShared.host
         guard !host.isEmpty else { return nil }
         guard let snapshot = try? await KixouWidgetClient.fetch(
@@ -55,7 +55,10 @@ enum KixouPcIntentRunner {
             watts: snapshot.power?.totalWallWatts,
             profile: snapshot.profile ?? "STOCK_GAMING",
             nightMode: snapshot.nightMode ?? false,
-            updatedAt: Date()
+            updatedAt: Date(),
+            ramUsage: snapshot.memory?.percent,
+            audioMuted: snapshot.peripherals?.audioMuted,
+            screenOff: snapshot.peripherals?.screenOff
         )
     }
 }
@@ -75,16 +78,46 @@ struct KixouPcNightModeIntent: LiveActivityIntent {
     }
 }
 
-/// "Éco" / "Stock": switches the PC between ULTRA_ECO and STOCK_GAMING.
+/// "Éco" / "Stock": switches the PC between an eco profile and STOCK_GAMING.
 struct KixouPcProfileToggleIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Profil éco"
     static var description = IntentDescription("Passe le PC en profil éco ou stock depuis la Dynamic Island.")
 
     func perform() async throws -> some IntentResult {
         let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.profile ?? ""
-        let target = current == "ULTRA_ECO" ? "STOCK_GAMING" : "ULTRA_ECO"
+        let target = current == "STOCK_GAMING" ? "ULTRA_ECO" : "STOCK_GAMING"
         await KixouPcIntentRunner.perform(optimistic: { $0.profile = target }) {
             try await KixouControlClient.post("/api/profile", body: ["profile": target])
+        }
+        return .result()
+    }
+}
+
+/// "Son": mutes or unmutes the PC from the Dynamic Island.
+struct KixouPcAudioIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Son du PC"
+    static var description = IntentDescription("Coupe ou rétablit le son du PC depuis la Dynamic Island.")
+
+    func perform() async throws -> some IntentResult {
+        let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.audioMuted ?? false
+        let target = !current
+        await KixouPcIntentRunner.perform(optimistic: { $0.audioMuted = target }) {
+            try await KixouControlClient.post("/api/peripherals/audio", body: ["enabled": target])
+        }
+        return .result()
+    }
+}
+
+/// "Écran": turns the PC monitors off or back on from the Dynamic Island.
+struct KixouPcScreenIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Écran du PC"
+    static var description = IntentDescription("Éteint ou rallume les écrans du PC depuis la Dynamic Island.")
+
+    func perform() async throws -> some IntentResult {
+        let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.screenOff ?? false
+        let target = !current
+        await KixouPcIntentRunner.perform(optimistic: { $0.screenOff = target }) {
+            try await KixouControlClient.post(target ? "/api/display/screen-off" : "/api/display/screen-on")
         }
         return .result()
     }
@@ -98,6 +131,25 @@ struct KixouPcLockIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         await KixouPcIntentRunner.perform {
             try await KixouControlClient.post("/api/system/lock")
+        }
+        return .result()
+    }
+}
+
+/// "Réessayer": reads the PC again while the Dynamic Island shows it offline.
+struct KixouPcRefreshIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Réessayer"
+    static var description = IntentDescription("Relit l'état du PC depuis la Dynamic Island.")
+
+    func perform() async throws -> some IntentResult {
+        if let fresh = await KixouPcIntentRunner.freshState() {
+            await KixouPcLiveActivity.force(fresh)
+        } else {
+            var failed = Activity<KixouPcActivityAttributes>.activities.first?.content.state
+                ?? KixouPcActivityAttributes.ContentState.offline
+            failed.connected = false
+            failed.updatedAt = Date()
+            await KixouPcLiveActivity.force(failed)
         }
         return .result()
     }

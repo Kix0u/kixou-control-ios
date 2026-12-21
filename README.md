@@ -362,8 +362,10 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
   jeton se saisissent directement dans la configuration du widget.
 - **Contrôles du Centre de contrôle** : verrouiller le PC, basculer le mode nuit
   (état réel synchronisé avec le PC) et appliquer le profil `ULTRA_ECO`.
-- **Live Activity** : compte à rebours de l'arrêt programmé sur l'écran verrouillé
-  et dans la Dynamic Island ; elle disparaît à l'annulation ou au redémarrage.
+- **Live Activity** : « PC en direct » dans la Dynamic Island et sur l'écran
+  verrouillé (CPU, GPU, RAM, température, watts, Mode nuit, Éco/Stock, Son,
+  Écran, Verrouiller, bouton Réessayer hors ligne, alerte chaleur) et compte à
+  rebours de l'arrêt programmé avec bouton Annuler.
 - **Siri / Raccourcis** : « État du PC », « Verrouille le PC », « Éteins le PC »
   (confirmation obligatoire), « Active le mode nuit ».
 - **Appairage** : *Réglages → Scanner le QR d'appairage* lit l'URL `?token=…`

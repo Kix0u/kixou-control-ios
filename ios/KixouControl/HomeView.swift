@@ -116,7 +116,7 @@ struct HomeView: View {
         } header: {
             Text("Live Activity")
         } footer: {
-            Text("CPU, GPU, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock et Verrouiller.")
+            Text("CPU, GPU, RAM, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock, Son, Écran et Verrouiller. Hors ligne : bouton Réessayer. L'arrêt programmé s'annule aussi depuis l'îlot.")
         }
     }
 

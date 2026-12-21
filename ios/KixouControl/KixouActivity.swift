@@ -9,6 +9,8 @@ struct KixouActivityAttributes: ActivityAttributes {
         var deadline: Date
         /// Libellé affiché dans la Live Activity.
         var label: String
+        /// Dernier échec du bouton « Annuler » ; nil sinon.
+        var cancelError: String? = nil
     }
 
     /// "shutdown" aujourd'hui, extensible (watchdog, upload…).
@@ -63,6 +65,12 @@ struct KixouPcActivityAttributes: ActivityAttributes {
         var nightMode: Bool
         /// When the state was read, so old data is easy to spot.
         var updatedAt: Date
+        /// RAM use in percent; nil on an older activity state.
+        var ramUsage: Double? = nil
+        /// True when the PC sound is muted.
+        var audioMuted: Bool? = nil
+        /// True when the PC monitors are off.
+        var screenOff: Bool? = nil
 
         static let offline = ContentState(
             connected: false, cpuUsage: nil, gpuUsage: nil, cpuTemp: nil,

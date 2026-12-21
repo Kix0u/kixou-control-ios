@@ -671,6 +671,7 @@ class PeripheralManager:
             "bluetooth_disabled": self._bluetooth_disabled,
             "webcam_disabled": self._webcam_disabled,
             "audio_muted": self._audio_muted,
+            "screen_off": bool(self._screen_off),
             "rgb_blackout": self._rgb_blackout_active,
             "refresh_rate_60hz": self._refresh_rate_60hz,
             "eco_extras": self._eco_extras_active,
