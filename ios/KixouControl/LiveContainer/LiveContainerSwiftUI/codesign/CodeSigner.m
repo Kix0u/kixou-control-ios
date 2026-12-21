@@ -6,6 +6,7 @@
 //
 
 #import "CodeSigner.h"
+#import "../Utilities/LCUtils.h" // LCMachOUtils.h: LCParseMachO
 #import <Security/Security.h>
 #import "SecCodeSigner.h"
 #import "SecStaticCode.h"
