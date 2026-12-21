@@ -1,0 +1,339 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Écran LiveContainer : certificat de signature, apps invitées et import d'IPA.
+struct LiveContainerView: View {
+    @ObservedObject private var store = LiveContainerStore.shared
+    @State private var importing = false
+
+    var body: some View {
+        List {
+            certificateSection
+            appsSection
+            helpSection
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("LiveContainer")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    importing = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .disabled(store.busyMessage != nil)
+                .accessibilityLabel("Importer un IPA")
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.ipa]) { result in
+            if case .success(let url) = result {
+                Task { await store.install(from: url) }
+            }
+        }
+        .overlay {
+            if let message = store.busyMessage {
+                LiveContainerBusyOverlay(message: message)
+            }
+        }
+        .onAppear { store.refresh(showBootError: true) }
+        .refreshable { await store.refresh() }
+        .alert(store.alertTitle, isPresented: alertBinding) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.alertMessage ?? "")
+        }
+    }
+
+    private var alertBinding: Binding<Bool> {
+        Binding(get: { store.alertMessage != nil }, set: { if !$0 { store.alertMessage = nil } })
+    }
+
+    @ViewBuilder
+    private var certificateSection: some View {
+        Section {
+            certificateRow
+            Button("Utiliser le certificat de signature") {
+                store.applyControlCenterCertificate()
+            }
+            .disabled(store.busyMessage != nil)
+        } header: {
+            Text("Certificat")
+        } footer: {
+            Text("Reprend le certificat choisi dans Control Center › Certificats. Chaque app invitée est signée avec lui avant son lancement.")
+        }
+    }
+
+    @ViewBuilder
+    private var certificateRow: some View {
+        switch store.certificateState {
+        case .ready(let team, let name):
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(KixouTheme.green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Certificat prêt")
+                        .font(.body)
+                        .foregroundStyle(KixouTheme.text)
+                    Text("\(name) · équipe \(team)")
+                        .font(.caption)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
+            }
+        case .missing:
+            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe-le dans Control Center › Certificats, puis reviens ici.")
+        case .mismatch(let team, let expected):
+            SideMessageCard(text: "Le certificat enregistré appartient à l'équipe \(team), pas à celle de Control Center (\(expected)).")
+        }
+    }
+
+    @ViewBuilder
+    private var appsSection: some View {
+        Section {
+            if store.apps.isEmpty {
+                Text("Aucune app invitée. Importe un fichier .ipa non chiffré pour le lancer sans l'installer.")
+                    .font(.subheadline)
+                    .foregroundStyle(KixouTheme.secondary)
+            } else {
+                ForEach(store.apps) { app in
+                    NavigationLink {
+                        LiveContainerAppDetailView(appID: app.id)
+                    } label: {
+                        LiveContainerAppRow(app: app)
+                    }
+                }
+            }
+            Button {
+                importing = true
+            } label: {
+                Label("Importer un IPA", systemImage: "square.and.arrow.down")
+            }
+            .disabled(store.busyMessage != nil)
+        } header: {
+            Text("Apps invitées")
+        } footer: {
+            if !store.apps.isEmpty {
+                Text("\(store.apps.count) app\(store.apps.count > 1 ? "s" : "") dans Fichiers › Control Center › Applications.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var helpSection: some View {
+        Section {
+            Text("L'app invitée s'exécute à la place de Control Center, avec son propre stockage. Pour revenir à Control Center, force sa fermeture dans le sélecteur d'apps puis rouvre-le.")
+                .font(.subheadline)
+                .foregroundStyle(KixouTheme.secondary)
+            Text("Les apps invitées tournent sans JIT, signées avec le certificat enregistré. Les apps 32 bits, chiffrées ou achetées sur l'App Store ne sont pas prises en charge.")
+                .font(.subheadline)
+                .foregroundStyle(KixouTheme.secondary)
+        } header: {
+            Text("Fonctionnement")
+        }
+    }
+}
+
+/// Détail d'une app invitée : lancement, re-signature, données et suppression.
+struct LiveContainerAppDetailView: View {
+    let appID: String
+    @ObservedObject private var store = LiveContainerStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmReset = false
+    @State private var confirmDelete = false
+
+    private var app: GuestApp? {
+        store.apps.first { $0.id == appID }
+    }
+
+    var body: some View {
+        List {
+            if let app {
+                headerSection(app)
+                if !app.isSupported {
+                    Section {
+                        SideMessageCard(text: "Cette app a besoin de JIT ou d'un émulateur 32 bits. Control Center ne les gère pas : elle ne peut pas être lancée.")
+                    }
+                }
+                actionsSection(app)
+                dangerSection
+            } else {
+                Text("Cette app n'est plus installée.")
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle(app?.name ?? "App invitée")
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay {
+            if let message = store.busyMessage {
+                LiveContainerBusyOverlay(message: message)
+            }
+        }
+        .onAppear { store.refresh() }
+        .confirmationDialog("Réinitialiser les données de cette app ?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Réinitialiser", role: .destructive) {
+                store.resetData(appID: appID)
+            }
+        } message: {
+            Text("Documents, réglages et caches de l'app sont effacés. L'app reste installée.")
+        }
+        .confirmationDialog("Supprimer cette app invitée ?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                store.removeApp(appID: appID)
+                dismiss()
+            }
+        } message: {
+            Text("L'app et ses données sont supprimées de Control Center.")
+        }
+        .alert(store.alertTitle, isPresented: alertBinding) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.alertMessage ?? "")
+        }
+    }
+
+    private var alertBinding: Binding<Bool> {
+        Binding(get: { store.alertMessage != nil }, set: { if !$0 { store.alertMessage = nil } })
+    }
+
+    @ViewBuilder
+    private func headerSection(_ app: GuestApp) -> some View {
+        Section {
+            HStack(spacing: 14) {
+                LiveContainerAppIcon(app: app, size: 56)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(app.name)
+                        .font(.headline)
+                        .foregroundStyle(KixouTheme.text)
+                    Text("v\(app.version) · \(app.bundleID)")
+                        .font(.caption)
+                        .foregroundStyle(KixouTheme.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+            LabeledContent("Dernier lancement") {
+                Text(app.lastLaunched?.formatted(date: .abbreviated, time: .shortened) ?? "Jamais")
+            }
+            LabeledContent("Conteneur") {
+                Text(app.dataUUID ?? "—")
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+            }
+        } header: {
+            Text("App")
+        }
+    }
+
+    @ViewBuilder
+    private func actionsSection(_ app: GuestApp) -> some View {
+        Section {
+            Button {
+                store.launch(appID: app.id)
+            } label: {
+                Label("Lancer", systemImage: "play.fill")
+            }
+            .disabled(!app.isSupported || store.busyMessage != nil || !store.certificateState.isReady)
+            Button {
+                store.resignApp(appID: app.id)
+            } label: {
+                Label("Ré-signer", systemImage: "signature")
+            }
+            .disabled(store.busyMessage != nil || !store.certificateState.isReady)
+        } header: {
+            Text("Actions")
+        } footer: {
+            Text(certificateHint)
+        }
+    }
+
+    private var dangerSection: some View {
+        Section {
+            Button("Réinitialiser les données", role: .destructive) {
+                confirmReset = true
+            }
+            .disabled(store.busyMessage != nil)
+            Button("Supprimer l'app", role: .destructive) {
+                confirmDelete = true
+            }
+            .disabled(store.busyMessage != nil)
+        } header: {
+            Text("Données et suppression")
+        }
+    }
+
+    private var certificateHint: String {
+        switch store.certificateState {
+        case .ready:
+            return "L'app est signée avec le certificat enregistré quand sa signature n'est plus valide."
+        case .missing:
+            return "Enregistre un certificat dans la section Certificat pour lancer ou ré-signer une app."
+        case .mismatch(let team, let expected):
+            return "Le certificat enregistré (équipe \(team)) n'a pas la même équipe que Control Center (\(expected))."
+        }
+    }
+}
+
+/// Icône d'une app invitée : icône de l'app, ou tuile générique sinon.
+struct LiveContainerAppIcon: View {
+    let app: GuestApp
+    var size: CGFloat = 40
+
+    var body: some View {
+        Group {
+            if let icon = app.icon {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: size * 0.44, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(KixouTheme.purple)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+    }
+}
+
+/// Ligne d'une app invitée dans la liste.
+struct LiveContainerAppRow: View {
+    let app: GuestApp
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LiveContainerAppIcon(app: app)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.name)
+                    .foregroundStyle(KixouTheme.text)
+                    .lineLimit(1)
+                Text(app.isSupported ? "v\(app.version)" : "JIT ou 32 bits requis")
+                    .font(.caption)
+                    .foregroundStyle(app.isSupported ? KixouTheme.secondary : KixouTheme.orange)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Voile de progression pendant un import, une signature ou un lancement.
+struct LiveContainerBusyOverlay: View {
+    let message: String
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            VStack(spacing: 12) {
+                ProgressView()
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(KixouTheme.text)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(20)
+            .frame(maxWidth: 260)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+}

@@ -17,6 +17,14 @@ struct AutreView: View {
                                  icon: "square.and.arrow.down.on.square",
                                  tone: .cyan)
                 }
+                NavigationLink {
+                    LiveContainerView()
+                } label: {
+                    KixouLinkRow(title: "LiveContainer",
+                                 subtitle: "Lancer des apps iOS invitées sans les installer",
+                                 icon: "shippingbox",
+                                 tone: .purple)
+                }
             } header: {
                 Text("Modules")
             }

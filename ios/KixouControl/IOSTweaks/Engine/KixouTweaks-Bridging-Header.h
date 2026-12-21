@@ -22,4 +22,11 @@
 #import "KITHelpers.h"
 #import "KITMobileAsset.h"
 
+// LiveContainer (fusion) : hôte d'apps invitées. Chemins relatifs à ce dossier.
+#import "../../LiveContainer/LCBootstrap.h"
+#import "../../LiveContainer/KixouLiveContainerGlue.h"
+#import "../../LiveContainer/LiveContainer/LCSharedUtils.h"
+#import "../../LiveContainer/LiveContainerSwiftUI/Models/LCAppInfo.h"
+#import "../../LiveContainer/LiveContainerSwiftUI/Utilities/LCUtils.h"
+
 #endif /* KixouTweaks_Bridging_Header_h */

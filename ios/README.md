@@ -216,6 +216,45 @@ route `/api/tweaks*` n'existe plus.
   4.1, ces écrans sont fusionnés avec WorkSlop dans le hub unique `Tweaks`
   (`IOSTweaksHomeView`).
 
+## LiveContainer (4.4)
+
+Le module `ios/KixouControl/LiveContainer/` fusionne le code de
+[LiveContainer](https://github.com/LiveContainer/LiveContainer) (AGPL-3.0,
+voir `LiveContainer/LICENSE`, `LiveContainer/LICENSES/` et
+`LiveContainer/ThirdPartyNotices.txt`) pour lancer des apps iOS invitées
+depuis Control Center sans les installer.
+
+- **Écran** : `Autre › LiveContainer` (`LiveContainerView`) affiche l'état du
+  certificat, la liste des apps invitées et l'import d'IPA ; le détail d'une
+  app propose Lancer, Ré-signer, Réinitialiser les données et Supprimer.
+- **Lancement** : `main.swift` appelle `KixouLiveContainerBoot` avant
+  `KixouControlApp.main()`. « Lancer » patche et signe l'app
+  (`LCAppInfo.patchExecAndSignIfNeed` + `CodeSigner`), écrit `selected` et
+  `selectedContainer` puis demande à iOS de relancer Control Center : le
+  processus est tué et le boot démarre l'app invitée (sans JIT). Pour revenir
+  à Control Center, forcer sa fermeture dans le sélecteur d'apps puis le
+  rouvrir. Une erreur de lancement est enregistrée sous `error` et affichée au
+  démarrage suivant de l'interface.
+- **Certificat** : « Utiliser le certificat de signature » reprend le
+  certificat coché dans Control Center › Certificats (`SigningIdentityStore`)
+  et l'enregistre (`LCCertificateData`, `LCCertificatePassword`) après
+  contrôle de l'équipe (`LCSharedUtils.teamIdentifier()`). Obligatoire depuis
+  iOS 26.
+- **Stockage** : apps dans `Documents/Applications/<bundleid>.app`, conteneurs
+  dans `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData,
+  tmp, `LCContainerInfo.plist`), tweaks dans `Documents/Tweaks` (visible dans
+  Fichiers › Control Center).
+- **Dépendances** : litehook (MIT, `litehook.c` compilé dans l'app),
+  TweakLoader (cible `library.dynamic` embarquée dans `Frameworks/`, jamais
+  liée à l'app), `CydiaSubstrate.framework` (ElleKit) et SwiftASN1 1.6.0 pour
+  les certificats PKCS#12.
+- **Non inclus** : multitâche, LiveProcess, SideStore intégré,
+  ShareExtension, LaunchAppExtension, JIT et émulateur 32 bits ; les apps
+  32 bits, chiffrées ou achetées sur l'App Store sont refusées.
+- **Limite de test** : la CI compile seulement (build non signé) ; le
+  lancement réel d'une app invitée, la signature et les tweaks ne sont pas
+  vérifiés par la CI.
+
 ## WorkSlop (2.4)
 
 Le module **WorkSlop** (`ios/KixouControl/WorkSlop/`, hub et routes dans

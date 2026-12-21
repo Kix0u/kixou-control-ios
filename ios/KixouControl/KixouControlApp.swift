@@ -1,6 +1,7 @@
 import SwiftUI
 
-@main
+// L'entrée du processus est main.swift : LiveContainer démarre d'abord (app
+// invitée ou non), puis appelle KixouControlApp.main() pour l'interface.
 struct KixouControlApp: App {
     @UIApplicationDelegateAdaptor(KixouAppDelegate.self) private var appDelegate
     @StateObject private var api = KixouAPI()

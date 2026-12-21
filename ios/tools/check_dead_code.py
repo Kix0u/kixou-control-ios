@@ -2,8 +2,10 @@
 """Garde-fou anti-code mort pour les sources Swift de Kixou Control.
 
 Liste les vues, types, routes et fonctions sans référence dans le code de
-l'app. Les déclarations de SideInstaller/ios-app sont ignorées (copie de
-l'amont), mais ses fichiers compilés comptent comme références.
+l'app. Les déclarations des dossiers vendored (SideInstaller/ios-app et le
+code amont de LiveContainer) sont ignorées, mais leurs fichiers compilés
+comptent comme références. La colle Kixou de LiveContainer
+(LiveContainerStore.swift, LiveContainerView.swift) reste analysée.
 Code de sortie : 1 si un symbole orphelin est trouvé, 0 sinon.
 """
 
@@ -16,7 +18,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "ios" / "KixouControl"
 WIDGETS = ROOT / "ios" / "KixouWidgets"
-VENDORED = (APP / "SideInstaller" / "ios-app").resolve()
+VENDORED = tuple(
+    (APP / path).resolve()
+    for path in (
+        "SideInstaller/ios-app",
+        "LiveContainer/LiveContainer",
+        "LiveContainer/LiveContainerSwiftUI",
+        "LiveContainer/litehook",
+        "LiveContainer/TweakLoader",
+    )
+)
 
 # Méthodes exigées par UIKit, SwiftUI, Codable, XCTest ou appelées par le système.
 SKIP_FUNCTIONS = {
@@ -138,7 +149,7 @@ def swift_files(base: Path, include_vendored: bool = False) -> list[Path]:
     result = []
     for path in sorted(base.rglob("*.swift")):
         resolved = path.resolve()
-        if not include_vendored and (resolved == VENDORED or VENDORED in resolved.parents):
+        if not include_vendored and any(resolved == vendored or vendored in resolved.parents for vendored in VENDORED):
             continue
         result.append(path)
     return result

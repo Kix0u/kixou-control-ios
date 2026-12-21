@@ -1,0 +1,33 @@
+LiveContainer dans Kixou Control Center — notices tierces
+==========================================================
+
+Ce dossier embarque du code repris de projets tiers. Les textes complets des
+licences sont dans LICENSES/.
+
+LiveContainer (https://github.com/LiveContainer/LiveContainer)
+  Fichiers : LiveContainer/LiveContainer/ (dont LivePlugInSupport/),
+             LiveContainer/LiveContainerSwiftUI/
+             (LCAppInfo, CodeSigner, PKCS12Parser, PKCS12Crypto, SecCodeSigner,
+             SecStaticCode, CSCommon, AppleCerts), LiveContainer/TweakLoader/,
+             Resources/Frameworks/CydiaSubstrate.framework/
+  Licence : GNU Affero General Public License v3.0 (AGPL-3.0)
+            LICENSES/LiveContainer-AGPL-3.0.txt
+
+  Adaptations Kixou Control (voir les commentaires « Kixou Control » dans les
+  fichiers) : point d'entrée KixouLiveContainerBoot (sans SideStore intégré,
+  LiveProcess, multitâche ni plusieurs copies), LCUtils réduit à la signature,
+  repli du dossier partagé vers Documents/LiveContainerShared, messages
+  d'erreur traduits en français. Le code source correspondant est distribué
+  dans ce dépôt.
+
+litehook (https://github.com/opa334/litehook)
+  Fichiers : LiveContainer/litehook/
+  Licence : MIT — LICENSES/litehook-MIT.txt
+
+CydiaSubstrate (ElleKit, https://github.com/tealbathingsuit/ellekit)
+  Fichiers : Resources/Frameworks/CydiaSubstrate.framework/
+  Licence : LICENSES/CydiaSubstrate-ElleKit.txt
+
+SwiftASN1 (https://github.com/apple/swift-asn1)
+  Dépendance Swift Package (version exacte 1.6.0), non recopiée dans le dépôt.
+  Licence : Apache License 2.0 avec Runtime Library Exception.

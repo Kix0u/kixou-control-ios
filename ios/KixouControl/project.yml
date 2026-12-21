@@ -12,10 +12,15 @@ settings:
     SWIFT_VERSION: "5.0"
 packages:
   # ZIPFoundation: reads .passthm passcode themes and .tendies packages
-  # (WorkSlop tab: AirFlit + PosterBoard).
+  # (WorkSlop tab: AirFlit + PosterBoard), and unzips guest IPAs (LiveContainer).
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation.git
     from: 0.9.0
+  # SwiftASN1: parses PKCS#12 certificates for LiveContainer's code signer,
+  # same exact version as upstream LiveContainer.
+  SwiftASN1:
+    url: https://github.com/apple/swift-asn1.git
+    exactVersion: 1.6.0
 targets:
   KixouControl:
     type: application
@@ -51,6 +56,13 @@ targets:
           - SideInstaller/ios-app/Info.plist
           - SideInstaller/ios-app/SideInstallerApp.swift
           - SideInstaller/ios-app/Assets.xcassets
+          # LiveContainer (merge, AGPL-3.0): upstream guest-app host. Its license,
+          # notices and the TweakLoader sources (separate target) are not app
+          # resources; CydiaSubstrate.framework is embedded as a framework.
+          - LiveContainer/TweakLoader
+          - LiveContainer/Resources
+          - LiveContainer/LICENSES
+          - LiveContainer/ThirdPartyNotices.txt
       - path: WorkSlop/iOS18Icons
         type: folder
       - path: IOSTweaks/Resources/VideoCAML
@@ -70,17 +82,32 @@ targets:
       - sdk: libsqlite3.tbd
       - package: ZIPFoundation
       - framework: WorkSlop/Frameworks/AirliftFFI.xcframework
+      # LiveContainer: guest apps dlopen TweakLoader from Frameworks/, so it is
+      # built as its own dylib and copied there (never linked into Control Center).
+      # CydiaSubstrate (ElleKit) follows so injected tweaks load under the same
+      # signature. SwiftASN1 feeds the PKCS#12 code signer.
+      - target: TweakLoader
+        link: false
+        embed: true
+        copy:
+          destination: frameworks
+      - framework: LiveContainer/Resources/Frameworks/CydiaSubstrate.framework
+        link: false
+        embed: true
+        codeSign: true
+      - package: SwiftASN1
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "43"
+        CURRENT_PROJECT_VERSION: "44"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
         SWIFT_OBJC_BRIDGING_HEADER: IOSTweaks/Engine/KixouTweaks-Bridging-Header.h
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/IOSTweaks/Engine"
+        # LiveContainer: headers of the vendored guest host and its signer.
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/IOSTweaks/Engine $(SRCROOT)/LiveContainer/LiveContainer $(SRCROOT)/LiveContainer/LiveContainer/Tweaks $(SRCROOT)/LiveContainer/LiveContainerSwiftUI/Utilities $(SRCROOT)/LiveContainer/LiveContainerSwiftUI/codesign $(SRCROOT)/LiveContainer/litehook/external/include $(SRCROOT)/LiveContainer/litehook/src"
         # Side Installer: idevice's static library pulls in C++ (aws-lc). The
         # Rust FFI is linked straight from its built xcframework slice and
         # imported through the copied rust-core/include/module.modulemap:
@@ -94,6 +121,36 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: KixouControl.entitlements
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      # LiveContainer: guest apps load TweakLoader.dylib and CydiaSubstrate from
+      # Frameworks/. Fail loudly if the embed phase did not place them.
+      - name: Vérifie les dylibs LiveContainer
+        script: |
+          set -e
+          FW="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+          for f in "$FW/TweakLoader.dylib" "$FW/CydiaSubstrate.framework/CydiaSubstrate"; do
+            if [ ! -f "$f" ]; then
+              echo "error: fichier LiveContainer absent du bundle : $f"
+              exit 1
+            fi
+          done
+        basedOnDependencyAnalysis: false
+  TweakLoader:
+    type: library.dynamic
+    platform: iOS
+    sources:
+      - path: LiveContainer/TweakLoader
+    settings:
+      base:
+        # Injected into guest apps by LCBootstrap (LC_LOAD_DYLIB), never linked
+        # into Control Center. Private classes are resolved in the guest process.
+        PRODUCT_NAME: TweakLoader
+        EXECUTABLE_PREFIX: ""
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/LiveContainer/LiveContainer $(SRCROOT)/LiveContainer/LiveContainer/Tweaks"
+        OTHER_LDFLAGS: "-Wl,-U,_OBJC_CLASS_$_FBSSceneParameters -Wl,-U,_OBJC_CLASS_$_LSApplicationWorkspace -Wl,-U,_OBJC_CLASS_$_DOCConfiguration"
   SideInstallerLiveActivity:
     type: app-extension
     platform: iOS
@@ -109,7 +166,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.LiveActivity
         PRODUCT_NAME: SideInstallerLiveActivity
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "43"
+        CURRENT_PROJECT_VERSION: "44"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: SideInstaller/ios-live-activity/Info.plist
@@ -144,7 +201,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "43"
+        CURRENT_PROJECT_VERSION: "44"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

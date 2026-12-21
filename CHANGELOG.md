@@ -6,6 +6,57 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### Fusion de LiveContainer — hôte d'apps invitées (4.4, build 44)
+
+- **LiveContainer fusionné** : le code de l'hôte d'apps de
+  [LiveContainer](https://github.com/LiveContainer/LiveContainer) (AGPL-3.0)
+  est copié dans `ios/KixouControl/LiveContainer/` : boot `LCBootstrap`,
+  patch Mach-O `LCMachOUtils`, `LCSharedUtils`, hooks `Tweaks` (UserDefaults,
+  Keychain, fichiers, dyld, bundle), `dyld_bypass_validation`, litehook (MIT),
+  TweakLoader, `LCAppInfo`, `CodeSigner` et le parseur PKCS#12 (SwiftASN1
+  1.6.0). Licences et notices dans `LiveContainer/LICENSE`,
+  `LiveContainer/LICENSES/` et `LiveContainer/ThirdPartyNotices.txt`.
+- **Entrée du processus** : `main.swift` appelle `KixouLiveContainerBoot`
+  (adaptation de `LiveContainerMain` : pas de SideStore intégré, de
+  LiveProcess, de multitâche ni de plusieurs copies) puis
+  `KixouControlApp.main()` quand aucune app invitée n'est demandée. En mode
+  invité, le processus devient l'app invitée (sans JIT).
+- **Écran `Autre › LiveContainer`** (`LiveContainerView`,
+  `LiveContainerAppDetailView`, `LiveContainerStore`) : état du certificat,
+  import d'IPA (ZIPFoundation, remplace libarchive), liste des apps invitées
+  avec icône, version et dernier lancement ; détail avec Lancer, Ré-signer,
+  Réinitialiser les données et Supprimer. L'erreur d'un lancement invité raté
+  est relue dans `UserDefaults` et affichée en français.
+- **Signature** : « Utiliser le certificat de signature » reprend le
+  certificat coché dans Control Center › Certificats
+  (`SigningIdentityStore`), vérifie que son équipe est celle de Control Center
+  (`LCSharedUtils.teamIdentifier()`) puis l'enregistre dans la suite App Group
+  et les défauts standard (`LCCertificateData`, `LCCertificatePassword`).
+  Chaque app est patchée et signée avec `LCAppInfo.patchExecAndSignIfNeed`
+  avant son lancement (certificat obligatoire depuis iOS 26).
+- **Stockage invité** : `Documents/Applications/<bundleid>.app`,
+  `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData, tmp,
+  `LCContainerInfo.plist` sans isolation Keychain), `Documents/Tweaks`.
+- **TweakLoader et CydiaSubstrate** : nouvelle cible `TweakLoader`
+  (`library.dynamic`, non liée à l'app, embarquée dans `Frameworks/`) et
+  `CydiaSubstrate.framework` (ElleKit) embarqué et signé ; un script de build
+  vérifie leur présence dans le bundle. Le repli de `LAAppGroupPath` crée
+  `Documents/LiveContainerShared` si l'App Group n'est pas accordé.
+- **Info.plist** : descriptions d'usage manquantes pour les apps invitées
+  (micro, contacts, calendriers, rappels, photothèque, mouvement, Bluetooth,
+  reconnaissance vocale, Apple Music, santé, Maison, Siri, alarmes, suivi,
+  Nearby Interaction, etc.) en français ; ATS inchangé.
+- **Garde-fou** : `check_dead_code.py` ignore les déclarations du code amont
+  de LiveContainer (dossiers `LiveContainer/LiveContainer`,
+  `LiveContainerSwiftUI`, `litehook`, `TweakLoader`) mais continue d'analyser
+  la colle Kixou (`LiveContainerStore.swift`, `LiveContainerView.swift`).
+- **Non inclus** : multitâche, LiveProcess, SideStore intégré,
+  ShareExtension, LaunchAppExtension, JIT et émulateur 32 bits ; les apps
+  32 bits, chiffrées ou achetées sur l'App Store sont refusées. Comportement
+  réel (lancement d'une app invitée, signature, tweaks) non testé : la CI
+  compile seulement, sans signature.
+- **Version** : app + widget + Live Activity **4.4** (build 44).
+
 ### Entitlement MobileAsset pour Apple Intelligence (4.4, build 43)
 
 - **Entitlement privé** : `KixouControl.entitlements` déclare

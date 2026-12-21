@@ -90,6 +90,54 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID protège les actions critiques : arrêt, redémarrage, mise en veille et fermeture de processus.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Une app invitée utilise les alarmes pour créer des alarmes et des minuteurs.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Une app invitée accède à Apple Music pour lire ou gérer ta médiathèque.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Une app invitée utilise le Bluetooth pour se connecter à des appareils proches.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>Une app invitée utilise le Bluetooth pour se connecter à des appareils proches.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Une app invitée accède aux calendriers pour lire et modifier tes événements.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Une app invitée ajoute des événements à tes calendriers.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Une app invitée accède à tes contacts pour afficher ou partager des fiches.</string>
+	<key>NSFallDetectionUsageDescription</key>
+	<string>Une app invitée utilise la détection de chute.</string>
+	<key>NSGKFriendListUsageDescription</key>
+	<string>Une app invitée accède à ta liste d'amis Game Center.</string>
+	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
+	<string>Une app invitée accède à tes dossiers médicaux.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Une app invitée lit tes données de santé et d'activité.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Une app invitée ajoute des données à Santé.</string>
+	<key>NSHomeKitUsageDescription</key>
+	<string>Une app invitée contrôle tes accessoires Maison.</string>
+	<key>NSIdentityUsageDescription</key>
+	<string>Une app invitée accède à ton identifiant Apple.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Une app invitée utilise ta position.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Une app invitée utilise le micro pour enregistrer ou appeler.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Une app invitée accède aux données de mouvement pour compter tes pas ou tes activités.</string>
+	<key>NSNearbyInteractionUsageDescription</key>
+	<string>Une app invitée utilise Nearby Interaction pour se localiser avec des appareils compatibles U1 ou U2.</string>
+	<key>NSNearbyInteractionAllowOnceUsageDescription</key>
+	<string>Une app invitée utilise Nearby Interaction pour se localiser avec des appareils compatibles U1 ou U2.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Une app invitée accède à ta photothèque pour lire ou importer des photos.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Une app invitée accède aux rappels pour lire et modifier tes listes.</string>
+	<key>NSSiriUsageDescription</key>
+	<string>Une app invitée utilise Siri pour exécuter des raccourcis.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Une app invitée utilise la reconnaissance vocale pour transcrire ta voix.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Une app invitée demande à suivre ton activité dans d'autres apps et sites.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La caméra sert à scanner le QR code d'appairage affiché par le PC.</string>
 	<key>NSSupportsLiveActivities</key>

@@ -156,6 +156,12 @@ jobs:
           grep "Payload/KixouControl.app/PlugIns/SideInstallerLiveActivity.appex/SideInstallerLiveActivity" ipa-contents.txt \
             && echo "[+] Side Installer Live Activity extension embedded" \
             || { echo "::error::Side Installer Live Activity extension missing from the IPA"; exit 1; }
+          grep "Payload/KixouControl.app/Frameworks/TweakLoader.dylib" ipa-contents.txt \
+            && echo "[+] LiveContainer TweakLoader embedded" \
+            || { echo "::error::TweakLoader.dylib missing from the IPA"; exit 1; }
+          grep "Payload/KixouControl.app/Frameworks/CydiaSubstrate.framework/CydiaSubstrate" ipa-contents.txt \
+            && echo "[+] LiveContainer CydiaSubstrate embedded" \
+            || { echo "::error::CydiaSubstrate missing from the IPA"; exit 1; }
 
       - name: Upload KixouControl.ipa
         uses: actions/upload-artifact@v4
