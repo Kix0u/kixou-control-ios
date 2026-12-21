@@ -183,7 +183,10 @@ route `/api/tweaks*` n'existe plus.
   liste les `.asset` par accès direct ou pathleak, puis tente la suppression
   (`MAAsset purgeSync`, suppression des `.asset` si l'accès est accordé, repli
   `ResetAssetSets` via UnifiedAssetFramework) avec rapport par étape et repli
-  documenté (langue Siri).
+  documenté (langue Siri). `KixouControl.entitlements` déclare l'entitlement
+  privé `com.apple.private.assets.accessible-asset-types` pour les trois types
+  `UAF.FM.*` : inerte sur iOS stock, honoré seulement si la méthode de
+  signature le conserve (TrollStore, jailbreak, profil qui l'accorde).
 - **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
   `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
   `GXEntitlementsReader`, `GXDeviceIdentity`, `GXCustomizationAccess`,

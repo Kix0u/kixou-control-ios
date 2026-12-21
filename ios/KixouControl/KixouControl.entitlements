@@ -8,11 +8,22 @@
 	<array>
 		<string>group.com.kixou.control</string>
 	</array>
-	<!-- WorkSlop tab: private entitlements, inert on stock iOS (honored only
-	     under TrollStore / jailbreak). Unsigned CI builds ignore them. -->
+	<!-- WorkSlop tab + Apple Intelligence: private entitlements, inert on stock
+	     iOS (honored only under TrollStore / jailbreak, or when the signing
+	     method keeps them). Unsigned CI builds ignore them. -->
 	<key>com.apple.private.mobilebackup.allow-full-backup</key>
 	<true/>
 	<key>com.apple.private.lockdown.enable-ssh</key>
 	<true/>
+	<!-- Apple Intelligence: MobileAsset asset types this app may query and
+	     purge. Ignored when the signature does not carry the entitlement; the
+	     screen then behaves as before (file deletion, UAF reset, Siri language
+	     fallback). -->
+	<key>com.apple.private.assets.accessible-asset-types</key>
+	<array>
+		<string>com.apple.MobileAsset.UAF.FM.GenerativeModels</string>
+		<string>com.apple.MobileAsset.UAF.FM.Overrides</string>
+		<string>com.apple.MobileAsset.UAF.FM.Visual</string>
+	</array>
 </dict>
 </plist>

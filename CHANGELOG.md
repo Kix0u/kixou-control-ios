@@ -4,6 +4,20 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-21
+
+### Entitlement MobileAsset pour Apple Intelligence (4.4, build 43)
+
+- **Entitlement privé** : `KixouControl.entitlements` déclare
+  `com.apple.private.assets.accessible-asset-types` pour
+  `com.apple.MobileAsset.UAF.FM.GenerativeModels`, `.Overrides` et `.Visual`.
+  Inerte sur iOS stock (honoré seulement si la méthode de signature le
+  conserve : TrollStore, jailbreak ou profil qui l'accorde) ; les builds CI
+  non signés l'ignorent. Sans entitlement effectif, l'écran Apple Intelligence
+  garde le même comportement (fichiers `.asset`, service UAF, repli langue
+  Siri) et les mêmes codes d'erreur.
+- **Version** : app + widget + Live Activity **4.4** (build 43).
+
 ## 2026-12-20
 
 ### Localise et supprime le paquet Apple Intelligence (4.4, build 42)
