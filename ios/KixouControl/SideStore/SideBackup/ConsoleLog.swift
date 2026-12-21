@@ -67,12 +67,16 @@ final class ConsoleLog: Sendable {
     }
 
     private static func determineLogFileURL() throws -> URL {
-        let appGroup = Bundle.main.altstoreAppGroup
-        // Kixou Control: prefer the sandbox shared directory, since built-in
-        // SideStore has no App Group entitlement to resolve a container.
-        guard let containerURL = FileManager.default.altstoreSharedDirectory
-                ?? appGroup.flatMap({ FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }) else {
-            throw SideBackupError.appGroupContainerUnresolvable(group: appGroup ?? "(nil)")
+        let appGroup = Bundle.main.altstoreAppGroup ?? Bundle.baseAltStoreAppGroupID
+        // Kixou Control: built-in SideStore has no App Group entitlement. The
+        // SideStoreSupport hook resolves the group to Application
+        // Support/SideStoreShared; fall back to that sandbox folder directly
+        // (this module doesn't compile FileManager+SharedDirectories.swift).
+        let fallback = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("SideStoreShared", isDirectory: true)
+        guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+                ?? fallback else {
+            throw SideBackupError.appGroupContainerUnresolvable(group: appGroup)
         }
         let logsDir = containerURL.appendingPathComponent("Logs", isDirectory: true)
         try FileManager.default.createDirectory(at: logsDir, withIntermediateDirectories: true)

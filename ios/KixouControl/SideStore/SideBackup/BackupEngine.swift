@@ -159,6 +159,17 @@ final class BackupEngine: NSObject, Sendable {
     private override init() {
         super.init()
     }
+
+    /// Kixou Control: sandbox shared directory used by built-in SideStore when
+    /// the App Group container can't be resolved (no signed entitlement).
+    private static func kixouSharedFallbackDirectory() -> URL? {
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("SideStoreShared", isDirectory: true)
+        if let directory {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        return directory
+    }
     
     func performBackup(skipNonCopyable: Bool = false, progressHandler: (@Sendable (_ copiedBytes: Int64, _ totalBytes: Int64) -> Void)? = nil) async throws {
         let logger = try ConsoleLog.getConsoleLog()
@@ -167,9 +178,13 @@ final class BackupEngine: NSObject, Sendable {
         }
         
         let altstoreAppGroup = Bundle.main.altstoreAppGroup ?? Bundle.baseAltStoreAppGroupID
-        // Kixou Control: built-in SideStore has no App Group entitlement; use
-        // the sandbox shared directory (falls back inside the fork itself).
-        guard let sharedDirectoryURL = FileManager.default.altstoreSharedDirectory else {
+        // Kixou Control: built-in SideStore has no App Group entitlement. The
+        // SideStoreSupport hook resolves the group to Application
+        // Support/SideStoreShared; fall back to that sandbox folder directly
+        // (this module doesn't compile FileManager+SharedDirectories.swift).
+        let sharedDirectoryURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: altstoreAppGroup)
+            ?? Self.kixouSharedFallbackDirectory()
+        guard let sharedDirectoryURL else {
             throw BackupError(.appGroupNotFound(nil), context: .createBackup)
         }
         
@@ -208,9 +223,10 @@ final class BackupEngine: NSObject, Sendable {
         }
         
         let altstoreAppGroup = Bundle.main.altstoreAppGroup ?? Bundle.baseAltStoreAppGroupID
-        // Kixou Control: built-in SideStore has no App Group entitlement; use
-        // the sandbox shared directory (falls back inside the fork itself).
-        guard let sharedDirectoryURL = FileManager.default.altstoreSharedDirectory else {
+        // Kixou Control: same sandbox fallback as createBackup.
+        let sharedDirectoryURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: altstoreAppGroup)
+            ?? Self.kixouSharedFallbackDirectory()
+        guard let sharedDirectoryURL else {
             throw BackupError(.appGroupNotFound(nil), context: .accessBackup)
         }
         
