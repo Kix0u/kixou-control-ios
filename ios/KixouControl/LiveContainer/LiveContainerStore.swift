@@ -150,32 +150,64 @@ final class LiveContainerStore: ObservableObject {
 
     // MARK: Certificat
 
+    /// Échec de synchronisation du certificat de Control Center.
+    private enum CertificateSyncFailure: LocalizedError {
+        case unreadable(String)
+        case mismatch(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .unreadable(let message), .mismatch(let message): return message
+            }
+        }
+    }
+
+    /// Enregistre le certificat coché dans Control Center › Certificats pour
+    /// LiveContainer (défauts standard et suite de l'app group) et le prépare
+    /// pour le SideStore intégré (`SideStoreCertificateSeeder`), après
+    /// contrôle de l'équipe. Ne montre pas d'alerte : l'appelant décide.
+    @MainActor
+    private func syncSelectedControlCenterCertificate() throws -> (name: String, team: String) {
+        guard let identity = SigningIdentityStore.shared.selected else {
+            throw CertificateSyncFailure.unreadable("Aucun certificat sélectionné dans Control Center › Certificats.")
+        }
+        let files: SigningFiles
+        let data: Data
+        do {
+            files = try SigningIdentityStore.shared.files(for: identity)
+            data = try Data(contentsOf: URL(fileURLWithPath: files.p12Path))
+        } catch {
+            throw CertificateSyncFailure.unreadable(error.localizedDescription)
+        }
+        guard let team = KixouLCCertificateTeamID(data, files.password), !team.isEmpty else {
+            throw CertificateSyncFailure.unreadable("Le certificat n'a pas d'identifiant d'équipe exploitable.")
+        }
+        if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
+            certificateState = .mismatch(team: team, expected: expected)
+            throw CertificateSyncFailure.mismatch("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisis un certificat de la même équipe ou réinstalle Control Center signé avec ce certificat.")
+        }
+        saveCertificate(data: data, password: files.password)
+        _ = SideStoreCertificateSeeder.stageSelectedCertificate()
+        return (identity.info.certificate.name, team)
+    }
+
     /// Reprend le certificat coché dans Control Center › Certificats et
     /// l'enregistre pour LiveContainer (suite de l'app group et défauts
-    /// standard), après contrôle de l'équipe.
+    /// standard) et pour le SideStore intégré, après contrôle de l'équipe.
     @MainActor
     func applyControlCenterCertificate() {
-        guard let identity = SigningIdentityStore.shared.selected else {
+        guard SigningIdentityStore.shared.selected != nil else {
             presentAlert(title: "Aucun certificat",
-                         message: "Importe d'abord un certificat dans Control Center › Certificats, puis reviens ici.")
+                         message: "Importe d'abord un certificat avec « Importer un certificat… », puis reviens ici.")
             return
         }
         do {
-            let files = try SigningIdentityStore.shared.files(for: identity)
-            let data = try Data(contentsOf: URL(fileURLWithPath: files.p12Path))
-            guard let team = KixouLCCertificateTeamID(data, files.password), !team.isEmpty else {
-                throw LiveContainerMessage("Le certificat n'a pas d'identifiant d'équipe exploitable.")
-            }
-            if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
-                certificateState = .mismatch(team: team, expected: expected)
-                presentAlert(title: "Certificat incompatible",
-                             message: "Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisis un certificat de la même équipe ou réinstalle Control Center signé avec ce certificat.")
-                return
-            }
-            saveCertificate(data: data, password: files.password)
+            let synced = try syncSelectedControlCenterCertificate()
             KixouHaptics.success()
             presentAlert(title: "Certificat enregistré",
-                         message: "\(identity.info.certificate.name) · équipe \(team)")
+                         message: "\(synced.name) · équipe \(synced.team) — utilisé par LiveContainer\(Self.hasBuiltInSideStore ? " et le SideStore intégré" : "")")
+        } catch CertificateSyncFailure.mismatch(let message) {
+            presentAlert(title: "Certificat incompatible", message: message)
         } catch {
             presentAlert(title: "Certificat illisible", message: error.localizedDescription)
         }
@@ -392,6 +424,11 @@ final class LiveContainerStore: ObservableObject {
             presentAlert(title: "SideStore absent",
                          message: "Cette version de Control Center n'inclut pas SideStore.")
             return
+        }
+        // Le SideStore intégré reprend le certificat coché dans Control Center
+        // au lancement ; sans certificat coché, il garde celui de son Keychain.
+        if SigningIdentityStore.shared.selected != nil {
+            _ = try? syncSelectedControlCenterCertificate()
         }
         defaults.set("builtinSideStore", forKey: "selected")
         defaults.removeObject(forKey: "selectedContainer")

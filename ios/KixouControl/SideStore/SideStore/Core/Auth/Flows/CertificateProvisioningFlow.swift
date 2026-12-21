@@ -48,7 +48,20 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
     }
     
     private func performCertificateResolution(for team: ALTTeam) async throws -> ALTCertificate? {
+        if CertificateManager.shared.activeCertificate == nil {
+            _ = try? CertificateManager.shared.loadActiveCertificate()
+        }
         let activeCert = CertificateManager.shared.activeCertificate?.certificate
+        
+        // Kixou Control seeds SideStore's Keychain with the certificate chosen in
+        // Control Center and sets this flag. Keep that certificate: fetching,
+        // replacing or requesting one on the portal could revoke it or create a
+        // second certificate for the same Apple ID.
+        if UserDefaults.standard.bool(forKey: "KixouControlCertificateInUse"), let activeCert = activeCert {
+            debugLog("[CertificateProvisioningFlow] Control Center's certificate is in use (serial: \(activeCert.serialNumber)). Bypassing portal fetch, revocation and creation.")
+            return activeCert
+        }
+        
         let isCustomCert = activeCert?.data.map { data in
             let details = parseCertificate(derData: data)
             return !details.subject.contains(team.identifier) && !details.issuer.contains(team.identifier)

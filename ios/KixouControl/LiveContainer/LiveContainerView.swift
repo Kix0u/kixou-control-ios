@@ -5,6 +5,11 @@ import UniformTypeIdentifiers
 struct LiveContainerView: View {
     @ObservedObject private var store = LiveContainerStore.shared
     @State private var importing = false
+    @State private var importingCertificate = false
+
+    /// Certificats de Control Center (@Observable) : la vue se redessine quand
+    /// la sélection ou la liste change.
+    private var signing: SigningIdentityStore { .shared }
 
     var body: some View {
         List {
@@ -31,6 +36,10 @@ struct LiveContainerView: View {
             if case .success(let url) = result {
                 Task { await store.install(from: url) }
             }
+        }
+        .sheet(isPresented: $importingCertificate) {
+            CertificateImportSheet()
+                .environmentObject(Localizer.shared)
         }
         .overlay {
             if let message = store.busyMessage {
@@ -63,7 +72,7 @@ struct LiveContainerView: View {
             } header: {
                 Text("SideStore intégré")
             } footer: {
-                Text("SideStore est inclus dans Control Center : connecte-toi avec ton identifiant Apple pour qu'il crée son certificat, puis installe ou rafraîchis des apps. Pour revenir à Control Center, force sa fermeture puis rouvre-le.")
+                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous lui est fourni au lancement ; sinon, connecte-toi avec ton identifiant Apple pour qu'il crée le sien. Pour revenir à Control Center, force sa fermeture puis rouvre-le.")
             }
         }
     }
@@ -72,6 +81,34 @@ struct LiveContainerView: View {
     private var certificateSection: some View {
         Section {
             certificateRow
+            if !signing.certificates.isEmpty {
+                ForEach(signing.certificates) { certificate in
+                    Button {
+                        signing.selectedID = certificate.id
+                    } label: {
+                        HStack(spacing: 10) {
+                            SigningIdentitySummary(info: certificate.info, udid: nil,
+                                                   emphasized: signing.selectedID == certificate.id)
+                            Spacer(minLength: 8)
+                            if signing.selectedID == certificate.id {
+                                Image(systemName: "checkmark")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(KixouTheme.green)
+                            }
+                        }
+                        .foregroundStyle(KixouTheme.text)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(store.busyMessage != nil)
+                }
+            }
+            Button {
+                importingCertificate = true
+            } label: {
+                Label("Importer un certificat…", systemImage: "plus.circle")
+            }
+            .disabled(store.busyMessage != nil)
             Button("Utiliser le certificat de signature") {
                 store.applyControlCenterCertificate()
             }
@@ -85,10 +122,16 @@ struct LiveContainerView: View {
         } header: {
             Text("Certificat")
         } footer: {
-            Text(LiveContainerStore.hasBuiltInSideStore
-                 ? "Reprend le certificat choisi dans Control Center › Certificats, ou celui du SideStore intégré. Chaque app invitée est signée avec lui avant son lancement."
-                 : "Reprend le certificat choisi dans Control Center › Certificats. Chaque app invitée est signée avec lui avant son lancement.")
+            Text(certificateFooter)
         }
+    }
+
+    /// Explique le rôle du certificat choisi pour les apps invitées et SideStore.
+    private var certificateFooter: String {
+        if LiveContainerStore.hasBuiltInSideStore {
+            return "Choisis un certificat importé ou importe un .p12 avec son profil : il signe les apps invitées, et le SideStore intégré s'en sert à son lancement (« Ouvrir SideStore »). « Utiliser le certificat de signature » l'enregistre tout de suite pour les deux ; « Utiliser le certificat de SideStore (intégré) » reprend celui du SideStore."
+        }
+        return "Choisis un certificat importé ou importe un .p12 avec son profil : il signe les apps invitées. « Utiliser le certificat de signature » l'enregistre pour LiveContainer."
     }
 
     @ViewBuilder
@@ -108,7 +151,7 @@ struct LiveContainerView: View {
                 }
             }
         case .missing:
-            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe-le dans Control Center › Certificats, puis reviens ici.")
+            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe-le avec « Importer un certificat… », puis touche « Utiliser le certificat de signature ».")
         case .mismatch(let team, let expected):
             SideMessageCard(text: "Le certificat enregistré appartient à l'équipe \(team), pas à celle de Control Center (\(expected)).")
         }

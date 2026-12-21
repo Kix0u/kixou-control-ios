@@ -225,8 +225,11 @@ voir `LiveContainer/LICENSE`, `LiveContainer/LICENSES/` et
 depuis Control Center sans les installer.
 
 - **Écran** : `Autre › LiveContainer` (`LiveContainerView`) affiche l'état du
-  certificat, la liste des apps invitées et l'import d'IPA ; le détail d'une
-  app propose Lancer, Ré-signer, Réinitialiser les données et Supprimer.
+  certificat, la liste des certificats importés dans Control Center (toucher
+  pour choisir celui qui signe), l'import d'un certificat (`.p12` +
+  `.mobileprovision`, `CertificateImportSheet`), la liste des apps invitées et
+  l'import d'IPA ; le détail d'une app propose Lancer, Ré-signer,
+  Réinitialiser les données et Supprimer.
 - **Lancement** : `main.swift` appelle `KixouLiveContainerBoot` avant
   `KixouControlApp.main()`. « Lancer » patche et signe l'app
   (`LCAppInfo.patchExecAndSignIfNeed` + `CodeSigner`), écrit `selected` et
@@ -235,11 +238,11 @@ depuis Control Center sans les installer.
   à Control Center, forcer sa fermeture dans le sélecteur d'apps puis le
   rouvrir. Une erreur de lancement est enregistrée sous `error` et affichée au
   démarrage suivant de l'interface.
-- **Certificat** : « Utiliser le certificat de signature » reprend le
-  certificat coché dans Control Center › Certificats (`SigningIdentityStore`)
-  et l'enregistre (`LCCertificateData`, `LCCertificatePassword`) après
-  contrôle de l'équipe (`LCSharedUtils.teamIdentifier()`). Obligatoire depuis
-  iOS 26.
+- **Certificat** : le certificat choisi dans Control Center
+  (`SigningIdentityStore`) est enregistré pour LiveContainer
+  (`LCCertificateData`, `LCCertificatePassword`) après contrôle de l'équipe
+  (`LCSharedUtils.teamIdentifier()`), et synchronisé avec SideStore (`Documents/SideStore/KixouCertificate.plist`).
+  Obligatoire depuis iOS 26.
 - **SideStore intégré** : les sources du fork SideStore `LiveContainerSupport`
   (https://github.com/LiveContainer/SideStore, AGPL-3.0) sont vendorées dans
   `ios/KixouControl/SideStore/` (sous-modules SideSign et minimuxer compris).
@@ -255,6 +258,19 @@ depuis Control Center sans les installer.
   comme `SideInstaller`) et l'enregistre pour les apps invitées. `Info.plist`
   déclare les schémas `sidestore` / `sidestore-com.kixou.control`,
   `ALTAppGroups` et les intents `RefreshAllIntent` / `ViewAppIntent`.
+  - **Conteneur de données** : `SideStoreSupport` redirige le conteneur App
+    Group de SideStore (`containerURL(forSecurityApplicationGroupIdentifier:)`)
+    vers `<Documents/SideStore>/Library/Application Support/SideStoreShared`
+    et sa suite de réglages partagés vers `com.kdt.livecontainer.shared`, car
+    l'IPA non signé n'a pas de droit App Group signé (corrige « App Group
+    Container Inaccessible »).
+  - **Certificat** : au lancement, `SideStoreSupport` lit
+    `KixouCertificate.plist` et appelle le pont
+    `KixouSideStoreCertificateBridge` du fork SideStore
+    (`CertificateManager.shared.setActiveCertificate`). SideStore signe donc
+    avec le certificat de Control Center sans en créer ni en révoquer ; le
+    drapeau `KixouControlCertificateInUse` le protège dans
+    `CertificateProvisioningFlow`.
 - **Stockage** : apps dans `Documents/Applications/<bundleid>.app`, conteneurs
   dans `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData,
   tmp, `LCContainerInfo.plist`), tweaks dans `Documents/Tweaks` (visible dans
@@ -262,8 +278,9 @@ depuis Control Center sans les installer.
 - **Dépendances** : litehook (MIT, `litehook.c` compilé dans l'app),
   TweakLoader (cible `library.dynamic` embarquée dans `Frameworks/`, jamais
   liée à l'app), `CydiaSubstrate.framework` (ElleKit), SwiftASN1 1.6.0 pour
-  les certificats PKCS#12, SideStore + SideSign + minimuxer et
-  `SideStoreSupport.framework` pour SideStore intégré. La cible `SideStore`
+  les certificats PKCS#12, SideStore + SideSign + minimuxer,
+  `SideStoreSupport.framework` et `SideStoreCertificateSeeder` pour SideStore
+  intégré. La cible `SideStore`
   du projet XcodeGen construit SideStore à part (CI) ; le build SideStore
   télécharge aussi AnisetteKit, CodeSignKit, KeychainAccess, Nuke, ZIPFoundation,
   OpenSSL et Unicorn.
@@ -274,8 +291,9 @@ depuis Control Center sans les installer.
   sont pas portés.
 - **Limite de test** : la CI compile seulement (build non signé) ; le
   lancement réel d'une app invitée, la signature, les tweaks et SideStore
-  intégré (ouverture, connexion Apple, installation d'apps) ne sont pas
-  vérifiés par la CI.
+  intégré (ouverture sans l'erreur de conteneur, reprise du certificat de
+  Control Center, connexion Apple, installation d'apps) ne sont pas vérifiés
+  par la CI.
 
 ## WorkSlop (2.4)
 

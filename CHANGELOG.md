@@ -6,6 +6,31 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### SideStore intégré : certificat de Control Center et conteneur de données (4.4, build 48)
+
+- **Erreur « App Group Container Inaccessible »** : au lancement du SideStore
+  intégré, `SideStoreSupport` redirige le conteneur App Group et les réglages
+  partagés de SideStore vers un dossier et une suite locaux dans le bac à
+  sable (`SideStoreShared`, suite `com.kdt.livecontainer.shared`) : l'IPA non
+  signé n'a pas de droit App Group signé, donc
+  `containerURL(forSecurityApplicationGroupIdentifier:)` renvoyait `nil` et la
+  base Core Data refusait de s'ouvrir.
+- **Certificats** : « Ouvrir SideStore » et la synchronisation du certificat
+  déposent le certificat sélectionné dans Control Center
+  (`SigningIdentityStore`) dans `Documents/SideStore/KixouCertificate.plist` ;
+  au démarrage, `KixouSideStoreCertificateBridge` (fork SideStore) appelle
+  `CertificateManager.shared.setActiveCertificate` pour l'installer comme
+  certificat actif de SideStore (p12 ré-encrypté avec le mot de passe
+  SideStore, copie importée et métadonnées comprises). Le drapeau
+  `KixouControlCertificateInUse` empêche SideStore de révoquer ou de créer un
+  nouveau certificat tant que le certificat de Control Center est actif.
+- **Écran `Autre › LiveContainer`** : liste les certificats importés dans
+  Control Center pour choisir celui qui signe, permet d'importer un certificat
+  (`.p12` + `.mobileprovision`, `CertificateImportSheet`) sans quitter
+  l'écran, et synchronise le choix avec les apps invitées et le SideStore
+  intégré.
+- **Version** : app + widget + Live Activity **4.4** (build 48).
+
 ### SideStore intégré à LiveContainer (4.4, build 47)
 
 - **Sources vendorées** : fork SideStore `LiveContainerSupport`

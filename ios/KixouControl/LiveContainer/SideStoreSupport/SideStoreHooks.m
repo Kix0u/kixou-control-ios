@@ -65,6 +65,87 @@ static id SSSceneObserver;
 
 @end
 
+//
+// Kixou Control: built-in SideStore App Group redirection.
+//
+// SideStore expects its database and defaults in an App Group container
+// (`Bundle.main.altstoreAppGroup`). The sideloaded Control Center app may not
+// carry a signed App Group entitlement (the CI IPA is unsigned), so
+// `containerURLForSecurityApplicationGroupIdentifier:` would return nil and
+// SideStore would stop on "App Group Container Inaccessible". Instead, the
+// built-in SideStore's group resolves to a folder inside SideStore's own home
+// (Documents/SideStore) and its suite defaults to a local suite name. Both
+// persist across launches and need no entitlement; LiveContainer's own group
+// lookups are left untouched.
+//
+static NSString *const kKixouSideStoreAppGroup = @"group.com.kixou.control";
+static NSString *const kKixouSideStoreLocalDefaultsSuite = @"com.kdt.livecontainer.shared";
+
+static BOOL KixouIsSideStoreAppGroupIdentifier(NSString *identifier) {
+    if (identifier.length == 0) {
+        return NO;
+    }
+    if ([identifier isEqualToString:kKixouSideStoreAppGroup]) {
+        return YES;
+    }
+    return [identifier rangeOfString:@"SideStore.SideStore"].location != NSNotFound;
+}
+
+static NSURL *KixouSideStoreSharedDirectory(void) {
+    static NSURL *sharedDirectory = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+        if (!support) {
+            support = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
+        }
+        NSURL *directory = [support URLByAppendingPathComponent:@"SideStoreShared" isDirectory:YES];
+        [NSFileManager.defaultManager createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:nil];
+        sharedDirectory = directory;
+    });
+    return sharedDirectory;
+}
+
+@interface NSFileManager (SideStoreAppGroupRedirect)
+- (NSURL *)kixou_containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier;
+@end
+
+@implementation NSFileManager (SideStoreAppGroupRedirect)
+
+- (NSURL *)kixou_containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier {
+    if (KixouIsSideStoreAppGroupIdentifier(groupIdentifier)) {
+        return KixouSideStoreSharedDirectory();
+    }
+    // IMPs are exchanged: this calls the original implementation.
+    return [self kixou_containerURLForSecurityApplicationGroupIdentifier:groupIdentifier];
+}
+
+@end
+
+@interface NSUserDefaults (SideStoreAppGroupRedirect)
+- (instancetype)kixou_initWithSuiteName:(NSString *)suiteName;
+@end
+
+@implementation NSUserDefaults (SideStoreAppGroupRedirect)
+
+- (instancetype)kixou_initWithSuiteName:(NSString *)suiteName {
+    if (KixouIsSideStoreAppGroupIdentifier(suiteName)) {
+        // A plain suite name is stored in SideStore's own Preferences folder.
+        return [self kixou_initWithSuiteName:kKixouSideStoreLocalDefaultsSuite];
+    }
+    return [self kixou_initWithSuiteName:suiteName];
+}
+
+@end
+
+static void KixouSwizzleInstanceMethod(Class cls, SEL originalSelector, SEL replacementSelector) {
+    Method originalMethod = class_getInstanceMethod(cls, originalSelector);
+    Method replacementMethod = class_getInstanceMethod(cls, replacementSelector);
+    if (originalMethod && replacementMethod) {
+        method_exchangeImplementations(originalMethod, replacementMethod);
+    }
+}
+
 @implementation NSBundle(SideStoreHooks)
 
 + (NSString*)hook_appbundleIdentifier {
@@ -76,7 +157,7 @@ static id SSSceneObserver;
 }
 
 - (NSString*)hook_altstoreAppGroup {
-    return LCSharedUtils.appGroupID;
+    return kKixouSideStoreAppGroup;
 }
 
 + (NSString*)hook_baseAltStoreAppGroupID {
@@ -203,6 +284,14 @@ void installSideStoreHooks(void) {
     swizzle(NSBundle.class, @selector(altstoreAppGroup), @selector(hook_altstoreAppGroup));
     swizzleClassMethod(NSBundle.class, @selector(activeBundle), @selector(hook_activeBundle));
     swizzleClassMethod(NSBundle.class, @selector(baseAltStoreAppGroupID), @selector(hook_baseAltStoreAppGroupID));
+
+    // Keep SideStore's shared container and shared defaults inside its own sandbox.
+    KixouSwizzleInstanceMethod(NSFileManager.class,
+                               @selector(containerURLForSecurityApplicationGroupIdentifier:),
+                               @selector(kixou_containerURLForSecurityApplicationGroupIdentifier:));
+    KixouSwizzleInstanceMethod(NSUserDefaults.class,
+                               @selector(initWithSuiteName:),
+                               @selector(kixou_initWithSuiteName:));
     
     // replace altStoreSourceURL
     Method altStoreSourceURLMethod = class_getClassMethod(PrivClass(Source), @selector(altStoreSourceURL));

@@ -105,6 +105,7 @@ public final class CertificateManager: @unchecked Sendable {
         } else {
             self.activeCertificate = nil
             Keychain.shared.clearCertificates()
+            UserDefaults.standard.set(false, forKey: "KixouControlCertificateInUse")
             debugLog("[CertificateManager] setActiveCertificate: Cleared active certificate in Keychain.")
         }
     }
@@ -114,6 +115,9 @@ public final class CertificateManager: @unchecked Sendable {
         debugLog("[CertificateManager] clearActiveCertificate: Clearing active certificate.")
         self.activeCertificate = nil
         Keychain.shared.clearCertificates()
+        // The certificate came from Kixou Control: once cleared on purpose, let
+        // SideStore provision a certificate from the developer portal again.
+        UserDefaults.standard.set(false, forKey: "KixouControlCertificateInUse")
     }
     
     // MARK: - Certificate Encoding Helpers
