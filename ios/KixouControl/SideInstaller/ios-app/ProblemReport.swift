@@ -245,7 +245,8 @@ struct ProblemReport {
     /// My iPhone”, in the language wanted). Inside LiveContainer the folder is
     /// in LiveContainer's own, under the guest's data folder.
     static func reportsFolder(onMyIPhone: String) -> String {
-        guard let home = getenv("LC_HOME_PATH").map({ String(cString: $0) }) else {
+        guard Engine.runsInLiveContainer,
+              let home = getenv("LC_HOME_PATH").map({ String(cString: $0) }) else {
             return "\(onMyIPhone) › Control Center › Reports"
         }
         let documents = URL(fileURLWithPath: home).appendingPathComponent("Documents")

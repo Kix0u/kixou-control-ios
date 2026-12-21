@@ -334,9 +334,15 @@ final class Engine {
         return value != 0
     }
 
-    /// True when Control Center runs as a LiveContainer guest. iOS then applies
-    /// LiveContainer's Info.plist to the process, not Control Center's.
-    static var runsInLiveContainer: Bool { getenv("LC_HOME_PATH") != nil }
+    /// True when Control Center runs as a guest of another LiveContainer. iOS
+    /// then applies LiveContainer's Info.plist to the process, not Control
+    /// Center's. Kixou Control Center is itself a LiveContainer host, so it
+    /// also sets `LC_HOME_PATH` in its own process (KixouLiveContainerBoot)
+    /// and marks that case with `KIXOU_LIVECONTAINER_HOST`: that variable is
+    /// set only when no outer LiveContainer started this process.
+    static var runsInLiveContainer: Bool {
+        getenv("LC_HOME_PATH") != nil && getenv("KIXOU_LIVECONTAINER_HOST") == nil
+    }
 
     /// False from iOS 26.4 on, where lockdownd hangs up on a connection that
     /// reaches it through a loopback VPN, on its first request. A lockdown pair
@@ -3955,7 +3961,7 @@ final class Engine {
     /// own as `UserDefaults.lcMainBundle`.
     private static let queryableSchemes: Set<String>? = {
         let host: Bundle
-        if getenv("LC_HOME_PATH") == nil {
+        if !Engine.runsInLiveContainer {
             host = .main
         } else if let liveContainer = liveContainerBundle() {
             host = liveContainer

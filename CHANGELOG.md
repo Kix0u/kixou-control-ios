@@ -6,6 +6,22 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### Correctif LiveContainer : SideInstaller ne se croit plus dans LiveContainer (4.4, build 46)
+
+- **Cause** : `KixouLiveContainerBoot` pose `LC_HOME_PATH` dans le processus
+  de Control Center (comme le faisait LiveContainer), et le code SideInstaller
+  en déduisait que Control Center tournait en invité dans LiveContainer. Le
+  bouton « Utiliser le certificat de SideStore » affichait alors l'alerte
+  « Inside LiveContainer… » au lieu d'interroger SideStore.
+- **Correctif** : au lancement, `LCBootstrap` marque le mode hôte
+  (`KIXOU_LIVECONTAINER_HOST=1` quand `LC_HOME_PATH` n'était pas déjà posé par
+  un LiveContainer parent). `Engine.runsInLiveContainer` n'est vrai que si
+  cette marque est absente : Control Center n'est vu comme invité que
+  lorsqu'un autre LiveContainer l'a lancé. Le dossier des rapports
+  (`ProblemReport.reportsFolder`) et la lecture des schémas autorisés
+  (`Engine.queryableSchemes`) suivent la même règle.
+- **Version** : app + widget + Live Activity **4.4** (build 46).
+
 ### Dynamic Island : annulation d'arrêt et nouvelles actions « PC en direct » (4.4, build 44)
 
 - **Arrêt programmé** : bouton « Annuler » dans la Dynamic Island étendue et

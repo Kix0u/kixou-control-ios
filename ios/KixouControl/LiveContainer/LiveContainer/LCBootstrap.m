@@ -760,7 +760,15 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
     lcAppUrlScheme = NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0];
     lcAppGroupPath = [[NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[NSClassFromString(@"LCSharedUtils") appGroupID]] path];
     isLiveProcess = false;
+    // LC_HOME_PATH is the LiveContainer home: Control Center's own container
+    // when it is the host, the outer LiveContainer's when Control Center runs
+    // as its guest. Mark the host launch so Control Center's SideInstaller
+    // code (Engine.runsInLiveContainer) does not take itself for a guest.
+    bool launchedByLiveContainerHost = getenv("LC_HOME_PATH") != NULL;
     setenv("LC_HOME_PATH", getenv("HOME"), 0);
+    if (!launchedByLiveContainerHost) {
+        setenv("KIXOU_LIVECONTAINER_HOST", "1", 0);
+    }
 
     NSString *selectedApp = [lcUserDefaults stringForKey:@"selected"];
     NSString *selectedContainer = [lcUserDefaults stringForKey:@"selectedContainer"];
