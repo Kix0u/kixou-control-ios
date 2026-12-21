@@ -954,6 +954,28 @@ back the anisette state and an existing certificate.**
 `rust-core/src/account.rs` uses both to hand the signed-in account to another
 app (`account_config`). Local; upstream has neither.
 
+**21. `src/sideload/application.rs` — only LiveContainer is SideStoreLc.**
+
+`Application::get_special_app` returned `SpecialApp::SideStoreLc` for any app
+whose `Frameworks/` held a bundle with `CFBundleIdentifier`
+`com.SideStore.SideStore`. Kixou Control Center embeds SideStore the same way
+(`Frameworks/SideStoreApp.framework`, to run it from `Autre › LiveContainer`),
+so SideInstaller signed Control Center as LiveContainer + SideStore: 128
+`keychain-access-groups` (`sign::entitlements`, `identity::entitlements_for`),
+SideStore's app group (`group.com.SideStore.SideStore.<team>` in
+`sideloader.rs`) and an injected `ALTCertificate.p12`. Its provisioning
+profile doesn't grant those, and iOS refused the install (the in-app update)
+with `0xe8008016 (The executable was signed with invalid entitlements.)`.
+
+`get_special_app` now only looks for SideStore inside LiveContainer itself:
+the main bundle ID has to be `com.kdt.livecontainer` (or start with
+`com.kdt.livecontainer.`). Every other host, Control Center included, is signed
+as a plain app with its profile's entitlements only. Test:
+`cargo test -p isideload --lib only_livecontainer_with_side_store_is_sidestore_lc`.
+The CI packaging also renames the embedded framework's ID to
+`com.kixou.control.SideStoreApp` so builds installed before this change, whose
+signer still has the old rule, update correctly too.
+
 ## Moving to a newer upstream
 
 Rebase the fork branch onto the new revision (NOTES.md, "Vendored crates"),
@@ -1001,7 +1023,7 @@ Change 2 is upstream on the `apple-codesign-quick` branch at `f6a4d5d` (what
 iLoader 2.3.3 pins) but was not on `main` (`b6d1113`) as of 2026-09-13. A
 rebase onto `main` that drops change 2 would bring the 503 back.
 
-Changes 19 and 20 are local; upstream `main` (`326e562`) has neither.
+Changes 19 to 21 are local; upstream `main` (`326e562`) has none of them.
 
 Upstream's `README.md` is a symlink to the workspace root, which doesn't exist
 here; this file replaces it, and the fork's first commit points `readme` in

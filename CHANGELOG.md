@@ -6,6 +6,31 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### Mise à jour de Control Center : signature avec les seuls droits du profil (4.4, build 50)
+
+- **Cause de l'erreur de mise à jour `0xe8008016 (The executable was signed with
+  invalid entitlements)`** : le signeur de SideInstaller prenait Control Center
+  pour LiveContainer + SideStore dès qu'une app embarque un framework
+  `com.SideStore.SideStore` — c'est le cas du SideStore intégré
+  (`Frameworks/SideStoreApp.framework`). Il signait donc Control Center et ses
+  extensions avec les 128 groupes Keychain de LiveContainer, l'App Group de
+  SideStore (`group.com.SideStore.SideStore.<équipe>`) et un
+  `ALTCertificate.p12` injecté, droits que le profil de Control Center
+  n'accorde pas ; iOS refusait l'installation de la mise à jour.
+- **Correctif signeur** : `get_special_app()` du fork isideload ne reconnaît
+  plus LiveContainer + SideStore que si le bundle principal est LiveContainer
+  (`com.kdt.livecontainer`) ; les autres hôtes, Control Center compris, sont
+  signés avec les seuls droits de leur profil (compte Apple ou certificat
+  importé). Test Rust `only_livecontainer_with_side_store_is_sidestore_lc`.
+- **Mise à jour depuis les builds 47 à 49** : à l'empaquetage CI, le
+  `CFBundleIdentifier` de `SideStoreApp.framework` devient
+  `com.kixou.control.SideStoreApp`. Les builds déjà installés, dont le signeur
+  porte encore l'ancienne règle, signent donc aussi le build 50 correctement :
+  « Installer la mise à jour » fonctionne sans réinstallation manuelle. Les
+  préférences du SideStore intégré gardent leur domaine
+  `com.SideStore.SideStore` (`LCBootstrap`).
+- **Version** : app + widget + Live Activity **4.4** (build 50).
+
 ### Certificat .p12 seul, adoption SideStore sécurisée et erreurs lisibles (4.4, build 49)
 
 - **Import d'un certificat `.p12` seul** : depuis `Autre › LiveContainer`,

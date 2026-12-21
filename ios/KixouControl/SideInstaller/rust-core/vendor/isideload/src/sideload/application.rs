@@ -242,17 +242,25 @@ impl Application {
             return special_app;
         }
 
-        if self
-            .bundle
-            .frameworks()
-            .iter()
-            .any(|f| f.bundle_identifier().unwrap_or("") == "com.SideStore.SideStore")
-        {
-            return Some(SpecialApp::SideStoreLc);
-        }
-
-        if bundle_id == "com.kdt.livecontainer" {
-            return Some(SpecialApp::LiveContainer);
+        // Only LiveContainer itself can be LiveContainer + SideStore. Other
+        // hosts may ship SideStore in `Frameworks/` too: Kixou Control Center
+        // embeds `SideStoreApp.framework` to run a built-in SideStore. Signing
+        // such a host as SideStoreLc gave it LiveContainer's 128
+        // keychain-access-groups, SideStore's app group and an injected
+        // certificate, which its profile doesn't grant, and installd refused
+        // it with 0xe8008016 "The executable was signed with invalid
+        // entitlements." (SideInstaller, change 21).
+        if bundle_id == "com.kdt.livecontainer" || bundle_id.starts_with("com.kdt.livecontainer.") {
+            let carries_side_store = self
+                .bundle
+                .frameworks()
+                .iter()
+                .any(|f| f.bundle_identifier() == Some("com.SideStore.SideStore"));
+            return Some(if carries_side_store {
+                SpecialApp::SideStoreLc
+            } else {
+                SpecialApp::LiveContainer
+            });
         }
 
         None
@@ -817,6 +825,53 @@ mod tests {
             assert_eq!(test.main_value("ALTAppGroups"), None, "{special}");
             assert_eq!(test.widget_value("ALTAppGroups"), None, "{special}");
         }
+    }
+
+    /// Only LiveContainer carrying SideStore in `Frameworks/` is
+    /// LiveContainer + SideStore. Another host may embed the same framework:
+    /// Kixou Control Center ships `SideStoreApp.framework` for its built-in
+    /// SideStore, and must be signed as itself, not with LiveContainer's
+    /// keychain groups and SideStore's app group (SideInstaller, change 21).
+    #[test]
+    fn only_livecontainer_with_side_store_is_sidestore_lc() {
+        let special = |bundle_id: &str, framework_id: Option<&str>| {
+            let root = std::env::temp_dir()
+                .join(format!("isideload-special-{}", uuid::Uuid::new_v4()));
+            let app_dir = root.join("Test.app");
+            std::fs::create_dir_all(&app_dir).unwrap();
+            let mut info = plist::Dictionary::new();
+            info.insert("CFBundleIdentifier".into(), bundle_id.into());
+            plist::to_file_xml(app_dir.join("Info.plist"), &info).unwrap();
+            if let Some(id) = framework_id {
+                let framework = app_dir.join("Frameworks").join("SideStoreApp.framework");
+                std::fs::create_dir_all(&framework).unwrap();
+                let mut framework_info = plist::Dictionary::new();
+                framework_info.insert("CFBundleIdentifier".into(), id.into());
+                plist::to_file_xml(framework.join("Info.plist"), &framework_info).unwrap();
+            }
+            let app = Application {
+                bundle: Bundle::new(app_dir).unwrap(),
+            };
+            let found = app.get_special_app();
+            let _ = std::fs::remove_dir_all(&root);
+            found
+        };
+
+        assert_eq!(
+            special("com.kixou.control", Some("com.SideStore.SideStore")),
+            None,
+            "a host that isn't LiveContainer is signed as a plain app"
+        );
+        assert_eq!(
+            special("com.kixou.control", Some("com.kixou.control.SideStoreApp")),
+            None
+        );
+        assert_eq!(
+            special("com.kdt.livecontainer", Some("com.SideStore.SideStore")),
+            Some(SpecialApp::SideStoreLc)
+        );
+        assert_eq!(special("com.kdt.livecontainer", None), Some(SpecialApp::LiveContainer));
+        assert_eq!(special("com.SideStore.SideStore", None), Some(SpecialApp::SideStore));
     }
 
     #[test]

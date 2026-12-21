@@ -253,7 +253,10 @@ depuis Control Center sans les installer.
   La CI les compile avec leur `AltStore.xcodeproj` (scheme `SideStore`, non
   signé), transforme `SideStore.app` en `Frameworks/SideStoreApp.framework`
   (binaire passé en dylib par `ios/tools/patch_sidestore_executable.c`,
-  `LCAppInfo.plist` copié) et embarque `SideStoreSupport.framework` (cible
+  `LCAppInfo.plist` copié, `CFBundleIdentifier` réécrit en
+  `com.kixou.control.SideStoreApp` pour que le signeur SideInstaller ne prenne
+  pas Control Center pour LiveContainer + SideStore) et embarque
+  `SideStoreSupport.framework` (cible
   séparée, dlopenée au lancement). « Ouvrir SideStore » écrit `selected =
   builtinSideStore` puis relance Control Center ; `KixouLiveContainerBoot`
   démarre SideStore à la place de l'interface, avec son stockage dans

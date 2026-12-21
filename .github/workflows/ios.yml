@@ -172,6 +172,18 @@ jobs:
           clang -o "$RUNNER_TEMP/patch_sidestore_executable" ../tools/patch_sidestore_executable.c
           "$RUNNER_TEMP/patch_sidestore_executable" "$APP/Frameworks/SideStoreApp.framework/SideStore"
           cp LiveContainer/Resources/SideStoreApp/LCAppInfo.plist "$APP/Frameworks/SideStoreApp.framework/LCAppInfo.plist"
+          # Kixou Control: give the framework its own bundle ID instead of
+          # SideStore's com.SideStore.SideStore. isideload took any host that
+          # embeds a framework with that ID for LiveContainer + SideStore and
+          # signed it as SideStoreLc (128 keychain-access-groups its profile
+          # doesn't grant), so installd refused the in-app update with
+          # 0xe8008016 "The executable was signed with invalid entitlements."
+          # Builds installed before the signer fix carry the old rule, so the
+          # ID here lets them sign and install this build as well.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.kixou.control.SideStoreApp" \
+            "$APP/Frameworks/SideStoreApp.framework/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" \
+            "$APP/Frameworks/SideStoreApp.framework/Info.plist"
           rm -rf "$APP/Frameworks/SideStoreApp.framework/PlugIns"
           rm -rf "$APP/Frameworks/SideStoreApp.framework/_CodeSignature"
           if [ -d "$APP/Frameworks/SideStoreApp.framework/Metadata.appintents" ]; then

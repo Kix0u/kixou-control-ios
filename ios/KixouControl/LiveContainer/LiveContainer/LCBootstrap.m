@@ -462,7 +462,13 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     overwriteExecPath(appExecPath);
     
     // Overwrite NSUserDefaults
-    if([guestAppInfo[@"doUseLCBundleId"] boolValue]) {
+    if(isSideStore) {
+        // Kixou Control: SideStoreApp.framework now carries its own bundle ID
+        // (com.kixou.control.SideStoreApp) so the in-app updater's signer
+        // doesn't take Control Center for LiveContainer + SideStore. Keep the
+        // built-in SideStore's preferences domain as it always was.
+        lcGuestAppId = @"com.SideStore.SideStore";
+    } else if([guestAppInfo[@"doUseLCBundleId"] boolValue]) {
         lcGuestAppId = guestAppInfo[@"LCOrignalBundleIdentifier"];
     } else {
         lcGuestAppId = appBundle.bundleIdentifier;

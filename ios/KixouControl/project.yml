@@ -114,7 +114,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "49"
+        CURRENT_PROJECT_VERSION: "50"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
@@ -182,7 +182,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.SideStoreSupport
         PRODUCT_NAME: SideStoreSupport
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "49"
+        CURRENT_PROJECT_VERSION: "50"
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: YES
@@ -208,7 +208,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.LiveActivity
         PRODUCT_NAME: SideInstallerLiveActivity
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "49"
+        CURRENT_PROJECT_VERSION: "50"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: SideInstaller/ios-live-activity/Info.plist
@@ -243,7 +243,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "49"
+        CURRENT_PROJECT_VERSION: "50"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist
