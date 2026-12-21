@@ -124,8 +124,8 @@ jobs:
         working-directory: ios/KixouControl
         run: |
           if [ -f build.log ]; then
-            # One annotation (GitHub keeps a handful per step): all linker and compiler
-            # matches joined, so the full error list is readable from the API.
+            # One annotation (GitHub keeps a handful per step): all linker and
+            # compiler matches joined, so the full error list is readable.
             grep -E -A2 "error:|Undefined symbols|duplicate symbol|ld: " build.log \
               | grep -vE "^ *[0-9]+ \||^--$|warning:" \
               | awk 'NR<=250 { printf "%s ; ", $0 } END { print "" }' \
