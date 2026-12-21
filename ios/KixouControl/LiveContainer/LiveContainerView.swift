@@ -8,6 +8,7 @@ struct LiveContainerView: View {
 
     var body: some View {
         List {
+            sideStoreSection
             certificateSection
             appsSection
             helpSection
@@ -50,6 +51,24 @@ struct LiveContainerView: View {
     }
 
     @ViewBuilder
+    private var sideStoreSection: some View {
+        if LiveContainerStore.hasBuiltInSideStore {
+            Section {
+                Button {
+                    store.openBuiltInSideStore()
+                } label: {
+                    Label("Ouvrir SideStore", systemImage: "bag.fill")
+                }
+                .disabled(store.busyMessage != nil)
+            } header: {
+                Text("SideStore intégré")
+            } footer: {
+                Text("SideStore est inclus dans Control Center : connecte-toi avec ton identifiant Apple pour qu'il crée son certificat, puis installe ou rafraîchis des apps. Pour revenir à Control Center, force sa fermeture puis rouvre-le.")
+            }
+        }
+    }
+
+    @ViewBuilder
     private var certificateSection: some View {
         Section {
             certificateRow
@@ -57,10 +76,18 @@ struct LiveContainerView: View {
                 store.applyControlCenterCertificate()
             }
             .disabled(store.busyMessage != nil)
+            if LiveContainerStore.hasBuiltInSideStore {
+                Button("Utiliser le certificat de SideStore (intégré)") {
+                    store.applyBuiltInSideStoreCertificate()
+                }
+                .disabled(store.busyMessage != nil)
+            }
         } header: {
             Text("Certificat")
         } footer: {
-            Text("Reprend le certificat choisi dans Control Center › Certificats. Chaque app invitée est signée avec lui avant son lancement.")
+            Text(LiveContainerStore.hasBuiltInSideStore
+                 ? "Reprend le certificat choisi dans Control Center › Certificats, ou celui du SideStore intégré. Chaque app invitée est signée avec lui avant son lancement."
+                 : "Reprend le certificat choisi dans Control Center › Certificats. Chaque app invitée est signée avec lui avant son lancement.")
         }
     }
 

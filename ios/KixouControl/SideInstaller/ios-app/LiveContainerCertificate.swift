@@ -2,7 +2,9 @@ import Foundation
 import Security
 
 /// SideStore's certificate as LiveContainer holds it, for “Use SideStore's
-/// certificate” while Control Center runs inside LiveContainer (issue #95).
+/// certificate” while Control Center runs inside LiveContainer (issue #95),
+/// or in Control Center's own process when its built-in SideStore is present
+/// (`SideStoreApp.framework`, see `hasBuiltInSideStoreHere`).
 ///
 /// Asking SideStore can't work there. iOS opens only the URL schemes in
 /// LiveContainer's Info.plist, which has no `sideinstaller`, so the link
@@ -25,10 +27,11 @@ enum LiveContainerCertificate {
     }
 
     /// The certificates LiveContainer holds, the built-in SideStore's first,
-    /// without repeats. Empty outside LiveContainer or when it holds none.
-    /// `log` gets a line for each place that has nothing usable.
+    /// without repeats. Empty when Control Center is neither inside
+    /// LiveContainer nor shipped with the built-in SideStore, or when it holds
+    /// none. `log` gets a line for each place that has nothing usable.
     static func find(log: (String) -> Void) -> [Found] {
-        guard Engine.runsInLiveContainer else { return [] }
+        guard Engine.runsInLiveContainer || hasBuiltInSideStoreHere else { return [] }
         var found: [Found] = []
         func add(_ data: Data, password: String?, source: String) {
             guard LinkedCertificate.isPlausibleArchive(data) else {
@@ -73,15 +76,34 @@ enum LiveContainerCertificate {
     /// LiveContainer reports to its built-in SideStore as this.
     private static let builtInSideStoreService = "com.kdt.livecontainer"
 
+    /// True when this very copy of Control Center carries the built-in
+    /// SideStore and runs as itself (not as another LiveContainer's guest).
+    /// The built-in SideStore keeps its certificate in the same Keychain
+    /// entries as a LiveContainer host's, so the reads below apply as they are.
+    static var hasBuiltInSideStoreHere: Bool {
+        !Engine.runsInLiveContainer && hasBuiltInSideStore == true
+    }
+
     /// `+[NSUserDefaults sideStoreExist]`, which LiveContainer adds for its
     /// guest apps: whether it carries a built-in SideStore. Nil when it can't
     /// be asked (an older LiveContainer).
-    private static var hasBuiltInSideStore: Bool? {
+    static var hasBuiltInSideStore: Bool? {
         let selector = NSSelectorFromString("sideStoreExist")
         guard let method = class_getClassMethod(UserDefaults.self, selector) else { return nil }
         typealias Getter = @convention(c) (AnyClass, Selector) -> Bool
         let get = unsafeBitCast(method_getImplementation(method), to: Getter.self)
         return get(UserDefaults.self, selector)
+    }
+
+    /// The built-in SideStore's signing certificate, as SideStore filed it:
+    /// Keychain accounts `signingCertificate` and `signingCertificatePassword`
+    /// under the `com.kdt.livecontainer` service the hook gives SideStore.
+    static var builtInCertificate: (data: Data, password: String)? {
+        guard hasBuiltInSideStore == true,
+              let data = builtInSideStoreItem("signingCertificate").data, !data.isEmpty else { return nil }
+        let password = builtInSideStoreItem("signingCertificatePassword").data
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        return (data, password)
     }
 
     /// One of the built-in SideStore's Keychain items, and the status it was

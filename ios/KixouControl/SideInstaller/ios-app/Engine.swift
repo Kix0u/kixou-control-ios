@@ -3916,7 +3916,7 @@ final class Engine {
     /// is on this iPhone, or Control Center runs inside LiveContainer, which
     /// keeps SideStore's certificate itself (`LiveContainerCertificate`).
     var canUseSideStoreCertificate: Bool {
-        Self.runsInLiveContainer || sideStoreInstalled
+        Self.runsInLiveContainer || LiveContainerCertificate.hasBuiltInSideStoreHere || sideStoreInstalled
     }
 
     /// True unless LiveContainer is known to be missing (see `appPresence`).

@@ -6,6 +6,33 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-21
 
+### SideStore intégré à LiveContainer (4.4, build 47)
+
+- **Sources vendorées** : fork SideStore `LiveContainerSupport`
+  (https://github.com/LiveContainer/SideStore, AGPL-3.0) copié dans
+  `ios/KixouControl/SideStore/` (sous-modules SideSign et minimuxer compris).
+  La CI le compile avec son `AltStore.xcodeproj` (scheme `SideStore`, sans
+  signature), comme LiveContainer amont.
+- **Empaquetage** : `SideStore.app` devient `Frameworks/SideStoreApp.framework` ;
+  son binaire est transformé en dylib chargeable par `LCBootstrap` avec
+  `ios/tools/patch_sidestore_executable.c` (adapté de LiveContainer #1401) ;
+  `LCAppInfo.plist` est copié dans le framework. `SideStoreSupport.framework`
+  (hooks NSBundle / Keychain / XPC de SideStore) est une cible séparée,
+  embarquée mais jamais liée, dlopenée au lancement de SideStore.
+- **Lancement** : `KixouLiveContainerBoot` gère `selected = builtinSideStore`
+  (`sideStoreExist`, `isSideStore`) sans certificat Control Center ;
+  `Info.plist` déclare les schémas `sidestore` et `sidestore-com.kixou.control`,
+  `ALTAppGroups` et les intents `RefreshAllIntent` / `ViewAppIntent`.
+- **Écran** : `Autre › LiveContainer` propose « Ouvrir SideStore » et
+  « Utiliser le certificat de SideStore (intégré) » (lit le certificat
+  SideStore dans le Keychain, service `com.kdt.livecontainer`, et l'enregistre
+  pour les apps invitées).
+- **SideInstaller** : « Utiliser le certificat de SideStore » lit aussi le
+  certificat du SideStore intégré quand Control Center tourne comme hôte.
+- **Limites** : sans LiveProcess, le rafraîchissement SideStore en arrière-plan
+  et son widget ne sont pas portés ; le build SideStore allonge la CI.
+- **Version** : app + widget + Live Activity **4.4** (build 47).
+
 ### Correctif LiveContainer : SideInstaller ne se croit plus dans LiveContainer (4.4, build 46)
 
 - **Cause** : `KixouLiveContainerBoot` pose `LC_HOME_PATH` dans le processus

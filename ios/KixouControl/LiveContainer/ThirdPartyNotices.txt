@@ -14,11 +14,30 @@ LiveContainer (https://github.com/LiveContainer/LiveContainer)
             LICENSES/LiveContainer-AGPL-3.0.txt
 
   Adaptations Kixou Control (voir les commentaires « Kixou Control » dans les
-  fichiers) : point d'entrée KixouLiveContainerBoot (sans SideStore intégré,
-  LiveProcess, multitâche ni plusieurs copies), LCUtils réduit à la signature,
-  repli du dossier partagé vers Documents/LiveContainerShared, messages
-  d'erreur traduits en français. Le code source correspondant est distribué
-  dans ce dépôt.
+  fichiers) : point d'entrée KixouLiveContainerBoot (sans LiveProcess,
+  multitâche ni plusieurs copies ; SideStore intégré via
+  SideStoreApp.framework), LCUtils réduit à la signature, repli du dossier
+  partagé vers Documents/LiveContainerShared, messages d'erreur traduits en
+  français. Le code source correspondant est distribué dans ce dépôt.
+
+SideStore (https://github.com/SideStore/SideStore, fork LiveContainerSupport
+https://github.com/LiveContainer/SideStore)
+  Fichiers : SideStore/ (app SideStore et ses extensions, sous-modules
+             Dependencies/SideSign et Dependencies/minimuxer compris),
+             LiveContainer/SideStoreSupport/ (support SideStore de LiveContainer),
+             ios/tools/patch_sidestore_executable.c (adapté de
+             LiveContainer/LiveContainer#1401)
+  Licence : GNU Affero General Public License v3.0 (AGPL-3.0)
+            LICENSES/SideStore-AGPL-3.0.txt
+            LICENSES/minimuxer-AGPL-3.0.txt (minimuxer)
+  SideSign (https://github.com/SideStore/SideSign, révision 752d1ef) : aucun
+  fichier de licence dans le dépôt amont à cette révision.
+  Dépendances Swift Package de SideStore, non recopiées dans le dépôt :
+  AnisetteKit, CodeSignKit, KeychainAccess (MIT), libdeflate (SideStore),
+  MarkdownKit (MIT), Nuke (MIT), SemanticVersion (MIT), Starscream
+  (Apache-2.0), swift-asn1 et swift-crypto (Apache-2.0), ZIPFoundation (MIT),
+  RemotePairingKit et GSACryptoKit (mahee96), EMProxy (SideStore), OpenSSL
+  (Apache-2.0) et Unicorn (GPL-2.0) via leurs archives binaires.
 
 litehook (https://github.com/opa334/litehook)
   Fichiers : LiveContainer/litehook/

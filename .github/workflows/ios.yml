@@ -119,21 +119,93 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log
 
+      - name: Pre-populate SwiftPM binary artifacts (SideStore build)
+        run: |
+          set -euo pipefail
+          # SideStore's SwiftPM graph downloads OpenSSL and Unicorn from GitHub
+          # releases; pre-filling the cache by URL hash skips Xcode's artifact
+          # resolution path (same trick as SideStore's nightly workflow).
+          ARTIFACTS_DIR="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
+          mkdir -p "$ARTIFACTS_DIR"
+          OPENSSL_FILE="$ARTIFACTS_DIR/https___github_com_krzyzanowskim_OpenSSL_releases_download_3_6_2000_OpenSSL_xcframework_zip"
+          if [ ! -f "$OPENSSL_FILE" ]; then
+            curl -fsSL "https://github.com/krzyzanowskim/OpenSSL/releases/download/3.6.2000/OpenSSL.xcframework.zip" -o "$OPENSSL_FILE"
+          fi
+          UNICORN_FILE="$ARTIFACTS_DIR/https___github_com_mahee96_unicorn_releases_download_2_1_4_multiarch_Unicorn_xcframework_zip"
+          if [ ! -f "$UNICORN_FILE" ]; then
+            curl -fsSL "https://github.com/mahee96/unicorn/releases/download/2.1.4-multiarch/Unicorn.xcframework.zip" -o "$UNICORN_FILE"
+          fi
+
+      - name: Build SideStore app (Device arm64, Unsigned)
+        working-directory: ios/KixouControl/SideStore
+        run: |
+          set -euo pipefail
+          # Same settings as SideStore's own nightly build, without code
+          # signing. Its CI drops the "Modern" icon sets before building.
+          rm -rf AltStore/Resources/Icons.xcassets/Modern/*
+          set -o pipefail
+          xcodebuild archive \
+            -archivePath ./SideStore \
+            -derivedDataPath ./build \
+            -project AltStore.xcodeproj \
+            -scheme SideStore \
+            -sdk iphoneos \
+            -configuration Release \
+            DEVELOPMENT_TEAM=XYZ0123456 \
+            ORG_IDENTIFIER=com.SideStore \
+            CODE_SIGNING_REQUIRED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee ../sidestore-build.log
+
+      - name: Package built-in SideStore
+        working-directory: ios/KixouControl
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/KixouControl.app"
+          SS="SideStore/SideStore.xcarchive/Products/Applications/SideStore.app"
+          test -d "$SS" || { echo "::error::SideStore.app missing from the archive"; exit 1; }
+          rm -rf "$APP/Frameworks/SideStoreApp.framework"
+          cp -R "$SS" "$APP/Frameworks/SideStoreApp.framework"
+          # Turn the SideStore app executable into a dylib that LCBootstrap can
+          # dlopen, then keep only what the built-in mode uses.
+          clang -o "$RUNNER_TEMP/patch_sidestore_executable" ../tools/patch_sidestore_executable.c
+          "$RUNNER_TEMP/patch_sidestore_executable" "$APP/Frameworks/SideStoreApp.framework/SideStore"
+          cp LiveContainer/Resources/SideStoreApp/LCAppInfo.plist "$APP/Frameworks/SideStoreApp.framework/LCAppInfo.plist"
+          rm -rf "$APP/Frameworks/SideStoreApp.framework/PlugIns"
+          rm -rf "$APP/Frameworks/SideStoreApp.framework/_CodeSignature"
+          if [ -d "$APP/Frameworks/SideStoreApp.framework/Metadata.appintents" ]; then
+            rm -rf "$APP/Metadata.appintents"
+            cp -R "$APP/Frameworks/SideStoreApp.framework/Metadata.appintents" "$APP/Metadata.appintents"
+          fi
+          if [ -f "$APP/Frameworks/SideStoreApp.framework/Intents.intentdefinition" ]; then
+            cp "$APP/Frameworks/SideStoreApp.framework/Intents.intentdefinition" "$APP/"
+          fi
+          if [ -f "$APP/Frameworks/SideStoreApp.framework/ViewApp.intentdefinition" ]; then
+            cp "$APP/Frameworks/SideStoreApp.framework/ViewApp.intentdefinition" "$APP/"
+          fi
+          ls -la "$APP/Frameworks/SideStoreApp.framework"
+
       - name: Surface compiler errors
         if: failure()
         working-directory: ios/KixouControl
         run: |
-          if [ -f build.log ]; then
-            # One annotation (GitHub keeps a handful per step): all linker and
-            # compiler matches joined, so the full error list is readable.
-            grep -E -A2 "error:|Undefined symbols|duplicate symbol|ld: " build.log \
-              | grep -vE "^ *[0-9]+ \||^--$|warning:" \
-              | awk 'NR<=250 { printf "%s ; ", $0 } END { print "" }' \
-              | cut -c1-60000 \
-              | awk '{ print "::error::" $0 }' || true
-            echo "----- last 80 log lines -----"
-            tail -80 build.log
-          else
+          FOUND_LOG=0
+          for LOG in build.log sidestore-build.log; do
+            if [ -f "$LOG" ]; then
+              FOUND_LOG=1
+              # One annotation per log (GitHub keeps a handful per step): all
+              # linker and compiler matches joined, so errors are readable.
+              grep -E -A2 "error:|Undefined symbols|duplicate symbol|ld: " "$LOG" \
+                | grep -vE "^ *[0-9]+ \||^--$|warning:" \
+                | awk 'NR<=250 { printf "%s ; ", $0 } END { print "" }' \
+                | cut -c1-60000 \
+                | awk -v log="$LOG" '{ print "::error::[" log "] " $0 }' || true
+              echo "----- last 80 lines of $LOG -----"
+              tail -80 "$LOG"
+            fi
+          done
+          if [ "$FOUND_LOG" = 0 ]; then
             echo "::error::xcodebuild produced no build.log"
           fi
 
@@ -142,7 +214,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-log
-          path: ios/KixouControl/build.log
+          path: |
+            ios/KixouControl/build.log
+            ios/KixouControl/sidestore-build.log
           if-no-files-found: ignore
 
       - name: Package IPA
@@ -168,6 +242,12 @@ jobs:
           grep "Payload/KixouControl.app/Frameworks/CydiaSubstrate.framework/CydiaSubstrate" ipa-contents.txt \
             && echo "[+] LiveContainer CydiaSubstrate embedded" \
             || { echo "::error::CydiaSubstrate missing from the IPA"; exit 1; }
+          grep "Payload/KixouControl.app/Frameworks/SideStoreSupport.framework/SideStoreSupport" ipa-contents.txt \
+            && echo "[+] SideStoreSupport embedded" \
+            || { echo "::error::SideStoreSupport missing from the IPA"; exit 1; }
+          grep "Payload/KixouControl.app/Frameworks/SideStoreApp.framework/SideStore" ipa-contents.txt \
+            && echo "[+] Built-in SideStore embedded" \
+            || { echo "::error::SideStoreApp missing from the IPA"; exit 1; }
 
       - name: Upload KixouControl.ipa
         uses: actions/upload-artifact@v4

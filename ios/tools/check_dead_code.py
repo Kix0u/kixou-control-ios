@@ -22,6 +22,8 @@ VENDORED = tuple(
     (APP / path).resolve()
     for path in (
         "SideInstaller/ios-app",
+        "SideStore",
+        "LiveContainer/SideStoreSupport",
         "LiveContainer/LiveContainer",
         "LiveContainer/LiveContainerSwiftUI",
         "LiveContainer/litehook",

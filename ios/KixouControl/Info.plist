@@ -60,6 +60,22 @@
 				<string>sideinstaller</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kixou.control.sidestoreurlscheme</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sidestore</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kixou.control.sidestorebackupurlscheme</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sidestore-com.kixou.control</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
@@ -358,6 +374,20 @@
 				</array>
 			</dict>
 		</dict>
+	</array>
+	<key>ALTAppGroups</key>
+	<array>
+		<string>group.com.SideStore.SideStore</string>
+	</array>
+	<key>INIntentsSupported</key>
+	<array>
+		<string>RefreshAllIntent</string>
+		<string>ViewAppIntent</string>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>RefreshAllIntent</string>
+		<string>ViewAppIntent</string>
 	</array>
 </dict>
 </plist>

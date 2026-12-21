@@ -240,19 +240,41 @@ depuis Control Center sans les installer.
   et l'enregistre (`LCCertificateData`, `LCCertificatePassword`) après
   contrôle de l'équipe (`LCSharedUtils.teamIdentifier()`). Obligatoire depuis
   iOS 26.
+- **SideStore intégré** : les sources du fork SideStore `LiveContainerSupport`
+  (https://github.com/LiveContainer/SideStore, AGPL-3.0) sont vendorées dans
+  `ios/KixouControl/SideStore/` (sous-modules SideSign et minimuxer compris).
+  La CI les compile avec leur `AltStore.xcodeproj` (scheme `SideStore`, non
+  signé), transforme `SideStore.app` en `Frameworks/SideStoreApp.framework`
+  (binaire passé en dylib par `ios/tools/patch_sidestore_executable.c`,
+  `LCAppInfo.plist` copié) et embarque `SideStoreSupport.framework` (cible
+  séparée, dlopenée au lancement). « Ouvrir SideStore » écrit `selected =
+  builtinSideStore` puis relance Control Center ; `KixouLiveContainerBoot`
+  démarre SideStore à la place de l'interface, avec son stockage dans
+  `Documents/SideStore`. « Utiliser le certificat de SideStore (intégré) »
+  lit le certificat SideStore dans le Keychain (service `com.kdt.livecontainer`,
+  comme `SideInstaller`) et l'enregistre pour les apps invitées. `Info.plist`
+  déclare les schémas `sidestore` / `sidestore-com.kixou.control`,
+  `ALTAppGroups` et les intents `RefreshAllIntent` / `ViewAppIntent`.
 - **Stockage** : apps dans `Documents/Applications/<bundleid>.app`, conteneurs
   dans `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData,
   tmp, `LCContainerInfo.plist`), tweaks dans `Documents/Tweaks` (visible dans
   Fichiers › Control Center).
 - **Dépendances** : litehook (MIT, `litehook.c` compilé dans l'app),
   TweakLoader (cible `library.dynamic` embarquée dans `Frameworks/`, jamais
-  liée à l'app), `CydiaSubstrate.framework` (ElleKit) et SwiftASN1 1.6.0 pour
-  les certificats PKCS#12.
-- **Non inclus** : multitâche, LiveProcess, SideStore intégré,
-  ShareExtension, LaunchAppExtension, JIT et émulateur 32 bits ; les apps
-  32 bits, chiffrées ou achetées sur l'App Store sont refusées.
+  liée à l'app), `CydiaSubstrate.framework` (ElleKit), SwiftASN1 1.6.0 pour
+  les certificats PKCS#12, SideStore + SideSign + minimuxer et
+  `SideStoreSupport.framework` pour SideStore intégré. La cible `SideStore`
+  du projet XcodeGen construit SideStore à part (CI) ; le build SideStore
+  télécharge aussi AnisetteKit, CodeSignKit, KeychainAccess, Nuke, ZIPFoundation,
+  OpenSSL et Unicorn.
+- **Non inclus** : multitâche, LiveProcess, ShareExtension, LaunchAppExtension,
+  widget et SideBackup de SideStore, JIT et émulateur 32 bits ; les apps
+  32 bits, chiffrées ou achetées sur l'App Store sont refusées. Sans
+  LiveProcess, le rafraîchissement SideStore en arrière-plan et son widget ne
+  sont pas portés.
 - **Limite de test** : la CI compile seulement (build non signé) ; le
-  lancement réel d'une app invitée, la signature et les tweaks ne sont pas
+  lancement réel d'une app invitée, la signature, les tweaks et SideStore
+  intégré (ouverture, connexion Apple, installation d'apps) ne sont pas
   vérifiés par la CI.
 
 ## WorkSlop (2.4)

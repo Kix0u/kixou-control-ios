@@ -63,6 +63,12 @@ targets:
           - LiveContainer/Resources
           - LiveContainer/LICENSES
           - LiveContainer/ThirdPartyNotices.txt
+          # SideStore intégré : les sources SideStore sont construites à part
+          # par la CI avec leur propre AltStore.xcodeproj (puis embarquées dans
+          # Frameworks/SideStoreApp.framework), et SideStoreSupport est une
+          # cible séparée dlopenée par LCBootstrap.
+          - SideStore
+          - LiveContainer/SideStoreSupport
       - path: WorkSlop/iOS18Icons
         type: folder
       - path: IOSTweaks/Resources/VideoCAML
@@ -95,13 +101,20 @@ targets:
         link: false
         embed: true
         codeSign: true
+      # SideStore intégré : SideStoreSupport est dlopené par LCBootstrap après
+      # sélection de SideStore (jamais lié à Control Center).
+      - target: SideStoreSupport
+        link: false
+        embed: true
+        copy:
+          destination: frameworks
       - package: SwiftASN1
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "46"
+        CURRENT_PROJECT_VERSION: "47"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
@@ -134,7 +147,7 @@ targets:
         script: |
           set -e
           FW="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
-          for f in "$FW/TweakLoader.dylib" "$FW/CydiaSubstrate.framework/CydiaSubstrate"; do
+          for f in "$FW/TweakLoader.dylib" "$FW/CydiaSubstrate.framework/CydiaSubstrate" "$FW/SideStoreSupport.framework/SideStoreSupport"; do
             if [ ! -f "$f" ]; then
               echo "error: fichier LiveContainer absent du bundle : $f"
               exit 1
@@ -156,6 +169,30 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         HEADER_SEARCH_PATHS: "$(SRCROOT)/LiveContainer/LiveContainer $(SRCROOT)/LiveContainer/LiveContainer/Tweaks"
         OTHER_LDFLAGS: "-Wl,-U,_OBJC_CLASS_$_FBSSceneParameters -Wl,-U,_OBJC_CLASS_$_LSApplicationWorkspace -Wl,-U,_OBJC_CLASS_$_DOCConfiguration"
+  SideStoreSupport:
+    type: framework
+    platform: iOS
+    sources:
+      - path: LiveContainer/SideStoreSupport
+    settings:
+      base:
+        # Built-in SideStore support (hook SideStore, certificate / XPC).
+        # dlopened by LCBootstrap when SideStore starts, so it is embedded,
+        # never linked into Control Center.
+        PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.SideStoreSupport
+        PRODUCT_NAME: SideStoreSupport
+        MARKETING_VERSION: "4.4"
+        CURRENT_PROJECT_VERSION: "47"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
+        SWIFT_OBJC_BRIDGING_HEADER: LiveContainer/SideStoreSupport/SideStore-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/LiveContainer/LiveContainer $(SRCROOT)/LiveContainer/LiveContainer/Tweaks $(SRCROOT)/LiveContainer/SideStoreSupport"
+        # LCSharedUtils lives in the host executable: resolved when LCBootstrap
+        # dlopens SideStoreSupport after selecting the built-in SideStore.
+        OTHER_LDFLAGS: "-Wl,-U,_OBJC_CLASS_$_LCSharedUtils"
   SideInstallerLiveActivity:
     type: app-extension
     platform: iOS
@@ -171,7 +208,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.LiveActivity
         PRODUCT_NAME: SideInstallerLiveActivity
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "46"
+        CURRENT_PROJECT_VERSION: "47"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: SideInstaller/ios-live-activity/Info.plist
@@ -206,7 +243,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "46"
+        CURRENT_PROJECT_VERSION: "47"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist

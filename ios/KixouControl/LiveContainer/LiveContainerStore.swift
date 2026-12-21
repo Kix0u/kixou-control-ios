@@ -67,6 +67,14 @@ final class LiveContainerStore: ObservableObject {
     static var dataURL: URL { documentsURL.appendingPathComponent("Data/Application", isDirectory: true) }
     static var tweaksURL: URL { documentsURL.appendingPathComponent("Tweaks", isDirectory: true) }
 
+    /// Vrai si cette version de Control Center embarque SideStore
+    /// (Frameworks/SideStoreApp.framework, construit par la CI à partir des
+    /// sources SideStore/).
+    static var hasBuiltInSideStore: Bool {
+        FileManager.default.fileExists(atPath: Bundle.main.bundleURL
+            .appendingPathComponent("Frameworks/SideStoreApp.framework/SideStore").path)
+    }
+
     private var appsDirectory: URL { Self.appsURL }
     private var dataDirectory: URL { Self.dataURL }
 
@@ -164,21 +172,58 @@ final class LiveContainerStore: ObservableObject {
                              message: "Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisis un certificat de la même équipe ou réinstalle Control Center signé avec ce certificat.")
                 return
             }
-            defaults.set(data, forKey: "LCCertificateData")
-            defaults.set(files.password, forKey: "LCCertificatePassword")
-            let suiteName = LCSharedUtils.appGroupID()
-            if let suiteName, !suiteName.isEmpty, suiteName != "Unknown",
-               let suite = UserDefaults(suiteName: suiteName) {
-                suite.set(data, forKey: "LCCertificateData")
-                suite.set(files.password, forKey: "LCCertificatePassword")
-            }
-            refreshCertificate()
+            saveCertificate(data: data, password: files.password)
             KixouHaptics.success()
             presentAlert(title: "Certificat enregistré",
                          message: "\(identity.info.certificate.name) · équipe \(team)")
         } catch {
             presentAlert(title: "Certificat illisible", message: error.localizedDescription)
         }
+    }
+
+    /// Enregistre le certificat pour LiveContainer (défauts standard et suite
+    /// de l'app group) et relit l'état.
+    private func saveCertificate(data: Data, password: String) {
+        defaults.set(data, forKey: "LCCertificateData")
+        defaults.set(password, forKey: "LCCertificatePassword")
+        let suiteName = LCSharedUtils.appGroupID()
+        if let suiteName, !suiteName.isEmpty, suiteName != "Unknown",
+           let suite = UserDefaults(suiteName: suiteName) {
+            suite.set(data, forKey: "LCCertificateData")
+            suite.set(password, forKey: "LCCertificatePassword")
+        }
+        refreshCertificate()
+    }
+
+    /// Reprend le certificat créé par le SideStore intégré (entrées Keychain
+    /// du service com.kdt.livecontainer) pour signer les apps invitées.
+    @MainActor
+    func applyBuiltInSideStoreCertificate() {
+        guard Self.hasBuiltInSideStore else {
+            presentAlert(title: "SideStore absent",
+                         message: "Cette version de Control Center n'inclut pas SideStore.")
+            return
+        }
+        guard let certificate = LiveContainerCertificate.builtInCertificate else {
+            presentAlert(title: "Aucun certificat SideStore",
+                         message: "Ouvre SideStore, connecte-toi avec ton identifiant Apple pour qu'il crée son certificat, puis reviens ici.")
+            return
+        }
+        guard let team = KixouLCCertificateTeamID(certificate.data, certificate.password), !team.isEmpty else {
+            presentAlert(title: "Certificat illisible",
+                         message: "Le certificat de SideStore n'a pas d'identifiant d'équipe exploitable.")
+            return
+        }
+        if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
+            certificateState = .mismatch(team: team, expected: expected)
+            presentAlert(title: "Certificat incompatible",
+                         message: "Le certificat de SideStore appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected).")
+            return
+        }
+        saveCertificate(data: certificate.data, password: certificate.password)
+        KixouHaptics.success()
+        presentAlert(title: "Certificat SideStore enregistré",
+                     message: "SideStore et Control Center signent avec le même certificat · équipe \(team)")
     }
 
     // MARK: Import
@@ -334,6 +379,29 @@ final class LiveContainerStore: ObservableObject {
                 presentAlert(title: "Lancement impossible",
                              message: "iOS n'a pas voulu relancer Control Center sur l'app invitée.")
             }
+        }
+    }
+
+    /// Ouvre le SideStore intégré : le boot LiveContainer démarre
+    /// SideStoreApp.framework à la place de l'interface de Control Center.
+    @MainActor
+    func openBuiltInSideStore() {
+        guard busyMessage == nil else { return }
+        guard Self.hasBuiltInSideStore else {
+            presentAlert(title: "SideStore absent",
+                         message: "Cette version de Control Center n'inclut pas SideStore.")
+            return
+        }
+        defaults.set("builtinSideStore", forKey: "selected")
+        defaults.removeObject(forKey: "selectedContainer")
+        defaults.removeObject(forKey: "error")
+        busyMessage = "Ouverture de SideStore…"
+        if !LCSharedUtils.launchToGuestApp(withClassicMode: 0) {
+            defaults.removeObject(forKey: "selected")
+            defaults.removeObject(forKey: "selectedContainer")
+            busyMessage = nil
+            presentAlert(title: "Lancement impossible",
+                         message: "iOS n'a pas voulu relancer Control Center sur SideStore.")
         }
     }
 

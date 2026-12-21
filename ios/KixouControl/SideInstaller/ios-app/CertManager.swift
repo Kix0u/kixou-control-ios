@@ -307,7 +307,7 @@ final class CertManager: ObservableObject {
         guard !isBusy else { return }
         lastError = nil
         lastSuccess = nil
-        if Engine.runsInLiveContainer {
+        if Engine.runsInLiveContainer || LiveContainerCertificate.hasBuiltInSideStoreHere {
             importFromLiveContainer(retryInstall: retryInstall)
             return
         }
@@ -324,7 +324,11 @@ final class CertManager: ObservableObject {
         engine.log("Certificates: inside LiveContainer, SideStore can't send its certificate back, so Control Center reads the one LiveContainer holds.")
         let found = LiveContainerCertificate.find { engine.log($0) }
         guard !found.isEmpty else {
-            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
+            if LiveContainerCertificate.hasBuiltInSideStoreHere {
+                lastError = ErrorHelp.explained(L("Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here."))
+            } else {
+                lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
+            }
             engine.log("⛔️ Certificates: \(lastError ?? "")")
             return
         }

@@ -749,9 +749,11 @@ static void exceptionHandler(NSException *exception) {
 
 //
 // Kixou Control: host entry point. Called from main.swift before the SwiftUI
-// app starts. Upstream's LiveContainerMain also handled a built-in SideStore, a
-// LiveProcess app extension and several LiveContainer copies; Kixou Control
-// only hosts guest apps, so those branches are left out.
+// app starts. Upstream's LiveContainerMain also handled a LiveProcess app
+// extension and several LiveContainer copies; Kixou Control leaves those out.
+// The built-in SideStore (Frameworks/SideStoreApp.framework, built from the
+// vendored SideStore sources) is kept: "builtinSideStore" as selected app
+// starts it in place of Control Center's UI.
 //
 int KixouLiveContainerBoot(int argc, char *argv[]) {
     lcMainBundle = [NSBundle mainBundle];
@@ -785,13 +787,24 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
         [lcUserDefaults removeObjectForKey:@"selected"];
         [lcUserDefaults removeObjectForKey:@"selectedContainer"];
     }
-    if (selectedApp && selectedContainer.length == 0) {
+    sideStoreExist = [[NSFileManager defaultManager] fileExistsAtPath:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreApp.framework"]];
+    if ([selectedApp isEqualToString:@"builtinSideStore"]) {
+        if (sideStoreExist) {
+            isSideStore = true;
+        } else {
+            selectedApp = nil;
+            [lcUserDefaults removeObjectForKey:@"selected"];
+            [lcUserDefaults removeObjectForKey:@"selectedContainer"];
+            [lcUserDefaults setObject:@"SideStore intégré introuvable : SideStoreApp.framework est absent de cette version de Control Center." forKey:@"error"];
+        }
+    }
+    if (selectedApp && !isSideStore && selectedContainer.length == 0) {
         selectedContainer = [LCSharedUtils findDefaultContainerWithBundleId:selectedApp];
     }
 
     NSSetUncaughtExceptionHandler(&exceptionHandler);
 
-    if (selectedApp) {
+    if (selectedApp || isSideStore) {
         // One-shot: the next launch of Control Center shows its own UI again.
         [lcUserDefaults removeObjectForKey:@"selected"];
         [lcUserDefaults removeObjectForKey:@"selectedContainer"];
