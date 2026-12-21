@@ -183,6 +183,7 @@ final class LiveContainerStore: ObservableObject {
 
     /// Enregistre le certificat pour LiveContainer (défauts standard et suite
     /// de l'app group) et relit l'état.
+    @MainActor
     private func saveCertificate(data: Data, password: String) {
         defaults.set(data, forKey: "LCCertificateData")
         defaults.set(password, forKey: "LCCertificatePassword")
