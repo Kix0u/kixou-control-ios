@@ -19,6 +19,9 @@
 #include "utils.h"
 
 static int (*orig_fcntl)(int fildes, int cmd, void *param) = 0;
+// Declared extern in dyld_bypass_validation.h; defined here only.
+int (*orig_dyld_fcntl)(int fildes, int cmd, void *param);
+int (*orig_dyld_mmap)(int fildes, int cmd, void *param);
 
 // Originated from _kernelrpc_mach_vm_protect_trap
 ASM(
