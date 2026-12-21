@@ -124,7 +124,9 @@ jobs:
         working-directory: ios/KixouControl
         run: |
           if [ -f build.log ]; then
-            grep -E "error:" build.log | awk 'NR<=40 { print "::error::" $0 }' || true
+            grep -E "error:|Undefined symbols|\", referenced from:|ld: symbol|duplicate symbol" build.log \
+              | grep -vE "^ *[0-9]+ \|" \
+              | awk 'NR<=60 { print "::error::" $0 }' || true
             echo "----- last 80 log lines -----"
             tail -80 build.log
           else

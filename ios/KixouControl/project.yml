@@ -113,7 +113,12 @@ targets:
         # imported through the copied rust-core/include/module.modulemap:
         # going through ProcessXCFramework would copy both its module.modulemap
         # and AirliftFFI's into the same Products/include folder.
-        OTHER_LDFLAGS: "-lc++ -lsideinstaller_ffi"
+        # LiveContainer: LiveContainer's framework targets left these system symbols
+        # undefined and dyld resolved them at runtime. The app is a single
+        # executable, so they are marked undefined-lookup (-U): CoreFoundation
+        # (_CFGetProgname/_CFGetProcessPath), dyld (_dyld_get_sdk_version) and
+        # Security (SecTask*) export them at runtime.
+        OTHER_LDFLAGS: "-lc++ -lsideinstaller_ffi -Wl,-U,_CFGetProgname -Wl,-U,_CFGetProcessPath -Wl,-U,_dyld_get_sdk_version -Wl,-U,_SecTaskCreateFromSelf -Wl,-U,_SecTaskCopyValueForEntitlement"
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/SideInstaller/SideInstallerFFI.xcframework/ios-arm64"
         SWIFT_INCLUDE_PATHS: "$(SRCROOT)/SideInstaller/rust-core/include"
         GENERATE_INFOPLIST_FILE: NO
