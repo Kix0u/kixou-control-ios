@@ -63,7 +63,7 @@ final class PairingManager: ObservableObject {
     /// Re-stat the pairing file, cheap enough to call whenever the tab appears.
     /// Also hands the pairing file to the built-in SideStore (so its onboarding
     /// and launch find it) and looks for a file dropped in Documents.
-    func refresh(scheduleAutoImport: Bool = true) {
+    func refresh(autoImport: Bool = true) {
         let path = PairingController.pairingFilePath()
         let attrs = try? FileManager.default.attributesOfItem(atPath: path)
         let size = (attrs?[.size] as? Int) ?? 0
@@ -73,7 +73,7 @@ final class PairingManager: ObservableObject {
         // Le SideStore intégré doit toujours avoir le même pairage que Control
         // Center : sans effet s'il est absent ou déjà à jour.
         _ = BuiltInSideStorePairing.sync()
-        if scheduleAutoImport {
+        if autoImport {
             scheduleAutoImport()
         }
     }
@@ -201,7 +201,7 @@ final class PairingManager: ObservableObject {
             autoImportedName = adopted
             engine.log("Pairing: \(adopted) found in Documents and imported automatically.")
             lastSuccess = L("Pairing file detected and imported: %@.", adopted)
-            refresh(scheduleAutoImport: false)
+            refresh(autoImport: false)
         }
     }
 
