@@ -197,6 +197,22 @@ jobs:
             cp "$APP/Frameworks/SideStoreApp.framework/ViewApp.intentdefinition" "$APP/"
           fi
           ls -la "$APP/Frameworks/SideStoreApp.framework"
+          # Kixou Control: SideStoreSupport is dlopened by LCBootstrap. A
+          # link-time reference to the host executable (_OBJC_CLASS_$_
+          # LCSharedUtils) made dlopen fail silently (the app did not export
+          # it) and built-in SideStore stopped on SignerError.invalidApp.
+          # The framework must load with system libraries only.
+          if ! UNDEF="$(nm -u "$APP/Frameworks/SideStoreSupport.framework/SideStoreSupport" 2>/dev/null)"; then
+            echo "::error::nm could not read SideStoreSupport"
+            exit 1
+          fi
+          # printf (not echo) + grep without -q: grep -q closing the pipe early
+          # would SIGPIPE nm, and pipefail would then hide a real match.
+          if printf '%s\n' "$UNDEF" | grep "LCSharedUtils" >/dev/null; then
+            echo "::error::SideStoreSupport references LCSharedUtils at link time: dlopen would fail"
+            exit 1
+          fi
+          echo "[+] SideStoreSupport has no host-executable reference"
 
       - name: Surface compiler errors
         if: failure()

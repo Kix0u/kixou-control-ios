@@ -45,6 +45,13 @@ enum BootErrorFormatter {
 
         guard !text.isEmpty else { return "L'app invitée n'a pas pu démarrer." }
 
+        // Kixou Control: built-in SideStore boot errors are already written in
+        // French by LCBootstrap (for example a dlopen failure that mentions
+        // "Symbol not found"). Do not turn them into guest-IPA advice.
+        if text.hasPrefix("SideStore intégré") {
+            return truncated(text)
+        }
+
         if let message = exceptionMessage(text) {
             return truncated(message)
         }

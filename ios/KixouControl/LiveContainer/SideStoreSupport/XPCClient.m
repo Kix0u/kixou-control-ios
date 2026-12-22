@@ -57,7 +57,8 @@ void installSideStoreHooks(void);
 }
 
 - (void) relaunchLC {
-    [LCSharedUtils launchToGuestAppWithClassicMode:0];
+    // Kixou Control: runtime lookup (LCSharedUtils lives in the host binary).
+    [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
 }
 
 - (void)refreshAllAppsWithIdentifier:(NSString*)identifier mangledTypeName:(NSString *)mangledTypeName {

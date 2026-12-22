@@ -218,7 +218,8 @@ void SideStoreMyAppsViewController_hook_viewDidload(UICollectionViewController* 
 }
 
 void SideStoreMyAppsViewController_hook_escapeButtonTapped(UICollectionViewController* self, SEL cmd, id target) {
-    [LCSharedUtils launchToGuestAppWithClassicMode:0];
+    // Kixou Control: runtime lookup (LCSharedUtils lives in the host binary).
+    [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
 }
 
 

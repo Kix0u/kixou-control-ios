@@ -706,10 +706,30 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     }
     
     if(sideStoreExist) {
+        NSString *supportPath = nil;
         if (!isLiveProcess && (isSideStore || ![guestAppInfo[@"dontInjectTweakLoader"] boolValue])) {
-            dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
+            supportPath = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreSupport.framework/SideStoreSupport"];
         } else if (isLiveProcess && isSideStore) {
-            dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
+            supportPath = [lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/SideStoreSupport.framework/SideStoreSupport"];
+        }
+        if (supportPath) {
+            // Kixou Control: SideStoreSupport installs the hooks that make
+            // SideStore run as Control Center's built-in store
+            // (appbundleIdentifier, App Group, defaults suites). Without it
+            // SideStore starts as a standalone app and stops on "The app is
+            // missing a valid provisioning profile" (SignerError.invalidApp).
+            // Report a load failure instead of starting a broken SideStore.
+            void *supportHandle = dlopen(supportPath.UTF8String, RTLD_LAZY);
+            if (!supportHandle) {
+                const char *dlerr = dlerror();
+                NSString *reason = dlerr ? @(dlerr) : @"erreur inconnue";
+                NSLog(@"[LCBootstrap] SideStoreSupport not loaded: %@", reason);
+                if (isSideStore) {
+                    appError = [NSString stringWithFormat:@"SideStore intégré : SideStoreSupport n'a pas pu être chargé. %@", reason];
+                    *path = oldPath;
+                    return appError;
+                }
+            }
         }
     }
     

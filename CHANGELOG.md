@@ -6,6 +6,31 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### SideStore intégré : les hooks se chargent enfin (4.4, build 52)
+
+- **Cause de « Unable to Launch SideStore — SideSign.SignerError.invalidApp(cause: "") »** :
+  `SideStoreSupport.framework`, chargé par `dlopen` dans `LCBootstrap`,
+  référençait `_OBJC_CLASS_$_LCSharedUtils`, une classe du binaire principal
+  que les apps Xcode 27 n'exportent plus. Le `dlopen` échouait sans bruit,
+  `+[SideStoreClient load]` n'installait jamais les hooks : `Bundle.appbundleIdentifier`
+  restait `com.SideStore.SideStore`, `Bundle.Info.isBuiltInSideStoreHost`
+  valait faux, et `DatabaseManager.prepareDatabase()` prenait le chemin d'une
+  app autonome sans profil de provisionnement (`ALTError(.invalidApp)`).
+- **Correctif** : `SideStoreSupport` retrouve `LCSharedUtils` à l'exécution
+  (`NSClassFromString`, comme `TweakLoader`) et ne dépend plus que des
+  bibliothèques système ; `-Wl,-U,_OBJC_CLASS_$_LCSharedUtils` est supprimé.
+  Le binaire principal demande à exporter ses symboles
+  (`LD_EXPORT_SYMBOLS: YES`). `LCBootstrap` vérifie le résultat du `dlopen`
+  de `SideStoreSupport` et affiche l'échec réel au lieu de lancer un SideStore
+  sans hooks.
+- **Erreurs de lancement visibles** : l'erreur laissée par
+  `KixouLiveContainerBoot` s'affiche dès le retour sur l'écran d'accueil de
+  Control Center (`KixouContentView`), et `BootErrorFormatter` ne réécrit plus
+  les messages « SideStore intégré » en conseil de réimport d'IPA.
+- **CI** : contrôle que `SideStoreSupport` ne référence plus `LCSharedUtils`
+  à l'édition de liens (test `nm` sans SIGPIPE sous `pipefail`).
+- **Version** : app + widget + Live Activity **4.4** (build 52).
+
 ### SideStore intégré réparé, pairage automatique et revue totale du code (4.4, build 51)
 
 - **Démarrage du SideStore intégré** (« Unable to Launch SideStore » /

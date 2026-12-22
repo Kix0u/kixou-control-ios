@@ -12,6 +12,10 @@ struct KixouContentView: View {
     @State private var hiddenAuthBanner = false
     @State private var deepLink: KixouNotificationRoute?
     @State private var showOnboarding = false
+    /// Erreur laissée par KixouLiveContainerBoot quand le dernier lancement
+    /// invité (ou SideStore intégré) a échoué : affichée dès le retour sur
+    /// Control Center, sans attendre l'écran LiveContainer.
+    @State private var bootError: String?
     @AppStorage("kixou_onboarded") private var onboarded = false
     /// Automatic LAN search: runs when the saved server does not answer, so
     /// moving from the PC hotspot to the Box network reconnects by itself.
@@ -80,6 +84,7 @@ struct KixouContentView: View {
             // Détecte un fichier de pairage déposé dans Fichiers › Control
             // Center et le copie dans le SideStore intégré.
             PairingManager.shared.refresh()
+            consumeBootError()
             if !onboarded { showOnboarding = true }
             // Give the saved address a moment, then sweep the current network.
             try? await Task.sleep(nanoseconds: 2_500_000_000)
@@ -110,6 +115,7 @@ struct KixouContentView: View {
                 api.start()
                 autoDiscover()
                 PairingManager.shared.refresh()
+                consumeBootError()
             } else if phase == .background {
                 api.stop()
                 autoDiscovery.stop()
@@ -129,6 +135,23 @@ struct KixouContentView: View {
             Task { _ = await api.testConnection() }
         }
         .kixouShareSheet()
+        .alert("Lancement impossible", isPresented: Binding(
+            get: { bootError != nil },
+            set: { if !$0 { bootError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(bootError ?? "")
+        }
+    }
+
+    /// Affiche une seule fois l'erreur de boot invitée stockée dans les
+    /// defaults par KixouLiveContainerBoot (`error`), puis l'efface.
+    private func consumeBootError() {
+        let defaults = UserDefaults.standard
+        guard let raw = defaults.string(forKey: "error"), !raw.isEmpty else { return }
+        defaults.removeObject(forKey: "error")
+        bootError = BootErrorFormatter.readable(raw)
     }
 
     /// Starts a background discovery only when the saved server is unreachable.
