@@ -108,7 +108,7 @@ private final class FramedConnection: @unchecked Sendable {
         // read (e.g. an empty CODE_ERROR_REMOTE message, tlen == 1) is a
         // no-op.
         guard count > 0 else { return Data() }
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
+        return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
             connection.receive(minimumIncompleteLength: count, maximumLength: count) { data, _, isComplete, error in
                 if let error = error {
                     cont.resume(throwing: MobileBackup2Error.ioError("receive: \(error.localizedDescription)"))
