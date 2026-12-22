@@ -580,8 +580,12 @@ final class LiveContainerStore: ObservableObject {
         _ = BuiltInSideStorePairing.sync()
         // Le compte Apple actif de Control Center (Réglages › Compte) est
         // copié dans le trousseau du SideStore intégré : il se connecte avec
-        // le même compte, sans redemander l'email ni le mot de passe.
-        switch BuiltInSideStoreAccount.sync() {
+        // le même compte, sans redemander l'email ni le mot de passe. Le
+        // résultat du transfert est enregistré pour l'état affiché dans
+        // Control Center (`BuiltInSideStoreAccountStatus`).
+        let accountOutcome = BuiltInSideStoreAccount.sync()
+        BuiltInSideStoreAccountStatus.recordHandoff(accountOutcome)
+        switch accountOutcome {
         case let .staged(email, changedAccount):
             let masked = LogRedactor.maskAppleID(email)
             Engine.shared.log(changedAccount

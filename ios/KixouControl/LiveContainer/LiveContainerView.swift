@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// Écran LiveContainer : certificat de signature, apps invitées et import d'IPA.
 struct LiveContainerView: View {
     @ObservedObject private var store = LiveContainerStore.shared
+    @ObservedObject private var sideStoreAccountStatus = BuiltInSideStoreAccountStatusModel.shared
     @State private var importing = false
     @State private var importingCertificate = false
     @State private var importingP12 = false
@@ -55,6 +56,7 @@ struct LiveContainerView: View {
         .onAppear {
             store.refresh(showBootError: true)
             _ = store.ensureCertificateReady()
+            sideStoreAccountStatus.refresh()
         }
         .onChange(of: signing.selectedID) { _, newID in
             // Un certificat qui vient d'être coché ou importé dans Control
@@ -63,7 +65,10 @@ struct LiveContainerView: View {
             guard newID != nil else { return }
             store.autoApplySelectedControlCenterCertificate()
         }
-        .refreshable { await store.refresh() }
+        .refreshable {
+            await store.refresh()
+            await sideStoreAccountStatus.refresh()
+        }
         .alert(store.alertTitle, isPresented: alertBinding) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -85,10 +90,11 @@ struct LiveContainerView: View {
                     Label("Ouvrir SideStore", systemImage: "bag.fill")
                 }
                 .disabled(store.busyMessage != nil)
+                BuiltInSideStoreAccountStatusRows()
             } header: {
                 Text("SideStore intégré")
             } footer: {
-                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous lui est fourni au lancement ; sinon, connectez-vous avec votre identifiant Apple pour qu'il crée le sien. Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
+                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous et le compte Apple coché dans Réglages › Compte lui sont fournis au lancement : il se connecte avec ce compte sans redemander l'identifiant (la double authentification Apple reste demandée). Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
             }
         }
     }
@@ -407,6 +413,49 @@ struct LiveContainerAppRow: View {
                     .font(.caption)
                     .foregroundStyle(app.isSupported ? KixouTheme.secondary : KixouTheme.orange)
                     .lineLimit(1)
+            }
+        }
+    }
+}
+
+/// Lignes d'état du compte Apple du SideStore intégré : compte et session
+/// présents dans son trousseau, dernier transfert depuis Control Center et
+/// résultat de la dernière connexion automatique. Affichées dans l'écran
+/// LiveContainer et dans l'écran Compte Apple.
+struct BuiltInSideStoreAccountStatusRows: View {
+    @ObservedObject private var status = BuiltInSideStoreAccountStatusModel.shared
+
+    var body: some View {
+        LabeledContent("Compte dans SideStore", value: status.current.email ?? "Aucun")
+        LabeledContent("Session Apple", value: status.current.hasSession ? "Connectée" : "Non connectée")
+        if let handoff = status.snapshot.handoff {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Dernier transfert")
+                    .foregroundStyle(KixouTheme.text)
+                Text(handoff.summary)
+                    .font(.caption)
+                    .foregroundStyle(KixouTheme.secondary)
+                Text(handoff.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption2)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+        }
+        // Un échec ne s'affiche pas quand une session est en place : une
+        // connexion lancée ensuite (formulaire prérempli ou Réglages de
+        // SideStore) a réussi, ou la connexion s'est arrêtée après avoir
+        // enregistré les jetons.
+        if let signIn = status.snapshot.signIn, signIn.succeeded || !status.current.hasSession {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Connexion automatique : \(signIn.summary.lowercased())")
+                    .foregroundStyle(signIn.succeeded ? KixouTheme.green : KixouTheme.red)
+                if let message = signIn.message {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(KixouTheme.secondary)
+                }
+                Text(signIn.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption2)
+                    .foregroundStyle(KixouTheme.secondary)
             }
         }
     }

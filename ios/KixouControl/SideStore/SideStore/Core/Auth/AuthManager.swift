@@ -113,6 +113,10 @@ public final class AuthManager: @unchecked Sendable {
         Keychain.shared.clearSignInInfo(keepAnisetteData: keepAnisetteData)
         debugLog("[AuthManager] Cleared sign-in info from keychain.")
 
+        // Kixou Control: the sign-in result shown in Control Center no longer
+        // describes this (built-in) SideStore once signed out.
+        BuiltInSideStoreSignInStatus.clear()
+
         if !keepAnisetteHeaders {
             debugLog("[AuthManager] Resetting Anisette header customizations to defaults.")
             AnisetteConfigManager.shared.resetToDefaults()

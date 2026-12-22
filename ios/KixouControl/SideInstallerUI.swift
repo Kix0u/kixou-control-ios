@@ -1025,6 +1025,15 @@ struct SideInstallerAccountView: View {
             } footer: {
                 Text("Le compte coché sert à toutes les connexions à Apple (installation, certificats, droits). Le mot de passe est gardé dans le trousseau de l'iPhone et n'est envoyé qu'à Apple.")
             }
+            if LiveContainerStore.hasBuiltInSideStore {
+                Section {
+                    BuiltInSideStoreAccountStatusRows()
+                } header: {
+                    Text("SideStore intégré")
+                } footer: {
+                    Text("Le SideStore intégré reçoit le compte coché ci-dessus à chaque ouverture depuis Control Center › LiveContainer. « Connexion automatique » donne le résultat de la dernière connexion faite avec ce compte sans redemander l'identifiant.")
+                }
+            }
             if let warning = accounts.keychainWarning {
                 Section {
                     SideMessageCard(text: warning)
@@ -1034,6 +1043,7 @@ struct SideInstallerAccountView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Compte Apple")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { BuiltInSideStoreAccountStatusModel.shared.refresh() }
         .sheet(isPresented: $showForm) {
             NavigationStack {
                 Form {

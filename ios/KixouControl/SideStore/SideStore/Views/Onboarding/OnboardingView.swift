@@ -664,18 +664,30 @@ private struct AppleIDStep: View {
         errorMessage = nil
         defer { isSigningIn = false }
 
+        let automatic = AuthManager.shared.needsControlCenterSignIn
         do {
             _ = try await AuthManager.shared.signIn(
                 presentingViewController: UIApplication.shared.topViewController(),
                 skipResign: true,
                 skipHowTos: true
             )
+            // Kixou Control: the shown result in Control Center only covers
+            // the automatic sign-in with Control Center's Apple ID.
+            if automatic {
+                BuiltInSideStoreSignInStatus.record(succeeded: true)
+            }
             // Kixou Control: the step may have been left while the sign-in
             // was running; then it must not push the next step on its own.
             guard !Task.isCancelled else { return }
             isAuthenticated = true
             onNext()
         } catch {
+            if automatic {
+                BuiltInSideStoreSignInStatus.record(
+                    succeeded: false,
+                    message: BuiltInSideStoreSignInStatus.failureMessage(for: error)
+                )
+            }
             if !(error is CancellationError) {
                 errorMessage = error.localizedDescription
             }

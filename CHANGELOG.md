@@ -6,6 +6,33 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### SideStore intégré : état lisible du compte et de la connexion automatique (4.4, build 56)
+
+- **État affiché dans Control Center** : l'écran LiveContainer (section
+  « SideStore intégré ») et l'écran Compte Apple montrent maintenant le compte
+  Apple présent dans le trousseau du SideStore intégré, l'état de sa session
+  Apple, la date et le résultat du dernier transfert depuis Control Center,
+  puis le résultat de la dernière connexion automatique (réussie ou échouée,
+  avec son message et sa date). Plus besoin de lire le journal.
+- **Fichier partagé** : `BuiltInSideStoreAccountStatus` (Control Center) écrit
+  le transfert dans
+  `Documents/SideStore/Library/Application Support/SideStoreShared/kixou-account-status.json`
+  juste avant le lancement (`LiveContainerStore.openBuiltInSideStore`) ;
+  `BuiltInSideStoreSignInStatus` (SideStore intégré, nouveau fichier
+  `SideStore/Core/Auth/BuiltInSideStoreSignInStatus.swift`) y écrit le
+  résultat de la connexion automatique lancée par `LaunchViewController` ou
+  l'étape « Apple ID » de l'onboarding, et l'efface à la déconnexion
+  (`AuthManager.signOut`). Hors SideStore intégré, rien n'est écrit.
+- **Compte relu en direct** : la ligne « Compte dans SideStore » et l'état de
+  la session viennent du trousseau du SideStore intégré
+  (`BuiltInSideStoreAccount.current`), pas du fichier ; un changement de compte
+  ou une déconnexion dans SideStore apparaît à la réouverture de l'écran.
+- **Non vérifié sur iPhone** (aucun test possible ici, la CI ne fait que
+  compiler) : affichage réel des lignes, écriture et lecture du fichier
+  partagé entre Control Center et le SideStore intégré, résultat enregistré
+  après la connexion automatique.
+- **Version** : app + widget + Live Activity **4.4** (build 56).
+
 ### SideStore intégré : même compte Apple que Control Center (4.4, build 55)
 
 - **Le SideStore intégré utilise le compte Apple actif de Control Center**

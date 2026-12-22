@@ -38,6 +38,28 @@ enum BuiltInSideStoreAccount {
         case keychainError(OSStatus)
     }
 
+    /// Ce que le trousseau du SideStore intégré contient maintenant : le
+    /// compte Apple et l'existence d'une session (jetons `adsid` et
+    /// `xcodeToken`), pour l'état affiché dans Control Center.
+    struct Current: Equatable {
+        let email: String?
+        let hasSession: Bool
+
+        static let none = Current(email: nil, hasSession: false)
+    }
+
+    /// Lit le compte et la session actuellement dans le trousseau du SideStore
+    /// intégré, sans le modifier.
+    static var current: Current {
+        let email = readString(emailAccount)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let adsid = readString(sessionAccounts[0])
+        let token = readString(sessionAccounts[1])
+        return Current(
+            email: (email?.isEmpty == false) ? email : nil,
+            hasSession: !(adsid ?? "").isEmpty && !(token ?? "").isEmpty
+        )
+    }
+
     /// Copie l'Apple ID actif de Control Center et son mot de passe dans le
     /// trousseau du SideStore intégré. Sans compte actif ou sans mot de passe
     /// enregistré, ne touche à rien.

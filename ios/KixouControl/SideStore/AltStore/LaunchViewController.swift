@@ -266,8 +266,13 @@ final class LaunchViewController: UIViewController {
                             skipHowTos: true
                         )
                         debugLog("[LaunchViewController] Built-in SideStore: signed in with Control Center's Apple ID.")
+                        BuiltInSideStoreSignInStatus.record(succeeded: true)
                     } catch {
                         debugLog("[LaunchViewController] Built-in SideStore: sign-in with Control Center's Apple ID stopped: \(error)")
+                        BuiltInSideStoreSignInStatus.record(
+                            succeeded: false,
+                            message: BuiltInSideStoreSignInStatus.failureMessage(for: error)
+                        )
                     }
                 }
                 
