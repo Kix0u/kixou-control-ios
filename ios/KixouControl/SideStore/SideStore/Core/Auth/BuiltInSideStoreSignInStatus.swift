@@ -1,21 +1,33 @@
 import Foundation
 
-/// Kixou Control : résultat de la connexion automatique du SideStore intégré,
-/// écrit pour Control Center.
+/// Kixou Control : résultat de la connexion automatique du SideStore intégré
+/// et choix de compte fait à la main dans SideStore, écrits pour Control
+/// Center.
 ///
 /// Le SideStore intégré tient ses identifiants Apple de Control Center et se
 /// connecte tout seul au démarrage (`LaunchViewController`) ou à l'étape
-/// « Apple ID » de l'onboarding. Le résultat est écrit dans son dossier
-/// partagé (`Application Support/SideStoreShared/kixou-account-status.json`),
-/// que Control Center lit sous `<SideStore>/Library/Application Support/`
+/// « Apple ID » de l'onboarding. Il note aussi ici une déconnexion ou un
+/// compte choisi à la main (formulaire de connexion, compte importé) : Control
+/// Center respecte ce choix au lieu de réimposer son compte Apple. Le tout
+/// est écrit dans son dossier partagé
+/// (`Application Support/SideStoreShared/kixou-account-status.json`), que
+/// Control Center lit sous `<SideStore>/Library/Application Support/`
 /// (`BuiltInSideStoreAccountStatus`, côté app). Le transfert du compte y est
-/// déjà écrit par Control Center : ce fichier ne change que la partie
-/// `signIn`, sans toucher à `handoff`. Il ne contient ni email, ni mot de
-/// passe, ni jeton.
+/// déjà écrit par Control Center : ce fichier ne change que les parties
+/// `signIn` et `manual`, sans toucher à `handoff`. Il ne contient ni email,
+/// ni mot de passe, ni jeton.
 /// Hors SideStore intégré (SideStore autonome), rien n'est écrit.
 enum BuiltInSideStoreSignInStatus {
     /// Nom du fichier partagé (même valeur dans `BuiltInSideStoreAccountStatus`).
     static let fileName = "kixou-account-status.json"
+
+    /// Choix fait à la main dans le SideStore intégré, respecté par Control
+    /// Center : déconnexion demandée, ou compte choisi à la main (connexion au
+    /// formulaire ou compte importé).
+    enum ManualChoice: String {
+        case signedOut
+        case signedIn
+    }
 
     /// Fichier dans le dossier partagé du SideStore intégré, ou nil hors
     /// SideStore intégré. Le HOME du SideStore intégré est
@@ -61,6 +73,20 @@ enum BuiltInSideStoreSignInStatus {
         guard let url = fileURL else { return }
         var root = readRoot(at: url)
         guard root.removeValue(forKey: "signIn") != nil else { return }
+        writeRoot(root, to: url)
+    }
+
+    /// Enregistre un choix de compte fait à la main dans le SideStore intégré.
+    /// Control Center ne remplace plus ce compte par le sien tant que
+    /// l'utilisateur n'a pas touché « Revenir au compte de Control Center ».
+    /// Sans effet hors SideStore intégré.
+    static func recordManualChoice(_ choice: ManualChoice) {
+        guard let url = fileURL else { return }
+        var root = readRoot(at: url)
+        root["manual"] = [
+            "kind": choice.rawValue,
+            "at": Date().timeIntervalSinceReferenceDate,
+        ]
         writeRoot(root, to: url)
     }
 

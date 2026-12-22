@@ -6,6 +6,42 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### SideStore intégré : déconnexion et compte choisi à la main respectés (4.4, build 57)
+
+- **Choix manuel respecté** : quand l'utilisateur se déconnecte dans le
+  SideStore intégré (Réglages › Sign Out, Réglages › Reset adi.pb ›
+  « Reset & Sign Out », Options développeur › Clear Keychain Items ›
+  « Clear All ») ou y choisit un autre compte (connexion au formulaire ou
+  compte importé), Control Center ne réécrit plus son compte Apple à
+  l'ouverture suivante. `LiveContainerStore.openBuiltInSideStore()` lit le
+  choix manuel (`BuiltInSideStoreAccountStatus.load().manual`) et saute
+  `BuiltInSideStoreAccount.sync()` ; le journal indique « Account: built-in
+  SideStore was signed out by hand… » ou « …uses an account chosen by hand… ».
+- **Écriture côté SideStore** : `AuthManager.signOut(manual: true)`, passé par
+  les deux déconnexions manuelles de Réglages, et
+  `SignInOperation.authenticationLoop` (connexion réussie après saisie dans le
+  formulaire, suivi par `SignInFlowHandler.hasEnteredCredentialsManually`)
+  ainsi que `ImportExport` (compte importé) enregistrent le choix via
+  `BuiltInSideStoreSignInStatus.recordManualChoice(_:)` dans la partie
+  `manual` du fichier partagé, sans email, mot de passe ni jeton. Hors
+  SideStore intégré, rien n'est écrit ; le changement de réglage anisette qui
+  déconnecte techniquement n'est pas compté comme un choix manuel.
+- **Revenir au compte de Control Center** : l'écran LiveContainer (section
+  « SideStore intégré ») et l'écran Compte Apple affichent « Choix manuel dans
+  SideStore » (déconnecté ou compte choisi, avec la date) et un bouton
+  « Revenir au compte de Control Center » (désactivé sans compte actif avec mot
+  de passe). Il retransmet le compte actif
+  (`LiveContainerStore.returnBuiltInSideStoreToControlCenterAccount()`), puis
+  efface le choix manuel et met à jour l'état ; le SideStore intégré se
+  reconnecte à sa prochaine ouverture (les jetons de l'autre compte sont
+  effacés). Si le compte n'a pas pu être transmis (refus du trousseau), le
+  choix manuel est conservé.
+- **Non vérifié sur iPhone** (aucun test possible ici, la CI ne fait que
+  compiler) : déconnexion et connexion manuelles dans le SideStore intégré,
+  effet du bouton « Revenir au compte de Control Center », affichage des
+  nouvelles lignes.
+- **Version** : app + widget + Live Activity **4.4** (build 57).
+
 ### SideStore intégré : état lisible du compte et de la connexion automatique (4.4, build 56)
 
 - **État affiché dans Control Center** : l'écran LiveContainer (section

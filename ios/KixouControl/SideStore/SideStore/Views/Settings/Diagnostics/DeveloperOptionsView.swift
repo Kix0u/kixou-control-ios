@@ -673,6 +673,11 @@ struct DeveloperOptionsView: View {
         .alert("Clear Keychain Items", isPresented: $showClearKeychainConfirmation) {
             SwiftUI.Button("Clear All", role: .destructive) {
                 Keychain.shared.clearAll()
+                // Kixou Control: wiping the keychain by hand is a manual
+                // sign-out; Control Center keeps the built-in SideStore
+                // signed out until the user asks to return to its Apple ID.
+                BuiltInSideStoreSignInStatus.clear()
+                BuiltInSideStoreSignInStatus.recordManualChoice(.signedOut)
             }
             SwiftUI.Button("Cancel", role: .cancel) {}
         } message: {

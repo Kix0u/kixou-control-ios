@@ -1031,7 +1031,7 @@ struct SideInstallerAccountView: View {
                 } header: {
                     Text("SideStore intégré")
                 } footer: {
-                    Text("Le SideStore intégré reçoit le compte coché ci-dessus à chaque ouverture depuis Control Center › LiveContainer. « Connexion automatique » donne le résultat de la dernière connexion faite avec ce compte sans redemander l'identifiant.")
+                    Text("Le SideStore intégré reçoit le compte coché ci-dessus à chaque ouverture depuis Control Center › LiveContainer, sauf si vous vous êtes déconnecté ou avez choisi un autre compte à la main dans SideStore : ce choix est respecté jusqu'à « Revenir au compte de Control Center ». « Connexion automatique » donne le résultat de la dernière connexion faite avec ce compte sans redemander l'identifiant.")
                 }
             }
             if let warning = accounts.keychainWarning {

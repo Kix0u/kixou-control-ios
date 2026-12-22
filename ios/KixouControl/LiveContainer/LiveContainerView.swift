@@ -94,7 +94,7 @@ struct LiveContainerView: View {
             } header: {
                 Text("SideStore intégré")
             } footer: {
-                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous et le compte Apple coché dans Réglages › Compte lui sont fournis au lancement : il se connecte avec ce compte sans redemander l'identifiant (la double authentification Apple reste demandée). Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
+                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous et le compte Apple coché dans Réglages › Compte lui sont fournis au lancement : il se connecte avec ce compte sans redemander l'identifiant (la double authentification Apple reste demandée). Si vous vous déconnectez ou choisissez un autre compte à la main dans SideStore, ce choix est respecté ; « Revenir au compte de Control Center » reprend alors le compte coché. Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
             }
         }
     }
@@ -419,15 +419,48 @@ struct LiveContainerAppRow: View {
 }
 
 /// Lignes d'état du compte Apple du SideStore intégré : compte et session
-/// présents dans son trousseau, dernier transfert depuis Control Center et
-/// résultat de la dernière connexion automatique. Affichées dans l'écran
-/// LiveContainer et dans l'écran Compte Apple.
+/// présents dans son trousseau, choix manuel fait dans SideStore (déconnexion
+/// ou autre compte) avec le bouton pour revenir au compte de Control Center,
+/// dernier transfert depuis Control Center et résultat de la dernière
+/// connexion automatique. Affichées dans l'écran LiveContainer et dans
+/// l'écran Compte Apple.
 struct BuiltInSideStoreAccountStatusRows: View {
     @ObservedObject private var status = BuiltInSideStoreAccountStatusModel.shared
+    @ObservedObject private var accounts = AccountStore.shared
 
     var body: some View {
         LabeledContent("Compte dans SideStore", value: status.current.email ?? "Aucun")
         LabeledContent("Session Apple", value: status.current.hasSession ? "Connectée" : "Non connectée")
+        if let manual = status.snapshot.manual {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Choix manuel dans SideStore")
+                    .foregroundStyle(KixouTheme.orange)
+                Text(manual.summary)
+                    .font(.caption)
+                    .foregroundStyle(KixouTheme.secondary)
+                Text(manual.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption2)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+            Button {
+                LiveContainerStore.shared.returnBuiltInSideStoreToControlCenterAccount()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Revenir au compte de Control Center", systemImage: "arrow.uturn.backward")
+                    if !accounts.activeAppleID.isEmpty {
+                        Text(accounts.activeAppleID)
+                            .font(.caption)
+                            .foregroundStyle(KixouTheme.secondary)
+                    }
+                }
+            }
+            .disabled(accounts.active == nil || accounts.activePassword.isEmpty)
+            if accounts.active == nil || accounts.activePassword.isEmpty {
+                Text("Ajoutez d'abord un compte Apple avec son mot de passe dans Réglages › Compte pour revenir à celui de Control Center.")
+                    .font(.caption)
+                    .foregroundStyle(KixouTheme.secondary)
+            }
+        }
         if let handoff = status.snapshot.handoff {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Dernier transfert")

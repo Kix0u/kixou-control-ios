@@ -8,7 +8,7 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 56).
+Version courante : **4.4** (build 57).
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
@@ -298,6 +298,14 @@ depuis Control Center sans les installer.
     `appleIDPassword`) juste avant son lancement ; le SideStore intégré se
     connecte tout seul avec ce compte (`AuthManager.needsControlCenterSignIn`,
     `SignInFlowHandler`) et oublie les jetons de l'ancien compte s'il change.
+    Si l'utilisateur se déconnecte (Réglages › Sign Out, Reset adi.pb) ou
+    choisit un autre compte à la main dans le SideStore intégré (formulaire de
+    connexion, compte importé), ce choix est enregistré dans la partie
+    `manual` du fichier partagé (`BuiltInSideStoreSignInStatus.recordManualChoice`)
+    et respecté : `openBuiltInSideStore()` ne transmet plus le compte de Control
+    Center. « Revenir au compte de Control Center »
+    (`LiveContainerStore.returnBuiltInSideStoreToControlCenterAccount`) efface
+    ce choix et retransmet le compte actif.
     L'écran LiveContainer et l'écran Compte Apple affichent le compte et la
     session présents dans ce trousseau (`BuiltInSideStoreAccount.current`),
     le dernier transfert et le résultat de la connexion automatique

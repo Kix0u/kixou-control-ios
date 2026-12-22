@@ -123,6 +123,9 @@ class ImportExport {
             if let pass = account.password, !pass.isEmpty {
                 AuthManager.shared.password = pass
             }
+            // Kixou Control: an account imported by hand in the built-in
+            // SideStore is a manual choice Control Center respects.
+            BuiltInSideStoreSignInStatus.recordManualChoice(.signedIn)
             AnisetteConfigManager.shared.anisetteAdiBlob = account.anisetteAdiBlob
             AnisetteConfigManager.shared.anisetteIdentifier = account.anisetteIdentifier
             
@@ -286,6 +289,9 @@ extension ImportExport {
         await AuthManager.shared.signOut()
         AuthManager.shared.currentAppleID = account.email
         AuthManager.shared.password = account.password
+        // Kixou Control: an account imported by hand in the built-in
+        // SideStore is a manual choice Control Center respects.
+        BuiltInSideStoreSignInStatus.recordManualChoice(.signedIn)
         AnisetteConfigManager.shared.anisetteAdiBlob = account.anisetteAdiBlob
         AnisetteConfigManager.shared.anisetteIdentifier = account.anisetteIdentifier
         

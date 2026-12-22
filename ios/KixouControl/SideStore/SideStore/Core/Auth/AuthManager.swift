@@ -93,7 +93,8 @@ public final class AuthManager: @unchecked Sendable {
         keepCertificate: Bool = false,
         keepAnisetteData: Bool = true,
         keepAnisetteHeaders: Bool = true,
-        keepSideSignHeaders: Bool = true
+        keepSideSignHeaders: Bool = true,
+        manual: Bool = false
     ) async {
         self.session = nil
         self.team = nil
@@ -116,6 +117,11 @@ public final class AuthManager: @unchecked Sendable {
         // Kixou Control: the sign-in result shown in Control Center no longer
         // describes this (built-in) SideStore once signed out.
         BuiltInSideStoreSignInStatus.clear()
+
+        // Kixou Control: a sign-out asked for in the built-in SideStore is a
+        // manual choice; Control Center keeps it signed out until the user
+        // asks to return to its own Apple ID.
+        if manual { BuiltInSideStoreSignInStatus.recordManualChoice(.signedOut) }
 
         if !keepAnisetteHeaders {
             debugLog("[AuthManager] Resetting Anisette header customizations to defaults.")

@@ -6,15 +6,18 @@ import Combine
 ///
 /// Control Center écrit le transfert (`recordHandoff`) juste avant d'ouvrir le
 /// SideStore intégré ; le SideStore intégré écrit le résultat de sa connexion
-/// automatique avec `BuiltInSideStoreSignInStatus` (côté SideStore, même
-/// fichier JSON). Le fichier vit dans le dossier partagé du SideStore intégré
-/// (`Application Support/SideStoreShared`, son HOME étant
+/// automatique et un éventuel choix fait à la main (déconnexion ou autre
+/// compte) avec `BuiltInSideStoreSignInStatus` (côté SideStore, même fichier
+/// JSON). Un choix manuel est respecté : Control Center ne transmet plus son
+/// compte tant que l'utilisateur n'a pas touché « Revenir au compte de Control
+/// Center » (`clearManualChoice`). Le fichier vit dans le dossier partagé du
+/// SideStore intégré (`Application Support/SideStoreShared`, son HOME étant
 /// `<Documents>/SideStore`), que Control Center lit sous
 /// `<Documents>/SideStore/Library/Application Support/` sans entitlement.
 /// Le compte affiché comme présent dans SideStore et sa session viennent du
 /// trousseau (`BuiltInSideStoreAccount.current`). Ce fichier ne contient que
-/// le résultat des opérations et leurs dates : ni email, ni mot de passe, ni
-/// jeton.
+/// le résultat des opérations, un choix manuel et leurs dates : ni email, ni
+/// mot de passe, ni jeton.
 enum BuiltInSideStoreAccountStatus {
     /// Nom du fichier partagé (même valeur dans `BuiltInSideStoreSignInStatus`).
     static let fileName = "kixou-account-status.json"
@@ -31,6 +34,30 @@ enum BuiltInSideStoreAccountStatus {
         case noAccount
         /// Le trousseau a refusé l'écriture.
         case keychainError
+    }
+
+    /// Choix fait à la main dans le SideStore intégré, que Control Center
+    /// respecte au lieu de réimposer son compte Apple.
+    enum ManualKind: String {
+        /// Déconnexion demandée dans SideStore.
+        case signedOut
+        /// Connexion ou compte importé à la main dans SideStore.
+        case signedIn
+    }
+
+    struct Manual: Equatable {
+        let kind: ManualKind
+        let date: Date
+
+        /// Phrase courte pour l'écran.
+        var summary: String {
+            switch kind {
+            case .signedOut:
+                return "Déconnecté dans SideStore"
+            case .signedIn:
+                return "Compte choisi dans SideStore"
+            }
+        }
     }
 
     struct Handoff: Equatable {
@@ -68,8 +95,9 @@ enum BuiltInSideStoreAccountStatus {
     struct Snapshot: Equatable {
         var handoff: Handoff?
         var signIn: SignIn?
+        var manual: Manual?
 
-        static let empty = Snapshot(handoff: nil, signIn: nil)
+        static let empty = Snapshot(handoff: nil, signIn: nil, manual: nil)
     }
 
     // MARK: - Fichier partagé
@@ -121,6 +149,14 @@ enum BuiltInSideStoreAccountStatus {
         writeRoot(root)
     }
 
+    /// Efface le choix manuel fait dans le SideStore intégré : Control Center
+    /// peut de nouveau lui transmettre son compte Apple.
+    static func clearManualChoice() {
+        var root = readRoot()
+        guard root.removeValue(forKey: "manual") != nil else { return }
+        writeRoot(root)
+    }
+
     /// Relit l'état écrit par Control Center et par le SideStore intégré.
     static func load() -> Snapshot {
         let root = readRoot()
@@ -143,6 +179,12 @@ enum BuiltInSideStoreAccountStatus {
                 message: entry["message"] as? String,
                 date: Date(timeIntervalSinceReferenceDate: at)
             )
+        }
+        if let entry = root["manual"] as? [String: Any],
+           let rawKind = entry["kind"] as? String,
+           let kind = ManualKind(rawValue: rawKind),
+           let at = entry["at"] as? TimeInterval {
+            snapshot.manual = Manual(kind: kind, date: Date(timeIntervalSinceReferenceDate: at))
         }
         return snapshot
     }

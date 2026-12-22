@@ -19,6 +19,10 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
     /// Kixou Control: Control Center's Apple ID is tried once per sign-in;
     /// a refused password then falls back to the prefilled form.
     private var usedControlCenterCredentials = false
+    /// Kixou Control: true once the user typed credentials in the form during
+    /// this sign-in. A finished sign-in with this flag set is a manual account
+    /// choice for the built-in SideStore (`SignInOperation`).
+    private(set) var hasEnteredCredentialsManually = false
     var showsDoItLater: Bool = false
     
     private lazy var navigationController: UINavigationController = {
@@ -76,6 +80,7 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
             
             authVC.authenticationHandler = { [weak self] (appleID, password, completionHandler) in
                 guard let self = self else { return }
+                self.hasEnteredCredentialsManually = true
                 self.activeAuthCompletionHandler = completionHandler
                 if let credsContinuation = self.credentialsContinuation {
                     self.credentialsContinuation = nil

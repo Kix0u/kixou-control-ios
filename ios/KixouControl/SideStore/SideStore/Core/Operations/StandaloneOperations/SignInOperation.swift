@@ -130,7 +130,16 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
             do {
                 let (account, session) = try await self.signIn(appleID: appleID, password: password)
                 self.debugLog("[SignInOperation] authenticationLoop: signIn succeeded.")
-                
+
+                // Kixou Control: a sign-in typed by hand in the built-in
+                // SideStore is a manual account choice; Control Center keeps
+                // it until the user asks to return to its own Apple ID.
+                if Bundle.Info.isBuiltInSideStoreHost,
+                   let flowHandler = handler as? SignInFlowHandler,
+                   flowHandler.hasEnteredCredentialsManually {
+                    BuiltInSideStoreSignInStatus.recordManualChoice(.signedIn)
+                }
+
                 await handler.handleSignInResult(.success((account, session)))
                 
                 self.requiresPostAuthFlow = true

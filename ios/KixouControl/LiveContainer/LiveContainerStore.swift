@@ -580,11 +580,44 @@ final class LiveContainerStore: ObservableObject {
         _ = BuiltInSideStorePairing.sync()
         // Le compte Apple actif de Control Center (Réglages › Compte) est
         // copié dans le trousseau du SideStore intégré : il se connecte avec
-        // le même compte, sans redemander l'email ni le mot de passe. Le
-        // résultat du transfert est enregistré pour l'état affiché dans
-        // Control Center (`BuiltInSideStoreAccountStatus`).
+        // le même compte, sans redemander l'email ni le mot de passe. Si
+        // l'utilisateur s'est déconnecté ou a choisi un autre compte à la main
+        // dans le SideStore intégré, ce choix est respecté : Control Center ne
+        // transmet pas son compte tant qu'il n'a pas touché « Revenir au
+        // compte de Control Center » (`returnBuiltInSideStoreToControlCenterAccount`).
+        if let manual = BuiltInSideStoreAccountStatus.load().manual {
+            Engine.shared.log(manual.kind == .signedOut
+                ? "Account: built-in SideStore was signed out by hand; keeping it signed out, Control Center's Apple ID is not handed over."
+                : "Account: built-in SideStore uses an account chosen by hand; keeping it, Control Center's Apple ID is not handed over.")
+        } else {
+            handOffBuiltInSideStoreAccount()
+        }
+        defaults.set("builtinSideStore", forKey: "selected")
+        defaults.removeObject(forKey: "selectedContainer")
+        defaults.removeObject(forKey: "error")
+        busyMessage = "Ouverture de SideStore…"
+        if !LCSharedUtils.launchToGuestApp(withClassicMode: 0) {
+            defaults.removeObject(forKey: "selected")
+            defaults.removeObject(forKey: "selectedContainer")
+            busyMessage = nil
+            presentAlert(title: "Lancement impossible",
+                         message: "iOS n'a pas voulu relancer Control Center sur SideStore.")
+        }
+    }
+
+    /// Copie le compte Apple actif de Control Center dans le trousseau du
+    /// SideStore intégré et enregistre le résultat pour l'écran d'état
+    /// (`BuiltInSideStoreAccountStatus`).
+    @MainActor
+    private func handOffBuiltInSideStoreAccount() {
         let accountOutcome = BuiltInSideStoreAccount.sync()
         BuiltInSideStoreAccountStatus.recordHandoff(accountOutcome)
+        logBuiltInSideStoreAccountOutcome(accountOutcome)
+    }
+
+    /// Écrit au journal le résultat du transfert du compte au SideStore intégré.
+    @MainActor
+    private func logBuiltInSideStoreAccountOutcome(_ accountOutcome: BuiltInSideStoreAccount.Outcome) {
         switch accountOutcome {
         case let .staged(email, changedAccount):
             let masked = LogRedactor.maskAppleID(email)
@@ -598,17 +631,27 @@ final class LiveContainerStore: ObservableObject {
         case let .keychainError(status):
             Engine.shared.log("⚠️ Account: couldn't hand Control Center's Apple ID to the built-in SideStore (Keychain error \(status)).")
         }
-        defaults.set("builtinSideStore", forKey: "selected")
-        defaults.removeObject(forKey: "selectedContainer")
-        defaults.removeObject(forKey: "error")
-        busyMessage = "Ouverture de SideStore…"
-        if !LCSharedUtils.launchToGuestApp(withClassicMode: 0) {
-            defaults.removeObject(forKey: "selected")
-            defaults.removeObject(forKey: "selectedContainer")
-            busyMessage = nil
-            presentAlert(title: "Lancement impossible",
-                         message: "iOS n'a pas voulu relancer Control Center sur SideStore.")
+    }
+
+    /// Efface le choix manuel fait dans le SideStore intégré (déconnexion ou
+    /// autre compte) et lui transmet de nouveau le compte Apple actif de
+    /// Control Center : il se connectera avec à sa prochaine ouverture. Si le
+    /// compte n'a pas pu être transmis (aucun compte actif avec mot de passe,
+    /// refus du trousseau), le choix manuel est conservé.
+    @MainActor
+    func returnBuiltInSideStoreToControlCenterAccount() {
+        guard Self.hasBuiltInSideStore else { return }
+        guard BuiltInSideStoreAccountStatus.load().manual != nil else { return }
+        let accountOutcome = BuiltInSideStoreAccount.sync()
+        switch accountOutcome {
+        case .staged, .unchanged:
+            BuiltInSideStoreAccountStatus.clearManualChoice()
+            BuiltInSideStoreAccountStatus.recordHandoff(accountOutcome)
+            logBuiltInSideStoreAccountOutcome(accountOutcome)
+        case .noAccount, .keychainError:
+            Engine.shared.log("⚠️ Account: couldn't return the built-in SideStore to Control Center's Apple ID; its manual choice is kept.")
         }
+        BuiltInSideStoreAccountStatusModel.shared.refresh()
     }
 
     /// Re-signe l'app avec le certificat enregistré.

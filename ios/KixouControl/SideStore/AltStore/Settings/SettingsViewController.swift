@@ -674,7 +674,8 @@ private extension SettingsViewController
                     keepCertificate: keepCert,
                     keepAnisetteData: keepAnisette,
                     keepAnisetteHeaders: keepAnisetteHeaders,
-                    keepSideSignHeaders: keepSideSignHeaders
+                    keepSideSignHeaders: keepSideSignHeaders,
+                    manual: true
                 )
                 await MainActor.run {
                     self?.update()
