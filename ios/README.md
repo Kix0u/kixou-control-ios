@@ -233,7 +233,10 @@ depuis Control Center sans les installer.
   avec son mot de passe, la liste des apps invitées et
   l'import d'IPA ; le détail d'une app propose Lancer, Ré-signer,
   Réinitialiser les données et Supprimer. Le certificat choisi ou importé est
-  appliqué automatiquement à LiveContainer et à SideStore.
+  appliqué automatiquement à LiveContainer et à SideStore. La section
+  « SideStore intégré » montre aussi le compte Apple et la session de
+  SideStore, le dernier transfert depuis Control Center et le résultat de la
+  connexion automatique (`BuiltInSideStoreAccountStatusRows`).
 - **Lancement** : `main.swift` appelle `KixouLiveContainerBoot` avant
   `KixouControlApp.main()`. « Lancer » patche et signe l'app
   (`LCAppInfo.patchExecAndSignIfNeed` + `CodeSigner`), écrit `selected` et
