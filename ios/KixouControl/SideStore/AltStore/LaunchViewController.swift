@@ -254,6 +254,23 @@ final class LaunchViewController: UIViewController {
                     await AppBootManager.shared.promptForPairing(on: self)
                 }
                 
+                // Kixou Control: Control Center's active Apple ID changed
+                // since SideStore last signed in (or onboarding skipped the
+                // sign-in): sign in with the account staged by Control Center,
+                // without asking for the Apple ID again.
+                if AuthManager.shared.needsControlCenterSignIn {
+                    do {
+                        _ = try await AuthManager.shared.signIn(
+                            presentingViewController: self,
+                            skipResign: true,
+                            skipHowTos: true
+                        )
+                        debugLog("[LaunchViewController] Built-in SideStore: signed in with Control Center's Apple ID.")
+                    } catch {
+                        debugLog("[LaunchViewController] Built-in SideStore: sign-in with Control Center's Apple ID stopped: \(error)")
+                    }
+                }
+                
                 if AppBootManager.shared.needsSideJITPrompt {
                     SideJITManager.shared.presentJITPrompt(presentingVC: self)
                 }

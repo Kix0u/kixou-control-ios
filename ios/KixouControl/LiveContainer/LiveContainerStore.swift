@@ -578,6 +578,22 @@ final class LiveContainerStore: ObservableObject {
         // loaded. ») et son démarrage le charge, sans que l'utilisateur ait à
         // choisir un fichier.
         _ = BuiltInSideStorePairing.sync()
+        // Le compte Apple actif de Control Center (Réglages › Compte) est
+        // copié dans le trousseau du SideStore intégré : il se connecte avec
+        // le même compte, sans redemander l'email ni le mot de passe.
+        switch BuiltInSideStoreAccount.sync() {
+        case let .staged(email, changedAccount):
+            let masked = LogRedactor.maskAppleID(email)
+            Engine.shared.log(changedAccount
+                ? "Account: replaced the built-in SideStore's Apple ID with Control Center's (\(masked)); its old session tokens are cleared."
+                : "Account: handed Control Center's Apple ID (\(masked)) to the built-in SideStore.")
+        case .unchanged:
+            break
+        case .noAccount:
+            Engine.shared.log("⚠️ Account: Control Center has no active Apple ID with a saved password, so nothing is handed to the built-in SideStore.")
+        case let .keychainError(status):
+            Engine.shared.log("⚠️ Account: couldn't hand Control Center's Apple ID to the built-in SideStore (Keychain error \(status)).")
+        }
         defaults.set("builtinSideStore", forKey: "selected")
         defaults.removeObject(forKey: "selectedContainer")
         defaults.removeObject(forKey: "error")

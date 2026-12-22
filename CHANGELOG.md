@@ -6,6 +6,49 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### SideStore intégré : même compte Apple que Control Center (4.4, build 55)
+
+- **Le SideStore intégré utilise le compte Apple actif de Control Center**
+  (Réglages › Compte, `AccountStore`) au lieu du sien. Juste avant de le
+  lancer, `LiveContainerStore.openBuiltInSideStore()` appelle
+  `BuiltInSideStoreAccount.sync()` : l'email actif et son mot de passe sont
+  copiés dans le trousseau du SideStore intégré (service
+  `com.kdt.livecontainer`, comptes `appleIDEmailAddress` et
+  `appleIDPassword`, synchronisés iCloud comme ceux que SideStore crée),
+  par appels `SecItem*` bruts comme `LiveContainerCertificate`. Aucun fichier
+  n'est écrit : le mot de passe ne quitte pas le trousseau.
+- **Changement de compte** : si le trousseau du SideStore intégré portait un
+  autre Apple ID, ses jetons de session (`appleIDAdsid`, `appleIDXcodeToken`)
+  sont effacés pour qu'il se reconnecte avec le compte de Control Center ;
+  même compte : seul le mot de passe est mis à jour si besoin, la session est
+  gardée.
+- **Connexion automatique dans SideStore** : nouveaux états
+  `AuthManager.hasAppleSession`, `AuthManager.isSignedIn` et
+  `AuthManager.needsControlCenterSignIn` (les deux derniers ne changent rien
+  hors SideStore intégré).
+  `SignInFlowHandler.credentials()` renvoie une fois l'email et le mot de
+  passe du trousseau sans afficher le formulaire (le code de vérification
+  Apple à deux facteurs est demandé comme d'habitude) ; si Apple les refuse,
+  le formulaire s'affiche prérempli (`AuthenticationViewController`) avec ce
+  qui a été essayé.
+- **Onboarding et démarrage** : l'étape « Apple ID » lance la connexion
+  automatiquement quand elle s'affiche et ne montre « Configured » (étape
+  finale) qu'après une connexion terminée, bouton Continuer désactivé pendant
+  la connexion ; au démarrage dans l'interface principale
+  (`LaunchViewController.transitionToMainInterface`), le SideStore intégré se
+  connecte aussi tout seul avec le compte de Control Center s'il n'a pas de
+  session.
+- **Journal** : Control Center écrit « Account: handed Control Center's Apple
+  ID (…) to the built-in SideStore. », « Account: replaced the built-in
+  SideStore's Apple ID with Control Center's (…); its old session tokens are
+  cleared. » en cas de changement de compte, et un avertissement si aucun
+  compte actif n'a de mot de passe enregistré ou si le trousseau refuse
+  l'écriture.
+- **Non vérifié sur iPhone** (aucun test possible ici, la CI ne fait que
+  compiler) : lecture/écriture réelle du trousseau du SideStore intégré depuis
+  Control Center, connexion automatique à Apple, 2FA, changement de compte.
+- **Version** : app + widget + Live Activity **4.4** (build 55).
+
 ### Correctif de build 52 vérifié dans l'IPA : réglage d'export inutile retiré (4.4, build 54)
 
 - **Vérification de l'IPA de build 53** : `SideStoreSupport` n'importe plus

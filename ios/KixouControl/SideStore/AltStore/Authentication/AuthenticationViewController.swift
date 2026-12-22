@@ -92,6 +92,18 @@ final class AuthenticationViewController: UIViewController
         NotificationCenter.default.addObserver(self, selector: #selector(AuthenticationViewController.textFieldDidChangeText(_:)), name: UITextField.textDidChangeNotification, object: self.appleIDTextField)
         NotificationCenter.default.addObserver(self, selector: #selector(AuthenticationViewController.textFieldDidChangeText(_:)), name: UITextField.textDidChangeNotification, object: self.passwordTextField)
         
+        // Kixou Control: the built-in SideStore signs in with Control Center's
+        // Apple ID. When the automatic attempt was refused, show what it tried
+        // so only the wrong field has to be changed.
+        if Bundle.Info.isBuiltInSideStoreHost {
+            if self.appleIDTextField.text?.isEmpty != false, let email = AuthManager.shared.currentAppleID {
+                self.appleIDTextField.text = email
+            }
+            if self.passwordTextField.text?.isEmpty != false, let password = AuthManager.shared.password {
+                self.passwordTextField.text = password
+            }
+        }
+        
         self.update()
     }
     

@@ -38,7 +38,7 @@ struct OnboardingView: View {
                     LocalDevVPNStep(onNext: { currentStep += 1 })
                         .tag(2)
 
-                    AppleIDStep(onNext: { currentStep += 1 })
+                    AppleIDStep(isActive: currentStep == 3, onNext: { currentStep += 1 })
                         .tag(3)
 
                     CompleteStep(onFinish: complete)
@@ -548,8 +548,9 @@ private struct LocalDevVPNStep: View {
 }
 
 private struct AppleIDStep: View {
+    let isActive: Bool
     let onNext: () -> Void
-    @State private var isAuthenticated = AuthManager.shared.isAuthenticated
+    @State private var isAuthenticated = AuthManager.shared.isSignedIn
     @State private var isSigningIn = false
     @State private var errorMessage: String? = nil
 
@@ -586,25 +587,7 @@ private struct AppleIDStep: View {
                 .padding(.vertical, 8)
             } else {
                 SwiftUI.Button(action: {
-                    Task {
-                        isSigningIn = true
-                        errorMessage = nil
-                        defer { isSigningIn = false }
-
-                        do {
-                            _ = try await AuthManager.shared.signIn(
-                                presentingViewController: UIApplication.shared.topViewController(),
-                                skipResign: true,
-                                skipHowTos: true
-                            )
-                            isAuthenticated = true
-                            onNext()
-                        } catch {
-                            if !(error is CancellationError) {
-                                errorMessage = error.localizedDescription
-                            }
-                        }
-                    }
+                    Task { await signIn() }
                 }) {
                     HStack(spacing: 8) {
                         if isSigningIn {
@@ -648,7 +631,7 @@ private struct AppleIDStep: View {
                         .background(isAuthenticated ? Color.accentColor : Color.gray.opacity(0.4))
                         .cornerRadius(14)
                 }
-                .disabled(!isAuthenticated && !isSigningIn)
+                .disabled(!isAuthenticated || isSigningIn)
 
                 SwiftUI.Button(action: onNext) {
                     Text(NSLocalizedString("Set Up Later", comment: ""))
@@ -661,6 +644,42 @@ private struct AppleIDStep: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
         }
+        .task(id: isActive) {
+            // Kixou Control: the built-in SideStore carries Control Center's
+            // Apple ID. Once this step is shown, sign in with it without
+            // asking for the email and password again; Apple's verification
+            // code prompt, if any, comes as with a sign-in typed by hand.
+            guard isActive, !isAuthenticated, !isSigningIn,
+                  AuthManager.shared.needsControlCenterSignIn else { return }
+            await signIn()
+        }
+    }
+
+    /// Signs in to Apple: with Control Center's Apple ID when SideStore was
+    /// just handed it (`SignInFlowHandler`), otherwise with the sign-in form.
+    @MainActor
+    private func signIn() async {
+        guard !isSigningIn else { return }
+        isSigningIn = true
+        errorMessage = nil
+        defer { isSigningIn = false }
+
+        do {
+            _ = try await AuthManager.shared.signIn(
+                presentingViewController: UIApplication.shared.topViewController(),
+                skipResign: true,
+                skipHowTos: true
+            )
+            // Kixou Control: the step may have been left while the sign-in
+            // was running; then it must not push the next step on its own.
+            guard !Task.isCancelled else { return }
+            isAuthenticated = true
+            onNext()
+        } catch {
+            if !(error is CancellationError) {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 }
 
@@ -672,7 +691,9 @@ private struct CompleteStep: View {
     }
 
     private var isAuthenticated: Bool {
-        AuthManager.shared.isAuthenticated
+        // Kixou Control: the built-in SideStore holds Control Center's Apple
+        // ID before it has an Apple session; only a finished sign-in counts.
+        AuthManager.shared.isSignedIn
     }
 
     var body: some View {

@@ -16,6 +16,9 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
     
     private var credentialsContinuation: CheckedContinuation<(String, String), Error>?
     private var activeAuthCompletionHandler: ((Result<(ALTAccount, ALTAppleAPISession), Error>) -> Void)?
+    /// Kixou Control: Control Center's Apple ID is tried once per sign-in;
+    /// a refused password then falls back to the prefilled form.
+    private var usedControlCenterCredentials = false
     var showsDoItLater: Bool = false
     
     private lazy var navigationController: UINavigationController = {
@@ -42,6 +45,18 @@ class SignInFlowHandler: AnyObject, SignInHandler, AnisetteServerHandler {
     
     @MainActor
     func credentials() async throws -> (String, String) {
+        // Kixou Control: the built-in SideStore holds Control Center's Apple
+        // ID and password but no Apple session yet: use them for this sign-in
+        // instead of showing the form. Apple's verification code prompt still
+        // comes through verificationCode(for:), and if Apple refuses them the
+        // next call shows the form, prefilled with what was tried.
+        if !usedControlCenterCredentials, AuthManager.shared.needsControlCenterSignIn,
+           let email = AuthManager.shared.currentAppleID,
+           let password = AuthManager.shared.password {
+            usedControlCenterCredentials = true
+            debugLog("[SignInFlowHandler] Signing in with Control Center's Apple ID \(email).")
+            return (email, password)
+        }
         guard let presentingViewController = self.presentingViewController else {
             throw OperationError.invalidParameters("SignInFlowHandler: Cannot prompt for credentials because presentingViewController is nil")
         }

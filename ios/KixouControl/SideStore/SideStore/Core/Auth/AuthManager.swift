@@ -57,6 +57,37 @@ public final class AuthManager: @unchecked Sendable {
     public var hasStoredXcodeToken: Bool {
         return Keychain.shared.appleIDXcodeToken != nil
     }
+
+    // MARK: - Kixou Control: Control Center's Apple ID
+
+    /// Kixou Control: true when SideStore has an Apple session from a finished
+    /// sign-in (`adsid` and `xcodeToken` are only stored by one). The built-in
+    /// SideStore gets Control Center's email and password before that, so
+    /// `isAuthenticated` alone doesn't mean it can sign apps yet.
+    public var hasAppleSession: Bool {
+        Keychain.shared.appleIDAdsid != nil && Keychain.shared.appleIDXcodeToken != nil
+    }
+
+    /// Kixou Control: what the sign-in screens show as done. The built-in
+    /// SideStore is signed in once a sign-in has stored Apple's session, not
+    /// just when Control Center's email and password are in the Keychain.
+    public var isSignedIn: Bool {
+        guard Bundle.Info.isBuiltInSideStoreHost else { return isAuthenticated }
+        return isAuthenticated && hasAppleSession
+    }
+
+    /// Kixou Control: true while the built-in SideStore holds Control Center's
+    /// Apple ID and password (copied into its Keychain by Control Center's
+    /// `BuiltInSideStoreAccount`) but no Apple session yet. The next sign-in
+    /// then uses those credentials without asking for them
+    /// (`SignInFlowHandler`), and onboarding or launch start that sign-in by
+    /// themselves.
+    public var needsControlCenterSignIn: Bool {
+        guard Bundle.Info.isBuiltInSideStoreHost else { return false }
+        guard let email = Keychain.shared.appleIDEmailAddress, !email.isEmpty,
+              let password = Keychain.shared.appleIDPassword, !password.isEmpty else { return false }
+        return !hasAppleSession
+    }
     
     public func signOut(
         keepCertificate: Bool = false,
