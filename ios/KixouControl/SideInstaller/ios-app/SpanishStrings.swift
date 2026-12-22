@@ -235,6 +235,7 @@ let spanishStrings: [String: String] = [
     "Install pairing into all apps": "Instalar emparejamiento en todas las apps",
     "Installing into all apps": "Instalando en todas las apps",
     "Pairing file installed into all %d apps.": "Archivo de emparejamiento instalado en las %d apps.",
+    "Pairing file detected and imported: %@.": "Archivo de emparejamiento detectado e importado: %@.",
     "Couldn't write into %@.": "No se ha podido escribir en %@.",
     "The %@ record isn't a plist dictionary.": "El registro %@ no es un diccionario plist.",
 
@@ -247,8 +248,8 @@ let spanishStrings: [String: String] = [
     "No pairing file yet — tap “Import pairing file” first.":
         "Aún no hay archivo de emparejamiento: toca primero “Importar archivo de emparejamiento”.",
     "Pairing file missing — import it first.": "Falta el archivo de emparejamiento: impórtalo primero.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ no es un archivo de emparejamiento. Elige el archivo que creó tu ordenador — un .mobiledevicepairing o .plist con el registro de emparejamiento de este iPhone.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ no es un archivo de emparejamiento. Elige el archivo que creó tu ordenador — un .mobiledevicepairing, .mobiledevicepair, .plist o .xml con el registro de emparejamiento de este iPhone.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ no puede crear su propio archivo de emparejamiento: eso necesita iOS %@. Importa uno creado en un ordenador en “Archivo de emparejamiento” y vuelve a intentarlo.",
 
@@ -331,6 +332,8 @@ let spanishStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "El certificado que dejó siboot no se pudo abrir con la contraseña que dejó junto a él. No se ha cambiado nada. Vuelve a instalar Control Center con siboot para firmar con el mismo certificado.",
     "Couldn't use that certificate: %@": "No se ha podido usar ese certificado: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "El SideStore integrado de Control Center aún no tiene certificado. En Control Center, abre Autre › LiveContainer, toca SideStore e inicia sesión con tu Apple ID para que SideStore cree su certificado; después, inténtalo de nuevo aquí.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "SideStore no está instalado en este iPhone, así que no hay ningún certificado que obtener de él.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -955,8 +958,8 @@ let spanishStrings: [String: String] = [
         "iOS %@ es la primera versión en la que un iPhone puede emparejarse consigo mismo. En este, el archivo de emparejamiento hay que crearlo en un ordenador.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "En un Mac, un PC con Windows o Linux, conecta este iPhone, confía en el ordenador y ejecuta jitterbugpair (o “pymobiledevice3 lockdown pair”).",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Envía el archivo que genere — un .mobiledevicepairing o .plist — a este iPhone, por AirDrop, iCloud Drive o cable.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Envía el archivo que genere — un .mobiledevicepairing, .mobiledevicepair, .plist o .xml — a este iPhone, por AirDrop, iCloud Drive o cable.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "Vuelve aquí, toca “Importar archivo de emparejamiento” y elígelo. A partir de ahí todo funciona como en iOS %@.",
     "Get jitterbugpair": "Descargar jitterbugpair",
@@ -1816,4 +1819,8 @@ let spanishStrings: [String: String] = [
         "Ya tiene tu certificado y tu archivo de emparejamiento, y te ofrece eliminar esta copia.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "Está firmado con “%@” hasta el %@, y tiene tu certificado y tu archivo de emparejamiento. La copia antigua puede irse: eliminarla borra también sus datos.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        "El archivo .p12 se exportó. Apple no creó un perfil de aprovisionamiento: este equipo no tiene un App ID comodín y Apple se niega a crear uno (error 1200). El .p12 sirve para LiveContainer y SideStore; para obtener también un perfil, vuelve a exportar con el bundle ID de la app que quieres firmar.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        "El archivo .p12 se exportó, pero no se pudo crear el perfil de aprovisionamiento. El .p12 sirve para LiveContainer y SideStore; para un perfil, vuelve a exportar con el bundle ID de la app que quieres firmar. Los detalles están en el registro de actividad.",
 ]

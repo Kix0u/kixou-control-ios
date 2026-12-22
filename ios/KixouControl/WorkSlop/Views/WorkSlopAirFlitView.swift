@@ -31,7 +31,7 @@ struct WorkSlopAirFlitView: View {
                             .foregroundStyle(KixouTheme.orange)
                     }
                     if !vm.hasPairingFile {
-                        Label("Importe d'abord un fichier d'appairage depuis l'onglet Tweaks.",
+                        Label("Importez d'abord un fichier de pairage depuis l'onglet Tweaks.",
                               systemImage: "key")
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.orange)

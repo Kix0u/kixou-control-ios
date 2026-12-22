@@ -59,13 +59,13 @@ struct Capability: Identifiable {
              "handwritingSynthesis", "alwaysListeningSiri":
             "Redémarrage requis. Apple Intelligence dépend aussi de l'appareil et de la région."
         case "pencil":
-            "Redémarre l'appareil puis rouvre Réglages. Le matériel Apple Pencil reste nécessaire."
+            "Redémarrez l'appareil puis rouvrez Réglages. Le matériel Apple Pencil reste nécessaire."
         case "bootChime", "chargeLimit", "tapToWake", "cameraControl", "actionButton",
              "internal", "storage", "srd", "aodHighLuminance", "aodFlipbook", "aodFlipbookCount",
              "pwm", "displayPort", "collisionSOS", "internalSettings":
             "Un redémarrage de l'appareil peut être nécessaire."
         default:
-            "Fais un respring d'abord. Redémarre l'appareil si le changement n'apparaît pas."
+            "Faites un respring d'abord. Redémarrez l'appareil si le changement n'apparaît pas."
         }
     }
 
@@ -181,7 +181,7 @@ struct Capability: Identifiable {
               keys: [GestaltKeys.siriMode], caution: true,
               values: [GestaltKeys.siriMode: NSNumber(value: 2)]),
         .init(id: "siriOnDevice", category: .intelligence, title: "Siri sur l'appareil",
-              detail: "Siri utilise une capacité propre à l'appareil. La modifier peut casser l'interface Siri d'Apple Intelligence. Garde la valeur actuelle ou restaure l'original enregistré.",
+              detail: "Siri utilise une capacité propre à l'appareil. La modifier peut casser l'interface Siri d'Apple Intelligence. Gardez la valeur actuelle ou restaurez l'original enregistré.",
               keys: ["K/R1GfGfCkXvEhaPS2Vrng"], caution: true),
         .init(id: "audioIntelligence", category: .intelligence, title: "Intelligence audio",
               detail: "Déclare la capacité d'intelligence audio d'iOS 27.",
@@ -207,7 +207,7 @@ struct Capability: Identifiable {
               detail: "Change l'indicateur InternalBuild de tout le système, pas seulement les infos de stockage. Certains services peuvent changer. Restaurer remet la valeur d'origine enregistrée.",
               keys: ["LBJfwOEzExRxzlAnSuI7eg"], caution: true),
         .init(id: "srd", category: .advanced, title: "Security Research Device",
-              detail: "Change l'indicateur SRD. Ne transforme pas l'appareil en vrai SRD Apple.",
+              detail: "Change l'indicateur SRD. Ne transformez pas l'appareil en vrai SRD Apple.",
               keys: ["XYlJKKkj2hztRP1NWWnhlw"], caution: true),
         .init(id: "internalSettings", category: .advanced, title: "Bundle de réglages interne",
               detail: "Expose le bundle de réglages interne d'Apple. Certains services peuvent changer.",

@@ -160,6 +160,17 @@ final class BackupEngine: NSObject, Sendable {
         super.init()
     }
 
+    /// Kixou Control: backup folder name. The built-in SideStore's
+    /// `Bundle.main.bundleIdentifier` is its framework ID
+    /// (`com.kixou.control.SideStoreApp`), not SideStore's own ID; keep the
+    /// SideStore folder name so backups stay listable.
+    private static var backupFolderBundleIdentifier: String? {
+        if Bundle.Info.isBuiltInSideStoreHost {
+            return "com.SideStore.SideStore"
+        }
+        return Bundle.main.bundleIdentifier
+    }
+
     /// Kixou Control: sandbox shared directory used by built-in SideStore when
     /// the App Group container can't be resolved (no signed entitlement).
     private static func kixouSharedFallbackDirectory() -> URL? {
@@ -173,7 +184,7 @@ final class BackupEngine: NSObject, Sendable {
     
     func performBackup(skipNonCopyable: Bool = false, progressHandler: (@Sendable (_ copiedBytes: Int64, _ totalBytes: Int64) -> Void)? = nil) async throws {
         let logger = try ConsoleLog.getConsoleLog()
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else {
+        guard let bundleIdentifier = Self.backupFolderBundleIdentifier else {
             throw BackupError(.invalidBundleID, context: .createBackup)
         }
         
@@ -218,7 +229,7 @@ final class BackupEngine: NSObject, Sendable {
     
     func restoreBackup(skipNonCopyable: Bool = false, progressHandler: (@Sendable (_ copiedBytes: Int64, _ totalBytes: Int64) -> Void)? = nil) async throws {
         let logger = try ConsoleLog.getConsoleLog()
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else {
+        guard let bundleIdentifier = Self.backupFolderBundleIdentifier else {
             throw BackupError(.invalidBundleID, context: .accessBackup)
         }
         

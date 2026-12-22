@@ -195,7 +195,19 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                 
                 if isFirstLaunch
                 {
-                    await AuthManager.shared.signOut()
+                    // Kixou Control: the built-in SideStore adopts Control
+                    // Center's certificate on launch (CertificateManager.init).
+                    // Signing out here would clear it (keepCertificate defaults
+                    // to false), so skip it for the built-in host: a first
+                    // launch has no old account to clear anyway.
+                    if Bundle.Info.isBuiltInSideStoreHost
+                    {
+                        debugLog("[AppDelegate] Built-in SideStore: keeping Control Center's staged certificate on first launch.")
+                    }
+                    else
+                    {
+                        await AuthManager.shared.signOut()
+                    }
                 }
 
                 // Perform one-time maintenance tasks after database is started

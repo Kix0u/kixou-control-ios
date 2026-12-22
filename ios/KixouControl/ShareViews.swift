@@ -41,7 +41,7 @@ struct HotspotShareSheet: View {
                 } header: {
                     Text("Réseau")
                 } footer: {
-                    Text("Scanne ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans taper le mot de passe.")
+                    Text("Scannez ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans saisir le mot de passe.")
                 }
             }
             .navigationTitle("Partager le Wi-Fi")

@@ -6,6 +6,7 @@ struct GestaltLogsView: View {
     @ObservedObject private var tweakLog = TweakLogStore.shared
     @State private var showAll = false
     @State private var copied = false
+    @State private var confirmClear = false
 
     private var lines: [String] {
         showAll ? tweakLog.lines : gestalt.logs
@@ -33,10 +34,11 @@ struct GestaltLogsView: View {
                     }
                 }
                 Button(role: .destructive) {
-                    if showAll { tweakLog.clear() } else { gestalt.clearLog() }
+                    confirmClear = true
                 } label: {
                     Label("Effacer", systemImage: "trash")
                 }
+                .disabled(lines.isEmpty)
             } header: {
                 Text("Journal")
             } footer: {
@@ -55,5 +57,14 @@ struct GestaltLogsView: View {
         }
         .navigationTitle("Journal")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Effacer le journal ?", isPresented: $confirmClear) {
+            Button("Effacer", role: .destructive) {
+                if showAll { tweakLog.clear() } else { gestalt.clearLog() }
+                KixouHaptics.tap()
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text(showAll ? "Tout le journal général sera effacé." : "Tout le journal MobileGestalt sera effacé.")
+        }
     }
 }

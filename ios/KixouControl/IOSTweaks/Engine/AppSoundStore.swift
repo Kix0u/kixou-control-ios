@@ -38,12 +38,12 @@ actor AppSoundStore {
             if let group { resolved = GXCustomizationAccess.applicationGroupContainers(for: app.id)[group] }
             else { resolved = GXCustomizationAccess.applicationContainer(for: app.id, hint: nil) }
             guard let path = resolved else {
-                throw CustomizationFailure("Conteneur de l'app introuvable. Relis la liste.")
+                throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if group != nil || app.id != Bundle.main.bundleIdentifier {
                 lease = GXCustomizationAccess.acquirePath(path)
-                guard lease >= 0 else { throw CustomizationFailure("Conteneur de l'app introuvable. Relis la liste.") }
+                guard lease >= 0 else { throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.") }
             }
             #else
             throw CustomizationFailure("Accès à l'appareil indisponible dans le simulateur.")
@@ -104,7 +104,7 @@ actor AppSoundStore {
                                              targetSuffix: (selection.entry.path as NSString).pathExtension)
     }
     func prepareNamed(_ url: URL, name: String) throws -> Data {
-        guard Self.validNewName(name) else { throw CustomizationFailure("Saisis le nom exact du son de notification, avec son extension.") }
+        guard Self.validNewName(name) else { throw CustomizationFailure("Saisissez le nom exact du son de notification, avec son extension.") }
         let (data, suffix) = try readImport(url)
         return try AppSoundCodec.namedReplacement(data, suffix: suffix, targetSuffix: (name as NSString).pathExtension)
     }
@@ -135,18 +135,18 @@ actor AppSoundStore {
         guard AppSoundDirectory.importExtensions.contains(suffix) else { throw CustomizationFailure("Ce format audio n'est pas pris en charge.") }
         let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
         guard info.isRegularFile == true, info.isSymbolicLink != true, (info.fileSize ?? Int.max) <= AppSoundDirectory.maximumFile else {
-            throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+            throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         let data = try handle.read(upToCount: AppSoundDirectory.maximumFile + 1) ?? Data()
         guard data.count <= AppSoundDirectory.maximumFile else {
-            throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+            throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
         }
         return (data, suffix)
     }
     func createNamed(_ name: String, data: Data, app: LaunchArtworkApp) throws {
-        guard Self.validNewName(name) else { throw CustomizationFailure("Saisis le nom exact du son de notification, avec son extension.") }
+        guard Self.validNewName(name) else { throw CustomizationFailure("Saisissez le nom exact du son de notification, avec son extension.") }
         _ = try AppSoundCodec.inspect(data, extension: (name as NSString).pathExtension)
         try access(app) { _, directory in try directory.createNamedSound(name, app: app.id, data: data) }
         markLedger(app.id, path: "Library/Sounds/" + name, present: true)

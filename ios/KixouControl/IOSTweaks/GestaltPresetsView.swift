@@ -20,7 +20,7 @@ struct GestaltPresetsView: View {
             documentSection
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun MobileGestalt chargé. Touche « Lire l'appareil » ou « Importer » pour commencer.")
+                    EmptyStateRow(text: "Aucun MobileGestalt chargé. Touchez « Lire l'appareil » ou « Importer » pour commencer.")
                     Button {
                         showRespring = true
                     } label: {
@@ -64,7 +64,7 @@ struct GestaltPresetsView: View {
                 gestalt.choices["storage"] = .enable
             }
         } message: {
-            Text("Internal Build modifie l'indicateur de tout le système, pas seulement les informations de stockage. Certains services peuvent changer de comportement. Tu pourras restaurer la valeur d'origine enregistrée.")
+            Text("Internal Build modifie l'indicateur de tout le système, pas seulement les informations de stockage. Certains services peuvent changer de comportement. Vous pourrez restaurer la valeur d'origine enregistrée.")
         }
         .alert("Annuler les modifications ?", isPresented: $showClearConfirm) {
             Button("Non", role: .cancel) {}
@@ -308,7 +308,7 @@ struct GestaltPresetsView: View {
     private var applySection: some View {
         Section {
             if gestalt.changeCount == 0 {
-                Text("Aucune modification en attente. Choisis un préréglage, une région ou édite un champ dans MG Control.")
+                Text("Aucune modification en attente. Choisissez un préréglage, une région ou éditez un champ dans MG Control.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

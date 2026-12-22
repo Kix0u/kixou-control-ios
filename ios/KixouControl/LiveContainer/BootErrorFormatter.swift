@@ -10,11 +10,11 @@ enum BootErrorFormatter {
 
         switch trimmed {
         case "lc.signer.noCertificateFoundErr":
-            return "Certificat de signature manquant. Touche « Utiliser le certificat de signature » puis relance l'app."
+            return "Certificat de signature manquant. Touchez « Utiliser le certificat de signature » puis relancez l'app."
         case "lc.signer.latestCertificateInvalidErr":
-            return "La signature de l'app n'a pas été acceptée par iOS. Vérifie le certificat puis touche « Ré-signer »."
+            return "La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer »."
         case "The app you tried to install is encrypted. Please provide decrypted app.":
-            return "Cette app est chiffrée (achat App Store). Utilise un IPA déchiffré."
+            return "Cette app est chiffrée (achat App Store). Utilisez un IPA déchiffré."
         default:
             break
         }
@@ -51,14 +51,14 @@ enum BootErrorFormatter {
 
         let lower = text.lowercased()
         if text == "dlopen: an unknown error occurred" {
-            return "L'app invitée n'a pas pu être chargée. Réimporte l'IPA ou touche « Ré-signer », puis relance-la."
+            return "L'app invitée n'a pas pu être chargée. Réimportez l'IPA ou touchez « Ré-signer », puis relancez-la."
         }
         if lower.contains("library not loaded") || lower.contains("symbol not found")
             || lower.contains("image not found") || text.lowercased().hasPrefix("dlopen(") {
-            return "L'app invitée n'a pas pu démarrer : une bibliothèque ou un symbole est introuvable. Réimporte l'IPA ou touche « Ré-signer »."
+            return "L'app invitée n'a pas pu démarrer : une bibliothèque ou un symbole est introuvable. Réimportez l'IPA ou touchez « Ré-signer »."
         }
         if lower.contains("code signature") && (lower.contains("invalid") || lower.contains("not valid")) {
-            return "La signature de l'app n'a pas été acceptée par iOS. Vérifie le certificat puis touche « Ré-signer »."
+            return "La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer »."
         }
 
         return truncated(text)

@@ -282,7 +282,7 @@ final class PosterBoardTweaksStore: ObservableObject {
     func apply(_ enabled: [TendiesPack], pbContainerPath: String) async -> Bool {
         guard !isBusy else { return false }
         guard !pbContainerPath.isEmpty else {
-            message = "Conteneur PosterBoard introuvable. Lance la recherche du conteneur puis réessaie."
+            message = "Conteneur PosterBoard introuvable. Lancez la recherche du conteneur puis réessayez."
             return false
         }
         guard !enabled.isEmpty else { return false }
@@ -299,7 +299,7 @@ final class PosterBoardTweaksStore: ObservableObject {
         switch outcome {
         case .success(let count):
             lastActionSucceeded = true
-            message = "\(count) wallpaper\(count > 1 ? "s" : "") appliqué\(count > 1 ? "s" : ""). PosterBoard va s'ouvrir : force sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour."
+            message = "\(count) wallpaper\(count > 1 ? "s" : "") appliqué\(count > 1 ? "s" : ""). PosterBoard va s'ouvrir : forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour."
             TweakLogStore.shared.log("[posterboard] \(count) wallpaper(s) appliqué(s)")
             return true
         case .failure(let error):
@@ -375,20 +375,20 @@ final class PosterBoardTweaksStore: ObservableObject {
             let ok = await resetWallpapers(kind, pbContainerPath: pbContainerPath)
             if !ok { allOK = false }
         }
-        if allOK { message = "Tous les wallpapers PosterBoard ont été réinitialisés. Rouvre PosterBoard ou fais un respring." }
+        if allOK { message = "Tous les wallpapers PosterBoard ont été réinitialisés. Rouvrez PosterBoard ou faites un respring." }
     }
 
     /// Pocket Poster "Reset Collections": re-applies the current language.
     func clearCollections() {
         guard let language = PosterCollections.currentLanguage() else {
-            message = "La langue système n'a pas pu être lue. Change la langue dans Réglages puis reviens pour rafraîchir les collections."
+            message = "La langue système n'a pas pu être lue. Changez la langue dans Réglages puis revenez pour rafraîchir les collections."
             return
         }
         if PosterCollections.reset(language: language) {
-            message = "Collections effacées. PosterBoard va se rafraîchir. Applique tes wallpapers à nouveau."
+            message = "Collections effacées. PosterBoard va se rafraîchir. Appliquez vos wallpapers à nouveau."
             TweakLogStore.shared.log("[posterboard] Clear Collections (\(language))")
         } else {
-            message = "L'API de langue n'a pas pu être appelée (code : \(language)). Dans Réglages → Général → Langue et région, change de langue puis reviens."
+            message = "L'API de langue n'a pas pu être appelée. Dans Réglages → Général → Langue et région, changez de langue puis revenez."
         }
     }
 

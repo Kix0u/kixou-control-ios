@@ -1,21 +1,21 @@
 import Foundation
 
-/// Compares this build's version against the tag of the latest GitHub release
-/// and reveals the Install screen's update banner if that one is newer. Betas
-/// (prereleases) and drafts are never "latest", so they don't trigger it.
-/// Every failure is silent: it only ever means there's nothing to show.
+/// Kixou Control's update banner used to compare this build against FrizzleM's
+/// SideInstaller releases and offer that project's IPA, another app. Kixou
+/// Control updates from its own rolling `ci-latest` release instead
+/// (`CIUpdateChecker`, Settings › Update), so `check()` no longer asks GitHub
+/// and the banner stays hidden. `version`, `isNewer` and `installPageURL` stay
+/// for the release notes and links that still use them.
 @MainActor
 final class UpdateChecker: ObservableObject {
 
-    /// The newest published, non-prerelease release; its `tag_name` is e.g. "v1.5.3".
-    static let latestReleaseAPIURL =
-        "https://api.github.com/repos/FrizzleM/SideInstaller/releases/latest"
-    /// The install page the banner offers first, which carries the OTA links.
+    /// Kixou Control's repository page, which the banners and About open.
     static let installPageURL = "https://github.com/Kix0u/kixou-control-ios"
-    /// The latest release's unsigned IPA, for the banner's other two ways:
-    /// signed with the Apple ID's certificate, or installed in LiveContainer.
+    /// Kixou Control's own unsigned IPA from the rolling release, for the
+    /// banner's other two ways should it ever show again: signed with the
+    /// Apple ID's certificate, or installed in LiveContainer.
     static let releaseIPAURL =
-        "https://github.com/FrizzleM/SideInstaller/releases/latest/download/SideInstaller.ipa"
+        "https://github.com/Kix0u/kixou-control-ios/releases/download/ci-latest/KixouControl.ipa"
 
     /// The newest version GitHub advertises, once fetched.
     @Published private(set) var latestVersion: String?
@@ -26,25 +26,10 @@ final class UpdateChecker: ObservableObject {
     let currentVersion =
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0"
 
-    private struct Release: Decodable {
-        let tag_name: String
-    }
-
-    /// Fetch the latest release's tag and reveal the banner if it's newer.
+    /// Kept for the Install screen's `.task`: Kixou Control has no upstream
+    /// SideInstaller release to compare against (see `CIUpdateChecker`).
     func check() async {
-        guard let url = URL(string: Self.latestReleaseAPIURL) else { return }
-        var req = URLRequest(url: url)
-        req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("Control Center", forHTTPHeaderField: "User-Agent")
-        req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-
-        guard let (data, response) = try? await URLSession.shared.data(for: req),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let release = try? JSONDecoder().decode(Release.self, from: data),
-              let latest = Self.version(fromTag: release.tag_name) else { return }
-
-        latestVersion = latest
-        showBanner = Self.isNewer(latest, than: currentVersion)
+        showBanner = false
     }
 
     /// "v1.5.3" → "1.5.3". Nil for an empty tag.
@@ -133,7 +118,7 @@ final class CIUpdateChecker: ObservableObject {
             guard code == 200 else {
                 status = .failed(code == 404
                     ? "Aucun build CI publié pour l'instant : le workflow GitHub Actions publiera l'IPA à son prochain passage sur main."
-                    : "GitHub a répondu \(code). Réessaie plus tard.")
+                    : "GitHub a répondu \(code). Réessayez plus tard.")
                 return
             }
             let release = try JSONDecoder().decode(Release.self, from: data)

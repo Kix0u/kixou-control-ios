@@ -115,7 +115,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         // closes: late resolutions are still merged after the sweep.
         isSearching = false
         progress = services.isEmpty
-            ? "Aucun PC trouvé. Vérifie qu'il est allumé et sur le même réseau."
+            ? "Aucun PC trouvé. Vérifiez qu'il est allumé et sur le même réseau."
             : "\(services.count) adresse(s) trouvée(s)."
     }
 

@@ -204,6 +204,7 @@ let turkishStrings: [String: String] = [
     "Install pairing into all apps": "Eşlemeyi tüm uygulamalara yükle",
     "Installing into all apps": "Tüm uygulamalara yükleniyor",
     "Pairing file installed into all %d apps.": "Eşleme dosyası tüm %d uygulamaya yüklendi.",
+    "Pairing file detected and imported: %@.": "Eşleme dosyası algılandı ve içe aktarıldı: %@.",
     "Couldn't write into %@.": "%@ içine yazılamadı.",
     "The %@ record isn't a plist dictionary.": "%@ kaydı bir plist sözlüğü değil.",
     // Importing a pairing file (required below iOS 27, under Advanced from 27)
@@ -215,8 +216,8 @@ let turkishStrings: [String: String] = [
     "No pairing file yet — tap “Import pairing file” first.":
         "Henüz eşleme dosyası yok — önce “Eşleme dosyasını içe aktar”a dokun.",
     "Pairing file missing — import it first.": "Eşleme dosyası eksik — önce içe aktar.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ bir eşleme dosyası değil. Bilgisayarının oluşturduğu dosyayı seç — bu iPhone'un eşleme kaydını tutan .mobiledevicepairing veya .plist.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ bir eşleme dosyası değil. Bilgisayarının oluşturduğu dosyayı seç — bu iPhone'un eşleme kaydını tutan .mobiledevicepairing, .mobiledevicepair, .plist veya .xml.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ kendi eşleme dosyasını oluşturamaz — bunun için iOS %@ gerekir. “Eşleme dosyası” altında bilgisayarda yapılmış birini içe aktar, sonra yeniden dene.",
 
@@ -299,6 +300,8 @@ let turkishStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "siboot'un bıraktığı sertifika, onunla bıraktığı parolayla açılamadı. Hiçbir şey değişmedi. Aynı sertifikayla imzalamak için Control Center'ı siboot ile yeniden yükle.",
     "Couldn't use that certificate: %@": "Bu sertifika kullanılamadı: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "Control Center'in yerleşik SideStore'unun henüz bir sertifikası yok. Control Center'da Autre › LiveContainer'ı açın, SideStore'a dokunun ve SideStore'un sertifikasını oluşturması için Apple ID'nizle oturum açın, ardından burada tekrar deneyin.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "Bu iPhone'da SideStore yüklü değil, bu yüzden ondan alınacak sertifika yok.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -498,8 +501,6 @@ let turkishStrings: [String: String] = [
 
     "Side by Side": "Side by Side",
     "Pair with their iPhone": "Diğer iPhone ile eşle",
-    "Sign in to their Apple ID": "iPhone sahibinin Apple kimliğiyle oturum aç",
-    "Download Control Center": "Control Center'ı indir",
     "Install on their iPhone": "Diğer iPhone'a yükle",
     "The iPhone that paired was this one. Pair from their iPhone's Settings instead. To install on this iPhone, use the Install tab.":
         "Eşlenen iPhone bu iPhone'du. Bunun yerine diğer iPhone'un Ayarlar'ından eşle. Bu iPhone'a yüklemek için Yükle sekmesini kullan.",
@@ -518,12 +519,7 @@ let turkishStrings: [String: String] = [
     "The link to their iPhone dropped. Start again.": "Diğer iPhone ile bağlantı koptu. Yeniden başla.",
     "Set up someone else's iPhone": "Başkasının iPhone'unu kur",
     "Same Wi-Fi network": "Aynı Wi-Fi ağı",
-    "Their iPhone needs iOS %@ — Control Center pairs itself once it's installed, and nothing older can.":
-        "Diğer iPhone'da iOS %@ gerekir — Control Center yüklendikten sonra kendini eşler, daha eski bir sürüm bunu yapamaz.",
     "Apple ID to sign with": "İmzalamak için Apple kimliği",
-    "Tip: Use the iPhone/iPad owner's Apple account credentials": "İpucu: iPhone/iPad sahibinin Apple hesap bilgilerini kullan",
-    "Use my saved Apple ID instead": "Bunun yerine kayıtlı Apple kimliğimi kullan",
-    "Steps": "Adımlar",
     "Waiting for them to pair in Settings…": "Diğer iPhone'un Ayarlar'da eşlenmesi bekleniyor…",
     "Waiting for them to enter the code…": "Diğer iPhone'da kodun girilmesi bekleniyor…",
     "Pair their iPhone in Settings": "Diğer iPhone'u Ayarlar'da eşle",
@@ -547,11 +543,9 @@ let turkishStrings: [String: String] = [
     "%d%% downloaded": "%%%d indirildi",
     "%d%% uploaded": "%%%d yüklendi",
     "Start the install": "Yüklemeyi başlat",
-    "Install again": "Yeniden yükle",
     "Clear their details": "Diğer iPhone'un bilgilerini temizle",
     "This iPhone is still paired with theirs. Clearing forgets it.":
         "Bu iPhone hâlâ diğer iPhone ile eşli. Temizlersen bu eşleme unutulur.",
-    "Last step: they trust %@": "Son adım: diğer iPhone'da %@ için güven",
     "On their iPhone: Settings › General › VPN & Device Management.":
         "Diğer iPhone'da: Ayarlar › Genel › VPN ve Aygıt Yönetimi.",
     "Tap the Apple ID under “Developer App”, then tap Trust.":
@@ -891,8 +885,8 @@ let turkishStrings: [String: String] = [
         "iOS %@, bir iPhone'un kendi kendine eşlenebildiği ilk sürüm. Bu iPhone'da eşleme dosyasının bir bilgisayarda oluşturulması gerekir.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Mac, Windows PC veya Linux bilgisayarda bu iPhone'u bağla, bilgisayara güven ve jitterbugpair (veya “pymobiledevice3 lockdown pair”) çalıştır.",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Oluşturduğu dosyayı — bir .mobiledevicepairing veya .plist — AirDrop, iCloud Drive ya da kabloyla bu iPhone'a gönder.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Oluşturduğu dosyayı — bir .mobiledevicepairing, .mobiledevicepair, .plist veya .xml — AirDrop, iCloud Drive ya da kabloyla bu iPhone'a gönder.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "Buraya dön, “Eşleme dosyasını içe aktar”a dokun ve dosyayı seç. Ondan sonrası iOS %@ üzerindeki gibi çalışır.",
     "Get jitterbugpair": "jitterbugpair al",
@@ -1726,4 +1720,8 @@ let turkishStrings: [String: String] = [
         "Sertifikan ve eşleştirme dosyan zaten onda; bu kopyayı kaldırmayı da önerir.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "“%@” ile %@ tarihine kadar imzalı; sertifikan ve eşleştirme dosyan da onda. Eski kopya gidebilir: kaldırmak verilerini de siler.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        ".p12 dosyası dışa aktarıldı. Apple bir sağlama profili oluşturmadı: bu ekipte joker karakterli App ID yok ve Apple oluşturmayı reddediyor (hata 1200). .p12, LiveContainer ve SideStore için yeterlidir; profil de istiyorsanız imzalanacak uygulamanın bundle ID'siyle yeniden dışa aktarın.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        ".p12 dosyası dışa aktarıldı, ancak sağlama profili oluşturulamadı. .p12, LiveContainer ve SideStore için yeterlidir; profil için imzalanacak uygulamanın bundle ID'siyle yeniden dışa aktarın. Ayrıntılar etkinlik günlüğünde.",
 ]

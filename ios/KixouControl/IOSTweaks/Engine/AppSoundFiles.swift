@@ -150,7 +150,7 @@ final class AppSoundDirectory {
             func checkAbsent() throws {
                 try validate()
                 var info = stat()
-                if fstatat(directory, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0 { throw CustomizationFailure("Un fichier porte déjà ce nom. Sélectionne-le dans la liste pour le remplacer.") }
+                if fstatat(directory, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0 { throw CustomizationFailure("Un fichier porte déjà ce nom. Sélectionnez-le dans la liste pour le remplacer.") }
                 guard errno == ENOENT else { throw Self.error() }
             }
             try checkAbsent()
@@ -222,6 +222,6 @@ final class AppSoundDirectory {
             guard try read(name, in: directory).data == data else { throw Self.changed }
         }
     }
-    static var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relis avant d'appliquer.") }
+    static var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relisez avant d'appliquer.") }
     private static func error() -> NSError { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
 }

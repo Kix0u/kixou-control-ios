@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// The CMS signature isn't verified (the device already trusts installed
 /// profiles). The plist payload is found by scanning the blob, as StikDebug
-/// does, rather than using `CMSDecoder`.
+/// does, rather than using `CMSDecoder`; a binary plist is cut at its own
+/// trailer, because the CMS signature follows it.
 struct ProvisioningProfile: Identifiable, Equatable {
 
     /// Apple's name for the App ID the profile was issued against, e.g.
@@ -94,7 +95,8 @@ struct ProvisioningProfile: Identifiable, Equatable {
     }
 
     /// Find the plist inside the CMS wrapper: XML between `<?xml` and `</plist>`,
-    /// or everything from `bplist00` on. Apple has shipped both.
+    /// or the binary plist from `bplist00` up to its own trailer. Apple has
+    /// shipped both.
     private static func plistPayload(in data: Data) -> Data? {
         let xmlStart = Data("<?xml".utf8)
         let xmlEnd = Data("</plist>".utf8)
@@ -103,7 +105,62 @@ struct ProvisioningProfile: Identifiable, Equatable {
             return data[start.lowerBound..<end.upperBound]
         }
         if let start = data.range(of: Data("bplist00".utf8)) {
-            return data[start.lowerBound..<data.endIndex]
+            // The CMS signature (signer info, certificates) follows the binary
+            // plist, so the blob isn't a plist end to end:
+            // `PropertyListSerialization` reads the bplist trailer from the last
+            // 32 bytes and would fail. The trailer is inside the blob; the
+            // offset table it describes has to end right where it starts.
+            guard let end = binaryPlistEnd(in: data, start: start.lowerBound) else { return nil }
+            return data[start.lowerBound..<end]
+        }
+        return nil
+    }
+
+    /// End offset (exclusive) of the binary plist whose `bplist00` header starts
+    /// at `start`, found from its 32-byte trailer: 6 unused bytes, then
+    /// `offsetIntSize`, `objectRefSize`, `numObjects`, `topObject` and
+    /// `offsetTableOffset` (the last three big-endian, 8 bytes each), both
+    /// offsets counted from the plist's start.
+    private static func binaryPlistEnd(in data: Data, start: Int) -> Int? {
+        let headerSize = 8
+        let trailerSize = 32
+        guard data.count >= start + headerSize + trailerSize else { return nil }
+        func bigEndian64(at offset: Int) -> UInt64? {
+            guard offset >= 0, offset + 8 <= data.count else { return nil }
+            var value: UInt64 = 0
+            for byte in data[offset..<(offset + 8)] {
+                value = (value << 8) | UInt64(byte)
+            }
+            return value
+        }
+        var trailer = start + headerSize + trailerSize
+        while trailer + trailerSize <= data.count {
+            let offsetIntSize = Int(data[trailer + 6])
+            let objectRefSize = Int(data[trailer + 7])
+            if (1...8).contains(offsetIntSize), (1...8).contains(objectRefSize),
+               let numObjects = bigEndian64(at: trailer + 8),
+               let topObject = bigEndian64(at: trailer + 16),
+               let offsetTableOffset = bigEndian64(at: trailer + 24),
+               numObjects >= 1, numObjects <= 1_000_000, topObject < numObjects,
+               offsetTableOffset >= UInt64(headerSize) {
+                let (tableStart, startOverflow) = UInt64(start).addingReportingOverflow(offsetTableOffset)
+                let (expectedTrailer, endOverflow) = tableStart.addingReportingOverflow(numObjects * UInt64(offsetIntSize))
+                if !startOverflow, !endOverflow, expectedTrailer == UInt64(trailer) {
+                    // The offset table sits at `offsetTableOffset` from the
+                    // plist start and ends where the trailer starts; its first
+                    // entry points at the first object, right after the header.
+                    // Random bytes behind the plist rarely have both agree.
+                    var firstOffset: UInt64 = 0
+                    let firstStart = start + Int(offsetTableOffset)
+                    for byte in data[firstStart..<(firstStart + offsetIntSize)] {
+                        firstOffset = (firstOffset << 8) | UInt64(byte)
+                    }
+                    if firstOffset == UInt64(headerSize) {
+                        return trailer + trailerSize
+                    }
+                }
+            }
+            trailer += 1
         }
         return nil
     }
@@ -134,7 +191,7 @@ struct SideloadedApp: Identifiable, Equatable {
         self.bundleID = bundleID
         let display = plist["CFBundleDisplayName"] as? String
         let bundleName = plist["CFBundleName"] as? String
-        self.name = display?.isEmpty == false ? display! : (bundleName?.isEmpty == false ? bundleName! : bundleID)
+        self.name = [display, bundleName].compactMap { $0 }.first { !$0.isEmpty } ?? bundleID
         self.version = plist["CFBundleShortVersionString"] as? String
         self.applicationIdentifier = entitlements?["application-identifier"] as? String
     }

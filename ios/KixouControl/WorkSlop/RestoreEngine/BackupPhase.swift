@@ -20,18 +20,21 @@ enum BackupPhase {
         progress: @Sendable @escaping (RestoreProgress) -> Void,
         isCancelled: @Sendable () -> Bool
     ) async throws -> Result {
-        progress(RestoreProgress(phase: .backup, fraction: 0.05, message: "Checking prerequisites…"))
+        progress(RestoreProgress(phase: .backup, fraction: 0.05, message: "Vérification des prérequis…"))
         let checks = checkPrerequisites(request: request)
         if checks.contains(where: { !$0.isOK }) {
             throw RestoreError.prerequisitesFailed(checks)
         }
         if isCancelled() { throw RestoreError.cancelled }
 
-        progress(RestoreProgress(phase: .backup, fraction: 0.15, message: "Preparing backup staging…"))
+        progress(RestoreProgress(phase: .backup, fraction: 0.15, message: "Préparation de la sauvegarde…"))
         let backupRoot = stagingRoot.appendingPathComponent("FullBackup", isDirectory: true)
+        // Drop any backup pulled by a previous run: stale files would mix
+        // with the new pull (and survive a failed one).
+        try? FileManager.default.removeItem(at: backupRoot)
         try FileManager.default.createDirectory(at: backupRoot, withIntermediateDirectories: true)
 
-        progress(RestoreProgress(phase: .backup, fraction: 0.25, message: "Pulling full backup from device…"))
+        progress(RestoreProgress(phase: .backup, fraction: 0.25, message: "Lecture de la sauvegarde complète depuis l'iPhone…"))
         // Gap 12 fix: every device progress tick proves liveness
         // (desktop's _backup_cb). The closure is synchronous, so the
         // actor tick goes through a Task hop — the tick is idempotent.
@@ -40,7 +43,7 @@ enum BackupPhase {
             if f >= 0 {
                 progress(RestoreProgress(phase: .backup,
                                          fraction: 0.25 + 0.70 * f,
-                                         message: "Pulling full backup… \(Int(f * 100))%"))
+                                         message: "Lecture de la sauvegarde complète… \(Int(f * 100)) %"))
             }
         }
 

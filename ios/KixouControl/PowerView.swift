@@ -129,7 +129,7 @@ struct PowerView: View {
                       value: Fmt.watts(power?.gpuBoardWatts, digits: 1))
             MetricRow(label: "P-state · horloges",
                       value: "\(gpu?.pstate ?? "P8") · \(Fmt.int(gpu?.coreClockMhz))/\(Fmt.int(gpu?.memoryClockMhz)) MHz")
-            MetricRow(label: "Threads parked",
+            MetricRow(label: "Threads en veille",
                       value: "\(cpu?.parkedThreadsCount ?? 22) / 24")
         } header: {
             Text("Relevé")

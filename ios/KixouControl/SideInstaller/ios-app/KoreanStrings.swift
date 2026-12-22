@@ -232,6 +232,7 @@ let koreanStrings: [String: String] = [
     "Install pairing into all apps": "모든 앱에 페어링 파일 넣기",
     "Installing into all apps": "모든 앱에 넣는 중…",
     "Pairing file installed into all %d apps.": "앱 %d개 모두에 페어링 파일을 넣었습니다.",
+    "Pairing file detected and imported: %@.": "페어링 파일을 찾아 가져왔습니다: %@.",
     "Couldn't write into %@.": "%@에 파일을 쓰지 못했습니다.",
     "The %@ record isn't a plist dictionary.": "%@ 레코드가 plist 딕셔너리가 아닙니다.",
 
@@ -243,8 +244,8 @@ let koreanStrings: [String: String] = [
     "imported pairing file": "가져온 페어링 파일",
     "No pairing file yet — tap “Import pairing file” first.": "아직 페어링 파일이 없습니다. 먼저 “페어링 파일 가져오기”를 탭하세요.",
     "Pairing file missing — import it first.": "페어링 파일이 없습니다. 먼저 가져오세요.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ 파일은 페어링 파일이 아닙니다. 컴퓨터에서 만든 파일, 즉 이 iPhone의 페어 레코드가 들어 있는 .mobiledevicepairing 또는 .plist 파일을 선택하세요.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ 파일은 페어링 파일이 아닙니다. 컴퓨터에서 만든 파일, 즉 이 iPhone의 페어 레코드가 들어 있는 .mobiledevicepairing, .mobiledevicepair, .plist 또는 .xml 파일을 선택하세요.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@에서는 자체 페어링 파일을 만들 수 없습니다. iOS %@ 이상이 필요합니다. “페어링 파일”에서 컴퓨터로 만든 파일을 가져온 뒤 다시 시도하세요.",
 
@@ -327,6 +328,8 @@ let koreanStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "siboot가 남긴 인증서를 함께 남긴 암호로 열 수 없었습니다. 변경된 것은 없습니다. 같은 인증서로 서명하려면 siboot로 Control Center를 다시 설치하세요.",
     "Couldn't use that certificate: %@": "해당 인증서를 사용하지 못했습니다: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "Control Center에 내장된 SideStore에는 아직 인증서가 없습니다. Control Center에서 Autre › LiveContainer를 열고 SideStore를 탭한 뒤 Apple ID로 로그인하여 SideStore가 인증서를 만들게 한 다음, 여기에서 다시 시도하세요.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "이 iPhone에 SideStore가 설치되어 있지 않아서 가져올 인증서가 없습니다.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -866,8 +869,8 @@ let koreanStrings: [String: String] = [
         "iOS %@은(는) iPhone이 스스로와 페어링할 수 있는 첫 번째 버전입니다. 이 버전에서는 페어링 파일을 컴퓨터에서 만들어야 합니다.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Mac, Windows PC 또는 Linux에서 이 iPhone을 연결하고 컴퓨터를 신뢰한 뒤 jitterbugpair(또는 “pymobiledevice3 lockdown pair”)를 실행하세요.",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "생성된 파일(.mobiledevicepairing 또는 .plist)을 AirDrop, iCloud Drive 또는 케이블로 이 iPhone에 보내세요.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "생성된 파일(.mobiledevicepairing, .mobiledevicepair, .plist 또는 .xml)을 AirDrop, iCloud Drive 또는 케이블로 이 iPhone에 보내세요.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "여기로 돌아와 “페어링 파일 가져오기”를 탭하고 그 파일을 선택하세요. 이후는 iOS %@에서와 똑같이 작동합니다.",
     "Get jitterbugpair": "jitterbugpair 받기",
@@ -1769,4 +1772,8 @@ let koreanStrings: [String: String] = [
         "인증서와 페어링 파일이 이미 들어 있으며, 이 사본을 제거하도록 안내합니다.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "“%@”(으)로 %@까지 서명되어 있으며, 인증서와 페어링 파일도 들어 있습니다. 이전 사본은 지워도 됩니다. 제거하면 그 데이터도 삭제됩니다.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        ".p12 파일을 내보냈습니다. Apple이 프로비저닝 프로파일을 만들지 않았습니다. 이 팀에는 와일드카드 App ID가 없고 Apple이 생성을 거부합니다(오류 1200). .p12는 LiveContainer와 SideStore에서 사용할 수 있습니다. 프로파일도 필요하면 서명할 앱의 번들 ID로 다시 내보내세요.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        ".p12 파일을 내보냈지만 프로비저닝 프로파일을 만들 수 없었습니다. .p12는 LiveContainer와 SideStore에서 사용할 수 있습니다. 프로파일이 필요하면 서명할 앱의 번들 ID로 다시 내보내세요. 자세한 내용은 활동 로그에 있습니다.",
 ]

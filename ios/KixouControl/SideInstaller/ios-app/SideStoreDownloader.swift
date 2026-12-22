@@ -2092,8 +2092,7 @@ extension IPALibrary {
         else { return nil }
         let display = dict["CFBundleDisplayName"] as? String
         let bundleName = dict["CFBundleName"] as? String
-        let name = display?.isEmpty == false ? display!
-            : (bundleName?.isEmpty == false ? bundleName! : bundleID)
+        let name = [display, bundleName].compactMap { $0 }.first { !$0.isEmpty } ?? bundleID
         return AppInfo(bundleID: bundleID, name: name,
                        version: dict["CFBundleShortVersionString"] as? String)
     }

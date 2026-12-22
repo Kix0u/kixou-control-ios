@@ -230,6 +230,7 @@ let chineseStrings: [String: String] = [
     "Install pairing into all apps": "将配对文件安装到所有应用",
     "Installing into all apps": "正在安装到所有应用",
     "Pairing file installed into all %d apps.": "配对文件已安装到全部 %d 个应用。",
+    "Pairing file detected and imported: %@.": "已检测并导入配对文件：%@。",
     "Couldn't write into %@.": "无法写入 %@。",
     "The %@ record isn't a plist dictionary.": "%@ 记录不是 plist 字典。",
 
@@ -241,8 +242,8 @@ let chineseStrings: [String: String] = [
     "imported pairing file": "已导入配对文件",
     "No pairing file yet — tap “Import pairing file” first.": "还没有配对文件 — 请先点按“导入配对文件”。",
     "Pairing file missing — import it first.": "缺少配对文件 — 请先导入。",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ 不是配对文件。请选择电脑生成的文件 — 包含本机配对记录的 .mobiledevicepairing 或 .plist。",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ 不是配对文件。请选择电脑生成的文件 — 包含本机配对记录的 .mobiledevicepairing、.mobiledevicepair、.plist 或 .xml。",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ 无法自行生成配对文件，那需要 iOS %@。请在“配对文件”中导入一个在电脑上生成的文件，然后重试。",
 
@@ -324,6 +325,8 @@ let chineseStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "无法用 siboot 一同留下的密码打开它留下的证书。未做任何更改。要用同一证书签名，请用 siboot 重新安装 Control Center。",
     "Couldn't use that certificate: %@": "无法使用该证书：%@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "Control Center 内置的 SideStore 还没有证书。在 Control Center 中打开 Autre › LiveContainer，轻点 SideStore 并用 Apple ID 登录，让 SideStore 创建证书，然后在此重试。",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "这台 iPhone 上没有安装 SideStore，因此无法从中获取证书。",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -923,8 +926,8 @@ let chineseStrings: [String: String] = [
         "iOS %@ 是 iPhone 能与自身配对的第一个版本。在本机上，配对文件必须在电脑上生成。",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "在 Mac、Windows 电脑或 Linux 上插上本机，选择信任该电脑，然后运行 jitterbugpair（或“pymobiledevice3 lockdown pair”）。",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "通过隔空投送、iCloud 云盘或数据线，把生成的文件（.mobiledevicepairing 或 .plist）传到本机。",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "通过隔空投送、iCloud 云盘或数据线，把生成的文件（.mobiledevicepairing、.mobiledevicepair、.plist 或 .xml）传到本机。",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "回到这里，点按“导入配对文件”并选中它。之后的步骤与 iOS %@ 上完全一致。",
     "Get jitterbugpair": "获取 jitterbugpair",
@@ -1748,4 +1751,8 @@ let chineseStrings: [String: String] = [
     "It already has your certificate and pairing file, and offers to remove this copy.": "它已带有你的证书和配对文件，并会提出移除这个副本。",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "它由“%@”签名，有效期至 %@，并已带有你的证书和配对文件。旧副本可以移除：移除时其数据也会被删除。",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        ".p12 文件已导出。Apple 没有创建描述文件：此团队没有通配符 App ID，Apple 拒绝创建（错误 1200）。.p12 可用于 LiveContainer 和 SideStore；如需描述文件，请使用要签名的 App 的 Bundle ID 重新导出。",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        ".p12 文件已导出，但无法创建描述文件。.p12 可用于 LiveContainer 和 SideStore；如需描述文件，请使用要签名的 App 的 Bundle ID 重新导出。详情见活动日志。",
 ]

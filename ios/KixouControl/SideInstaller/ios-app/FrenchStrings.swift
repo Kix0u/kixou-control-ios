@@ -27,15 +27,15 @@ let frenchStrings: [String: String] = [
 
     // Pre-iOS 27: the pairing file has to be imported
 
-    "You'll need a pairing file": "Il vous faudra un fichier de jumelage",
+    "You'll need a pairing file": "Il vous faudra un fichier de pairage",
     "This iPhone runs iOS %@. Only iOS %@ can pair with itself, so you'll have to make a pairing file on a computer — with jitterbugpair or pymobiledevice3 — and import it in the app. Control Center walks you through it.":
-        "Cet iPhone est sous iOS %@. Seul iOS %@ peut se jumeler tout seul : vous devrez créer un fichier de jumelage sur un ordinateur — avec jitterbugpair ou pymobiledevice3 — puis l'importer dans l'app. Control Center vous guide pas à pas.",
+        "Cet iPhone est sous iOS %@. Seul iOS %@ peut s'appairer tout seul : vous devrez créer un fichier de pairage sur un ordinateur — avec jitterbugpair ou pymobiledevice3 — puis l'importer dans l'app. Control Center vous guide pas à pas.",
 
     // iOS 27 runs on this iPhone: recommended at setup
 
     "Update to iOS %@": "Passez à iOS %@",
     "This iPhone can run iOS %@, where Control Center works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.":
-        "Cet iPhone peut passer à iOS %@, où Control Center fonctionne sans ordinateur : l'iPhone se jumelle tout seul, donc aucun fichier de jumelage à créer. Mettez à jour dans Réglages › Général › Mise à jour logicielle.",
+        "Cet iPhone peut passer à iOS %@, où Control Center fonctionne sans ordinateur : l'iPhone s'appaire tout seul, donc aucun fichier de pairage à créer. Mettez à jour dans Réglages › Général › Mise à jour logicielle.",
     "OK": "OK",
 
     // MARK: - Account setup & Settings › Account
@@ -80,7 +80,7 @@ let frenchStrings: [String: String] = [
 
     // MARK: - Tabs & two-factor prompt
 
-    "Pairing": "Jumelage",
+    "Pairing": "Pairage",
     "Certificates": "Certificats",
     "Two-Factor Code": "Code de validation",
     "6-digit code": "Code à 6 chiffres",
@@ -167,7 +167,7 @@ let frenchStrings: [String: String] = [
     "iOS %@ required": "iOS %@ requis",
     "This iPhone runs iOS %@, which Control Center can't install on. Update to iOS %@ or later in Settings › General › Software Update.":
         "Cet iPhone est sous iOS %@, sur lequel Control Center ne peut rien installer. Mettez à jour vers iOS %@ ou une version ultérieure dans Réglages › Général › Mise à jour logicielle.",
-    "Pairing code": "Code de jumelage",
+    "Pairing code": "Code de pairage",
     "Type this into the prompt in Settings.":
         "Saisissez ce code dans la demande affichée dans Réglages.",
     "Install stopped": "Installation interrompue",
@@ -190,34 +190,34 @@ let frenchStrings: [String: String] = [
     // MARK: - LocalDevVPN
 
     "LocalDevVPN isn't connected. Connect it, then try again.":
-        "LocalDevVPN n'est pas connecté. Connecte-le, puis réessaie.",
+        "LocalDevVPN n'est pas connecté. Connectez-le, puis réessayez.",
     "If GitHub is blocked where you are, use a VPN that can proxy your traffic too: iOS runs one VPN at a time, so a local-only tunnel leaves nothing to download SideStore through.":
-        "Si GitHub est bloqué là où tu es, utilise un VPN qui peut aussi acheminer ton trafic : iOS n'exécute qu'un VPN à la fois, donc un tunnel purement local ne laisse rien pour télécharger SideStore.",
+        "Si GitHub est bloqué là où vous êtes, utilisez un VPN qui peut aussi acheminer votre trafic : iOS n'exécute qu'un VPN à la fois, donc un tunnel purement local ne laisse rien pour télécharger SideStore.",
 
     // MARK: - Install steps
 
-    "Get pairing file": "Obtenir le fichier de jumelage",
+    "Get pairing file": "Obtenir le fichier de pairage",
     "Open the device link": "Ouvrir la liaison avec l'appareil",
     "Sign in to Apple ID": "Se connecter à l'Apple ID",
     "Download %@": "Télécharger %@",
     "Use your imported IPA": "Utiliser votre IPA importé",
     "Use a custom .ipa instead": "Utiliser plutôt un .ipa personnalisé",
     "Pick an .ipa to install.": "Choisissez le .ipa à installer.",
-    "Signed with the Apple ID and installed as it is, without a pairing file.": "Signé avec l'Apple ID et installé tel quel, sans fichier de jumelage.",
+    "Signed with the Apple ID and installed as it is, without a pairing file.": "Signé avec l'Apple ID et installé tel quel, sans fichier de pairage.",
     "Open %@.": "Ouvrez %@.",
     "Sign the app": "Signer l'app",
     "Finish setup": "Terminer la configuration",
 
     // MARK: - Pairing tab
 
-    "Pairing file ready": "Fichier de jumelage prêt",
-    "No pairing file": "Aucun fichier de jumelage",
-    "Pairing file": "Fichier de jumelage",
-    "Pairing…": "Jumelage…",
+    "Pairing file ready": "Fichier de pairage prêt",
+    "No pairing file": "Aucun fichier de pairage",
+    "Pairing file": "Fichier de pairage",
+    "Pairing…": "Pairage…",
     "Regenerate": "Régénérer",
-    "Generate pairing file": "Générer le fichier de jumelage",
-    "Export pairing file": "Exporter le fichier de jumelage",
-    "Pair in Settings": "Jumeler dans Réglages",
+    "Generate pairing file": "Générer le fichier de pairage",
+    "Export pairing file": "Exporter le fichier de pairage",
+    "Pair in Settings": "Appairer dans Réglages",
     "Install into an app": "Installer dans une app",
     "Scanning": "Recherche",
     "Rescan apps": "Rechercher à nouveau",
@@ -227,33 +227,34 @@ let frenchStrings: [String: String] = [
     "No supported apps found": "Aucune app compatible trouvée",
     "Install an app like SideStore, StikDebug, or Feather first, then rescan.":
         "Installez d'abord une app comme SideStore, StikDebug ou Feather, puis relancez la recherche.",
-    "Install pairing": "Installer le jumelage",
+    "Install pairing": "Installer le pairage",
     "Pairing file ready. You can export it or install it into an app below.":
-        "Fichier de jumelage prêt. Vous pouvez l'exporter ou l'installer dans une app ci-dessous.",
-    "Pairing file installed into %@.": "Fichier de jumelage installé dans %@.",
-    "Install pairing into all apps": "Installer le jumelage dans toutes les apps",
+        "Fichier de pairage prêt. Vous pouvez l'exporter ou l'installer dans une app ci-dessous.",
+    "Pairing file installed into %@.": "Fichier de pairage installé dans %@.",
+    "Install pairing into all apps": "Installer le pairage dans toutes les apps",
     "Installing into all apps": "Installation dans toutes les apps",
-    "Pairing file installed into all %d apps.": "Fichier de jumelage installé dans les %d apps.",
+    "Pairing file installed into all %d apps.": "Fichier de pairage installé dans les %d apps.",
+    "Pairing file detected and imported: %@.": "Fichier de pairage détecté et importé : %@.",
     "Couldn't write into %@.": "Impossible d'écrire dans %@.",
     "The %@ record isn't a plist dictionary.": "L'enregistrement %@ n'est pas un dictionnaire plist.",
 
     // Importing a pairing file (required below iOS 27, under Advanced from 27)
 
-    "Import pairing file": "Importer le fichier de jumelage",
+    "Import pairing file": "Importer le fichier de pairage",
     "How do I make one?": "Comment en créer un ?",
     "(Optional)": "(Facultatif)",
-    "imported pairing file": "fichier de jumelage importé",
+    "imported pairing file": "fichier de pairage importé",
     "No pairing file yet — tap “Import pairing file” first.":
-        "Aucun fichier de jumelage — touchez d'abord « Importer le fichier de jumelage ».",
-    "Pairing file missing — import it first.": "Fichier de jumelage manquant : importez-le d'abord.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ n'est pas un fichier de jumelage. Choisissez le fichier créé par votre ordinateur — un .mobiledevicepairing ou .plist contenant l'enregistrement de jumelage de cet iPhone.",
+        "Aucun fichier de pairage — touchez d'abord « Importer le fichier de pairage ».",
+    "Pairing file missing — import it first.": "Fichier de pairage manquant : importez-le d'abord.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ n'est pas un fichier de pairage. Choisissez le fichier créé par votre ordinateur — un .mobiledevicepairing, .mobiledevicepair, .plist ou .xml contenant l'enregistrement de pairage de cet iPhone.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
-        "iOS %@ ne peut pas créer son propre fichier de jumelage : cela demande iOS %@. Importez-en un créé sur un ordinateur dans « Fichier de jumelage », puis réessayez.",
+        "iOS %@ ne peut pas créer son propre fichier de pairage : cela demande iOS %@. Importez-en un créé sur un ordinateur dans « Fichier de pairage », puis réessayez.",
 
     // MARK: - Pairing service status
 
-    "not paired": "non jumelé",
+    "not paired": "non appairé",
     "connected": "connecté",
     "requesting Local Network…": "demande d'accès au réseau local…",
     "Local Network denied": "accès au réseau local refusé",
@@ -261,14 +262,14 @@ let frenchStrings: [String: String] = [
     "advertising — open Settings › Privacy & Security › Developer Mode":
         "diffusion en cours — ouvrez Réglages › Confidentialité et sécurité › Mode développeur",
     "enter PIN %@ in Settings": "saisissez le code %@ dans Réglages",
-    "paired: %@ (%dB)": "jumelé : %@ (%d o)",
-    "failed: empty pairing file": "échec : fichier de jumelage vide",
+    "paired: %@ (%dB)": "appairé : %@ (%d o)",
+    "failed: empty pairing file": "échec : fichier de pairage vide",
     "failed: %@": "échec : %@",
-    "Pairing is already in progress.": "Un jumelage est déjà en cours.",
+    "Pairing is already in progress.": "Un pairage est déjà en cours.",
     "Local Network permission is off. Enable it in Settings › Control Center › Local Network, then try again.":
         "L'autorisation Réseau local est désactivée. Activez-la dans Réglages › Control Center › Réseau local, puis réessayez.",
     "Pairing produced an empty file. Make sure you approved the pairing request, then try again.":
-        "Le jumelage a produit un fichier vide. Vérifiez que vous avez accepté la demande de jumelage, puis réessayez.",
+        "Le pairage a produit un fichier vide. Vérifiez que vous avez accepté la demande de pairage, puis réessayez.",
 
     // MARK: - Certificates tab
 
@@ -304,7 +305,7 @@ let frenchStrings: [String: String] = [
     "Export": "Exporter",
     "Exporting": "Exportation",
     "Saves this certificate and its private key as a .p12 file, for another signing app or a computer to sign with. Choose a password, which you'll need to import the file, or leave it empty: signing apps import it without one, but a Mac won't. Keep the file to yourself.":
-        "Enregistre ce certificat et sa clé privée dans un fichier .p12, avec lequel une autre app de signature ou un ordinateur peut signer. Choisissez un mot de passe, qu'il vous faudra pour importer le fichier, ou laissez le champ vide : les apps de signature l'importent sans mot de passe, mais pas un Mac. Ne le donnez à personne.",
+        "Enregistrez ce certificat et sa clé privée dans un fichier .p12, avec lequel une autre app de signature ou un ordinateur peut signer. Choisissez un mot de passe, qu'il vous faudra pour importer le fichier, ou laissez le champ vide : les apps de signature l'importent sans mot de passe, mais pas un Mac. Ne le donnez à personne.",
     "Control Center can export only the certificate it signs with, and none of these is it: a certificate's private key stays on the device that asked Apple for it.":
         "Control Center ne peut exporter que le certificat avec lequel il signe, et aucun de ceux-ci ne l'est : la clé privée d'un certificat reste sur l'appareil qui l'a demandé à Apple.",
     "Control Center signs with this one": "Control Center signe avec celui-ci",
@@ -335,7 +336,7 @@ let frenchStrings: [String: String] = [
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
         "Dans LiveContainer, SideStore ne peut pas renvoyer son certificat à Control Center, et LiveContainer n'en a pas encore. Dans les Settings de LiveContainer, touchez « Import Certificate From SideStore » (connectez-vous d'abord à SideStore s'il n'a pas de certificat), puis réessayez ici.",
     "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
-        "Le SideStore intégré à Control Center n'a pas encore de certificat. Dans Control Center, ouvre Autre › LiveContainer, touche SideStore et connecte-toi avec ton identifiant Apple pour qu'il crée son certificat, puis réessaie ici.",
+        "Le SideStore intégré à Control Center n'a pas encore de certificat. Dans Control Center, ouvrez Autre › LiveContainer, touchez SideStore et connectez-vous avec votre identifiant Apple pour qu'il crée son certificat, puis réessayez ici.",
     "The certificate LiveContainer holds for SideStore isn't one of this Apple ID's: it has been revoked, or it belongs to another Apple ID. Nothing was changed. If SideStore has made a new one since, tap “Refresh Certificate from SideStore” in LiveContainer's Settings, then try again here.":
         "Le certificat que LiveContainer garde pour SideStore n'appartient pas à cet Apple ID : il a été révoqué, ou il appartient à un autre Apple ID. Rien n'a été modifié. Si SideStore en a créé un nouveau depuis, touchez « Refresh Certificate from SideStore » dans les Settings de LiveContainer, puis réessayez ici.",
     "Control Center takes SideStore's certificate from LiveContainer and signs with it too, so on a free Apple ID neither app has to revoke the other's.":
@@ -352,7 +353,7 @@ let frenchStrings: [String: String] = [
     "Location spoofing": "Simulation de position",
     "Not simulating": "Aucune simulation",
     "Simulated": "Simulée",
-    "Pick a place": "Choisis un lieu",
+    "Pick a place": "Choisissez un lieu",
     "Search for a place": "Rechercher un lieu",
     "Nothing found for “%@”.": "Aucun résultat pour « %@ ».",
     "Set location": "Définir la position",
@@ -374,14 +375,14 @@ let frenchStrings: [String: String] = [
     "Name": "Nom",
     "Show on map": "Voir sur la carte",
     "Tap Save under the map to keep the spot under the pin. Tapping a saved place sets it straight away.":
-        "Touche Enregistrer sous la carte pour garder le point sous l'épingle. Toucher un lieu enregistré le définit aussitôt.",
+        "Touchez Enregistrer sous la carte pour garder le point sous l'épingle. Toucher un lieu enregistré le définit aussitôt.",
     "Play a GPX route": "Lire un itinéraire GPX",
     "Import a GPX, KML or GeoJSON file, or a list of coordinates, and the device moves along it at the speed you pick, then stays at its last point.":
-        "Importe un fichier GPX, KML ou GeoJSON, ou une liste de coordonnées : l'appareil le parcourt à la vitesse choisie, puis reste sur le dernier point.",
+        "Importez un fichier GPX, KML ou GeoJSON, ou une liste de coordonnées : l'appareil le parcourt à la vitesse choisie, puis reste sur le dernier point.",
     "Import GPX file": "Importer un fichier GPX",
     "Couldn't read %@ as a GPX file.": "Impossible de lire %@ comme fichier GPX.",
     "Couldn't read %@ as a route. Import a GPX, KML or GeoJSON file, or one with a latitude and longitude on each line.":
-        "Impossible de lire %@ comme itinéraire. Importe un fichier GPX, KML ou GeoJSON, ou un fichier avec une latitude et une longitude par ligne.",
+        "Impossible de lire %@ comme itinéraire. Importez un fichier GPX, KML ou GeoJSON, ou un fichier avec une latitude et une longitude par ligne.",
     "%@ has no track, route or waypoints in it.":
         "%@ ne contient ni trace, ni itinéraire, ni waypoint.",
     "As recorded": "Comme enregistré",
@@ -411,7 +412,7 @@ let frenchStrings: [String: String] = [
         "Emprunte les rues et chemins à une allure de marche.",
     "Start where the device is": "Partir de la position de l'appareil",
     "Move the map so the pin is on a place, then tap Add stop. Add as many as you like: the route goes to each in order.":
-        "Déplace la carte pour placer l'épingle sur un lieu, puis touche Ajouter une étape. Ajoutes-en autant que tu veux : l'itinéraire passe par chacune dans l'ordre.",
+        "Déplacez la carte pour placer l'épingle sur un lieu, puis touchez Ajouter une étape. Ajoutez-en autant que vous voulez : l'itinéraire passe par chacune dans l'ordre.",
     "The device's location": "Position de l'appareil",
     "Stop %d": "Étape %d",
     "Clear stops": "Effacer les étapes",
@@ -419,7 +420,7 @@ let frenchStrings: [String: String] = [
     "Move down": "Descendre",
     "Find route": "Trouver l'itinéraire",
     "Finding route": "Recherche de l'itinéraire",
-    "Add one more stop to plan a route.": "Ajoute une étape de plus pour planifier un itinéraire.",
+    "Add one more stop to plan a route.": "Ajoutez une étape de plus pour planifier un itinéraire.",
     "Routes from OpenStreetMap, © OpenStreetMap contributors":
         "Itinéraires d'OpenStreetMap, © contributeurs d'OpenStreetMap",
     "Speed limits are mapped for all of it.":
@@ -437,13 +438,13 @@ let frenchStrings: [String: String] = [
     "No route found between these stops. Move them onto roads or paths, or travel another way.":
         "Aucun itinéraire trouvé entre ces étapes. Place-les sur des routes ou des chemins, ou change de mode de déplacement.",
     "A stop is too far from any road or path. Move it closer and try again.":
-        "Une étape est trop loin de toute route ou de tout chemin. Rapproche-la et réessaie.",
+        "Une étape est trop loin de toute route ou de tout chemin. Rapprochez-la et réessayez.",
     "Too many stops for the route server. Take some out and try again.":
-        "Trop d'étapes pour le serveur d'itinéraires. Retires-en quelques-unes et réessaie.",
+        "Trop d'étapes pour le serveur d'itinéraires. Retirez-en quelques-unes et réessayez.",
     "That route is too long for the route server. Make it shorter, or split it up.":
-        "Cet itinéraire est trop long pour le serveur d'itinéraires. Raccourcis-le ou découpe-le.",
+        "Cet itinéraire est trop long pour le serveur d'itinéraires. Raccourcissez-le ou découpez-le.",
     "The route server is busy. Try again in a minute.":
-        "Le serveur d'itinéraires est occupé. Réessaie dans une minute.",
+        "Le serveur d'itinéraires est occupé. Réessayez dans une minute.",
     "The route server couldn't plan this route (%@).":
         "Le serveur d'itinéraires n'a pas pu planifier cet itinéraire (%@).",
 
@@ -455,7 +456,7 @@ let frenchStrings: [String: String] = [
     "%d App IDs": "%d App ID",
     "No App IDs": "Aucun App ID",
     "This Apple ID hasn't registered any apps yet. Install something with Control Center first, then come back.":
-        "Cet Apple ID n'a encore enregistré aucune app. Installes-en une avec Control Center, puis reviens ici.",
+        "Cet Apple ID n'a encore enregistré aucune app. Installez-en une avec Control Center, puis revenez ici.",
     "Memory and performance": "Mémoire et performances",
     "Other free capabilities": "Autres fonctionnalités gratuites",
     "Beta": "Bêta",
@@ -466,7 +467,7 @@ let frenchStrings: [String: String] = [
     "Asking Apple": "Demande à Apple",
     "%d of %d enabled": "%d sur %d activés",
     "Install the app again for these to take effect.":
-        "Réinstalle l'app pour qu'ils prennent effet.",
+        "Réinstallez l'app pour qu'ils prennent effet.",
 
     // MARK: - Sideloaded apps tab
 
@@ -541,10 +542,10 @@ let frenchStrings: [String: String] = [
 
     // The tool's name is left in English everywhere, as SideStore's is.
     "Side by Side": "Side by Side",
-    "Pair with their iPhone": "Jumeler avec leur iPhone",
+    "Pair with their iPhone": "Appairer avec leur iPhone",
     "Install on their iPhone": "Installer sur leur iPhone",
     "The iPhone that paired was this one. Pair from their iPhone's Settings instead. To install on this iPhone, use the Install tab.":
-        "L'iPhone qui s'est jumelé est celui-ci. Jumelez depuis les Réglages de leur iPhone. Pour installer sur cet iPhone, utilisez l'onglet Installer.",
+        "L'iPhone qui s'est appairéest celui-ci. Appairez depuis les Réglages de leur iPhone. Pour installer sur cet iPhone, utilisez l'onglet Installer.",
     "Enter the Apple ID to sign with, and its password.":
         "Saisissez l'Apple ID avec lequel signer, et son mot de passe.",
     "Wi-Fi is off. Both iPhones have to be on the same Wi-Fi network for this to work.":
@@ -559,24 +560,24 @@ let frenchStrings: [String: String] = [
     "Apple wouldn't register their iPhone with this Apple ID's developer team, so it won't issue a provisioning profile. %@":
         "Apple n'a pas enregistré leur iPhone auprès de l'équipe de développement de cet Apple ID, elle ne délivrera donc pas de profil de provisionnement. %@",
     "No pair record for their iPhone.":
-        "Aucun enregistrement de jumelage pour leur iPhone.",
+        "Aucun enregistrement de pairage pour leur iPhone.",
     "The link to their iPhone dropped. Start again.":
         "La liaison avec leur iPhone a été perdue. Recommencez.",
     "Set up someone else's iPhone": "Configurer l'iPhone de quelqu'un d'autre",
     "Same Wi-Fi network": "Même réseau Wi-Fi",
     "Apple ID to sign with": "Apple ID avec lequel signer",
     "Waiting for them to pair in Settings…":
-        "En attente qu'ils jumellent l'iPhone dans Réglages…",
+        "En attente qu'ils appairent l'iPhone dans Réglages…",
     "Waiting for them to enter the code…":
         "En attente qu'ils saisissent le code…",
     "Pair their iPhone in Settings":
-        "Jumelez leur iPhone dans Réglages",
+        "Appairez leur iPhone dans Réglages",
     "Their iPhone won't ask by itself. Pairing starts from its Settings.":
-        "Leur iPhone ne le demandera pas de lui-même : le jumelage se lance depuis ses Réglages.",
+        "Leur iPhone ne le demandera pas de lui-même : le pairage se lance depuis ses Réglages.",
     "On their iPhone, open Settings › Privacy & Security › Developer Mode.":
         "Sur leur iPhone, ouvrez Réglages › Confidentialité et sécurité › Mode développeur.",
     "Tap “Pair with %@”.":
-        "Touchez « Jumeler avec %@ ».",
+        "Touchez « Appairer avec %@ ».",
     "Enter their iPhone’s passcode if it asks for it.":
         "Saisissez le code de leur iPhone s'il le demande.",
     "Type the code that appears here into the prompt on their iPhone.":
@@ -584,9 +585,9 @@ let frenchStrings: [String: String] = [
     "Type this into the prompt on their iPhone.":
         "Saisissez ce code dans la demande affichée sur leur iPhone.",
     "Control Center is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen Control Center, then try again.":
-        "Control Center attend déjà qu'un iPhone se jumelle avec lui, depuis l'onglet Installer, la page Jumelage ou une tentative précédente ici. Terminez ce jumelage, ou fermez puis rouvrez Control Center, puis réessayez.",
+        "Control Center attend déjà qu'un iPhone s'appaire avec lui, depuis l'onglet Installer, la page Pairage ou une tentative précédente ici. Terminez ce pairage, ou fermez puis rouvrez Control Center, puis réessayez.",
     "Pairing with their iPhone didn't finish: %@":
-        "Le jumelage avec leur iPhone n'a pas abouti : %@",
+        "Le pairage avec leur iPhone n'a pas abouti : %@",
     "Their iPhone at %@ refused the connection. It only accepts one while Developer Mode is on, and iOS asks to confirm Developer Mode again after every restart: on their iPhone, turn it on under Settings › Privacy & Security › Developer Mode, then try again.":
         "Leur iPhone à l'adresse %@ a refusé la connexion. Il n'en accepte qu'avec le mode développeur activé, et iOS demande de le confirmer de nouveau après chaque redémarrage : sur leur iPhone, activez-le dans Réglages › Confidentialité et sécurité › Mode développeur, puis réessayez.",
     "Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for Control Center in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.":
@@ -598,7 +599,7 @@ let frenchStrings: [String: String] = [
     "Start the install": "Lancer l'installation",
     "Clear their details": "Effacer leurs informations",
     "This iPhone is still paired with theirs. Clearing forgets it.":
-        "Cet iPhone est toujours jumelé avec le leur. Effacer supprime ce jumelage.",
+        "Cet iPhone est toujours appairé avec le leur. Effacer supprime ce pairage.",
     "On their iPhone: Settings › General › VPN & Device Management.":
         "Sur leur iPhone : Réglages › Général › VPN et gestion des appareils.",
     "Tap the Apple ID under “Developer App”, then tap Trust.":
@@ -610,7 +611,7 @@ let frenchStrings: [String: String] = [
     "Their iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. They need to delete one, then you can try again.":
         "Leur iPhone a déjà trois apps signées avec un Apple ID gratuit, le maximum autorisé par iOS, apps expirées comprises. Ils doivent en supprimer une, puis vous pourrez réessayer.",
     "%@ is on their iPhone, but its pairing file couldn't be added (%@). Run Side by Side again, or import a pairing file in %@.":
-        "%@ est sur leur iPhone, mais son fichier de jumelage n'a pas pu être ajouté (%@). Relancez Side by Side, ou importez un fichier de jumelage dans %@.",
+        "%@ est sur leur iPhone, mais son fichier de pairage n'a pas pu être ajouté (%@). Relancez Side by Side, ou importez un fichier de pairage dans %@.",
     "Get started": "C'est parti",
     "What should go on their iPhone?": "Que faut-il installer sur leur iPhone ?",
     "Pick one. You can come back for another one later.":
@@ -640,15 +641,15 @@ let frenchStrings: [String: String] = [
     "Installing %@ on their iPhone": "Installation de %@ sur leur iPhone",
     "Waiting for their iPhone…": "En attente de leur iPhone…",
     "Looking for their iPhone…": "Recherche de leur iPhone…",
-    "Handing over the pairing file…": "Transmission du fichier de jumelage…",
+    "Handing over the pairing file…": "Transmission du fichier de pairage…",
     "Change details": "Modifier les détails",
     "%@ is on their iPhone": "%@ est sur leur iPhone",
     "Finish on their iPhone": "À terminer sur leur iPhone",
     "This iPhone no longer keeps a pairing with theirs.":
-        "Cet iPhone ne garde plus de jumelage avec le leur.",
+        "Cet iPhone ne garde plus de pairage avec le leur.",
     "Install another app": "Installer une autre app",
     "Open SideStore and sign in with the same Apple ID. Its pairing file is already in place.":
-        "Ouvrez SideStore et connectez-vous avec le même Apple ID. Son fichier de jumelage est déjà en place.",
+        "Ouvrez SideStore et connectez-vous avec le même Apple ID. Son fichier de pairage est déjà en place.",
     "Open LiveContainer, go to its Settings tab, and tap “Import Certificate From SideStore”.":
         "Ouvrez LiveContainer, allez dans son onglet Settings, et touchez « Import Certificate From SideStore ».",
 
@@ -663,11 +664,11 @@ let frenchStrings: [String: String] = [
     "Auto": "Automatique",
     // The Tunnel section: starting LocalDevVPN from here.
     "Something at %@:%d refused the connection, so the tunnel is carrying traffic — the device just isn't listening on its pairing port. That port only opens while Developer Mode is on, and iOS asks for it again after every restart: turn it on under Settings › Privacy & Security › Developer Mode, then try again. If it's already on, pair this iPhone again under “Pairing file”.":
-        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, c'est l'appareil qui n'écoute pas sur son port de jumelage. Ce port ne s'ouvre qu'avec le mode développeur activé, et iOS le redemande après chaque redémarrage : activez-le dans Réglages › Confidentialité et sécurité › Mode développeur, puis réessayez. S'il est déjà activé, jumelez de nouveau cet iPhone depuis « Fichier de jumelage ».",
+        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, c'est l'appareil qui n'écoute pas sur son port de pairage. Ce port ne s'ouvre qu'avec le mode développeur activé, et iOS le redemande après chaque redémarrage : activez-le dans Réglages › Confidentialité et sécurité › Mode développeur, puis réessayez. S'il est déjà activé, appairez de nouveau cet iPhone depuis « Fichier de pairage ».",
     "Something at %@:%d refused the connection, so the tunnel is carrying traffic, but this iPhone isn't listening on its pairing port: Developer Mode is off. Turn it on under Settings › Privacy & Security › Developer Mode (the iPhone restarts), then try again.":
-        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, mais cet iPhone n'écoute pas sur son port de jumelage, car le mode développeur est désactivé. Activez-le dans Réglages › Confidentialité et sécurité › Mode développeur (l'iPhone redémarre), puis réessayez.",
+        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, mais cet iPhone n'écoute pas sur son port de pairage, car le mode développeur est désactivé. Activez-le dans Réglages › Confidentialité et sécurité › Mode développeur (l'iPhone redémarre), puis réessayez.",
     "Something at %@:%d refused the connection, so the tunnel is carrying traffic, but this iPhone isn't listening on its pairing port, although Developer Mode is on. Pair this iPhone again under “Pairing file”, then try again. If it still fails, restart the iPhone.":
-        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, mais cet iPhone n'écoute pas sur son port de jumelage, bien que le mode développeur soit activé. Jumelez de nouveau cet iPhone depuis « Fichier de jumelage », puis réessayez. Si ça échoue encore, redémarrez l'iPhone.",
+        "Quelque chose sur %@:%d a refusé la connexion : le tunnel fonctionne donc, mais cet iPhone n'écoute pas sur son port de pairage, bien que le mode développeur soit activé. Appairez de nouveau cet iPhone depuis « Fichier de pairage », puis réessayez. Si ça échoue encore, redémarrez l'iPhone.",
     "Start LocalDevVPN when needed": "Lancer LocalDevVPN au besoin",
     "Start LocalDevVPN now": "Lancer LocalDevVPN maintenant",
 
@@ -708,7 +709,7 @@ let frenchStrings: [String: String] = [
     "Turn on Developer Mode": "Activer le mode développeur",
     "Asking this iPhone…": "Interrogation de cet iPhone…",
     "Both need a link to this iPhone that already works: LocalDevVPN plus a pairing file, such as one imported on iOS 17.4 to 26. On iOS 27 the link itself needs Developer Mode, so they can't bring back a missing option there.":
-        "Les deux nécessitent une liaison avec cet iPhone qui fonctionne déjà : LocalDevVPN et un fichier de jumelage, par exemple importé sous iOS 17.4 à 26. Sous iOS 27, la liaison elle-même nécessite le mode développeur : ils ne peuvent donc pas faire réapparaître l'option si elle a disparu.",
+        "Les deux nécessitent une liaison avec cet iPhone qui fonctionne déjà : LocalDevVPN et un fichier de pairage, par exemple importé sous iOS 17.4 à 26. Sous iOS 27, la liaison elle-même nécessite le mode développeur : ils ne peuvent donc pas faire réapparaître l'option si elle a disparu.",
     "Turn on Developer Mode?": "Activer le mode développeur ?",
     "Turn On and Restart": "Activer et redémarrer",
     "This iPhone restarts right away. Once you unlock it, tap Turn On in the alert that appears. iOS allows this only while the iPhone has no passcode.":
@@ -809,13 +810,13 @@ let frenchStrings: [String: String] = [
     "Device link dropped — reconnect.":
         "Liaison avec l'appareil perdue — relancez la connexion.",
     "Pairing didn't finish — no pairing file yet.":
-        "Le jumelage ne s'est pas terminé — il n'y a pas encore de fichier de jumelage.",
+        "Le pairage ne s'est pas terminé — il n'y a pas encore de fichier de pairage.",
     "Pairing file missing — pairing must run first.":
-        "Fichier de jumelage manquant — il faut d'abord effectuer le jumelage.",
+        "Fichier de pairage manquant — il faut d'abord effectuer le pairage.",
     "Pairing file missing — generate it first.":
-        "Fichier de jumelage manquant — générez-le d'abord.",
+        "Fichier de pairage manquant — générez-le d'abord.",
     "No pairing file yet — tap “Generate pairing file” first.":
-        "Pas encore de fichier de jumelage — touchez d'abord « Générer le fichier de jumelage ».",
+        "Pas encore de fichier de pairage — touchez d'abord « Générer le fichier de pairage ».",
     "%@ isn't installed yet — install must run first.":
         "%@ n'est pas encore installé — il faut d'abord l'installer.",
     "%@ isn't a valid IPA — the download it came from probably returned an error page, or the copy stopped partway. Replace it and tap Install again.":
@@ -863,10 +864,10 @@ let frenchStrings: [String: String] = [
     "Back in Control Center, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. Control Center recognizes %@ and sets it up just like its own download.":
         "De retour dans Control Center, choisissez IPA personnalisé sous Installer, touchez « Importer un .ipa » et sélectionnez le fichier. Control Center reconnaît %@ et le configure comme s'il l'avait téléchargé lui-même.",
     "Get the .ipa": "Obtenir le .ipa",
-    "Pair this iPhone in Settings": "Jumelez cet iPhone dans Réglages",
+    "Pair this iPhone in Settings": "Appairez cet iPhone dans Réglages",
     "Open the Settings app, then go to Privacy & Security › Developer Mode.":
         "Ouvrez l'app Réglages, puis allez dans Confidentialité et sécurité › Mode développeur.",
-    "Tap “Pair with Control Center”.": "Touchez « Jumeler avec Control Center ».",
+    "Tap “Pair with Control Center”.": "Touchez « Appairer avec Control Center ».",
     "Enter your iPhone’s passcode if it asks for it.":
         "Saisissez le code de votre iPhone s'il vous le demande.",
     "Come back to Control Center, read the code it shows you, then type that same code into the prompt in Settings.":
@@ -874,12 +875,12 @@ let frenchStrings: [String: String] = [
     "Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to Control Center to read it.":
         "Saisissez le code qui s'affiche en haut de l'écran dans la demande affichée dans Réglages. S'il n'apparaît pas, revenez dans Control Center pour le lire.",
     "Allow notifications when Control Center asks: that's how the pairing code reaches you in Settings.":
-        "Autorisez les notifications quand Control Center le demande : c'est ainsi que le code de jumelage vous parvient dans Réglages.",
+        "Autorisez les notifications quand Control Center le demande : c'est ainsi que le code de pairage vous parvient dans Réglages.",
 
     // The pairing Live Activity
     "Privacy & Security › Developer Mode › Pair with Control Center":
-        "Confidentialité et sécurité › Mode développeur › Jumeler avec Control Center",
-    "Paired": "Jumelé",
+        "Confidentialité et sécurité › Mode développeur › Appairer avec Control Center",
+    "Paired": "Appairé",
     "Tap to return to Control Center.": "Touchez pour revenir dans Control Center.",
 
     // The install's progress outside the app
@@ -899,7 +900,7 @@ let frenchStrings: [String: String] = [
     "Control Center couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone.":
         "Control Center n'a pas pu le réutiliser. Cela arrive quand le certificat a été émis ailleurs — AltStore, SideStore, Sideloadly ou Xcode sur un autre appareil — la clé privée nécessaire n'est donc pas sur cet iPhone.",
     "Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there.":
-        "Utilise « Révoquer et réessayer » ci-dessus, ou ouvre Certificats dans l'onglet Outils, touche « Charger les certificats » et révoque-le là.",
+        "Utilisez « Révoquer et réessayer » ci-dessus, ou ouvrez Certificats dans l'onglet Outils, touchez « Charger les certificats » et révoquez-le là.",
     "Revoking is permanent: every app already signed with that certificate stops launching, on every device.":
         "La révocation est définitive : toutes les apps déjà signées avec ce certificat cessent de se lancer, sur tous les appareils.",
     "Alternatively, sign in with a different (or spare) Apple ID above, then tap Install again.":
@@ -955,24 +956,24 @@ let frenchStrings: [String: String] = [
 
     // Guide: import a pairing file
 
-    "Import a pairing file": "Importer un fichier de jumelage",
+    "Import a pairing file": "Importer un fichier de pairage",
     "iOS %@ is the first version an iPhone can pair with itself on. On this one the pairing file has to be made on a computer.":
-        "iOS %@ est la première version où un iPhone peut se jumeler tout seul. Sur celui-ci, le fichier de jumelage doit être créé sur un ordinateur.",
+        "iOS %@ est la première version où un iPhone peut s'appairer tout seul. Sur celui-ci, le fichier de pairage doit être créé sur un ordinateur.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Sur un Mac, un PC Windows ou Linux, branchez cet iPhone, faites confiance à l'ordinateur et lancez jitterbugpair (ou « pymobiledevice3 lockdown pair »).",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Envoyez le fichier obtenu — un .mobiledevicepairing ou .plist — vers cet iPhone, par AirDrop, iCloud Drive ou un câble.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Envoyez le fichier obtenu — un .mobiledevicepairing, .mobiledevicepair, .plist ou .xml — vers cet iPhone, par AirDrop, iCloud Drive ou un câble.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
-        "Revenez ici, touchez « Importer le fichier de jumelage » et choisissez-le. Ensuite, tout fonctionne comme sur iOS %@.",
+        "Revenez ici, touchez « Importer le fichier de pairage » et choisissez-le. Ensuite, tout fonctionne comme sur iOS %@.",
     "Get jitterbugpair": "Télécharger jitterbugpair",
     "Get idevice_pair": "Télécharger idevice_pair",
     "Make a remote pairing file": "Créer un fichier « Remote pairing »",
     "Come back here, tap “Replace” on the Pairing file card, and pick it.":
-        "Revenez ici, touchez « Remplacer » sur la carte « Fichier de jumelage » et choisissez-le.",
+        "Revenez ici, touchez « Remplacer » sur la carte « Fichier de pairage » et choisissez-le.",
     "On a Mac, Windows PC or Linux box, open idevice_pair, plug this iPhone in, and tap Trust if it asks. Pick it, choose “Remote pairing”, click “Create”, and keep this iPhone unlocked until it's done.":
         "Sur un Mac, un PC Windows ou Linux, ouvrez idevice_pair, branchez cet iPhone et faites confiance à l'ordinateur s'il le demande. Sélectionnez-le, choisissez « Remote pairing », cliquez sur « Create » et gardez cet iPhone déverrouillé jusqu'à la fin.",
     "Click “Save to file…” and send the file to this iPhone, by AirDrop, iCloud Drive or a cable. A pairing file exported from iLoader works too.":
-        "Cliquez sur « Save to file… » et envoyez le fichier vers cet iPhone, par AirDrop, iCloud Drive ou un câble. Un fichier de jumelage exporté depuis iLoader fonctionne aussi.",
+        "Cliquez sur « Save to file… » et envoyez le fichier vers cet iPhone, par AirDrop, iCloud Drive ou un câble. Un fichier de pairage exporté depuis iLoader fonctionne aussi.",
 
     // MARK: - Revoke-and-retry (Apple error 7460)
 
@@ -1018,9 +1019,9 @@ let frenchStrings: [String: String] = [
     "Tap the Settings tab.": "Touchez l'onglet Settings.",
     "Tap “Import Certificate From SideStore”.":
         "Touchez « Import Certificate From SideStore ».",
-    "Wrong device IP": "Mauvaise IP d’appareil",
+    "Wrong device IP": "Mauvaise IP d'appareil",
     "The address in Settings › Advanced › Device IP is one this iPhone already holds, so there's nothing at the other end to connect to.":
-        "L’adresse indiquée dans Réglages › Avancé › IP de l’appareil est déjà celle de cet iPhone : il n’y a donc rien à l’autre bout auquel se connecter.",
+        "L'adresse indiquée dans Réglages › Avancé › IP de l'appareil est déjà celle de cet iPhone : il n'y a donc rien à l'autre bout auquel se connecter.",
     "If you changed LocalDevVPN's addresses, copy its Device IP here — including the /32, if it shows one.":
         "Si vous avez modifié les adresses de LocalDevVPN, copiez ici son Device IP — y compris le /32, s'il en affiche un.",
 
@@ -1049,7 +1050,7 @@ let frenchStrings: [String: String] = [
 
     "Special thanks": "Remerciements",
     "For idevice, the library Control Center talks to your iPhone through. None of this exists without it.":
-        "Pour idevice, la bibliothèque avec laquelle Control Center communique avec votre iPhone. Rien de tout cela n’existerait sans elle.",
+        "Pour idevice, la bibliothèque avec laquelle Control Center communique avec votre iPhone. Rien de tout cela n'existerait sans elle.",
     "For the support, and for spotting the bugs that got fixed because of it.":
         "Pour le soutien et pour avoir repéré les bugs qui ont ensuite été corrigés.",
     "For the Japanese translation.": "Pour la traduction japonaise.",
@@ -1060,22 +1061,22 @@ let frenchStrings: [String: String] = [
     "The open source work this app is built on:":
         "Le travail open source sur lequel cette app repose :",
     "Pairing, the tunnel and the install itself. By jkcoxson, MIT.":
-        "L’appairage, le tunnel et l’installation elle-même. Par jkcoxson, MIT.",
+        "Le pairage, le tunnel et l'installation elle-même. Par jkcoxson, MIT.",
     "Apple ID sign in, certificates and signing on the device. By nab138, MIT.":
-        "La connexion à l’Apple ID, les certificats et la signature sur l’appareil. Par nab138, MIT.",
+        "La connexion à l'Apple ID, les certificats et la signature sur l'appareil. Par nab138, MIT.",
     "The code signer isideload uses for each app. By Dadoum, LGPL-2.1.":
-        "Le signataire de code qu’isideload utilise pour chaque app. Par Dadoum, LGPL-2.1.",
+        "Le signataire de code qu'isideload utilise pour chaque app. Par Dadoum, LGPL-2.1.",
     "The sideloading app this installs for you.":
-        "L’app de sideloading que celle-ci installe pour vous.",
+        "L'app de sideloading que celle-ci installe pour vous.",
     "Runs sideloaded apps without spending an app slot on each one.":
         "Exécute les apps sideloadées sans consommer un emplacement pour chacune.",
     "The developer disk image location spoofing mounts. Mirrored by doronz88.":
-        "L’image disque développeur que monte la simulation de position. Miroir de doronz88.",
+        "L'image disque développeur que monte la simulation de position. Miroir de doronz88.",
 
     "Where to get it": "Où le télécharger",
     "Only the builds on the official install page and repository are mine. Anyone can fork the source, add a credential stealer and ship it under the same name and icon — so don't trust your Apple ID to a copy from anywhere else.":
-        "Seules les versions publiées sur la page d’installation et le dépôt officiels sont les miennes. N’importe qui peut forker le code, y ajouter un voleur d’identifiants et le diffuser sous le même nom et la même icône : ne confiez pas votre Apple ID à une copie trouvée ailleurs.",
-    "Install page": "Page d’installation",
+        "Seules les versions publiées sur la page d'installation et le dépôt officiels sont les miennes. N'importe qui peut forker le code, y ajouter un voleur d'identifiants et le diffuser sous le même nom et la même icône : ne confiez pas votre Apple ID à une copie trouvée ailleurs.",
+    "Install page": "Page d'installation",
     "Terms": "Conditions",
 
     // MARK: - Madeira
@@ -1090,7 +1091,7 @@ let frenchStrings: [String: String] = [
     "Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps.":
         "Sa signature dure 7 jours. Avant qu'ils ne soient écoulés, renouvelez-la ici dans Outils › Apps sideloadées.",
     "This pairing file has no RPPairing record, the only kind %@ reads.":
-        "Ce fichier de jumelage ne contient pas d'enregistrement RPPairing, le seul type que %@ lit.",
+        "Ce fichier de pairage ne contient pas d'enregistrement RPPairing, le seul type que %@ lit.",
     "Runs Windows PC games on your iPhone. By Will Faust, GPL-3.0.":
         "Fait tourner les jeux PC Windows sur votre iPhone. Par Will Faust, GPL-3.0.",
 
@@ -1118,45 +1119,45 @@ let frenchStrings: [String: String] = [
     "Control Center will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.":
         "Control Center va télécharger ce .ipa, le signer avec votre Apple ID et l'installer. Ne continuez que si vous faites confiance à la provenance du lien.",
     "It replaces %@, the custom .ipa you have now.": "Il remplace %@, l'IPA personnalisé actuel.",
-    "Use SideStore's pairing file?": "Utiliser le fichier de jumelage de SideStore ?",
-    "Import this pairing file?": "Importer ce fichier de jumelage ?",
+    "Use SideStore's pairing file?": "Utiliser le fichier de pairage de SideStore ?",
+    "Import this pairing file?": "Importer ce fichier de pairage ?",
     "Import": "Importer",
     "SideStore sent back the pairing file it has. Control Center will connect to this iPhone with it.":
-        "SideStore a renvoyé le fichier de jumelage qu'il possède. Control Center s'en servira pour se connecter à cet iPhone.",
+        "SideStore a renvoyé le fichier de pairage qu'il possède. Control Center s'en servira pour se connecter à cet iPhone.",
     "A link sent Control Center a pairing file. Only import it if you asked for one: Control Center will connect to this iPhone with it.":
-        "Un lien a envoyé un fichier de jumelage à Control Center. Ne l'importez que si vous l'avez demandé : Control Center s'en servira pour se connecter à cet iPhone.",
+        "Un lien a envoyé un fichier de pairage à Control Center. Ne l'importez que si vous l'avez demandé : Control Center s'en servira pour se connecter à cet iPhone.",
     "It replaces %@.": "Il remplace %@.",
-    "It replaces the pairing file in use now.": "Il remplace le fichier de jumelage utilisé actuellement.",
+    "It replaces the pairing file in use now.": "Il remplace le fichier de pairage utilisé actuellement.",
     "Get it from SideStore": "Le récupérer depuis SideStore",
     "SideStore opens and sends back the pairing file it has.":
-        "SideStore s'ouvre et renvoie le fichier de jumelage qu'il possède.",
+        "SideStore s'ouvre et renvoie le fichier de pairage qu'il possède.",
     "SideStore isn't installed on this iPhone, so there's no pairing file to get from it.":
-        "SideStore n'est pas installé sur cet iPhone, il n'y a donc aucun fichier de jumelage à récupérer.",
+        "SideStore n'est pas installé sur cet iPhone, il n'y a donc aucun fichier de pairage à récupérer.",
     "Control Center takes the pairing file LiveContainer's built-in SideStore has.":
-        "Control Center prend le fichier de jumelage du SideStore intégré à LiveContainer.",
+        "Control Center prend le fichier de pairage du SideStore intégré à LiveContainer.",
     "This is the pairing file LiveContainer's built-in SideStore has. Control Center will connect to this iPhone with it.":
-        "Voici le fichier de jumelage du SideStore intégré à LiveContainer. Control Center s'en servira pour se connecter à cet iPhone.",
+        "Voici le fichier de pairage du SideStore intégré à LiveContainer. Control Center s'en servira pour se connecter à cet iPhone.",
     "In LiveContainer's Multitask Mode, Control Center can't open the built-in SideStore's files. Open Control Center in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made.":
-        "En mode multitâche de LiveContainer, Control Center ne peut pas ouvrir les fichiers du SideStore intégré. Ouvrez Control Center dans LiveContainer sans le mode multitâche, puis réessayez, ou touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur.",
+        "En mode multitâche de LiveContainer, Control Center ne peut pas ouvrir les fichiers du SideStore intégré. Ouvrez Control Center dans LiveContainer sans le mode multitâche, puis réessayez, ou touchez « Importer le fichier de pairage » et choisissez le fichier créé par votre ordinateur.",
     "Inside LiveContainer, SideStore can't send its pairing file back to Control Center, and LiveContainer's built-in SideStore has none that Control Center can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here.":
-        "Dans LiveContainer, SideStore ne peut pas renvoyer son fichier de jumelage à Control Center, et le SideStore intégré à LiveContainer n'en a aucun que Control Center puisse utiliser. Touchez « Importer le fichier de jumelage » et choisissez le fichier créé par votre ordinateur, ou importez-en d'abord un dans SideStore, puis réessayez ici.",
+        "Dans LiveContainer, SideStore ne peut pas renvoyer son fichier de pairage à Control Center, et le SideStore intégré à LiveContainer n'en a aucun que Control Center puisse utiliser. Touchez « Importer le fichier de pairage » et choisissez le fichier créé par votre ordinateur, ou importez-en d'abord un dans SideStore, puis réessayez ici.",
     "That install link has no .ipa in it. It needs ?url= followed by the https:// address the .ipa downloads from.":
         "Ce lien d'installation ne contient aucun .ipa. Il lui faut ?url= suivi de l'adresse https:// d'où se télécharge le .ipa.",
     "That link was meant to carry a pairing file, but what it holds can't be read.":
-        "Ce lien devait contenir un fichier de jumelage, mais son contenu est illisible.",
+        "Ce lien devait contenir un fichier de pairage, mais son contenu est illisible.",
     "That link carries a file, but it isn't a pairing file.":
-        "Ce lien contient un fichier, mais ce n'est pas un fichier de jumelage.",
+        "Ce lien contient un fichier, mais ce n'est pas un fichier de pairage.",
 
     // MARK: - Report a problem
 
     "Report a problem": "Signaler un problème",
     "Report this problem": "Signaler ce problème",
     "Opens a GitHub issue with this app's details, its log and crash logs.":
-        "Ouvre un ticket GitHub avec les infos de l'app, son journal et les rapports de plantage.",
+        "Ouvrez un ticket GitHub avec les infos de l'app, son journal et les rapports de plantage.",
     "What happened?": "Que s'est-il passé ?",
-    "What were you doing, and what went wrong?": "Que faisais-tu, et qu'est-ce qui n'a pas marché ?",
+    "What were you doing, and what went wrong?": "Que faisiez-vous, et qu'est-ce qui n'a pas marché ?",
     "Say what you tapped, what you expected and what happened instead. English is best, but any language is fine.":
-        "Dis ce que tu as touché, ce que tu attendais et ce qui s'est passé à la place. L'anglais est préférable, mais toute langue convient.",
+        "Dites ce que vous avez touché, ce que vous attendiez et ce qui s'est passé à la place. L'anglais est préférable, mais toute langue convient.",
     "Included": "Inclus",
     "Device": "Appareil",
     "App": "App",
@@ -1189,14 +1190,14 @@ let frenchStrings: [String: String] = [
     "Preview the report": "Aperçu du rapport",
     "Report": "Rapport",
     "The issue opens filled in. When the log is too long for that, Control Center copies it for you to paste at the end of the issue. The whole report is also saved in %@.":
-        "Le ticket s'ouvre déjà rempli. Si le journal est trop long pour ça, Control Center le copie pour que tu le colles à la fin du ticket. Le rapport complet est aussi enregistré dans %@.",
+        "Le ticket s'ouvre déjà rempli. Si le journal est trop long pour ça, Control Center le copie pour que vous le colliez à la fin du ticket. Le rapport complet est aussi enregistré dans %@.",
     "Files › On My iPhone": "Fichiers › Sur mon iPhone",
     "Copy the full log": "Copier le journal complet",
-    "Paste the log into the issue": "Colle le journal dans le ticket",
+    "Paste the log into the issue": "Collez le journal dans le ticket",
     "Open GitHub": "Ouvrir GitHub",
     "The full log is too long to fill in, so Control Center copied it. On GitHub, tap the end of the text, choose Paste, then submit the issue.":
-        "Le journal complet est trop long pour être rempli automatiquement, alors Control Center l'a copié. Sur GitHub, touche la fin du texte, choisis Coller, puis envoie le ticket.",
-    "Describe the problem above first.": "Décris d'abord le problème ci-dessus.",
+        "Le journal complet est trop long pour être rempli automatiquement, alors Control Center l'a copié. Sur GitHub, touchez la fin du texte, choisissez Coller, puis envoyez le ticket.",
+    "Describe the problem above first.": "Décrivez d'abord le problème ci-dessus.",
     "Couldn't save the report: %@": "Impossible d'enregistrer le rapport : %@",
 
     // MARK: - Official download check
@@ -1231,7 +1232,7 @@ let frenchStrings: [String: String] = [
     "Their iPhone": "Leur iPhone",
     "They tapped “Don't Trust” on their iPhone. Start again, and have them tap Trust.":
         "Ils ont touché « Ne pas faire confiance » sur leur iPhone. Recommencez et demandez-leur de toucher Faire confiance.",
-    "Pairs from its Settings": "Se jumelle depuis ses Réglages",
+    "Pairs from its Settings": "S'appaire depuis ses Réglages",
     "Waiting for them to tap Trust…": "En attente qu'ils touchent Faire confiance…",
     "Tap Trust on their iPhone": "Touchez Faire confiance sur leur iPhone",
     "On their iPhone: Settings › Wi-Fi › ⓘ next to the network, then “IP Address”.":
@@ -1244,20 +1245,20 @@ let frenchStrings: [String: String] = [
     "Do you have the device's IP?": "Avez-vous l'adresse IP de l'appareil ?",
     "Optional": "Facultatif",
     "Control Center asks their iPhone to pair directly. Needed below iOS 27.":
-        "Control Center demande directement à leur iPhone de se jumeler. Nécessaire avant iOS 27.",
+        "Control Center demande directement à leur iPhone de s'appairer. Nécessaire avant iOS 27.",
     "Their iPhone pairs from its own Settings, which needs iOS 27.":
-        "Leur iPhone se jumelle depuis ses propres Réglages, ce qui nécessite iOS 27.",
+        "Leur iPhone s'appaire depuis ses propres Réglages, ce qui nécessite iOS 27.",
     "IP address": "Adresse IP",
     "Their iPhone runs iOS %@. From iOS 26.4 on, Control Center can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.":
-        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, Control Center ne peut pas utiliser le jumelage que leur iPhone donne via le Wi-Fi ; il lui faut donc un fichier de jumelage créé sur un ordinateur.",
+        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, Control Center ne peut pas utiliser le pairage que leur iPhone donne via le Wi-Fi ; il lui faut donc un fichier de pairage créé sur un ordinateur.",
     "Open Control Center. Its pairing file is already in place.":
-        "Ouvrez Control Center. Son fichier de jumelage est déjà en place.",
+        "Ouvrez Control Center. Son fichier de pairage est déjà en place.",
     "Open Control Center and import a pairing file made on a computer.":
-        "Ouvrez Control Center et importez un fichier de jumelage créé sur un ordinateur.",
+        "Ouvrez Control Center et importez un fichier de pairage créé sur un ordinateur.",
     "%@ is an address this iPhone already holds. Side by Side installs onto someone else's iPhone, so use theirs. To install on this one, use the Install tab.":
         "%@ est une adresse que cet iPhone possède déjà. Side by Side installe sur l'iPhone de quelqu'un d'autre : utilisez le sien. Pour installer sur celui-ci, utilisez l'onglet Installer.",
     "Their iPhone runs iOS %@. From iOS 26.4 on, %@ can't use the pairing their iPhone gives over Wi-Fi. iOS 27 pairs from its own Settings instead, which works: update their iPhone, then try again and answer No when asked for its IP.":
-        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, %@ ne peut pas utiliser le jumelage que leur iPhone donne via le Wi-Fi. iOS 27 se jumelle plutôt depuis ses propres Réglages, ce qui fonctionne : mettez à jour leur iPhone, puis réessayez en répondant Non quand son IP est demandée.",
+        "Leur iPhone est sous iOS %@. À partir d'iOS 26.4, %@ ne peut pas utiliser le pairage que leur iPhone donne via le Wi-Fi. iOS 27 s'appaire plutôt depuis ses propres Réglages, ce qui fonctionne : mettez à jour leur iPhone, puis réessayez en répondant Non quand son IP est demandée.",
 
     // MARK: - AltStore
 
@@ -1274,7 +1275,7 @@ let frenchStrings: [String: String] = [
     "Open AltStore from your Home Screen and sign in with your Apple ID.":
         "Ouvrez AltStore depuis votre écran d'accueil et connectez-vous avec votre Apple ID.",
     "To install and refresh apps without a computer, tap “Set up Remote AltServer” in AltStore's Settings. Its pairing file is already in place, so the setup skips pairing.":
-        "Pour installer et renouveler des apps sans ordinateur, touchez « Set up Remote AltServer » dans les réglages d'AltStore. Son fichier de jumelage est déjà en place, la configuration saute donc le jumelage.",
+        "Pour installer et renouveler des apps sans ordinateur, touchez « Set up Remote AltServer » dans les réglages d'AltStore. Son fichier de pairage est déjà en place, la configuration saute donc le pairage.",
     "To install and refresh apps without a computer, tap “Set up Remote AltServer” in AltStore's Settings and follow its steps.":
         "Pour installer et renouveler des apps sans ordinateur, touchez « Set up Remote AltServer » dans les réglages d'AltStore et suivez les étapes.",
     "Open AltStore and sign in with the same Apple ID.":
@@ -1461,7 +1462,7 @@ let frenchStrings: [String: String] = [
     "Come back to Control Center. It carries on by itself.":
         "Revenez dans Control Center. Il continue tout seul.",
     "Then pair this iPhone with Control Center in Settings, as usual.":
-        "Jumelez ensuite cet iPhone avec Control Center dans Réglages, comme d'habitude.",
+        "Appairez ensuite cet iPhone avec Control Center dans Réglages, comme d'habitude.",
     "Connecting in Airplane Mode":
         "Connexion en mode Avion",
     "Keep Airplane Mode on until Control Center asks you to turn it off.":
@@ -1505,23 +1506,23 @@ let frenchStrings: [String: String] = [
     "Turn on Loopback": "Activer Loopback",
     "Set up Loopback": "Configurer Loopback",
     "iOS refused the connection to %@ on this iPhone, before anything was sent. It does that for this iPhone's own addresses, like the tunnel's own end. Device IP, in Settings › Advanced, has to be the tunnel's other end: 10.7.0.1, the default. If it already is, turn Loopback off and on again, then try again.":
-        "iOS a refusé la connexion à %@ sur cet iPhone, avant que quoi que ce soit ne soit envoyé. Il le fait pour les adresses de cet iPhone lui-même, comme l’extrémité du tunnel côté iPhone. L’IP de l’appareil, dans Réglages › Avancé, doit être l’autre extrémité du tunnel : 10.7.0.1, la valeur par défaut. Si c’est déjà le cas, désactivez puis réactivez Loopback, puis réessayez.",
+        "iOS a refusé la connexion à %@ sur cet iPhone, avant que quoi que ce soit ne soit envoyé. Il le fait pour les adresses de cet iPhone lui-même, comme l'extrémité du tunnel côté iPhone. L'IP de l'appareil, dans Réglages › Avancé, doit être l'autre extrémité du tunnel : 10.7.0.1, la valeur par défaut. Si c'est déjà le cas, désactivez puis réactivez Loopback, puis réessayez.",
     "This iPhone hung up on the connection as soon as it opened. From iOS 26.4 on it does that to lockdown pairing files, like this one, when they come through Loopback. Pair this iPhone with itself instead: tap “Regenerate” under Tools › Pairing, or tap Install, which pairs it first.":
-        "Cet iPhone a coupé la connexion dès son ouverture. Depuis iOS 26.4, il le fait avec les fichiers de jumelage lockdown, comme celui-ci, quand ils passent par Loopback. Jumelez plutôt cet iPhone avec lui-même : touchez « Régénérer » dans Outils › Jumelage, ou touchez Installer, qui le jumelle d'abord.",
+        "Cet iPhone a coupé la connexion dès son ouverture. Depuis iOS 26.4, il le fait avec les fichiers de pairage lockdown, comme celui-ci, quand ils passent par Loopback. Appairez plutôt cet iPhone avec lui-même : touchez « Régénérer » dans Outils › Pairage, ou touchez Installer, qui l'appaire d'abord.",
     "This iPhone hung up on the connection as soon as it opened. Since iOS 26.4 it does that to lockdown pairing files, like this one, when they come through Loopback, so a new one of the same kind won't help. A remote pairing file still works: on a computer, open idevice_pair, choose “Remote pairing”, click “Create”, then “Save to file…”, and import the file under “Pairing file”.":
-        "Cet iPhone a coupé la connexion dès son ouverture. Depuis iOS 26.4, il le fait avec les fichiers de jumelage lockdown, comme celui-ci, quand ils passent par Loopback : en refaire un du même type n'y changera rien. Un fichier de jumelage « Remote pairing » fonctionne toujours : sur un ordinateur, ouvrez idevice_pair, choisissez « Remote pairing », cliquez sur « Create » puis sur « Save to file… », et importez le fichier dans « Fichier de jumelage ».",
+        "Cet iPhone a coupé la connexion dès son ouverture. Depuis iOS 26.4, il le fait avec les fichiers de pairage lockdown, comme celui-ci, quand ils passent par Loopback : en refaire un du même type n'y changera rien. Un fichier de pairage « Remote pairing » fonctionne toujours : sur un ordinateur, ouvrez idevice_pair, choisissez « Remote pairing », cliquez sur « Create » puis sur « Save to file… », et importez le fichier dans « Fichier de pairage ».",
     "This iPhone is on mobile data, and iOS keeps its pairing port closed then, so %@:%d refused the connection. Join Wi-Fi, then try again: WireGuard stops in Airplane Mode, so it can't loop the connection back on mobile data.":
-        "Cet iPhone utilise les données cellulaires, et iOS garde alors son port de jumelage fermé : %@:%d a donc refusé la connexion. Connectez-vous au Wi-Fi, puis réessayez : WireGuard s'arrête en mode Avion, il ne peut donc pas renvoyer la connexion avec les données cellulaires.",
+        "Cet iPhone utilise les données cellulaires, et iOS garde alors son port de pairage fermé : %@:%d a donc refusé la connexion. Connectez-vous au Wi-Fi, puis réessayez : WireGuard s'arrête en mode Avion, il ne peut donc pas renvoyer la connexion avec les données cellulaires.",
     "This iPhone is on mobile data, and iOS keeps its pairing port closed then, so %@:%d refused the connection. Turn on Airplane Mode, keep Loopback connected, then try again.":
-        "Cet iPhone utilise les données cellulaires, et iOS garde alors son port de jumelage fermé : %@:%d a donc refusé la connexion. Activez le mode Avion, laissez Loopback connecté, puis réessayez.",
+        "Cet iPhone utilise les données cellulaires, et iOS garde alors son port de pairage fermé : %@:%d a donc refusé la connexion. Activez le mode Avion, laissez Loopback connecté, puis réessayez.",
     "Something at %@:%d took the connection but didn't answer as this iPhone's pairing port, and no other port answered as one either. Check that Loopback is the VPN that's on and that Developer Mode is on (Settings › Privacy & Security › Developer Mode), then try again. If it still fails, restart the iPhone.":
-        "Quelque chose sur %@:%d a accepté la connexion mais n'a pas répondu comme le port de jumelage de cet iPhone, et aucun autre port n'a répondu comme tel non plus. Vérifiez que le VPN activé est bien Loopback et que le mode développeur est activé (Réglages › Confidentialité et sécurité › Mode développeur), puis réessayez. Si ça échoue encore, redémarrez l'iPhone.",
+        "Quelque chose sur %@:%d a accepté la connexion mais n'a pas répondu comme le port de pairage de cet iPhone, et aucun autre port n'a répondu comme tel non plus. Vérifiez que le VPN activé est bien Loopback et que le mode développeur est activé (Réglages › Confidentialité et sécurité › Mode développeur), puis réessayez. Si ça échoue encore, redémarrez l'iPhone.",
     "LocalDevVPN isn't installed, and it's gone from the App Store. Turn on Loopback in WireGuard instead: Control Center's Settings › Loopback shows how.":
         "LocalDevVPN n'est pas installé, et il a été retiré de l'App Store. Activez plutôt Loopback dans WireGuard : Réglages › Loopback, dans Control Center, explique comment.",
     "This iPhone hung up on the connection: from iOS 26.4 on, it does that to lockdown pairing files like this one when they come through Loopback. See the steps above.":
-        "Cet iPhone a coupé la connexion : depuis iOS 26.4, il le fait avec les fichiers de jumelage lockdown comme celui-ci quand ils passent par Loopback. Voir les étapes ci-dessus.",
+        "Cet iPhone a coupé la connexion : depuis iOS 26.4, il le fait avec les fichiers de pairage lockdown comme celui-ci quand ils passent par Loopback. Voir les étapes ci-dessus.",
     "Device IP is %@, one of this iPhone's own addresses, and iOS won't let an app connect to those. In Settings › Advanced, set Device IP back to 10.7.0.1, the default: the tunnel's other end, not its own.":
-        "L’IP de l’appareil est %@, l’une des adresses de cet iPhone, et iOS ne laisse aucune app s’y connecter. Dans Réglages › Avancé, remettez l’IP de l’appareil à 10.7.0.1, la valeur par défaut : l’autre extrémité du tunnel, pas celle de cet iPhone.",
+        "L'IP de l'appareil est %@, l'une des adresses de cet iPhone, et iOS ne laisse aucune app s'y connecter. Dans Réglages › Avancé, remettez l'IP de l'appareil à 10.7.0.1, la valeur par défaut : l'autre extrémité du tunnel, pas celle de cet iPhone.",
     "Get WireGuard from the App Store.": "Installez WireGuard depuis l'App Store.",
     "Add Loopback to it from Control Center: Settings › Loopback.":
         "Ajoutez-y Loopback depuis Control Center : Réglages › Loopback.",
@@ -1533,14 +1534,14 @@ let frenchStrings: [String: String] = [
     "Swipe that app away in the App Switcher.":
         "Balayez cette app vers le haut dans le sélecteur d'apps.",
     "Set it back to 10.7.0.1, the default: the tunnel's other end, which Loopback hands back to this iPhone. The tunnel's own end is the address the VPN app shows as this iPhone's.":
-        "Remettez-la à 10.7.0.1, la valeur par défaut : l’autre extrémité du tunnel, que Loopback renvoie à cet iPhone. L’extrémité du tunnel lui-même est l’adresse que l’app VPN affiche comme celle de cet iPhone.",
+        "Remettez-la à 10.7.0.1, la valeur par défaut : l'autre extrémité du tunnel, que Loopback renvoie à cet iPhone. L'extrémité du tunnel lui-même est l'adresse que l'app VPN affiche comme celle de cet iPhone.",
     "If you reach GitHub through a VPN or proxy app, turn off Loopback and turn that one on: iOS runs only one VPN at a time.":
         "Si vous accédez à GitHub via une app VPN ou proxy, désactivez Loopback et activez celle-ci : iOS n'exécute qu'un seul VPN à la fois.",
     "Turn Loopback back on, then tap Install.": "Réactivez Loopback, puis touchez Installer.",
     "From iOS 26.4 on it has to be a remote pairing file: this iPhone hangs up on lockdown ones, like jitterbugpair's, when they come through Loopback.":
         "Depuis iOS 26.4, ce doit être un fichier « Remote pairing » : cet iPhone coupe la connexion avec les fichiers lockdown, comme celui de jitterbugpair, quand ils passent par Loopback.",
     "The pairing file you imported is a lockdown one. Since iOS 26.4, this iPhone hangs up on those when they come through Loopback, so it can't connect, and a new one of the same kind won't either.":
-        "Le fichier de jumelage que vous avez importé est de type lockdown. Depuis iOS 26.4, cet iPhone coupe la connexion avec ces fichiers quand ils passent par Loopback : il ne peut donc pas se connecter, et un nouveau fichier du même type non plus.",
+        "Le fichier de pairage que vous avez importé est de type lockdown. Depuis iOS 26.4, cet iPhone coupe la connexion avec ces fichiers quand ils passent par Loopback : il ne peut donc pas se connecter, et un nouveau fichier du même type non plus.",
     "Madeira renews its own signing from now on, when it's open and Loopback is connected. Control Center gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.":
         "Désormais, Madeira renouvelle lui-même sa signature, quand il est ouvert et que Loopback est connecté. Control Center lui a donné une connexion pour cela : un jeton pour le service développeur d'Apple, pas votre mot de passe. Madeira peut l'oublier dans Settings › Signing.",
     "Turn on Loopback. Spoofing runs over it, like everything else here.":
@@ -1626,7 +1627,7 @@ let frenchStrings: [String: String] = [
     "Control Center's copy of ElleKit is missing, so a tweak that needs Substrate can't be added.":
         "La copie d'ElleKit de Control Center est introuvable : impossible d'ajouter un tweak qui a besoin de Substrate.",
     "Signed with the Apple ID as you customized it, without a pairing file.":
-        "Signée avec l'identifiant Apple telle que vous l'avez personnalisée, sans fichier de jumelage.",
+        "Signée avec l'identifiant Apple telle que vous l'avez personnalisée, sans fichier de pairage.",
     "Tweaks": "Tweaks",
     "Widgets, share sheets and the app's other extensions load the tweaks as well.":
         "Les widgets, menus de partage et autres extensions de l'app chargent aussi les tweaks.",
@@ -1636,7 +1637,7 @@ let frenchStrings: [String: String] = [
     "%d of %d": "%d sur %d",
     "%d system libraries aren't shown.": "%d bibliothèques système ne sont pas affichées.",
     "A new identifier installs a separate copy of the app, with its own data, and takes one of your Apple ID's App IDs.":
-        "Un nouvel identifiant installe une copie distincte de l'app, avec ses propres données, et utilise l'un des App ID de ton Apple ID.",
+        "Un nouvel identifiant installe une copie distincte de l'app, avec ses propres données, et utilise l'un des App ID de votre Apple ID.",
     "A new name is written over the app's translated names as well, which the Home Screen shows first.":
         "Le nouveau nom remplace aussi les noms traduits de l'app, que l'écran d'accueil affiche en priorité.",
     "Alternate icons": "Icônes alternatives",
@@ -1685,16 +1686,16 @@ let frenchStrings: [String: String] = [
         "Control Center ne peut pas lire l'app de cet IPA, il n'y a donc rien à modifier. Il peut quand même essayer de l'installer tel quel.",
     "Signing": "Signature",
     "Signing adds your team ID to the end, as with every app Control Center installs.":
-        "La signature ajoute ton ID d'équipe à la fin, comme pour toutes les apps qu'installe Control Center.",
+        "La signature ajoute votre ID d'équipe à la fin, comme pour toutes les apps qu'installe Control Center.",
     "Signing adds your team ID, so it installs as %@.":
-        "La signature ajoute ton ID d'équipe, elle s'installe donc sous %@.",
+        "La signature ajoute votre ID d'équipe, elle s'installe donc sous %@.",
     "The app has no Info.plist to change.": "L'app n'a pas d'Info.plist à modifier.",
     "The app loads nothing of its own.": "L'app ne charge rien qui lui soit propre.",
     "This app has no frameworks or extensions.": "Cette app n'a ni frameworks ni extensions.",
     "Turn one off and the app stops loading it: that's how to take out a tweak injected into it. Turning off one the app needs keeps it from opening.":
-        "Désactives-en une et l'app ne la charge plus : c'est ainsi qu'on retire un tweak injecté. En désactiver une dont l'app a besoin l'empêche de s'ouvrir.",
+        "Désactivez-en une et l'app ne la charge plus : c'est ainsi qu'on retire un tweak injecté. En désactiver une dont l'app a besoin l'empêche de s'ouvrir.",
     "Turn one off to leave it out of the app. Widgets, share sheets and other extensions can go without harm; an app won't open without a framework it needs.":
-        "Désactives-en un pour le laisser hors de l'app. Les widgets, menus de partage et autres extensions peuvent partir sans souci ; une app ne s'ouvre pas sans un framework dont elle a besoin.",
+        "Désactivez-en un pour le laisser hors de l'app. Les widgets, menus de partage et autres extensions peuvent partir sans souci ; une app ne s'ouvre pas sans un framework dont elle a besoin.",
     "Unknown": "Inconnue",
     "Use the app's own icon": "Utiliser l'icône de l'app",
     "Use the app's own: %@": "Utiliser l'original : %@",
@@ -1795,11 +1796,11 @@ let frenchStrings: [String: String] = [
     "Hand over your certificate": "Transmettre votre certificat",
     "Install the new Control Center": "Installer le nouveau Control Center",
     "It already has your certificate and pairing file, and offers to remove this copy, which stops opening in a few days.":
-        "Il a déjà votre certificat et votre fichier de jumelage, et propose de supprimer cette copie, qui ne s'ouvrira plus d'ici quelques jours.",
+        "Il a déjà votre certificat et votre fichier de pairage, et propose de supprimer cette copie, qui ne s'ouvrira plus d'ici quelques jours.",
     "It's signed with a free Apple ID's 7-day certificate. Re-sign it with “%@” and it lasts until %@. It installs as a new copy, with your certificate and pairing file.":
-        "Il est signé avec le certificat de 7 jours d'un Apple ID gratuit. Signez-le à nouveau avec « %@ » et il durera jusqu'au %@. Il s'installe comme une nouvelle copie, avec votre certificat et votre fichier de jumelage.",
+        "Il est signé avec le certificat de 7 jours d'un Apple ID gratuit. Signez-le à nouveau avec « %@ » et il durera jusqu'au %@. Il s'installe comme une nouvelle copie, avec votre certificat et votre fichier de pairage.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy, on a free Apple ID's 7 days, can go: removing it deletes its data too.":
-        "Il est signé avec « %@ » jusqu'au %@, et a votre certificat et votre fichier de jumelage. L'ancienne copie, sur les 7 jours d'un Apple ID gratuit, peut partir : la supprimer efface aussi ses données.",
+        "Il est signé avec « %@ » jusqu'au %@, et a votre certificat et votre fichier de pairage. L'ancienne copie, sur les 7 jours d'un Apple ID gratuit, peut partir : la supprimer efface aussi ses données.",
     "Keep it for now": "La garder pour l'instant",
     "Next: switch to the new Control Center": "Ensuite : passez au nouveau Control Center",
     "Open the new Control Center. Both copies are on your Home Screen now: the new one is on its last page, or in the App Library.":
@@ -1809,7 +1810,7 @@ let frenchStrings: [String: String] = [
     "Re-signing Control Center": "Nouvelle signature de Control Center",
     "Remove the old copy": "Supprimer l'ancienne copie",
     "Control Center needs a pairing file to remove the old copy. Import one, or delete the old copy from the Home Screen.":
-        "Control Center a besoin d'un fichier de jumelage pour supprimer l'ancienne copie. Importez-en un, ou supprimez l'ancienne copie depuis l'écran d'accueil.",
+        "Control Center a besoin d'un fichier de pairage pour supprimer l'ancienne copie. Importez-en un, ou supprimez l'ancienne copie depuis l'écran d'accueil.",
     "Control Center stops opening in %d days": "Control Center ne s'ouvrira plus dans %d jours",
     "Control Center stops opening tomorrow": "Control Center ne s'ouvrira plus demain",
     "Switch to the new Control Center": "Passer au nouveau Control Center",
@@ -1821,7 +1822,11 @@ let frenchStrings: [String: String] = [
     "Sign it with your certificate": "La signer avec votre certificat",
     "Unpack the new version": "Décompresser la nouvelle version",
     "It already has your certificate and pairing file, and offers to remove this copy.":
-        "Il a déjà votre certificat et votre fichier de jumelage, et propose de supprimer cette copie.",
+        "Il a déjà votre certificat et votre fichier de pairage, et propose de supprimer cette copie.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
-        "Il est signé avec « %@ » jusqu'au %@, et a votre certificat et votre fichier de jumelage. L'ancienne copie peut partir : la supprimer efface aussi ses données.",
+        "Il est signé avec « %@ » jusqu'au %@, et a votre certificat et votre fichier de pairage. L'ancienne copie peut partir : la supprimer efface aussi ses données.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        "Le fichier .p12 a été exporté. Apple n'a pas créé de profil de provisionnement : cette équipe n'a pas d'App ID wildcard et Apple refuse d'en créer un (erreur 1200). Le .p12 suffit pour LiveContainer et SideStore ; pour obtenir aussi un profil, relancez l'export avec le bundle ID de l'app à signer.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        "Le fichier .p12 a été exporté, mais le profil de provisionnement n'a pas pu être créé. Le .p12 suffit pour LiveContainer et SideStore ; pour un profil, relancez l'export avec le bundle ID de l'app à signer. Le détail est dans le journal d'activité.",
 ]

@@ -234,6 +234,7 @@ let vietnameseStrings: [String: String] = [
     "Install pairing into all apps": "Cài tệp ghép nối vào tất cả ứng dụng",
     "Installing into all apps": "Đang cài vào tất cả ứng dụng",
     "Pairing file installed into all %d apps.": "Đã cài tệp ghép nối vào cả %d ứng dụng.",
+    "Pairing file detected and imported: %@.": "Đã phát hiện và nhập tệp ghép nối: %@.",
     "Couldn't write into %@.": "Không thể ghi vào %@.",
     "The %@ record isn't a plist dictionary.": "Bản ghi %@ không phải là từ điển plist.",
 
@@ -246,8 +247,8 @@ let vietnameseStrings: [String: String] = [
     "No pairing file yet — tap “Import pairing file” first.":
         "Chưa có tệp ghép nối — hãy chạm “Nhập tệp ghép nối” trước.",
     "Pairing file missing — import it first.": "Thiếu tệp ghép nối — hãy nhập trước.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ không phải tệp ghép nối. Hãy chọn tệp máy tính đã tạo — một .mobiledevicepairing hoặc .plist chứa bản ghi ghép nối của iPhone này.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ không phải tệp ghép nối. Hãy chọn tệp máy tính đã tạo — một .mobiledevicepairing, .mobiledevicepair, .plist hoặc .xml chứa bản ghi ghép nối của iPhone này.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ không thể tự tạo tệp ghép nối — việc đó cần iOS %@. Hãy nhập một tệp tạo trên máy tính trong mục “Tệp ghép nối” rồi thử lại.",
 
@@ -330,6 +331,8 @@ let vietnameseStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "Không mở được chứng chỉ siboot để lại bằng mật khẩu nó để lại kèm theo. Không có gì bị thay đổi. Hãy cài lại Control Center bằng siboot để ký bằng cùng chứng chỉ đó.",
     "Couldn't use that certificate: %@": "Không thể dùng chứng chỉ đó: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "SideStore tích hợp trong Control Center chưa có chứng chỉ. Trong Control Center, mở Autre › LiveContainer, chạm SideStore và đăng nhập bằng Apple ID để SideStore tạo chứng chỉ, rồi thử lại tại đây.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "SideStore chưa được cài trên iPhone này, nên không có chứng chỉ nào để lấy.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -951,8 +954,8 @@ let vietnameseStrings: [String: String] = [
         "iOS %@ là phiên bản đầu tiên mà iPhone có thể tự ghép nối. Trên máy này, tệp ghép nối phải được tạo trên máy tính.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Trên Mac, PC Windows hoặc Linux, cắm iPhone này vào, tin cậy máy tính rồi chạy jitterbugpair (hoặc “pymobiledevice3 lockdown pair”).",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Gửi tệp thu được — một .mobiledevicepairing hoặc .plist — sang iPhone này bằng AirDrop, iCloud Drive hoặc cáp.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Gửi tệp thu được — một .mobiledevicepairing, .mobiledevicepair, .plist hoặc .xml — sang iPhone này bằng AirDrop, iCloud Drive hoặc cáp.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "Quay lại đây, chạm “Nhập tệp ghép nối” và chọn tệp. Sau đó mọi thứ hoạt động giống như trên iOS %@.",
     "Get jitterbugpair": "Tải jitterbugpair",
@@ -1812,4 +1815,8 @@ let vietnameseStrings: [String: String] = [
         "Bản mới đã có chứng chỉ và tệp ghép đôi của bạn, và sẽ đề nghị gỡ bản này.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "Bản này được ký bằng “%@” đến %@, và đã có chứng chỉ cùng tệp ghép đôi của bạn. Bản cũ có thể gỡ đi: gỡ nó cũng xóa dữ liệu của nó.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        "Tệp .p12 đã được xuất. Apple không tạo hồ sơ cấp phép: nhóm này không có App ID đại diện và Apple từ chối tạo (lỗi 1200). Tệp .p12 dùng được cho LiveContainer và SideStore; để có cả hồ sơ, hãy xuất lại với bundle ID của ứng dụng cần ký.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        "Tệp .p12 đã được xuất nhưng không thể tạo hồ sơ cấp phép. Tệp .p12 dùng được cho LiveContainer và SideStore; để có hồ sơ, hãy xuất lại với bundle ID của ứng dụng cần ký. Chi tiết có trong nhật ký hoạt động.",
 ]

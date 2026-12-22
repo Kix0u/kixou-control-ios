@@ -42,7 +42,7 @@ struct WorkSlopIconsView: View {
     private var yourIconsSection: some View {
         Section {
             if iconStage.entries.isEmpty {
-                Text("Aucune icône personnalisée. Ajoute une icône (image + nom + bundle ID) ou choisis-en dans la galerie ci-dessous.")
+                Text("Aucune icône personnalisée. Ajoutez une icône (image + nom + bundle ID) ou choisissez-en dans la galerie ci-dessous.")
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -92,7 +92,7 @@ struct WorkSlopIconsView: View {
         } header: {
             Text("Mes icônes · \(iconStage.entries.count)")
         } footer: {
-            Text("Choisis une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")
+            Text("Choisissez une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")
         }
     }
 

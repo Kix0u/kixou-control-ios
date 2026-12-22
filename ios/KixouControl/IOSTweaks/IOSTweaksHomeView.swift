@@ -41,7 +41,9 @@ struct IOSTweaksHomeView: View {
     }
 
     private var stagedCount: Int {
-        selection.staged.count + (hasStagedIcons ? 1 : 0)
+        // « custom-icons » est déjà une entrée de FeatureCatalog : ne pas la
+        // compter deux fois quand le toggle est préparé et que des icônes le sont.
+        selection.staged.count + (hasStagedIcons && !selection.staged.contains("custom-icons") ? 1 : 0)
     }
 
     private var canApply: Bool {
@@ -81,7 +83,7 @@ struct IOSTweaksHomeView: View {
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
         .kitAlert("Tweaks", message: $gestalt.message)
         .fileImporter(isPresented: $importingPairing,
-                      allowedContentTypes: [.propertyList]) { result in
+                      allowedContentTypes: Self.pairingContentTypes) { result in
             switch result {
             case .success(let url):
                 flashNote(importPairing(from: url))
@@ -118,7 +120,9 @@ struct IOSTweaksHomeView: View {
             if !gestalt.hasDocument && KITRuntime.wqSupported() {
                 await gestalt.connect(showErrorAlert: false)
             }
-            if KITRuntime.wqSupported() {
+            // Config et Dialer passent par worse_query, qui marche dès iOS 26
+            // (seul MobileGestalt demande iOS 27).
+            if KITRuntime.isSupported() {
                 await config.load()
                 if !locator.phoneContainerPath.isEmpty {
                     await dialer.prepare(phoneContainerPath: locator.phoneContainerPath)
@@ -260,8 +264,18 @@ struct IOSTweaksHomeView: View {
             await gestalt.connect(showErrorAlert: true)
         }
         locator.quickLookup()
-        if KITRuntime.wqSupported() { await config.load() }
+        if KITRuntime.isSupported() { await config.load() }
     }
+
+    /// Fichiers d'appairage acceptés par l'import des tweaks : mêmes
+    /// extensions que Control Center › Pairage et WorkSlop (`PairingStore`).
+    private static let pairingContentTypes: [UTType] = {
+        var types: [UTType] = [.propertyList, .xml]
+        for ext in ["mobiledevicepairing", "mobiledevicepair"] {
+            types.append(UTType(filenameExtension: ext) ?? .data)
+        }
+        return types
+    }()
 
     // MARK: - MobileGestalt (Erosion / GestaltX)
 
@@ -360,7 +374,7 @@ struct IOSTweaksHomeView: View {
                 showRespring = true
             } label: {
                 KixouLinkRow(title: "Respring",
-                             subtitle: "Redémarre SpringBoard (NeoSpring) pour voir les changements.",
+                             subtitle: "Redémarrez SpringBoard (NeoSpring) pour voir les changements.",
                              icon: "arrow.clockwise", tone: .orange)
             }
         }
@@ -371,7 +385,7 @@ struct IOSTweaksHomeView: View {
     private var applySection: some View {
         Section {
             if selection.staged.isEmpty && !hasStagedIcons {
-                Text("Choisis des tweaks dans les catégories ci-dessous. Rien n'est envoyé avant « Appliquer ».")
+                Text("Choisissez des tweaks dans les catégories ci-dessous. Rien n'est envoyé avant « Appliquer ».")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
             } else {
@@ -423,15 +437,15 @@ struct IOSTweaksHomeView: View {
 
     private var applyTitle: String {
         if stagedCount == 0 { return "Appliquer (prépare d'abord des tweaks)" }
-        if !status.pairingImported { return "Appliquer (importe le pairing d'abord)" }
+        if !status.pairingImported { return "Appliquer (importez le pairing d'abord)" }
         if !status.vpnDetected { return "Appliquer (tunnel VPN absent)" }
         return "Appliquer (\(stagedCount))"
     }
 
     private var applyHint: String {
-        if !status.unlocked { return "Importe le fichier d'appairage et démarre le tunnel VPN pour déverrouiller l'application." }
+        if !status.unlocked { return "Importez le fichier d'appairage et démarrez le tunnel VPN pour déverrouiller l'application." }
         if stagedCount == 0 { return "Les tweaks préparés restent sur l'iPhone jusqu'à l'application." }
-        return "Vérifie les contrôles et la méthode dans Appliquer avant de lancer."
+        return "Vérifiez les contrôles et la méthode dans Appliquer avant de lancer."
     }
 
     // MARK: - WorkSlop · Tweaks iPhone
@@ -559,9 +573,10 @@ struct IOSTweaksHomeView: View {
     }
 
     private func importPairing(from url: URL) -> String {
-        guard url.pathExtension.lowercased() == "plist" else {
+        let allowedExtensions = ["mobiledevicepairing", "mobiledevicepair", "plist", "xml"]
+        guard allowedExtensions.contains(url.pathExtension.lowercased()) else {
             KixouHaptics.error()
-            return "Seul un fichier d'appairage .plist est accepté — rien n'a été enregistré."
+            return "Seul un fichier d'appairage (.mobiledevicepairing, .mobiledevicepair, .plist ou .xml) est accepté — rien n'a été enregistré."
         }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }

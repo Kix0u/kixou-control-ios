@@ -28,7 +28,11 @@ enum PairingStore {
     }
 
     static var isImported: Bool {
-        FileManager.default.fileExists(atPath: fileURL.path)
+        // An empty file is not a pairing record: it would show as OK until
+        // the handshake fails.
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+              let size = (attrs[.size] as? NSNumber)?.int64Value else { return false }
+        return size > 0
     }
 
     /// Detects which known pairing-record shape the data has, or nil when

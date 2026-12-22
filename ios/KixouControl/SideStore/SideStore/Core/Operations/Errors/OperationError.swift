@@ -22,6 +22,9 @@ public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
     case certificateRevoked(appName: String)
     case customCertificateExpired(appName: String, activeTeam: String)
     case customCertificateRevoked(appName: String, activeTeam: String)
+    /// Kixou Control: Control Center's staged certificate is for another team
+    /// than the Apple ID signed in to SideStore.
+    case signingCertificateTeamMismatch(teamID: String)
     case forbidden(failureReason: String, file: String = #fileID, line: UInt = #line)
     case invalidApp(reason: String)
     case invalidPairingFile(reason: String)
@@ -73,6 +76,8 @@ public enum OperationError: LocalizedError, CustomNSError, Sendable, Equatable {
             return "Your active custom/third-party signing certificate (Team: \(activeTeam)) has expired.\n\nIf you did not intend to use a custom certificate, please reset it in Settings -> Advanced -> Certificates."
         case .customCertificateRevoked(_, let activeTeam):
             return "Your active custom/third-party signing certificate (Team: \(activeTeam)) was revoked on the Developer Portal.\n\nIf you did not intend to use a custom certificate, please reset it in Settings -> Advanced -> Certificates."
+        case .signingCertificateTeamMismatch(let teamID):
+            return "Control Center's signing certificate doesn't belong to the Apple ID's team (\(teamID)). Sign in with the Apple ID that owns this certificate, or import a certificate for team \(teamID) in Control Center."
         case .forbidden(let reason, _, _):
             return reason
         case .invalidApp(let reason):

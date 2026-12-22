@@ -93,8 +93,8 @@ struct KeypadItem: Identifiable, Equatable {
 enum KPTweaks {
     static let minSize: CGFloat = 50
     static let maxSize: CGFloat = 2500
-    static let resetWarning = "Tu perdras ce que tu es en train de modifier ainsi que les touches déjà définies dans l'app Téléphone."
-    static let applyHint = "Pour voir les changements, ouvre l'app Téléphone et change l'apparence jusqu'à ce que tes touches apparaissent. Tu peux aussi redémarrer l'appareil. Ne force pas la fermeture de l'app Téléphone !"
+    static let resetWarning = "Vous perdrez ce que vous êtes en train de modifier ainsi que les touches déjà définies dans l'app Téléphone."
+    static let applyHint = "Pour voir les changements, ouvrez l'app Téléphone et changez l'apparence jusqu'à ce que vos touches apparaissent. Vous pouvez aussi redémarrer l'appareil. Ne forcez pas la fermeture de l'app Téléphone !"
 }
 
 extension UIImage {
@@ -206,7 +206,7 @@ final class DialerThemeStore: ObservableObject {
         switch outcome {
         case .success(let images):
             for (id, data) in images { update(id, data: data, original: data) }
-            message = "Thème importé : \(images.count) touche\(images.count > 1 ? "s" : "") prête\(images.count > 1 ? "s" : ""). Applique pour écrire les images."
+            message = "Thème importé : \(images.count) touche\(images.count > 1 ? "s" : "") prête\(images.count > 1 ? "s" : ""). Appliquez pour écrire les images."
             TweakLogStore.shared.log("[dialer] thème importé (\(images.count) touches, \(dark ? "sombre" : "clair"))")
         case .failure(let error):
             message = "Import du thème impossible : \(error.localizedDescription)"
@@ -238,25 +238,30 @@ final class DialerThemeStore: ObservableObject {
             files = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         }
         let wantedAppearance = dark ? "white" : "mask"
-        var found: [KeypadID: Data] = [:]
+        // Erosion nomme chaque fichier `<regcode><fragment>-<variante>.png` :
+        // le fragment d'une touche est `-2-A B C` (ou `-2-` selon les thèmes),
+        // et la variante porte `mask`/`white`, avec `hi` ou `bold` en option.
+        // On compare donc le nom complet au fragment de la touche, au lieu de
+        // découper sur les tirets : `-2-A B C` contient un espace et des
+        // tirets, et l'ancien découpage ne reconnaissait que 1, * et #.
+        var found: [KeypadID: (data: Data, rank: Int)] = [:]
         for file in files where !file.hasDirectoryPath {
-            let parts = file.lastPathComponent.split(separator: "-").map(String.init)
-            guard parts.count >= 3 else { continue }
-            let keyFragment = parts[1]
-            let appearance = parts.dropFirst(2).first { part in
-                let head = part.split(separator: ".").first.map(String.init) ?? ""
-                return head == wantedAppearance
-            } ?? parts.dropFirst(2).first ?? ""
-            guard appearance.contains(wantedAppearance) else { continue }
-            let marker = "-\(keyFragment)-"
-            guard let id = KeypadID.allCases.first(where: { $0.keyFragment == marker }),
-                  let data = try? Data(contentsOf: file), !data.isEmpty else { continue }
-            found[id] = data
+            let name = file.lastPathComponent.lowercased()
+            guard name.hasSuffix(".png"), name.contains(wantedAppearance) else { continue }
+            // L'image normale d'abord, puis « hi », puis « bold » : un fichier
+            // *-bold.png ne doit pas écraser l'image normale de la même touche.
+            let rank = name.contains("bold") ? 2 : (name.contains("-hi-") ? 1 : 0)
+            guard let id = KeypadID.allCases.first(where: { key in
+                name.contains(key.keyFragment.lowercased()) || name.contains("-\(key.label)-")
+            }) else { continue }
+            guard let data = try? Data(contentsOf: file), !data.isEmpty else { continue }
+            if let existing = found[id], existing.rank <= rank { continue }
+            found[id] = (data: data, rank: rank)
         }
         guard !found.isEmpty else {
             throw KITFailure("aucune touche \(dark ? "sombre (white)" : "claire (mask)") trouvée dans l'archive")
         }
-        return found
+        return found.mapValues { $0.data }
     }
 
     /// Resizes every theme image from its original data (never re-resizes twice).
@@ -284,11 +289,11 @@ final class DialerThemeStore: ObservableObject {
     func apply(phoneContainerPath: String) async -> Bool {
         guard !isBusy else { return false }
         guard hasTheme else {
-            message = "Importe d'abord un thème ZIP."
+            message = "Importez d'abord un thème ZIP."
             return false
         }
         guard containerReady, !phoneContainerPath.isEmpty else {
-            message = "Conteneur du Téléphone introuvable. Lance la recherche du conteneur puis réessaie."
+            message = "Conteneur du Téléphone introuvable. Lancez la recherche du conteneur puis réessayez."
             return false
         }
         isBusy = true
@@ -350,7 +355,7 @@ final class DialerThemeStore: ObservableObject {
         if ok {
             regCode = ""
             await prepare(phoneContainerPath: phoneContainerPath)
-            message = "Clavier réinitialisé. Ouvre l'app Téléphone pour régénérer les touches d'origine."
+            message = "Clavier réinitialisé. Ouvrez l'app Téléphone pour régénérer les touches d'origine."
             return true
         } else {
             message = "Réinitialisation impossible (accès refusé ou fichiers protégés)."

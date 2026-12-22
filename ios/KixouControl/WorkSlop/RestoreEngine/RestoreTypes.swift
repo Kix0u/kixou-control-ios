@@ -48,11 +48,23 @@ struct DeviceVersion: Sendable, Equatable {
     let patch: Int
 
     init?(_ string: String) {
-        let parts = string.split(separator: ".").compactMap { Int($0) }
-        guard parts.count >= 2, let major = parts.first else { return nil }
-        self.major = major
-        self.minor = parts.count > 1 ? parts[1] : 0
-        self.patch = parts.count > 2 ? parts[2] : 0
+        // Strict parse: every dot-separated component must be a number.
+        // `compactMap { Int($0) }` silently dropped non-numeric parts, so
+        // "27.x.1" became 27.1.0 and could pass the iOS 27 allowlist.
+        let raw = string.split(separator: ".", omittingEmptySubsequences: false)
+        guard raw.count == 2 || raw.count == 3 else { return nil }
+        var numbers: [Int] = []
+        numbers.reserveCapacity(raw.count)
+        for part in raw {
+            guard !part.isEmpty, part.allSatisfy({ $0.isNumber }), let value = Int(part) else {
+                return nil
+            }
+            numbers.append(value)
+        }
+        guard numbers.count >= 2 else { return nil }
+        self.major = numbers[0]
+        self.minor = numbers[1]
+        self.patch = numbers.count > 2 ? numbers[2] : 0
     }
 
     var isIOS27OrLater: Bool { major >= 27 }
@@ -180,7 +192,7 @@ enum RestoreError: Error, LocalizedError, Sendable {
         case .nothingStaged:
             return "No tweaks staged. Stage at least one tweak before running the restore method."
         case .osVersionNotSupported(let version, let build):
-            let b = (build?.isEmpty == false) ? " (build \(build!))" : ""
+            let b = (build?.isEmpty == false) ? " (build \(build ?? ""))" : ""
             return "Not supported: device reports iOS \(version)\(b) — outside the supported " +
                 "list (iOS 27.0 Developer Beta 1–9, 27.0 RC, 27.0 official, 27.0.1). Nothing was applied."
         case .versionOutsidePartialRange(let major):

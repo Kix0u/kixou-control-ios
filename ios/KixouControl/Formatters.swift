@@ -8,7 +8,10 @@ enum Fmt {
 
     static func int(_ value: Double?, fallback: String = "--") -> String {
         guard let value, value.isFinite else { return fallback }
-        return String(Int(value.rounded()))
+        let rounded = value.rounded()
+        // Int(Double) traps outside its range (e.g. a wild 1e30 JSON value).
+        guard abs(rounded) < 9e15 else { return String(format: "%.0f", value) }
+        return String(Int(rounded))
     }
 
     static func watts(_ value: Double?, digits: Int = 1) -> String {

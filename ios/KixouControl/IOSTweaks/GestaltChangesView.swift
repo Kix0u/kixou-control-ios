@@ -17,7 +17,7 @@ struct GestaltChangesView: View {
         List {
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun document chargé. Ouvre les préréglages pour lire l'appareil ou importer un plist.")
+                    EmptyStateRow(text: "Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist.")
                 }
             } else if gestalt.changeCount == 0 {
                 Section {

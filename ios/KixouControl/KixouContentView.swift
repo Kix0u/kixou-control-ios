@@ -77,6 +77,9 @@ struct KixouContentView: View {
         .overlay(alignment: .top) { ToastOverlay() }
         .task {
             api.start()
+            // Détecte un fichier de pairage déposé dans Fichiers › Control
+            // Center et le copie dans le SideStore intégré.
+            PairingManager.shared.refresh()
             if !onboarded { showOnboarding = true }
             // Give the saved address a moment, then sweep the current network.
             try? await Task.sleep(nanoseconds: 2_500_000_000)
@@ -106,6 +109,7 @@ struct KixouContentView: View {
             if phase == .active {
                 api.start()
                 autoDiscover()
+                PairingManager.shared.refresh()
             } else if phase == .background {
                 api.stop()
                 autoDiscovery.stop()
@@ -116,6 +120,9 @@ struct KixouContentView: View {
             guard best.host != api.serverHost || String(best.port) != api.serverPort else { return }
             api.serverHost = best.host
             api.serverPort = String(best.port)
+            // The beacon advertises the plain HTTP server (port 8080): don't
+            // keep trying TLS on it if the user had switched to HTTPS.
+            api.useHTTPS = false
             api.applyServerSettings()
             api.showToast("PC détecté sur le réseau : \(best.host)", tone: .success)
             autoDiscovery.stop()
@@ -302,7 +309,7 @@ struct AuthBanner: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Jeton d'accès requis")
                     .font(.subheadline.weight(.semibold))
-                Text("Colle le jeton affiché sur le PC pour déverrouiller l'app.")
+                Text("Collez le jeton affiché sur le PC pour déverrouiller l'app.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -370,9 +377,11 @@ struct ConnectionSettingsView: View {
                     SecureField("Jeton d'accès", text: $api.apiToken)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .onSubmit { api.applyServerSettings() }
                     Button {
                         if let value = UIPasteboard.general.string {
                             api.apiToken = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                            api.applyServerSettings()
                         }
                     } label: {
                         Label("Coller le jeton", systemImage: "doc.on.clipboard")
@@ -395,7 +404,7 @@ struct ConnectionSettingsView: View {
                     Button {
                         scanning = true
                     } label: {
-                        Label("Scanner le QR d'appairage", systemImage: "qrcode.viewfinder")
+                        Label("Scanner le QR de pairage", systemImage: "qrcode.viewfinder")
                     }
                     Text("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS.")
                         .font(.caption)
@@ -414,7 +423,7 @@ struct ConnectionSettingsView: View {
 
                 Section("Serveurs enregistrés") {
                     if api.serverProfiles.isEmpty {
-                        Text("Aucun profil. Enregistre l'adresse actuelle pour basculer entre le hotspot, la Box et un PC distant.")
+                        Text("Aucun profil. Enregistrez l'adresse actuelle pour basculer entre le hotspot, la Box et un PC distant.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -525,7 +534,7 @@ struct ConnectionSettingsView: View {
                 } header: {
                     Text("Adresses rapides")
                 } footer: {
-                    Text("Connecte l'iPhone au hotspot Wi-Fi du PC, puis utilise 192.168.137.1:8080. Sur le réseau Bbox, utilise l'IP LAN du PC ou kixou.local:8080.")
+                    Text("Connectez l'iPhone au hotspot Wi-Fi du PC, puis utilisez 192.168.137.1:8080. Sur le réseau Bbox, utilisez l'IP LAN du PC ou kixou.local:8080.")
                 }
 
                 Section("Accès rapide") {
@@ -596,8 +605,11 @@ struct ConnectionSettingsView: View {
             }
             .navigationTitle("Connexion au PC")
             .navigationBarTitleDisplayMode(.inline)
-            .onDisappear { discovery.stop() }
-            .onChange(of: api.apiToken) { _, _ in api.applyServerSettings() }
+            .onDisappear {
+                discovery.stop()
+                // Save the server settings if the user swipes the sheet down.
+                api.applyServerSettings()
+            }
             .sheet(isPresented: $scanning) {
                 QRScannerSheet().environmentObject(api)
             }
@@ -617,7 +629,10 @@ struct ConnectionSettingsView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("OK") { dismiss() }
+                    Button("OK") {
+                        api.applyServerSettings()
+                        dismiss()
+                    }
                 }
             }
         }

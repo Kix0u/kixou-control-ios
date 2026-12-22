@@ -9,30 +9,30 @@ import ZIPFoundation
 /// et fournit les erreurs communes du module Tweaks iOS.
 enum KITMessage {
     private static let french: [String: String] = [
-        "Choose a MobileGestalt plist with a CacheExtra dictionary.": "Choisis un plist MobileGestalt contenant un dictionnaire CacheExtra.",
-        "Enter a valid whole number.": "Saisis un nombre entier valide.",
-        "Enter a finite decimal number.": "Saisis un nombre décimal fini.",
-        "Use true or false for a Boolean value.": "Utilise true ou false pour une valeur booléenne.",
-        "Enter an ISO 8601 date, such as 2026-11-09T12:00:00Z.": "Saisis une date ISO 8601, par exemple 2026-11-09T12:00:00Z.",
-        "Enter valid Base64 data.": "Saisis des données Base64 valides.",
-        "Enter an XML plist array or dictionary fragment.": "Saisis un fragment de plist XML (tableau ou dictionnaire).",
+        "Choose a MobileGestalt plist with a CacheExtra dictionary.": "Choisissez un plist MobileGestalt contenant un dictionnaire CacheExtra.",
+        "Enter a valid whole number.": "Saisissez un nombre entier valide.",
+        "Enter a finite decimal number.": "Saisissez un nombre décimal fini.",
+        "Use true or false for a Boolean value.": "Utilisez true ou false pour une valeur booléenne.",
+        "Enter an ISO 8601 date, such as 2026-11-09T12:00:00Z.": "Saisissez une date ISO 8601, par exemple 2026-11-09T12:00:00Z.",
+        "Enter valid Base64 data.": "Saisissez des données Base64 valides.",
+        "Enter an XML plist array or dictionary fragment.": "Saisissez un fragment de plist XML (tableau ou dictionnaire).",
         "The edited document is not a valid property list.": "Le document modifié n'est pas une liste de propriétés valide.",
-        "Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.": "Les champs d'identité de l'appareil ne peuvent pas être modifiés dans le plist système. Ouvre un fichier local pour les modifier.",
+        "Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.": "Les champs d'identité de l'appareil ne peuvent pas être modifiés dans le plist système. Ouvrez un fichier local pour les modifier.",
         "The selected added fields must be removed before applying.": "Les champs ajoutés sélectionnés doivent être retirés avant d'appliquer.",
-        "This backup does not belong to this device. Open it as a local file instead.": "Cette sauvegarde n'appartient pas à cet appareil. Ouvre-la comme fichier local.",
+        "This backup does not belong to this device. Open it as a local file instead.": "Cette sauvegarde n'appartient pas à cet appareil. Ouvrez-la comme fichier local.",
         "The write did not match the readback.": "L'écriture ne correspond pas à la relecture.",
         "The write failed. The previous file was restored and verified.": "L'écriture a échoué. Le fichier précédent a été restauré et vérifié.",
         "The original file could not be restored.": "Le fichier d'origine n'a pas pu être restauré.",
-        "Write verification and recovery failed. Keep the backup and recover the device file before trying again.": "La vérification et la récupération ont échoué. Garde la sauvegarde et récupère le fichier de l'appareil avant de réessayer.",
-        "MobileGestalt changed since it was loaded. Refresh before applying your edits.": "MobileGestalt a changé depuis sa lecture. Relis-le avant d'appliquer tes modifications.",
+        "Write verification and recovery failed. Keep the backup and recover the device file before trying again.": "La vérification et la récupération ont échoué. Gardez la sauvegarde et récupérez le fichier de l'appareil avant de réessayer.",
+        "MobileGestalt changed since it was loaded. Refresh before applying your edits.": "MobileGestalt a changé depuis sa lecture. Relisez-le avant d'appliquer vos modifications.",
         "The backup could not be verified. No system write was started.": "La sauvegarde n'a pas pu être vérifiée. Aucune écriture système n'a été lancée.",
         "The backup could not be verified.": "La sauvegarde n'a pas pu être vérifiée.",
         "This plist uses a different system cache layout and cannot be restored.": "Ce plist utilise une autre disposition du cache système et ne peut pas être restauré.",
         "This plist's device proof could not be verified on this device.": "Ce plist n'appartient pas à cet appareil.",
         "This plist belongs to another device and cannot be imported.": "Ce plist appartient à un autre appareil et ne peut pas être importé.",
         "A verified original hardware backup matching this device and cache is required.": "Une sauvegarde matérielle d'origine vérifiée, correspondant à cet appareil et à ce cache, est requise.",
-        "The signed app has no usable App Group. Enable its App Group capability and sign it again.": "L'app signée n'a aucun groupe d'apps utilisable. Active la capacité App Group et signe-la à nouveau.",
-        "MobileGestalt access was denied. Check the OS version and App Group signing.": "Accès à MobileGestalt refusé. Vérifie la version d'iOS et la signature de l'App Group.",
+        "The signed app has no usable App Group. Enable its App Group capability and sign it again.": "L'app signée n'a aucun groupe d'apps utilisable. Activez la capacité App Group et signez-la à nouveau.",
+        "MobileGestalt access was denied. Check the OS version and App Group signing.": "Accès à MobileGestalt refusé. Vérifiez la version d'iOS et la signature de l'App Group.",
         "Unable to resolve this device's MobileGestalt cache layout.": "Impossible de résoudre la disposition du cache MobileGestalt de cet appareil.",
         "The cache layout or values do not match this preset.": "La disposition du cache ou les valeurs ne correspondent pas à ce préréglage.",
         "This preset changes unrelated cache bytes.": "Ce préréglage modifie des octets du cache sans rapport.",
@@ -40,13 +40,13 @@ enum KITMessage {
         "Original values could not be read. No system changes were made.": "Les valeurs d'origine n'ont pas pu être lues. Aucune modification système n'a été faite.",
         "The original-value record belongs to a different device.": "Le registre des valeurs d'origine appartient à un autre appareil.",
         "Original values could not be saved and verified. No system write was started.": "Les valeurs d'origine n'ont pas pu être enregistrées et vérifiées. Aucune écriture système n'a été lancée.",
-        "Read the device MobileGestalt before restoring a plist.": "Lis le MobileGestalt de l'appareil avant de restaurer un plist.",
-        "The artwork field is not a dictionary. Edit it in MG Control before using these presets.": "Le champ Artwork n'est pas un dictionnaire. Modifie-le dans MG Control avant d'utiliser ces préréglages.",
-        "Enter a field key.": "Saisis une clé de champ.",
-        "That key already exists. Edit the existing field instead.": "Cette clé existe déjà. Modifie le champ existant.",
+        "Read the device MobileGestalt before restoring a plist.": "Lisez le MobileGestalt de l'appareil avant de restaurer un plist.",
+        "The artwork field is not a dictionary. Edit it in MG Control before using these presets.": "Le champ Artwork n'est pas un dictionnaire. Modifiez-le dans MG Control avant d'utiliser ces préréglages.",
+        "Enter a field key.": "Saisissez une clé de champ.",
+        "That key already exists. Edit the existing field instead.": "Cette clé existe déjà. Modifiez le champ existant.",
         "Load a document first.": "Charge d'abord un document.",
-        "Enter a model name before applying.": "Saisis un nom de modèle avant d'appliquer.",
-        "Save or discard your current changes before opening another plist.": "Enregistre ou annule tes modifications en cours avant d'ouvrir un autre plist.",
+        "Enter a model name before applying.": "Saisissez un nom de modèle avant d'appliquer.",
+        "Save or discard your current changes before opening another plist.": "Enregistrez ou annulez vos modifications en cours avant d'ouvrir un autre plist.",
         "This backup already matches the device. No changes were made.": "Cette sauvegarde correspond déjà à l'appareil. Aucune modification n'a été faite.",
         "The system settings file is not a valid dictionary.": "Le fichier de réglages système n'est pas un dictionnaire valide."
     ]
@@ -92,6 +92,8 @@ enum KITRuntime {
     }
 
     /// MobileGestalt et le cache système demandent iOS 27.x (worse_query).
+    /// Sur iOS 26, worse_query fonctionne pour config, Dialer, wallpapers et
+    /// fichiers : ces modules se gardent avec `isSupported()`, pas avec ceci.
     static func wqSupported() -> Bool {
         switch version.majorVersion {
         case 27:
@@ -573,11 +575,11 @@ final class ContainerLocator: ObservableObject {
         if !found.phone.isEmpty { mpHash = found.phone }
         isFetching = false
         if pbHash.isEmpty && mpHash.isEmpty {
-            note = "Conteneurs introuvables. Vérifie l'accès worse_query dans le Journal ou augmente l'intensité puis relance."
+            note = "Conteneurs introuvables. Vérifiez l'accès worse_query dans le Journal ou augmentez l'intensité puis relancez."
         } else if pbHash.isEmpty {
-            note = "PosterBoard introuvable. Vérifie l'accès worse_query dans le Journal ou augmente l'intensité puis relance."
+            note = "PosterBoard introuvable. Vérifiez l'accès worse_query dans le Journal ou augmentez l'intensité puis relancez."
         } else if mpHash.isEmpty {
-            note = "Conteneur du Téléphone introuvable. Vérifie l'accès worse_query ou augmente l'intensité puis relance."
+            note = "Conteneur du Téléphone introuvable. Vérifiez l'accès worse_query ou augmentez l'intensité puis relancez."
         } else {
             note = "Conteneurs PosterBoard et Téléphone trouvés."
         }

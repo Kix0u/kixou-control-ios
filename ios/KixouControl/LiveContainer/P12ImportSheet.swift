@@ -37,12 +37,12 @@ struct P12ImportSheet: View {
                         Label("Choisir un fichier .p12…", systemImage: "folder")
                     }
                 } footer: {
-                    Text("Choisis un fichier .p12 ou .pfx. Aucun profil .mobileprovision n'est demandé.")
+                    Text("Choisissez un fichier .p12 ou .pfx. Aucun profil .mobileprovision n'est demandé.")
                 }
                 Section {
                     SecureField("Mot de passe du .p12", text: $password)
                 } footer: {
-                    Text("Le mot de passe qui ouvre le fichier .p12 (laisse vide s'il n'y en a pas).")
+                    Text("Le mot de passe qui ouvre le fichier .p12 (laissez vide s'il n'y en a pas).")
                 }
                 if let error {
                     Section {

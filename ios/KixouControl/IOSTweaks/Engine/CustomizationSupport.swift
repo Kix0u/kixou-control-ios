@@ -63,7 +63,7 @@ enum CustomizationFiles {
         defer { try? handle.close() }
         let data = try handle.read(upToCount: maximumFile + 1) ?? Data()
         guard data.count == size else {
-            throw CustomizationFailure("Les fichiers ont changé. Relis avant d'appliquer.")
+            throw CustomizationFailure("Les fichiers ont changé. Relisez avant d'appliquer.")
         }
         return data
     }

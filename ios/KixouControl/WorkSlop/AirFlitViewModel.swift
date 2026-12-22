@@ -43,7 +43,9 @@ final class AirFlitViewModel: ObservableObject {
             }
             var pngCount = 0
             for entry in archive {
-                if entry.path.hasSuffix(".png") { pngCount += 1 }
+                let name = entry.path
+                if name.hasPrefix("/") || name.split(separator: "/").contains("..") { continue }
+                if entry.type != .symlink && name.lowercased().hasSuffix(".png") { pngCount += 1 }
             }
             guard pngCount > 0 else {
                 resultOK = false
@@ -66,7 +68,7 @@ final class AirFlitViewModel: ObservableObject {
         // AirCard method: .passthm file only. No single-image mode.
         guard let themeURL = passthmURL else {
             resultOK = false
-            result = "Importe d'abord un fichier de thème .passthm."
+            result = "Importez d'abord un fichier de thème .passthm."
             return
         }
         let themeCount = passthmFileCount
@@ -91,7 +93,24 @@ final class AirFlitViewModel: ObservableObject {
                         }
                         var n = 0
                         for entry in archive {
-                            let destURL = dir.appendingPathComponent(entry.path)
+                            let name = entry.path
+                            // Zip-slip guard (same rule as PosterBoardExtractor):
+                            // skip absolute paths, parent traversals and symlinks.
+                            if name.hasPrefix("/") || name.split(separator: "/").contains("..")
+                                || entry.type == .symlink {
+                                log.append("[AirFlit] Skipped unsafe entry '\(name)'")
+                                continue
+                            }
+                            let destURL = dir.appendingPathComponent(name)
+                            // The resolved destination must stay inside the staging dir.
+                            let dirPrefix = dir.standardizedFileURL.path.hasSuffix("/")
+                                ? dir.standardizedFileURL.path
+                                : dir.standardizedFileURL.path + "/"
+                            guard destURL.standardizedFileURL.path.hasPrefix(dirPrefix),
+                                  destURL.standardizedFileURL.path != dir.standardizedFileURL.path else {
+                                log.append("[AirFlit] Skipped entry outside staging dir '\(name)'")
+                                continue
+                            }
                             // Create subdirectories as needed
                             let parent = destURL.deletingLastPathComponent()
                             try? FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
@@ -135,6 +154,16 @@ final class AirFlitViewModel: ObservableObject {
         guard let image = walletImage, !running else { return }
         let cardID = walletCardID.trimmingCharacters(in: .whitespaces)
         guard !cardID.isEmpty else { return }
+        // The ID becomes a path component under Passes/Cards: accept only
+        // plain file-name-safe identifiers (no '/', no '..', no absolute path).
+        let allowedCardID = CharacterSet(charactersIn:
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-")
+        guard cardID != ".", cardID != "..",
+              cardID.unicodeScalars.allSatisfy({ allowedCardID.contains($0) }) else {
+            resultOK = false
+            result = "Identifiant de carte invalide : lettres, chiffres, points, tirets et soulignés uniquement."
+            return
+        }
         // All UIImage work (resizing) happens here on the main actor.
         // The result [String: Data] is Sendable and safe to ferry
         // into the detached task.

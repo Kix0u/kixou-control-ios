@@ -19,7 +19,7 @@ enum RestorePhase {
         progress: @Sendable @escaping (RestoreProgress) -> Void,
         isCancelled: @Sendable () -> Bool
     ) async throws {
-        progress(RestoreProgress(phase: .restore, fraction: 0.05, message: "Pushing full restore…"))
+        progress(RestoreProgress(phase: .restore, fraction: 0.05, message: "Envoi de la restauration complète…"))
         // Cancel stays honored here too: the transport disconnects the
         // socket on task cancellation, aborting the push cleanly. If the
         // user cancels mid-push the device may hold partial changes —
@@ -32,15 +32,15 @@ enum RestorePhase {
             Task { await watchdog.noteProgress() }
             if f >= 0 {
                 progress(RestoreProgress(phase: .restore, fraction: 0.05 + 0.85 * f,
-                                         message: "Restoring… \(Int(f * 100))%"))
+                                         message: "Restauration… \(Int(f * 100)) %"))
             }
         }
 
-        progress(RestoreProgress(phase: .restore, fraction: 0.95, message: "Verifying restore on device…"))
+        progress(RestoreProgress(phase: .restore, fraction: 0.95, message: "Vérification de la restauration sur l'iPhone…"))
         let confirmed = try await transport.verifyRestore(of: backupRoot)
         guard confirmed else {
             throw RestoreError.phaseFailed(phase: .restore, message: "The device did not confirm the restore landed.")
         }
-        progress(RestoreProgress(phase: .restore, fraction: 1.0, message: "Restore verified by the device."))
+        progress(RestoreProgress(phase: .restore, fraction: 1.0, message: "Restauration confirmée par l'iPhone."))
     }
 }

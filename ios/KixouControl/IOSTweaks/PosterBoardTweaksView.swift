@@ -21,7 +21,7 @@ struct PosterBoardTweaksView: View {
             containerSection
             if poster.packs.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucun paquet .tendies importé. Importe un paquet pour appliquer des wallpapers personnalisés.")
+                    EmptyStateRow(text: "Aucun paquet .tendies importé. Importez un paquet pour appliquer des wallpapers personnalisés.")
                 }
             } else {
                 Section("Paquets importés (\(poster.packs.count))") {
@@ -50,7 +50,7 @@ struct PosterBoardTweaksView: View {
             Button("Plus tard", role: .cancel) {}
             Button("Ouvrir PosterBoard") { poster.openPosterBoard() }
         } message: {
-            Text("PosterBoard va s'ouvrir. Force sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour. Si aucun wallpaper n'apparaît, fais Clear Collections puis réapplique.")
+            Text("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour. Si aucun wallpaper n'apparaît, faites Clear Collections puis réappliquez.")
         }
         .alert("Supprimer ce paquet ?", isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
@@ -69,7 +69,7 @@ struct PosterBoardTweaksView: View {
                 Task { await poster.resetAllWallpapers(pbContainerPath: locator.posterContainerPath) }
             }
         } message: {
-            Text("Les descriptors des dossiers Collections, Mercury et Photos sont supprimés du conteneur PosterBoard. Rouvre PosterBoard ou fais un respring.")
+            Text("Les descriptors des dossiers Collections, Mercury et Photos sont supprimés du conteneur PosterBoard. Rouvrez PosterBoard ou faites un respring.")
         }
         .alert("Clear Collections ?", isPresented: $pendingClearCollections) {
             Button("Annuler", role: .cancel) {}
@@ -140,11 +140,11 @@ struct PosterBoardTweaksView: View {
         let already = poster.packs.filter(\.isOn).reduce(0) { $0 + $1.descrNames.count }
         let total = already + value.descrNames.count
         if total > 15 {
-            poster.message = "Maximum 15 wallpapers à la fois (\(total) demandés). Décoche un autre paquet avant d'activer celui-ci."
+            poster.message = "Maximum 15 wallpapers à la fois (\(total) demandés). Décochez un autre paquet avant d'activer celui-ci."
             return
         }
         if total > 5 {
-            poster.message = "Plus de 5 wallpapers sélectionnés : certains peuvent ne pas s'afficher correctement. Tu peux quand même appliquer."
+            poster.message = "Plus de 5 wallpapers sélectionnés : certains peuvent ne pas s'afficher correctement. Vous pouvez quand même appliquer."
         }
         value.isOn = true
         pack.wrappedValue = value
@@ -208,7 +208,7 @@ struct PosterBoardTweaksView: View {
             .tint(KixouTheme.green)
             .disabled(enabledCount == 0 || poster.isBusy || locator.pbHash.isEmpty)
             if locator.pbHash.isEmpty {
-                KITNotice(text: "Lance la recherche du conteneur avant d'appliquer.", tone: .yellow, icon: "info.circle.fill")
+                KITNotice(text: "Lancez la recherche du conteneur avant d'appliquer.", tone: .yellow, icon: "info.circle.fill")
             }
             Button {
                 showImporter = true

@@ -258,6 +258,8 @@ final class KixouAPI: ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var socketTask: URLSessionWebSocketTask?
     private var socketReceiveTask: Task<Void, Never>?
+    private var isFlushingQueue = false
+    private var lastQueueFlush = Date.distantPast
     private var screenSocketTask: URLSessionWebSocketTask?
     private var screenSession: URLSession?
     private var screenReceiveTask: Task<Void, Never>?
@@ -468,8 +470,14 @@ final class KixouAPI: ObservableObject {
             }
         }
         Task { await bootstrapAll() }
-        if liveActivityOn, KixouPcLiveActivity.isActive {
-            KixouPcLiveActivity.sync(pcLiveState)
+        // After a relaunch the Live Activity may have been ended by iOS while
+        // the preference is still on: start it again instead of only syncing.
+        if liveActivityOn {
+            if KixouPcLiveActivity.isActive {
+                KixouPcLiveActivity.sync(pcLiveState)
+            } else {
+                KixouPcLiveActivity.start(pcLiveState)
+            }
         }
     }
 
@@ -602,12 +610,16 @@ final class KixouAPI: ObservableObject {
                 }
                 guard let data,
                       let snapshot = try? decoder.decode(TelemetrySnapshot.self, from: data) else { continue }
+                let wasConnected = isConnected
                 isSocketConnected = true
                 isConnected = true
                 lastError = nil
                 telemetry = snapshot
                 ingest(snapshot)
                 KixouPcLiveActivity.sync(pcLiveState)
+                if !wasConnected || pendingActionCount > 0 {
+                    await flushQueuedActions()
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 isSocketConnected = false
@@ -678,12 +690,22 @@ final class KixouAPI: ObservableObject {
     /// Downloads a binary payload (CSV, CA, dropped file) with the access token.
     private func authorizedData(_ url: URL) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: authorizedRequest(url))
-        if let http = response as? HTTPURLResponse {
-            if http.statusCode == 401 {
-                authRequired = true
-            } else if (200..<300).contains(http.statusCode) {
-                authRequired = false
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        if http.statusCode == 401 {
+            authRequired = true
+        } else if (200..<300).contains(http.statusCode) {
+            authRequired = false
+        }
+        // Never hand an error page (JSON/HTML) back as if it were the file:
+        // the callers write it straight to a .csv/.png/.crt and show success.
+        guard (200..<300).contains(http.statusCode) else {
+            var message = "HTTP \(http.statusCode)"
+            if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if let error = object["error"] as? String { message = error }
+                else if let detail = object["message"] as? String { message = detail }
+                else if let detail = object["detail"] as? String { message = detail }
             }
+            throw APIError.server(message)
         }
         return data
     }
@@ -768,8 +790,14 @@ final class KixouAPI: ObservableObject {
 
     /// Replays queued actions once the PC answers again. Server-side rejections
     /// (4xx) are dropped so one stale action cannot block the queue forever.
-    private func flushQueuedActions() async {
-        guard !queuedActions.isEmpty, isConnected else { return }
+    private func flushQueuedActions(force: Bool = false) async {
+        guard !queuedActions.isEmpty, isConnected, !isFlushingQueue else { return }
+        // Telemetry ticks call this; don't hammer the PC when the action keeps
+        // failing with a network error. The banner's Rejouer button forces it.
+        if !force, Date().timeIntervalSince(lastQueueFlush) < 5 { return }
+        lastQueueFlush = Date()
+        isFlushingQueue = true
+        defer { isFlushingQueue = false }
         let actions = queuedActions
         var remaining: [QueuedAction] = []
         for action in actions {
@@ -792,7 +820,7 @@ final class KixouAPI: ObservableObject {
 
     /// Manual retry exposed by the offline banner.
     func replayQueuedActions() async {
-        await flushQueuedActions()
+        await flushQueuedActions(force: true)
     }
 
 
@@ -803,7 +831,17 @@ final class KixouAPI: ObservableObject {
             let health: HealthPayload = try await get("/api/health")
             isConnected = health.status == "ok"
             lastError = nil
-            if let auth: AuthStatus = try? await get("/api/auth/status"), auth.paired == false {
+            // `request` a déjà posé authRequired sur un 401 : ne pas l'effacer.
+            // Un 404 (serveur sans /api/auth/status) ou une erreur réseau ne
+            // doivent pas non plus faire échouer le test.
+            let auth: AuthStatus? = try? await get("/api/auth/status")
+            if authRequired {
+                isConnected = false
+                lastError = "Jeton d'accès requis"
+                showToast("Jeton d'accès requis dans les réglages", tone: .warning)
+                return false
+            }
+            if let auth, auth.paired == false {
                 isConnected = false
                 authRequired = true
                 lastError = "Jeton d'accès requis"
@@ -811,7 +849,10 @@ final class KixouAPI: ObservableObject {
                 return false
             }
             authRequired = false
-            if isConnected { showToast("Connecté à Kixou Control Center", tone: .success) }
+            if isConnected {
+                await flushQueuedActions()
+                showToast("Connecté à Kixou Control Center", tone: .success)
+            }
             return isConnected
         } catch {
             isConnected = false
@@ -828,6 +869,7 @@ final class KixouAPI: ObservableObject {
             lastError = nil
             ingest(snapshot)
             KixouPcLiveActivity.sync(pcLiveState)
+            await flushQueuedActions()
         } catch {
             isConnected = false
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -1230,7 +1272,7 @@ final class KixouAPI: ObservableObject {
         }
 
         guard !Task.isCancelled else { return }
-        showToast("Le PC n'a pas répondu en 3 min. Vérifie WOL et le réseau.", tone: .warning)
+        showToast("Le PC n'a pas répondu en 3 min. Vérifiez WOL et le réseau.", tone: .warning)
     }
 
     /// Mirrors the picker on the PC so a choice survives the app being killed
@@ -1302,7 +1344,11 @@ final class KixouAPI: ObservableObject {
     }
 
     func runPing(target: String = "1.1.1.1") async {
-        if let value: PingResult = try? await get("/api/network/ping?target=\(target)") {
+        // Encode the target: a space, '&' or '#' would break or inject params.
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&+=?#")
+        guard let encoded = target.addingPercentEncoding(withAllowedCharacters: allowed) else { return }
+        if let value: PingResult = try? await get("/api/network/ping?target=\(encoded)") {
             pingResult = value
             showToast(value.ok == true ? "Ping : \(value.latencyMs ?? 0) ms" : "Ping échoué",
                       tone: value.ok == true ? .success : .error)

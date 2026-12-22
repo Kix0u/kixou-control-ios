@@ -345,7 +345,7 @@ struct BackupInjector {
 
         // Unique inode counter, seeded above every inode the backup
         // already claims (desktop: _max_inode_in_manifest).
-        var nextInode = maxInode(in: db) + 1
+        var nextInode = try maxInode(in: db) + 1
         var knownDirs = Set<String>()
         var fileIDMap: [String: URL] = [:]
         var dirRowsAdded = 0
@@ -490,7 +490,12 @@ struct BackupInjector {
     /// Largest InodeNumber claimed by any regular/directory row (0 when
     /// none has one). Blobs are decoded read-only; only the plain-int
     /// InodeNumber is read — UID objects are never touched.
-    private static func maxInode(in db: OpaquePointer) -> Int64 {
+    ///
+    /// A non-empty blob that cannot be decoded is a hard error: skipping it
+    /// would restart the inode counter at 0 and hand out inodes the backup
+    /// already claims (the restore agent then serves the donor's content).
+    /// Empty blobs are tolerated (nothing to claim).
+    private static func maxInode(in db: OpaquePointer) throws -> Int64 {
         var maxIno: Int64 = 0
         var stmt: OpaquePointer?
         defer { sqlite3_finalize(stmt) }
@@ -509,7 +514,11 @@ struct BackupInjector {
                   let objects = plist["$objects"] as? [Any],
                   objects.count > 1,
                   let info = objects[1] as? [String: Any]
-            else { continue }
+            else {
+                throw RestoreError.phaseFailed(
+                    phase: .modify,
+                    message: "Manifest.db : blob MBFile illisible (\\(count) octets) lors de la recherche du plus grand inode — refus d'injecter pour ne pas réutiliser un inode existant.")
+            }
             if let ino = info["InodeNumber"] as? NSNumber {
                 maxIno = max(maxIno, ino.int64Value)
             } else if let ino = info["InodeNumber"] as? Int {

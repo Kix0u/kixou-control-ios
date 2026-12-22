@@ -43,7 +43,7 @@ enum ModifyPhase {
             progress(RestoreProgress(phase: .modify, fraction: fraction, message: message))
         }
 
-        report(0.05, "Reading payload manifest…")
+        report(0.05, "Lecture du manifeste du payload…")
         let manifestData: Data
         do {
             manifestData = try Data(contentsOf: payloadManifest)
@@ -109,17 +109,17 @@ enum ModifyPhase {
             targets.append(BackupInjector.FileTarget(
                 domain: domain, relativePath: relPath, contents: finalData))
             report(0.05 + 0.55 * Double(index + 1) / Double(entries.count),
-                   "Modify \(index + 1)/\(entries.count)")
+                   "Modification \(index + 1)/\(entries.count)")
         }
 
-        report(0.65, "Injecting into backup (Apple layout)…")
+        report(0.65, "Injection dans la sauvegarde (format Apple)…")
         let injectResult = try BackupInjector.inject(backupRoot: backupRoot, files: targets)
         if isCancelled() { throw RestoreError.cancelled }
 
         // Verification gate (desktop: _verify_injected_files): the restore
         // is REFUSED unless every payload re-reads byte-identical and its
         // Manifest row (domain/relativePath/flags) is correct.
-        report(0.85, "Verifying injected payloads…")
+        report(0.85, "Vérification des fichiers injectés…")
         let problems = BackupInjector.verify(backupRoot: backupRoot, files: targets)
         guard problems.isEmpty else {
             throw RestoreError.modifyFailed(
@@ -128,8 +128,9 @@ enum ModifyPhase {
         }
 
         for w in warnings { report(1.0, w) }
-        report(1.0, "Modify done: \(injectResult.injectedCount) injected " +
-               "(\(injectResult.dirRowsAdded) dir rows), \(nulled) nulled as empty plist.")
+        report(1.0, "Modification terminée : \(injectResult.injectedCount) fichier\(injectResult.injectedCount > 1 ? "s" : "") injecté\(injectResult.injectedCount > 1 ? "s" : "") " +
+               "(\(injectResult.dirRowsAdded) ligne\(injectResult.dirRowsAdded > 1 ? "s" : "") de dossier), " +
+               "\(nulled) remplacé\(nulled > 1 ? "s" : "") par un plist vide.")
         return Result(backupRoot: backupRoot,
                       injectedCount: injectResult.injectedCount,
                       nulledAsEmptyPlistCount: nulled,

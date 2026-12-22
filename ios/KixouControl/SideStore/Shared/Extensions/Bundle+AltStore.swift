@@ -31,9 +31,16 @@ public extension Bundle
             let build = (info?["CFBundleVersion"] as? String).map { " (\($0))" } ?? "(????)"
             return NSLocalizedString(String(format: "Version %@%@", version, build), comment: "SideStore Version")
         }()
-        public static let activeBundleIdentifier: String = activeBundle.bundleIdentifier!
+        public static let activeBundleIdentifier: String = activeBundle.bundleIdentifier ?? ""
         public static let storeAppBundleIdentifier = Bundle.storeAppBundleIdentifier
         public static let appbundleIdentifier = Bundle.appbundleIdentifier
+        /// Kixou Control: true when this SideStore runs as Control Center's
+        /// built-in SideStore (`Frameworks/SideStoreApp.framework`).
+        /// SideStoreSupport's hooks then report `com.kdt.livecontainer` as the
+        /// store app ID (and Control Center as the active bundle). A
+        /// standalone SideStore keeps `com.SideStore.SideStore`, even when its
+        /// bundle ID carries a team suffix.
+        public static let isBuiltInSideStoreHost: Bool = (appbundleIdentifier == "com.kdt.livecontainer")
  
         public static let certificateID = "ALTCertificateID"
      
@@ -102,7 +109,12 @@ public extension Bundle
     // the sandbox shared directory, so callers never see a nil app group.
     @objc dynamic var altstoreAppGroup: String? {
         let appGroup = self.appGroups.first { $0.contains(Bundle.baseAltStoreAppGroupID) }
-        return appGroup ?? "group.com.kixou.control"
+        // Kixou Control: only the built-in SideStore, which runs inside Control
+        // Center's sandbox without a signed App Group entitlement, falls back
+        // to Control Center's group. A standalone SideStore without the
+        // entitlement keeps returning nil, as before.
+        if let appGroup { return appGroup }
+        return Bundle.Info.isBuiltInSideStoreHost ? "group.com.kixou.control" : nil
     }
     
 }

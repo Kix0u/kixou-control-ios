@@ -109,63 +109,63 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Une app invitée utilise les alarmes pour créer des alarmes et des minuteurs.</string>
 	<key>NSAppleMusicUsageDescription</key>
-	<string>Une app invitée accède à Apple Music pour lire ou gérer ta médiathèque.</string>
+	<string>Une app invitée accède à Apple Music pour lire ou gérer votre médiathèque.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Une app invitée utilise le Bluetooth pour se connecter à des appareils proches.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Une app invitée utilise le Bluetooth pour se connecter à des appareils proches.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Une app invitée accède aux calendriers pour lire et modifier tes événements.</string>
+	<string>Une app invitée accède aux calendriers pour lire et modifier vos événements.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>Une app invitée ajoute des événements à tes calendriers.</string>
+	<string>Une app invitée ajoute des événements à vos calendriers.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>Une app invitée accède à tes contacts pour afficher ou partager des fiches.</string>
+	<string>Une app invitée accède à vos contacts pour afficher ou partager des fiches.</string>
 	<key>NSFallDetectionUsageDescription</key>
 	<string>Une app invitée utilise la détection de chute.</string>
 	<key>NSGKFriendListUsageDescription</key>
-	<string>Une app invitée accède à ta liste d'amis Game Center.</string>
+	<string>Une app invitée accède à votre liste d'amis Game Center.</string>
 	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
-	<string>Une app invitée accède à tes dossiers médicaux.</string>
+	<string>Une app invitée accède à vos dossiers médicaux.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Une app invitée lit tes données de santé et d'activité.</string>
+	<string>Une app invitée lit vos données de santé et d'activité.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Une app invitée ajoute des données à Santé.</string>
 	<key>NSHomeKitUsageDescription</key>
-	<string>Une app invitée contrôle tes accessoires Maison.</string>
+	<string>Une app invitée contrôle vos accessoires Maison.</string>
 	<key>NSIdentityUsageDescription</key>
-	<string>Une app invitée accède à ton identifiant Apple.</string>
+	<string>Une app invitée accède à votre identifiant Apple.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Une app invitée utilise ta position.</string>
+	<string>Une app invitée utilise votre position.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Une app invitée utilise le micro pour enregistrer ou appeler.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Une app invitée accède aux données de mouvement pour compter tes pas ou tes activités.</string>
+	<string>Une app invitée accède aux données de mouvement pour compter vos pas ou vos activités.</string>
 	<key>NSNearbyInteractionUsageDescription</key>
 	<string>Une app invitée utilise Nearby Interaction pour se localiser avec des appareils compatibles U1 ou U2.</string>
 	<key>NSNearbyInteractionAllowOnceUsageDescription</key>
 	<string>Une app invitée utilise Nearby Interaction pour se localiser avec des appareils compatibles U1 ou U2.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Une app invitée accède à ta photothèque pour lire ou importer des photos.</string>
+	<string>Une app invitée accède à votre photothèque pour lire ou importer des photos.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Une app invitée accède aux rappels pour lire et modifier tes listes.</string>
+	<string>Une app invitée accède aux rappels pour lire et modifier vos listes.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Une app invitée utilise Siri pour exécuter des raccourcis.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Une app invitée utilise la reconnaissance vocale pour transcrire ta voix.</string>
+	<string>Une app invitée utilise la reconnaissance vocale pour transcrire votre voix.</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Une app invitée demande à suivre ton activité dans d'autres apps et sites.</string>
+	<string>Une app invitée demande à suivre votre activité dans d'autres apps et sites.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>La caméra sert à scanner le QR code d'appairage affiché par le PC.</string>
+	<string>La caméra sert à scanner le QR code de pairage affiché par le PC.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance) et pour Control Center (appairage et installation sur cet iPhone).</string>
+	<string>Kixou utilise le réseau local pour piloter le PC (télémétrie, hotspot, fichiers et contrôle à distance) et pour Control Center (pairage et installation sur cet iPhone).</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Control Center utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
+	<string>Control Center utilise la position pour rester ouvert pendant l'approbation du pairage dans Réglages.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Control Center utilise la position pour rester ouvert pendant l'approbation de l'appairage dans Réglages.</string>
+	<string>Control Center utilise la position pour rester ouvert pendant l'approbation du pairage dans Réglages.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Kixou enregistre l'image de lancement choisie dans ta photothèque.</string>
+	<string>Kixou enregistre l'image de lancement choisie dans votre photothèque.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

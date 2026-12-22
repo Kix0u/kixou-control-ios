@@ -173,9 +173,9 @@ struct AppleIntelligenceView: View {
 
     private var fallbackSection: some View {
         Section {
-            KITNotice(text: "Sans accès, change la langue de Siri pour une variante non alignée avec la langue de l'iPhone : Réglages › Apple Intelligence et Siri › Langue, choisis par exemple English (India) ou Français (Canada), attends quelques secondes, puis redémarre l'iPhone. iOS purge alors les modèles ; la ligne « Apple Intelligence » du stockage descend sans atteindre zéro (les composants préinstallés restent).",
+            KITNotice(text: "Sans accès, changez la langue de Siri pour une variante non alignée avec la langue de l'iPhone : Réglages › Apple Intelligence et Siri › Langue, choisissez par exemple English (India) ou Français (Canada), attendez quelques secondes, puis redémarrez l'iPhone. iOS purge alors les modèles ; la ligne « Apple Intelligence » du stockage descend sans atteindre zéro (les composants préinstallés restent).",
                       tone: .yellow, icon: "info.circle.fill")
-            Text("L'accès varie avec iOS : worse_query fonctionne jusqu'à iOS 27.2.x et 27.3 bêta 1 (24C5037i) ; MobileAsset et le service UAF peuvent refuser une app non signée Apple. Le rapport affiché après chaque essai donne les codes exacts.")
+            Text("L'accès varie avec iOS : worse_query fonctionne sur iOS 26 et jusqu'à iOS 27.2.x, ainsi que sur 27.3 bêta 1 (24C5037i) ; MobileAsset et le service UAF peuvent refuser une app non signée Apple. Le rapport affiché après chaque essai donne les codes exacts.")
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)

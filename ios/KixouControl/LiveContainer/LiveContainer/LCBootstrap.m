@@ -20,6 +20,10 @@
 #include <mach-o/ldsyms.h>
 
 extern char **environ;
+// Kixou Control: rust-core's WireGuard loopback server (see Loopback.swift and
+// sideinstaller.h). Started for the built-in SideStore, whose boot skips
+// KixouControlApp.main() (and Engine.shared, which normally starts it).
+extern void si_wireguard_start(void);
 static int (*appMain)(int, char**, char**);
 NSUserDefaults *lcUserDefaults;
 NSUserDefaults *lcSharedDefaults;
@@ -740,6 +744,11 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         char *argv32[] = {(char*)appExecPath, (char*)*path, NULL};
         ret = appMain(sizeof(argv32)/sizeof(*argv32) - 1, argv32, environ);
     }
+    // Kixou Control: a guest that returns 0 quit normally; don't report it as
+    // a boot failure ("L'app s'est arrêtée (code 0).") on the next launch.
+    if (ret == 0) {
+        return nil;
+    }
     return [NSString stringWithFormat:@"L'app s'est arrêtée (code %d).", ret];
 }
 
@@ -791,7 +800,23 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
     lcMainBundle = [NSBundle mainBundle];
     lcUserDefaults = NSUserDefaults.standardUserDefaults;
     lcSharedDefaults = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
-    lcAppUrlScheme = NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0];
+    // Kixou Control: read the first URL scheme without trusting Info.plist's
+    // shape (a missing CFBundleURLTypes raised NSRangeException at boot).
+    NSString *appUrlScheme = @"kixou";
+    id urlTypes = NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"];
+    if ([urlTypes isKindOfClass:NSArray.class] && ((NSArray *)urlTypes).count > 0) {
+        id firstType = ((NSArray *)urlTypes).firstObject;
+        if ([firstType isKindOfClass:NSDictionary.class]) {
+            id schemes = ((NSDictionary *)firstType)[@"CFBundleURLSchemes"];
+            if ([schemes isKindOfClass:NSArray.class] && ((NSArray *)schemes).count > 0) {
+                id scheme = ((NSArray *)schemes).firstObject;
+                if ([scheme isKindOfClass:NSString.class] && [(NSString *)scheme length] > 0) {
+                    appUrlScheme = scheme;
+                }
+            }
+        }
+    }
+    lcAppUrlScheme = appUrlScheme;
     lcAppGroupPath = [[NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[NSClassFromString(@"LCSharedUtils") appGroupID]] path];
     isLiveProcess = false;
     // LC_HOME_PATH is the LiveContainer home: Control Center's own container
@@ -823,6 +848,14 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
     if ([selectedApp isEqualToString:@"builtinSideStore"]) {
         if (sideStoreExist) {
             isSideStore = true;
+            // Kixou Control: the built-in SideStore runs in this process, where
+            // KixouControlApp.main() (and Engine.shared, which starts
+            // WireGuardServer) never runs. Answer the WireGuard loopback here,
+            // as Control Center does, so minimuxer can reach the device
+            // (lockdownd, remoted) through the Loopback tunnel.
+#if !TARGET_OS_SIMULATOR
+            si_wireguard_start();
+#endif
         } else {
             selectedApp = nil;
             [lcUserDefaults removeObjectForKey:@"selected"];

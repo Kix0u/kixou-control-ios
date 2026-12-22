@@ -52,7 +52,7 @@ struct FileBrowserTweaksView: View {
                 Task { await files.open(path) }
             }
         } message: {
-            Text("Saisis un chemin absolu. L'accès est demandé avec worse_query si nécessaire.")
+            Text("Saisissez un chemin absolu. L'accès est demandé avec worse_query si nécessaire.")
         }
         .alert("Nouveau dossier", isPresented: $showNewFolder) {
             TextField("Nom du dossier", text: $newFolderName)
@@ -250,7 +250,7 @@ struct FileBrowserTweaksView: View {
                         .foregroundStyle(KixouTheme.secondary)
                 }
             } else if files.items.isEmpty {
-                EmptyStateRow(text: "Dossier vide ou illisible. Vérifie l'accès ou augmente l'intensité pathleak.")
+                EmptyStateRow(text: "Dossier vide ou illisible. Vérifiez l'accès ou augmentez l'intensité pathleak.")
             } else {
                 ForEach(files.items) { item in
                     itemRow(item)
@@ -287,7 +287,7 @@ struct FileBrowserTweaksView: View {
         } else if item.ext == "zip" {
             Task { await files.extractZip(item) }
         } else {
-            files.message = "Aperçu non disponible pour \(item.name). Utilise le menu pour exporter, renommer ou supprimer."
+            files.message = "Aperçu non disponible pour \(item.name). Utilisez le menu pour exporter, renommer ou supprimer."
         }
     }
 

@@ -120,14 +120,20 @@ enum PayloadBuilder {
                 warnings.append("custom-icons: no entries with a bundle ID - nothing staged.")
             }
             for bundle in order {
-                let entry = byBundle[bundle]!
+                guard let entry = byBundle[bundle] else { continue }
+                // The bundle ID becomes part of the WebClips folder name:
+                // refuse anything that could escape Library/WebClips.
+                guard let safeBundleID = safeWebClipBundleID(entry.bundleID) else {
+                    warnings.append("custom-icons: bundle ID invalide '\(entry.bundleID)' - ignoré.")
+                    continue
+                }
                 let safeName = entry.appName
                     .replacingOccurrences(of: ",", with: " ")
                     .replacingOccurrences(of: "/", with: " ")
-                let folder = "Library/WebClips/WorkSlop_\(entry.bundleID),\(safeName).webclip"
+                let folder = "Library/WebClips/WorkSlop_\(safeBundleID),\(safeName).webclip"
                 // Desktop make_webclip_plist, verbatim (icon_themes_tweak.py:62).
                 let plist: [String: Any] = [
-                    "ApplicationBundleIdentifier": entry.bundleID,
+                    "ApplicationBundleIdentifier": safeBundleID,
                     "ApplicationBundleVersion": 1,
                     "ClassicMode": false,
                     "ConfigurationIsManaged": false,
@@ -153,10 +159,10 @@ enum PayloadBuilder {
                             domain: "HomeDomain", restorePath: folder + "/Info.plist",
                             keys: Array(plist.keys).sorted(), url: url))
                     } catch {
-                        warnings.append("custom-icons: could not stage Info.plist for \(entry.bundleID) (\(error.localizedDescription)).")
+                        warnings.append("custom-icons: could not stage Info.plist for \(safeBundleID) (\(error.localizedDescription)).")
                     }
                 } else {
-                    warnings.append("custom-icons: could not serialize Info.plist for \(entry.bundleID) - skipped.")
+                    warnings.append("custom-icons: could not serialize Info.plist for \(safeBundleID) - skipped.")
                 }
                 if let png = entry.imageData {
                     let url = dir.appendingPathComponent(
@@ -167,10 +173,10 @@ enum PayloadBuilder {
                             domain: "HomeDomain", restorePath: folder + "/icon.png",
                             keys: ["icon.png (\(png.count) bytes)"], url: url))
                     } catch {
-                        warnings.append("custom-icons: could not stage icon.png for \(entry.bundleID) (\(error.localizedDescription)).")
+                        warnings.append("custom-icons: could not stage icon.png for \(safeBundleID) (\(error.localizedDescription)).")
                     }
                 } else {
-                    warnings.append("custom-icons: skipped icon file for \(entry.bundleID) (no icon data) - Info.plist still staged, like desktop.")
+                    warnings.append("custom-icons: skipped icon file for \(safeBundleID) (no icon data) - Info.plist still staged, like desktop.")
                 }
             }
         }
@@ -294,6 +300,16 @@ enum PayloadBuilder {
             }
         }
         return BuiltPayload(files: files, warnings: warnings)
+    }
+
+    /// Bundle IDs end up in a WebClips folder name: accept only
+    /// [A-Za-z0-9._-], never '..' or a leading dot (empty/unsafe → nil).
+    private static func safeWebClipBundleID(_ raw: String) -> String? {
+        let id = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty, !id.hasPrefix("."), !id.contains(".."),
+              id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_") })
+        else { return nil }
+        return id
     }
 
     private static func plistValue(_ value: PayloadValue) -> Any {

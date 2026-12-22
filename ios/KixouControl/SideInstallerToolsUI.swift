@@ -18,7 +18,7 @@ struct SideInstallerCertsView: View {
                 if manager.certs.isEmpty {
                     Text(manager.hasLoaded
                          ? "Aucun certificat de développement sur ce compte Apple."
-                         : "Charge les certificats pour voir ceux de ton compte Apple.")
+                         : "Chargez les certificats pour voir ceux de votre compte Apple.")
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.certs) { cert in
@@ -171,7 +171,7 @@ private struct CertExportSheet: View {
                 } header: {
                     Text(cert.displayName)
                 } footer: {
-                    Text("Choisis un mot de passe pour protéger le fichier .p12 (laisse vide pour un fichier sans mot de passe).")
+                    Text("Choisissez un mot de passe pour protéger le fichier .p12 (laissez vide pour un fichier sans mot de passe).")
                 }
 
                 Section {
@@ -186,7 +186,7 @@ private struct CertExportSheet: View {
                 } header: {
                     Text("App à signer")
                 } footer: {
-                    Text("Le profil .mobileprovision est créé pour ce Bundle ID. Laisse vide pour tenter un App ID wildcard * : si l'équipe n'en a pas et qu'Apple refuse d'en créer un, Control Center réessaie avec son propre Bundle ID, et le .p12 est exporté quand même pour LiveContainer et SideStore.")
+                    Text("Le profil .mobileprovision est créé pour ce Bundle ID. Laissez vide pour tenter un App ID wildcard * : si l'équipe n'en a pas et qu'Apple refuse d'en créer un, Control Center réessaie avec son propre Bundle ID, et le .p12 est exporté quand même pour LiveContainer et SideStore.")
                 }
 
                 Section {
@@ -200,7 +200,7 @@ private struct CertExportSheet: View {
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                     } else if apps.isEmpty {
-                        Text("Aucune app installée trouvée. Saisis le Bundle ID à la main.")
+                        Text("Aucune app installée trouvée. Saisissez le Bundle ID à la main.")
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                     } else {
@@ -231,7 +231,7 @@ private struct CertExportSheet: View {
                 } header: {
                     Text("Apps installées")
                 } footer: {
-                    Text("Touche une app pour utiliser son Bundle ID.")
+                    Text("Touchez une app pour utiliser son Bundle ID.")
                 }
             }
             .navigationTitle("Exporter le certificat")
@@ -388,7 +388,7 @@ struct SideInstallerJITView: View {
         case .launching:  return "Ouverture de \(status.app.name)…"
         case .attaching:  return "Attachement du debugger…"
         case .attached, .ended:
-            return "Le JIT est actif. Control Center reste attaché pendant que \(status.app.name) tourne : garde Control Center en arrière-plan, car le fermer coupe le JIT."
+            return "Le JIT est actif. Control Center reste attaché pendant que \(status.app.name) tourne : gardez Control Center en arrière-plan, car le fermer coupe le JIT."
         }
     }
 
@@ -425,7 +425,7 @@ struct SideInstallerLocationView: View {
                 } else {
                     Text(manager.stage == .ready
                          ? "Aucune position simulée."
-                         : "Choisis une position ci-dessous : la connexion à l'iPhone se prépare toute seule.")
+                         : "Choisissez une position ci-dessous : la connexion à l'iPhone se prépare toute seule.")
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 if manager.isBusy || manager.isImportingRoute || manager.isPlanningRoute {
@@ -618,7 +618,7 @@ struct SideInstallerLocationView: View {
             } header: {
                 Text("Trajet planifié")
             } footer: {
-                Text("Le trajet planifié suit les routes (OpenStreetMap) à la vitesse autorisée de chaque portion. Ajoute au moins deux arrêts pour pouvoir le calculer.")
+                Text("Le trajet planifié suit les routes (OpenStreetMap) à la vitesse autorisée de chaque portion. Ajoutez au moins deux arrêts pour pouvoir le calculer.")
             }
 
             if let error = manager.lastError {
@@ -723,7 +723,7 @@ struct SideInstallerEntitlementsView: View {
                 if manager.apps.isEmpty {
                     Text(manager.hasLoaded
                          ? "Aucun App ID sur cette équipe."
-                         : "Charge les App ID de ton compte Apple.")
+                         : "Chargez les App ID de votre compte Apple.")
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.apps) { app in
@@ -861,7 +861,7 @@ struct SideInstallerSourcesView: View {
             } header: {
                 Text("Sources")
             } footer: {
-                Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Control Center télécharge l'app choisie, la signe avec ton compte Apple et l'installe.")
+                Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Control Center télécharge l'app choisie, la signe avec votre compte Apple et l'installe.")
             }
 
             if !manager.openSuggestions.isEmpty {
@@ -1080,7 +1080,7 @@ struct SideInstallerSideBySideView: View {
         } header: {
             Text("App à installer sur son iPhone")
         } footer: {
-            Text("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec ton compte Apple : SideStore, LiveContainer, AltStore ou un IPA de ton choix (par exemple Kixou Control Center).")
+            Text("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec votre compte Apple : SideStore, LiveContainer, AltStore ou un IPA de votre choix (par exemple Kixou Control Center).")
         }
     }
 
@@ -1166,7 +1166,7 @@ struct SideInstallerSideBySideView: View {
                     LabeledContent("Appareil cible", value: summary)
                 }
                 if manager.waitingForTrust {
-                    SideMessageCard(text: "Confirme la demande de confiance (Trust) qui s'affiche sur son iPhone.",
+                    SideMessageCard(text: "Confirmez la demande de confiance (Trust) qui s'affiche sur son iPhone.",
                                     systemImage: "hand.raised.fill", tint: KixouTheme.orange)
                 }
                 if manager.pairingInSettings {
@@ -1177,7 +1177,7 @@ struct SideInstallerSideBySideView: View {
                             .multilineTextAlignment(.center)
                             .textSelection(.enabled)
                     }
-                    Text("Sur son iPhone : Réglages › Confidentialité et sécurité › Mode développeur › Pairage, puis choisis cet appareil et saisis le code affiché ici.")
+                    Text("Sur son iPhone : Réglages › Confidentialité et sécurité › Mode développeur › Pairage, puis choisissez cet appareil et saisissez le code affiché ici.")
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }

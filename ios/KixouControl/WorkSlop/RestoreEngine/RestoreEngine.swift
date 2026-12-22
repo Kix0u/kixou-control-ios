@@ -205,6 +205,17 @@ actor RestoreEngine {
         guard !request.stagedFeatureIDs.isEmpty else {
             throw RestoreError.nothingStaged
         }
+        // Fail closed BEFORE touching any state (flag, transport): an
+        // unsupported version must leave `state` and `cancelFlag` as they were.
+        if !(16...26).contains(request.deviceVersion.major) {
+            guard G1Support.isSupported(version: request.deviceVersion,
+                                        build: request.deviceBuild)
+            else {
+                throw RestoreError.osVersionNotSupported(
+                    version: request.deviceVersion.description,
+                    build: request.deviceBuild)
+            }
+        }
 
         // The request's backup password must reach the transport: the old
         // default `LoopbackTransport()` silently dropped it (the user
@@ -237,7 +248,7 @@ actor RestoreEngine {
                 let partialProgress: @Sendable (Double) -> Void = { f in
                     onProgress(RestoreProgress(
                         phase: .restore, fraction: f,
-                        message: "Partial restore… \(Int(f * 100))%"))
+                        message: "Restauration partielle… \(Int(f * 100)) %"))
                 }
                 try await PartialRestoreEngine.shared.run(
                     request: request, transport: transport,
@@ -255,13 +266,6 @@ actor RestoreEngine {
                 throw error
             }
             return
-        }
-        guard G1Support.isSupported(version: request.deviceVersion,
-                                    build: request.deviceBuild)
-        else {
-            throw RestoreError.osVersionNotSupported(
-                version: request.deviceVersion.description,
-                build: request.deviceBuild)
         }
 
         do {

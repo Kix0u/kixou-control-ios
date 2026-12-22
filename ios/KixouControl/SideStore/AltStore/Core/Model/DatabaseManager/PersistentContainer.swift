@@ -118,6 +118,17 @@ open class PersistentContainer: NSPersistentContainer, @unchecked Sendable {
         }
         #endif
 
+        // Kixou Control: a retry must not add a store that is already loaded.
+        // `DatabaseManager.start()` can run again after a failure past this
+        // point (in `prepareDatabase`); calling `super.loadPersistentStores`
+        // on the loaded store makes Core Data throw NSCocoaErrorDomain 134081
+        // "Can't add the same store twice", which hid the first error on the
+        // Retry button.
+        if !self.persistentStoreCoordinator.persistentStores.isEmpty {
+            self.configure(self.viewContext, parent: nil)
+            return
+        }
+
         for description in self.persistentStoreDescriptions {
             guard let url = description.url,
                   let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(ofType: description.type, at: url, options: description.options) else {

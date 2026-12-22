@@ -233,6 +233,7 @@ let italianStrings: [String: String] = [
     "Install pairing into all apps": "Installa l'abbinamento in tutte le app",
     "Installing into all apps": "Installazione in tutte le app",
     "Pairing file installed into all %d apps.": "File di abbinamento installato in tutte le %d app.",
+    "Pairing file detected and imported: %@.": "File di abbinamento rilevato e importato: %@.",
     "Couldn't write into %@.": "Impossibile scrivere in %@.",
     "The %@ record isn't a plist dictionary.": "Il record %@ non è un dizionario plist.",
 
@@ -245,8 +246,8 @@ let italianStrings: [String: String] = [
     "No pairing file yet — tap “Import pairing file” first.":
         "Nessun file di abbinamento — tocca prima “Importa il file di abbinamento”.",
     "Pairing file missing — import it first.": "File di abbinamento mancante: importalo prima.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ non è un file di abbinamento. Scegli il file creato dal tuo computer — un .mobiledevicepairing o .plist che contiene il record di abbinamento di questo iPhone.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ non è un file di abbinamento. Scegli il file creato dal tuo computer — un .mobiledevicepairing, .mobiledevicepair, .plist o .xml che contiene il record di abbinamento di questo iPhone.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ non può creare il proprio file di abbinamento: serve iOS %@. Importane uno creato su un computer in “File di abbinamento”, poi riprova.",
 
@@ -329,6 +330,8 @@ let italianStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "Il certificato lasciato da siboot non si è aperto con la password lasciata insieme. Non è stato modificato nulla. Reinstalla Control Center con siboot per firmare con lo stesso certificato.",
     "Couldn't use that certificate: %@": "Impossibile usare quel certificato: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "Il SideStore integrato di Control Center non ha ancora un certificato. In Control Center, apri Autre › LiveContainer, tocca SideStore e accedi con il tuo Apple ID affinché SideStore crei il certificato, poi riprova qui.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "SideStore non è installato su questo iPhone, quindi non c'è nessun certificato da prendere.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -952,8 +955,8 @@ let italianStrings: [String: String] = [
         "iOS %@ è la prima versione in cui un iPhone può abbinarsi da solo. Su questo il file di abbinamento va creato su un computer.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Su un Mac, un PC Windows o Linux, collega questo iPhone, autorizza il computer ed esegui jitterbugpair (oppure “pymobiledevice3 lockdown pair”).",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Invia il file che ottieni — un .mobiledevicepairing o .plist — a questo iPhone, con AirDrop, iCloud Drive o un cavo.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Invia il file che ottieni — un .mobiledevicepairing, .mobiledevicepair, .plist o .xml — a questo iPhone, con AirDrop, iCloud Drive o un cavo.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "Torna qui, tocca “Importa il file di abbinamento” e scegli il file. Da lì in poi funziona tutto come su iOS %@.",
     "Get jitterbugpair": "Scarica jitterbugpair",
@@ -1814,4 +1817,8 @@ let italianStrings: [String: String] = [
         "Ha già il tuo certificato e il file di abbinamento, e propone di rimuovere questa copia.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "È firmato con “%@” fino al %@, e ha il tuo certificato e il file di abbinamento. La vecchia copia può andare: rimuoverla ne elimina anche i dati.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        "Il file .p12 è stato esportato. Apple non ha creato un profilo di provisioning: questo team non ha un App ID wildcard e Apple rifiuta di crearne uno (errore 1200). Il .p12 basta per LiveContainer e SideStore; per ottenere anche un profilo, esporta di nuovo con il bundle ID dell'app da firmare.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        "Il file .p12 è stato esportato, ma non è stato possibile creare il profilo di provisioning. Il .p12 basta per LiveContainer e SideStore; per un profilo, esporta di nuovo con il bundle ID dell'app da firmare. I dettagli sono nel registro attività.",
 ]

@@ -63,9 +63,9 @@ struct SideInstallerApp: App {
                     engine.receiveLink(url)
                     return
                 }
-                // `.mobiledevicepairing`/`.plist` are pairing files; anything else
-                // is treated as an IPA.
-                if ["mobiledevicepairing", "plist"].contains(url.pathExtension.lowercased()) {
+                // `.mobiledevicepairing`, `.mobiledevicepair`, `.plist` and
+                // `.xml` are pairing files; anything else is treated as an IPA.
+                if ["mobiledevicepairing", "mobiledevicepair", "plist", "xml"].contains(url.pathExtension.lowercased()) {
                     Task { await engine.importPairingFile(from: url) }
                 } else {
                     engine.installSource = .custom

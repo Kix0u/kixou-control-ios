@@ -212,7 +212,7 @@ final class GestaltTweaksStore: ObservableObject {
                 needsRespring = result.source == .device
                 message = result.source == .device
                     ? "Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil."
-                    : "Modifications locales enregistrées. Exporte le plist pour garder une copie."
+                    : "Modifications locales enregistrées. Exportez le plist pour garder une copie."
             }
             snapshot = result
             working = before.rebasingPendingEdits(pending, onto: result.document, excluding: [], preservingCacheData: false)
@@ -393,7 +393,7 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let values = try url.resourceValues(forKeys: [.fileSizeKey])
             guard (values.fileSize ?? 0) <= 16 * 1024 * 1024 else {
-                throw KITFailure("Choisis un plist de moins de 16 Mo.")
+                throw KITFailure("Choisissez un plist de moins de 16 Mo.")
             }
             let data = try Data(contentsOf: url)
             let result = try await files.loadLocal(data: data, name: url.lastPathComponent)
@@ -502,7 +502,7 @@ final class GestaltTweaksStore: ObservableObject {
             status = result.source == .device ? "Écriture vérifiée sur l'appareil" : "Modifications locales enregistrées"
             message = result.source == .device
                 ? "Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil."
-                : "Modifications locales enregistrées. Exporte le plist pour garder une copie."
+                : "Modifications locales enregistrées. Exportez le plist pour garder une copie."
             log(status)
             await reloadBackups()
         } catch {
@@ -609,7 +609,7 @@ final class GestaltTweaksStore: ObservableObject {
             return
         }
         if snapshot.source == .device && record.source != .device {
-            message = "Cette sauvegarde n'appartient pas à cet appareil. Ouvre-la comme fichier local."
+            message = "Cette sauvegarde n'appartient pas à cet appareil. Ouvrez-la comme fichier local."
             return
         }
         isBusy = true

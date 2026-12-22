@@ -231,6 +231,7 @@ let japaneseStrings: [String: String] = [
     "Install pairing into all apps": "ペアリングをすべてのアプリにインストール",
     "Installing into all apps": "すべてのアプリにインストール中",
     "Pairing file installed into all %d apps.": "ペアリングファイルを %d 個のアプリすべてにインストールしました。",
+    "Pairing file detected and imported: %@.": "ペアリングファイルを検出し、インポートしました：%@。",
     "Couldn't write into %@.": "%@ に書き込めませんでした。",
     "The %@ record isn't a plist dictionary.": "%@ レコードは plist 辞書ではありません。",
 
@@ -242,8 +243,8 @@ let japaneseStrings: [String: String] = [
     "imported pairing file": "インポート済みのペアリングファイル",
     "No pairing file yet — tap “Import pairing file” first.": "まだペアリングファイルがありません。先に「ペアリングファイルをインポート」をタップしてください。",
     "Pairing file missing — import it first.": "ペアリングファイルがありません。先にインポートしてください。",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ はペアリングファイルではありません。パソコンで作成した、この iPhone のペアリング情報を含む .mobiledevicepairing または .plist ファイルを選択してください。",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ はペアリングファイルではありません。パソコンで作成した、この iPhone のペアリング情報を含む .mobiledevicepairing、.mobiledevicepair、.plist または .xml ファイルを選択してください。",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "iOS %@ は自分自身のペアリングファイルを作成できません。それには iOS %@ 以降が必要です。「ペアリングファイル」からパソコンで作成したファイルをインポートしてから、再度お試しください。",
 
@@ -326,6 +327,8 @@ let japaneseStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "siboot が残した証明書を、一緒に残されたパスワードで開けませんでした。何も変更されていません。同じ証明書で署名するには、siboot で Control Center をもう一度インストールしてください。",
     "Couldn't use that certificate: %@": "その証明書を使用できませんでした：%@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "Control Center の組み込み SideStore にはまだ証明書がありません。Control Center で Autre › LiveContainer を開き、SideStore をタップして Apple ID でサインインし、SideStore が証明書を作成してから、ここでもう一度お試しください。",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "この iPhone には SideStore がインストールされていないため、証明書を取得できません。",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -865,8 +868,8 @@ let japaneseStrings: [String: String] = [
         "iOS %@ は、iPhone が自分自身とペアリングできるようになった最初のバージョンです。それ以前のバージョンでは、ペアリングファイルをパソコンで作成する必要があります。",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Mac、Windows パソコン、または Linux マシンにこの iPhone を接続し、そのコンピュータを信頼したうえで、jitterbugpair（または「pymobiledevice3 lockdown pair」）を実行してください。",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "生成されたファイル（.mobiledevicepairing または .plist）を、AirDrop、iCloud Drive、またはケーブルでこの iPhone に転送してください。",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "生成されたファイル（.mobiledevicepairing、.mobiledevicepair、.plist または .xml）を、AirDrop、iCloud Drive、またはケーブルでこの iPhone に転送してください。",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "こちらに戻り、「ペアリングファイルをインポート」をタップして選択してください。それ以降の流れは iOS %@ と同じです。",
     "Get jitterbugpair": "jitterbugpair を入手",
@@ -1768,4 +1771,8 @@ let japaneseStrings: [String: String] = [
         "証明書とペアリングファイルはすでに入っていて、このコピーの削除を勧めます。",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "「%@」で %@ まで署名されていて、証明書とペアリングファイルも入っています。古いコピーは削除できます。削除するとそのデータも消えます。",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        ".p12 ファイルを書き出しました。Apple がプロビジョニングプロファイルを作成しませんでした: このチームにはワイルドカード App ID がなく、Apple が作成を拒否しています (エラー 1200)。.p12 は LiveContainer と SideStore で使えます。プロファイルも必要な場合は、署名するアプリのバンドル ID で再エクスポートしてください。",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        ".p12 ファイルを書き出しましたが、プロビジョニングプロファイルを作成できませんでした。.p12 は LiveContainer と SideStore で使えます。プロファイルが必要な場合は、署名するアプリのバンドル ID で再エクスポートしてください。詳細はアクティビティログにあります。",
 ]

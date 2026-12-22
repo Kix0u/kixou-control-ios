@@ -32,8 +32,8 @@ enum SideInstallerRuntime {
             return
         }
         let ext = url.pathExtension.lowercased()
-        if ["mobiledevicepairing", "plist"].contains(ext) {
-            // `.mobiledevicepairing`/`.plist` are pairing files.
+        if ["mobiledevicepairing", "mobiledevicepair", "plist", "xml"].contains(ext) {
+            // Pairing files (`UTType.pairingFileTypes`, like the auto-import).
             Task { await Engine.shared.importPairingFile(from: url) }
         } else if ext == "ipa" {
             Engine.shared.installSource = .custom

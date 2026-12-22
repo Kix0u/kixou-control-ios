@@ -257,7 +257,7 @@ struct NetworkView: View {
         } header: {
             Text("Hotspot Wi-Fi 6")
         } footer: {
-            Text("Les appareils connectés et les actions Approuver / Bloquer sont dans Sécurité Wi-Fi ci-dessous.")
+            Text("Les appareils connectés et les actions Approuver / Bloquer sont dans Sécurité Wi-Fi ci-dessous. L'état du démarrage automatique n'est pas relu depuis le PC : le réglage est envoyé dès que vous le modifiez.")
         }
     }
 

@@ -850,15 +850,14 @@ final class CertManager: ObservableObject {
             || text.contains("failed to add developer app id")
     }
 
-    /// Short French message shown on the Certificats screen when the .p12 was
-    /// exported but the .mobileprovision could not be made. The rest of the
-    /// app's copy is French, so the text is written in French directly; the
+    /// Message shown on the Certificats screen when the .p12 was exported but
+    /// the .mobileprovision could not be made. Localized through `L(...)`; the
     /// full error is in the activity log.
     private static func profileFailureMessage(_ error: Error) -> String {
         if isWildcardRefused(error) {
-            return "Le fichier .p12 a été exporté. Apple n'a pas créé de profil de provisionnement : cette équipe n'a pas d'App ID wildcard et Apple refuse d'en créer un (erreur 1200). Le .p12 suffit pour LiveContainer et SideStore ; pour obtenir aussi un profil, relance l'export avec le bundle ID de l'app à signer."
+            return L("The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.")
         }
-        return "Le fichier .p12 a été exporté, mais le profil de provisionnement n'a pas pu être créé. Le .p12 suffit pour LiveContainer et SideStore ; pour un profil, relance l'export avec le bundle ID de l'app à signer. Le détail est dans le journal d'activité."
+        return L("The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.")
     }
 
     /// Bridge a blocking FFI body on the cert queue to async.

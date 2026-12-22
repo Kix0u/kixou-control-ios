@@ -15,6 +15,11 @@ import SwiftUI
 
 final class LaunchViewController: UIViewController {
     private var didFinishLaunching = false
+    // Kixou Control: `viewDidAppear` starts the launch sequence once, and the
+    // main interface is shown once (onboarding completion and
+    // `finishLaunching()` can both lead there).
+    private var didStartLaunchSequence = false
+    private var didShowMainInterface = false
     private var retries = 0
     private var maxRetries = 3
     private var splashViewModel = SplashViewModel()
@@ -30,7 +35,16 @@ final class LaunchViewController: UIViewController {
             if !UserDefaults.standard.hasCompletedOnboarding {
                 let hostingController = UIHostingController(rootView: OnboardingView { [weak self] in
                     Task { @MainActor in
-                        self?.transitionToMainInterface()
+                        guard let self = self else { return }
+                        // Kixou Control: the main interface needs the database.
+                        // If it is ready, show the interface now; if it is still
+                        // starting (or failed and an alert is up),
+                        // `finishLaunching()` shows it once the database has
+                        // started, because onboarding is marked complete before
+                        // this runs.
+                        if self.didFinishLaunching {
+                            self.transitionToMainInterface()
+                        }
                     }
                 })
                 embed(child: hostingController)
@@ -61,7 +75,11 @@ final class LaunchViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         debugLog("LaunchViewController.viewDidAppear() invoked")
         super.viewDidAppear(animated)
-        guard !didFinishLaunching else { return }
+        // Kixou Control: start once. Presenting an alert or coming back to
+        // this screen calls viewDidAppear again; a second sequence would race
+        // the first one.
+        guard !didFinishLaunching, !didStartLaunchSequence else { return }
+        didStartLaunchSequence = true
         startTime = Date()
         splashViewModel.updateStatus(NSLocalizedString("Starting…", comment: ""))
         
@@ -121,8 +139,13 @@ final class LaunchViewController: UIViewController {
 
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         extraActions.forEach { alert.addAction($0) }
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Retry", comment: ""), style: .default) { _ in
-            Task { await retryCallback?() }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Retry", comment: ""), style: .default) { [weak self] _ in
+            // Kixou Control: every Retry tap gets a fresh attempt, so the
+            // attempt counter cannot silently stop answering the button.
+            Task {
+                await MainActor.run { self?.retries = 0 }
+                await retryCallback?()
+            }
         })
         present(alert, animated: true)
     }
@@ -201,6 +224,8 @@ final class LaunchViewController: UIViewController {
 
     @MainActor
     private func transitionToMainInterface() {
+        guard !didShowMainInterface else { return }
+        didShowMainInterface = true
         let destinationVC = destinationViewController!
 
         embed(child: destinationVC)

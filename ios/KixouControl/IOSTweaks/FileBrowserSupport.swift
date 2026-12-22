@@ -153,7 +153,7 @@ final class FileBrowserStore: ObservableObject {
                 fullPaths.append(full)
             }
             if fullPaths.isEmpty {
-                throw KITFailure("Dossier introuvable ou accès refusé. Augmente l'intensité pathleak dans les réglages ou ouvre un autre dossier.")
+                throw KITFailure("Dossier introuvable ou accès refusé. Augmentez l'intensité pathleak dans les réglages ou ouvrez un autre dossier.")
             }
         }
         var result: [KitFileItem] = []
@@ -313,7 +313,7 @@ final class FileBrowserStore: ObservableObject {
         }
         if item.isPlist || text.hasPrefix("<?xml") && text.contains("<plist") {
             guard let _ = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
-                message = "Plist XML invalide : vérifie les balises avant d'enregistrer."
+                message = "Plist XML invalide : vérifiez les balises avant d'enregistrer."
                 return false
             }
         }

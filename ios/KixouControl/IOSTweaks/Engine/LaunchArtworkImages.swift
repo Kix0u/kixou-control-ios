@@ -72,5 +72,5 @@ enum LaunchArtworkImages {
         guard CGImageDestinationFinalize(output) else { throw invalid }
         return data as Data
     }
-    private static var invalid: CustomizationFailure { CustomizationFailure("Cette image est inutilisable. Choisis une autre image.") }
+    private static var invalid: CustomizationFailure { CustomizationFailure("Cette image est inutilisable. Choisissez une autre image.") }
 }

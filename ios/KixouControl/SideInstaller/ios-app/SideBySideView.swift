@@ -3,6 +3,13 @@ import UIKit
 import UniformTypeIdentifiers
 import SideInstallerFFI
 
+/// `value` as a 0–100 percentage. Progress comes from downloads and uploads:
+/// a NaN or out-of-range value shows 0% or 100% instead of trapping.
+private func percentInt(_ value: Double) -> Int {
+    guard value.isFinite else { return 0 }
+    return Int(min(max(value, 0), 1) * 100)
+}
+
 // MARK: - What goes on their iPhone
 
 /// What Side by Side can put on another iPhone, the choice iLoader offers:
@@ -160,12 +167,14 @@ enum SideBySideStep: Int, CaseIterable, Identifiable {
 /// the app on their iPhone holds them.
 final class SideBySideManager: ObservableObject {
 
-    /// Unsigned IPA from Control Center's latest GitHub release.
+    /// Unsigned IPA of Kixou Control's latest published build (the rolling
+    /// `ci-latest` release), the same asset the in-app updater downloads.
+    /// FrizzleM's SideInstaller release would install another app.
     static let releaseIPA = URL(string:
-        "https://github.com/FrizzleM/SideInstaller/releases/latest/download/SideInstaller.ipa")!
+        "https://github.com/Kix0u/kixou-control-ios/releases/download/ci-latest/KixouControl.ipa")!
 
-    /// What the release asset is called, and what the download is saved as.
-    static let ipaFileName = "SideInstaller.ipa"
+    /// What the download is saved as.
+    static let ipaFileName = "KixouControl.ipa"
 
     // MARK: Pages
 
@@ -252,8 +261,9 @@ final class SideBySideManager: ObservableObject {
     /// Why the last pick didn't take.
     @Published private(set) var importError: String?
 
-    /// Control Center's bundle ID as released, which tells a picked IPA of it
-    /// apart; a build signed earlier has `.<team ID>` after it.
+    /// FrizzleM SideInstaller's bundle ID as released. With Kixou Control's own
+    /// (`SelfResign.controlCenterBundleIDs`) it tells a picked IPA of Control
+    /// Center apart; a build signed earlier has `.<team ID>` after it.
     static let sideInstallerBundleID = "com.frizzlem.sideinstaller"
 
     private static let appKey = "sideBySideApp"
@@ -709,6 +719,9 @@ final class SideBySideManager: ObservableObject {
         // the key after `setUp`, which builds SideStore's certificate from it.
         signOut()
         forgetTheirIPhone()
+        // The downloaded build (Control Center's own, in a temporary staging
+        // folder) is no use once it is on their iPhone.
+        discardDownload()
         engine.log("Side by Side: signed out and forgot the pairing with their iPhone.")
     }
 
@@ -787,7 +800,7 @@ final class SideBySideManager: ObservableObject {
     /// SideStore, LiveContainer carrying SideStore, or AltStore. Nil for any
     /// other app.
     private static func knownBuild(ofIPAAt url: URL, bundleID id: String) -> SideBySideApp? {
-        if id == sideInstallerBundleID || id.hasPrefix(sideInstallerBundleID + ".") { return .sideInstaller }
+        if SelfResign.isSideInstaller(bundleID: id) { return .sideInstaller }
         switch IPALibrary.knownSource(ofIPAAt: url) {
         case .sideStore?:     return .sideStore
         case .liveContainer?: return .liveContainer
@@ -2718,7 +2731,7 @@ struct SideBySideView: View {
                         .font(.headline)
                         .contentTransition(.opacity)
                     Spacer(minLength: 4)
-                    Text("\(Int(manager.overallProgress * 100))%")
+                    Text("\(percentInt(manager.overallProgress))%")
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(progressTint)
                         .contentTransition(.numericText(value: manager.overallProgress))
@@ -2787,9 +2800,9 @@ struct SideBySideView: View {
             if manager.waitingForTrust { return L("Waiting for them to tap Trust…") }
             return L("Looking for their iPhone…")
         case .download:
-            return L("%d%% downloaded", Int(manager.downloadProgress * 100))
+            return L("%d%% downloaded", percentInt(manager.downloadProgress))
         case .install:
-            return L("%d%% uploaded", Int(engine.installProgress * 100))
+            return L("%d%% uploaded", percentInt(engine.installProgress))
         case .setUp:
             return L("Handing over the pairing file…")
         case .signIn, .sign:

@@ -38,9 +38,9 @@ final class ReleaseNotesStore: ObservableObject {
 
     /// Newest first; 100 is the most one page holds, and covers every release so far.
     static let releasesAPIURL =
-        "https://api.github.com/repos/FrizzleM/SideInstaller/releases?per_page=100"
+        "https://api.github.com/repos/Kix0u/kixou-control-ios/releases?per_page=100"
     /// Where the notes can be read when they can't be loaded here.
-    static let releasesPageURL = URL(string: "https://github.com/FrizzleM/SideInstaller/releases")!
+    static let releasesPageURL = URL(string: "https://github.com/Kix0u/kixou-control-ios/releases")!
 
     enum State: Equatable {
         case idle
@@ -287,9 +287,26 @@ struct ReleaseNotesView: View {
         case .failed(let message):
             failure(message)
         case .loaded(let releases):
-            LazyVStack(spacing: 16) {
-                ForEach(releases) { release in
-                    ReleaseCard(release: release, tag: tag(for: release))
+            if releases.isEmpty {
+                // Kixou Control's releases so far are the rolling `ci-latest`
+                // builds, which are prereleases and filtered out above.
+                PanelCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle(title: L("Release notes"), systemImage: "doc.text")
+                        Text(L("No notes for this version."))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(L("Open on GitHub")) { openURL(ReleaseNotesStore.releasesPageURL) }
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Theme.accent)
+                            .buttonStyle(.plain, sound: .tick)
+                    }
+                }
+            } else {
+                LazyVStack(spacing: 16) {
+                    ForEach(releases) { release in
+                        ReleaseCard(release: release, tag: tag(for: release))
+                    }
                 }
             }
         }

@@ -12,7 +12,7 @@ enum AppSoundCodec {
     }
     static func inspect(_ data: Data, extension suffix: String) throws -> Info {
         guard !data.isEmpty, data.count <= AppSoundDirectory.maximumFile else {
-            throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+            throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
         }
         return try temporary { folder in
             let url = folder.appendingPathComponent("sound").appendingPathExtension(suffix)
@@ -20,7 +20,7 @@ enum AppSoundCodec {
             let file = try AVAudioFile(forReading: url)
             let duration = Double(file.length) / file.processingFormat.sampleRate
             guard file.length > 0, duration.isFinite, duration > 0, duration <= maximumDuration else {
-                throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+                throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
             }
             return Info(duration: duration, sampleRate: file.processingFormat.sampleRate,
                         channels: file.processingFormat.channelCount, format: file.fileFormat.streamDescription.pointee.mFormatID)
@@ -33,7 +33,7 @@ enum AppSoundCodec {
         }
         if ["mp3", "flac", "aac"].contains(targetSuffix.lowercased()) {
             guard suffix.lowercased() == targetSuffix.lowercased() else {
-                throw CustomizationFailure("Ce format ne peut pas être converti. Importe un son du même format, de la même fréquence et du même nombre de canaux.")
+                throw CustomizationFailure("Ce format ne peut pas être converti. Importez un son du même format, de la même fréquence et du même nombre de canaux.")
             }
             return imported
         }
@@ -81,7 +81,7 @@ enum AppSoundCodec {
                 guard input.mFormatID == info.mFormatID, input.mSampleRate == info.mSampleRate,
                       input.mChannelsPerFrame == info.mChannelsPerFrame,
                       suffix.lowercased() == targetSuffix.lowercased() else {
-                    throw CustomizationFailure("Ce format ne peut pas être converti. Importe un son du même format, de la même fréquence et du même nombre de canaux.")
+                    throw CustomizationFailure("Ce format ne peut pas être converti. Importez un son du même format, de la même fréquence et du même nombre de canaux.")
                 }
                 return imported
             }
@@ -115,7 +115,7 @@ enum AppSoundCodec {
                     if let conversionError { throw conversionError }
                     if output.frameLength > 0 { try writer.write(from: output); total += AVAudioFramePosition(output.frameLength) }
                     guard Double(total) / format.sampleRate <= maximumDuration + 0.1 else {
-                        throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+                        throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
                     }
                     if status == .endOfStream { break }
                     guard status != .error, output.frameLength > 0 else {
@@ -125,7 +125,7 @@ enum AppSoundCodec {
             }
             let attributes = try FileManager.default.attributesOfItem(atPath: outputURL.path)
             guard let size = attributes[.size] as? NSNumber, size.intValue <= AppSoundDirectory.maximumFile else {
-                throw CustomizationFailure("Choisis un son de moins de 30 secondes et de moins de 32 Mo.")
+                throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
             }
             let result = try Data(contentsOf: outputURL)
             let outputInfo = try inspect(result, extension: targetSuffix)

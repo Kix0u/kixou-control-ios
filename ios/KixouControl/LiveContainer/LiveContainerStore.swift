@@ -77,8 +77,17 @@ final class LiveContainerStore: ObservableObject {
 
     // MARK: Chemins
 
+    /// Dossier Documents de Control Center, là où `LCBootstrap` lit les apps
+    /// invitées et le SideStore intégré. Il se trouve sous `LC_HOME_PATH`
+    /// quand Control Center tourne comme app invitée d'un LiveContainer
+    /// externe (l'hôte y range ses invités) ; sinon c'est le dossier Documents
+    /// du processus. Même motif que `PairingTargets.documentsFolder`.
     static var documentsURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let home = getenv("LC_HOME_PATH").map({ String(cString: $0) }), !home.isEmpty {
+            return URL(fileURLWithPath: home, isDirectory: true)
+                .appendingPathComponent("Documents", isDirectory: true)
+        }
+        return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
     static var appsURL: URL { documentsURL.appendingPathComponent("Applications", isDirectory: true) }
@@ -206,7 +215,7 @@ final class LiveContainerStore: ObservableObject {
         }
         if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
             certificateState = .mismatch(team: team, expected: expected)
-            throw CertificateSyncFailure.mismatch("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisis un certificat de la même équipe ou réinstalle Control Center signé avec ce certificat.")
+            throw CertificateSyncFailure.mismatch("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.")
         }
         let name = identity.info.certificate.name
         saveCertificate(data: data, password: files.password, name: name)
@@ -250,22 +259,52 @@ final class LiveContainerStore: ObservableObject {
     /// Reprend le certificat coché dans Control Center › Certificats et
     /// l'enregistre pour LiveContainer (suite de l'app group et défauts
     /// standard) et pour le SideStore intégré, après contrôle de l'équipe.
+    ///
+    /// Sans certificat coché dans Control Center › Certificats, un .p12
+    /// importé directement dans LiveContainer (section Certificat) est déjà
+    /// prêt : il n'y a pas « aucun certificat » à signaler. On le ré-enregistre
+    /// et on le restage pour le SideStore intégré, avec un message qui dit d'où
+    /// il vient.
     @MainActor
     func applyControlCenterCertificate() {
-        guard SigningIdentityStore.shared.selected != nil else {
-            presentAlert(title: "Aucun certificat",
-                         message: "Importe d'abord un certificat (.p12 seul ou avec son profil), puis reviens ici.")
+        if SigningIdentityStore.shared.selected != nil {
+            do {
+                let synced = try syncSelectedControlCenterCertificate()
+                KixouHaptics.success()
+                presentAlert(title: "Certificat enregistré",
+                             message: "\(synced.name) · équipe \(synced.team) — utilisé par LiveContainer\(Self.hasBuiltInSideStore ? " et le SideStore intégré" : "")")
+            } catch CertificateSyncFailure.mismatch(let message) {
+                presentAlert(title: "Certificat incompatible", message: message)
+            } catch {
+                presentAlert(title: "Certificat illisible", message: error.localizedDescription)
+            }
             return
         }
-        do {
-            let synced = try syncSelectedControlCenterCertificate()
+        refreshCertificate()
+        switch certificateState {
+        case .ready(let team, let name):
+            guard let data = LCUtils.certificateData(),
+                  let password = LCSharedUtils.certificatePassword() else {
+                presentAlert(title: "Certificat illisible",
+                             message: "Le certificat enregistré pour LiveContainer n'a pas pu être relu. Réimportez le fichier .p12 dans la section Certificat.")
+                return
+            }
+            saveCertificate(data: data, password: password, name: name)
+            let staged = SideStoreCertificateSeeder.stage(p12: data, password: password)
             KixouHaptics.success()
-            presentAlert(title: "Certificat enregistré",
-                         message: "\(synced.name) · équipe \(synced.team) — utilisé par LiveContainer\(Self.hasBuiltInSideStore ? " et le SideStore intégré" : "")")
-        } catch CertificateSyncFailure.mismatch(let message) {
-            presentAlert(title: "Certificat incompatible", message: message)
-        } catch {
-            presentAlert(title: "Certificat illisible", message: error.localizedDescription)
+            var message = "\(name) · équipe \(team) : ce certificat a été importé directement dans LiveContainer (section Certificat), pas dans Control Center › Certificats. LiveContainer signe déjà avec lui."
+            if Self.hasBuiltInSideStore {
+                message += staged
+                    ? " Le SideStore intégré l'utilisera à son prochain lancement."
+                    : " Impossible de le préparer pour le SideStore intégré : rouvre Control Center puis réessaie."
+            }
+            presentAlert(title: "Certificat déjà prêt", message: message)
+        case .mismatch(let team, let expected):
+            presentAlert(title: "Certificat incompatible",
+                         message: "Le certificat enregistré appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.")
+        case .missing:
+            presentAlert(title: "Aucun certificat",
+                         message: "Aucun certificat dans Control Center › Certificats ni dans LiveContainer. Importez un certificat (.p12 seul ou avec son profil), puis revenez ici.")
         }
     }
 
@@ -295,8 +334,21 @@ final class LiveContainerStore: ObservableObject {
             return
         }
         guard let certificate = LiveContainerCertificate.builtInCertificate else {
+            // SideStore n'a pas encore son propre certificat dans le Keychain.
+            // Si un certificat est déjà prêt (p.12 importé seul ou certificat
+            // de Control Center synchronisé), il lui est déjà fourni à chaque
+            // lancement : ne pas laisser croire qu'il n'y a aucun certificat.
+            refreshCertificate()
+            if case .ready(let team, let name) = certificateState,
+               let data = LCUtils.certificateData(),
+               let password = LCSharedUtils.certificatePassword() {
+                let staged = SideStoreCertificateSeeder.stage(p12: data, password: password)
+                presentAlert(title: "Certificat déjà fourni au SideStore intégré",
+                             message: "Le SideStore intégré n'a pas encore créé son propre certificat dans le Keychain : il utilise \(name) · équipe \(team), le certificat prêt ci-dessus, qui lui est fourni à chaque lancement.\(staged ? "" : " Impossible de le préparer maintenant : rouvrez Control Center puis réessayez.") Ouvrez SideStore et connectez-vous avec votre identifiant Apple seulement si vous voulez qu'il crée le sien.")
+                return
+            }
             presentAlert(title: "Aucun certificat SideStore",
-                         message: "Ouvre SideStore, connecte-toi avec ton identifiant Apple pour qu'il crée son certificat, puis reviens ici.")
+                         message: "Le SideStore intégré n'a pas encore de certificat dans le Keychain. Ouvrez SideStore, connectez-vous avec votre identifiant Apple pour qu'il crée le sien, puis revenez ici — ou importez un certificat .p12 dans la section Certificat.")
             return
         }
         guard let team = KixouLCCertificateTeamID(certificate.data, certificate.password), !team.isEmpty else {
@@ -334,7 +386,7 @@ final class LiveContainerStore: ObservableObject {
         let team = (rawTeam as String?)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, !team.isEmpty, expected != team {
             certificateState = .mismatch(team: team, expected: expected)
-            throw LiveContainerMessage("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisis un certificat de la même équipe.")
+            throw LiveContainerMessage("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe.")
         }
         let name = team.isEmpty ? "Certificat .p12" : "Certificat .p12 (\(team))"
         saveCertificate(data: data, password: password, name: name)
@@ -348,7 +400,7 @@ final class LiveContainerStore: ObservableObject {
     func install(from source: URL) async {
         guard ensureCertificateReady() else {
             presentAlert(title: "Certificat requis",
-                         message: "Enregistre d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées.")
+                         message: "Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées.")
             return
         }
         guard busyMessage == nil else { return }
@@ -372,7 +424,7 @@ final class LiveContainerStore: ObservableObject {
             let payload = extract.appendingPathComponent("Payload", isDirectory: true)
             let payloadItems = (try? fm.contentsOfDirectory(at: payload, includingPropertiesForKeys: nil)) ?? []
             guard let bundleURL = payloadItems.first(where: { $0.pathExtension == "app" }) else {
-                throw LiveContainerMessage("Aucun dossier .app dans Payload. Choisis un IPA non chiffré.")
+                throw LiveContainerMessage("Aucun dossier .app dans Payload. Choisissez un IPA non chiffré.")
             }
             guard let info = LCAppInfo(bundlePath: bundleURL.path),
                   let bundleID = info.bundleIdentifier(), !bundleID.isEmpty else {
@@ -422,7 +474,7 @@ final class LiveContainerStore: ObservableObject {
             }
             apps = loadApps()
             KixouHaptics.success()
-            presentAlert(title: "App installée", message: "\(displayName) est prête. Ouvre-la pour la lancer.")
+            presentAlert(title: "App installée", message: "\(displayName) est prête. Ouvrez-la pour la lancer.")
         } catch {
             presentAlert(title: "Import impossible", message: error.localizedDescription)
         }
@@ -458,11 +510,11 @@ final class LiveContainerStore: ObservableObject {
         guard busyMessage == nil else { return }
         guard ensureCertificateReady() else {
             presentAlert(title: "Certificat requis",
-                         message: "Enregistre d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
+                         message: "Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
             return
         }
         guard let info = LCAppInfo(bundlePath: appURL(appID).path), let name = info.displayName() else {
-            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualise la liste.")
+            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
             return
         }
         guard !info.is32bit, !info.isJITNeeded else {
@@ -518,6 +570,12 @@ final class LiveContainerStore: ObservableObject {
         } else {
             _ = ensureCertificateReady()
         }
+        // Le fichier de pairage de Control Center est copié dans le SideStore
+        // intégré (un fichier par protocole + réglages) avant son lancement :
+        // son onboarding le montre comme détecté (« Pairing file detected and
+        // loaded. ») et son démarrage le charge, sans que l'utilisateur ait à
+        // choisir un fichier.
+        _ = BuiltInSideStorePairing.sync()
         defaults.set("builtinSideStore", forKey: "selected")
         defaults.removeObject(forKey: "selectedContainer")
         defaults.removeObject(forKey: "error")
@@ -537,11 +595,11 @@ final class LiveContainerStore: ObservableObject {
         guard busyMessage == nil else { return }
         guard ensureCertificateReady() else {
             presentAlert(title: "Certificat requis",
-                         message: "Enregistre d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
+                         message: "Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
             return
         }
         guard let info = LCAppInfo(bundlePath: appURL(appID).path), let name = info.displayName() else {
-            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualise la liste.")
+            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
             return
         }
         busyMessage = "Re-signature de \(name)…"

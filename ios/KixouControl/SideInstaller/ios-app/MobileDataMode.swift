@@ -195,7 +195,7 @@ final class MobileDataMode {
     private func finish(_ action: MobileDataActionContext) {
         action.ended = true
         guard action.accepted == true || action.airplaneRequests > 0 else { return }
-        log(String(format: "%@ ended after %.0f s: %d tunnel(s) opened in Airplane Mode, Airplane Mode asked for %d time(s).",
+        log(String(format: "%@ ended after %.0f s: %ld tunnel(s) opened in Airplane Mode, Airplane Mode asked for %ld time(s).",
                    action.feature.rawValue, Date().timeIntervalSince(action.started),
                    action.tunnelsOpened, action.airplaneRequests))
         let links = NetworkStatus.links()

@@ -234,6 +234,7 @@ let portugueseStrings: [String: String] = [
     "Install pairing into all apps": "Instalar pareamento em todos os apps",
     "Installing into all apps": "Instalando em todos os apps",
     "Pairing file installed into all %d apps.": "Arquivo de pareamento instalado nos %d apps.",
+    "Pairing file detected and imported: %@.": "Arquivo de pareamento detectado e importado: %@.",
     "Couldn't write into %@.": "Não foi possível gravar em %@.",
     "The %@ record isn't a plist dictionary.": "O registro %@ não é um dicionário plist.",
 
@@ -245,8 +246,8 @@ let portugueseStrings: [String: String] = [
         "Ainda não há arquivo de pareamento — toque em “Importar arquivo de pareamento” primeiro.",
     "Pairing file missing — import it first.":
         "Arquivo de pareamento ausente — importe-o primeiro.",
-    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.":
-        "%@ não é um arquivo de pareamento. Escolha o arquivo que seu computador criou — um .mobiledevicepairing ou .plist com o registro de pareamento deste iPhone.",
+    "%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.":
+        "%@ não é um arquivo de pareamento. Escolha o arquivo que seu computador criou — um .mobiledevicepairing, .mobiledevicepair, .plist ou .xml com o registro de pareamento deste iPhone.",
     "iOS %@ can't create its own pairing file — that needs iOS %@. Import one made on a computer under “Pairing file”, then try again.":
         "O iOS %@ não consegue criar o próprio arquivo de pareamento — isso exige o iOS %@. Importe um feito num computador em “Arquivo de pareamento” e tente de novo.",
 
@@ -329,6 +330,8 @@ let portugueseStrings: [String: String] = [
     "The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install Control Center again with siboot to sign with the same certificate.":
         "O certificado deixado pelo siboot não pôde ser aberto com a senha deixada junto. Nada foi alterado. Instale o Control Center de novo com o siboot para assinar com o mesmo certificado.",
     "Couldn't use that certificate: %@": "Não foi possível usar esse certificado: %@",
+    "Control Center's built-in SideStore has no certificate yet. In Control Center, open Autre › LiveContainer, tap SideStore and sign in with your Apple ID so SideStore creates its certificate, then try again here.":
+        "O SideStore integrado do Control Center ainda não tem certificado. No Control Center, abra Autre › LiveContainer, toque em SideStore e inicie sessão com o seu Apple ID para que o SideStore crie o certificado; depois, tente novamente aqui.",
     "SideStore isn't installed on this iPhone, so there's no certificate to get from it.":
         "O SideStore não está instalado neste iPhone, então não há certificado para pegar dele.",
     "Inside LiveContainer, SideStore can't send its certificate back to Control Center, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here.":
@@ -946,8 +949,8 @@ let portugueseStrings: [String: String] = [
         "O iOS %@ é a primeira versão em que um iPhone consegue parear consigo mesmo. Neste aqui, o arquivo de pareamento precisa ser feito num computador.",
     "On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”).":
         "Num Mac, PC com Windows ou máquina Linux, conecte este iPhone, confie no computador e rode o jitterbugpair (ou “pymobiledevice3 lockdown pair”).",
-    "Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable.":
-        "Envie o arquivo que ele gerar — um .mobiledevicepairing ou .plist — para este iPhone, por AirDrop, iCloud Drive ou cabo.",
+    "Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable.":
+        "Envie o arquivo que ele gerar — um .mobiledevicepairing, .mobiledevicepair, .plist ou .xml — para este iPhone, por AirDrop, iCloud Drive ou cabo.",
     "Come back here, tap “Import pairing file”, and pick it. Everything after that works as it does on iOS %@.":
         "Volte para cá, toque em “Importar arquivo de pareamento” e escolha-o. Daí em diante tudo funciona como no iOS %@.",
     "Get jitterbugpair": "Baixar o jitterbugpair",
@@ -1804,4 +1807,8 @@ let portugueseStrings: [String: String] = [
         "Ele já tem seu certificado e seu arquivo de emparelhamento, e oferece remover esta cópia.",
     "It's signed with “%@” until %@, and has your certificate and pairing file. The old copy can go: removing it deletes its data too.":
         "Ele está assinado com “%@” até %@, e tem seu certificado e seu arquivo de emparelhamento. A cópia antiga pode sair: removê-la apaga os dados dela também.",
+    "The .p12 was exported. Apple didn't create a provisioning profile: this team has no wildcard App ID and Apple refuses to create one (error 1200). The .p12 works for LiveContainer and SideStore; for a profile too, export again with the bundle ID of the app to sign.":
+        "O arquivo .p12 foi exportado. A Apple não criou um perfil de provisionamento: esta equipe não tem um App ID curinga e a Apple se recusa a criar um (erro 1200). O .p12 funciona no LiveContainer e no SideStore; para obter também um perfil, exporte novamente com o bundle ID do app a assinar.",
+    "The .p12 was exported, but the provisioning profile couldn't be created. The .p12 works for LiveContainer and SideStore; for a profile, export again with the bundle ID of the app to sign. Details are in the activity log.":
+        "O arquivo .p12 foi exportado, mas o perfil de provisionamento não pôde ser criado. O .p12 funciona no LiveContainer e no SideStore; para um perfil, exporte novamente com o bundle ID do app a assinar. Os detalhes estão no registro de atividades.",
 ]

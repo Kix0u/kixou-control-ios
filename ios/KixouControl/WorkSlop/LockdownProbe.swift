@@ -108,10 +108,16 @@ enum LockdownProbe {
     private static func probeCandidate(_ host: String, completion: @escaping (String?) -> Void) {
         let conn = NWConnection(host: NWEndpoint.Host(host),
                                 port: 62078, using: .tcp)
+        // stateUpdateHandler and the timeout both run on global queues:
+        // guard `finished` with a lock so the completion runs exactly once.
+        let lock = NSLock()
         var finished = false
         let finish: (String?) -> Void = { value in
-            guard !finished else { return }
-            finished = true
+            lock.lock()
+            let alreadyFinished = finished
+            if !alreadyFinished { finished = true }
+            lock.unlock()
+            guard !alreadyFinished else { return }
             conn.cancel()
             completion(value)
         }
@@ -155,7 +161,9 @@ enum LockdownProbe {
                                         finish: @escaping (String?) -> Void) {
         conn.receive(minimumIncompleteLength: 4, maximumLength: 4) { header, _, _, _ in
             guard let header, header.count == 4 else { finish(nil); return }
-            let length = header.withUnsafeBytes { $0.load(as: UInt32.self) }.bigEndian
+            // Decode big-endian byte by byte: Data bytes are not guaranteed
+            // to be 4-byte aligned, so load(as: UInt32.self) is undefined.
+            let length = header.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
             guard length > 0, length < 1_000_000 else { finish(nil); return }
             conn.receive(minimumIncompleteLength: Int(length),
                          maximumLength: Int(length)) { body, _, _, _ in

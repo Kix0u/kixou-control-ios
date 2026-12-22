@@ -183,6 +183,6 @@ final class LaunchArtworkDirectory {
                   (path.st_mode & S_IFMT) == S_IFDIR, path.st_dev == pinned.st_dev, path.st_ino == pinned.st_ino else { throw Self.changed }
         }
     }
-    private static var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relis avant d'appliquer.") }
+    private static var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relisez avant d'appliquer.") }
     private static func fileError() -> NSError { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
 }

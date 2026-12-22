@@ -78,6 +78,11 @@ struct ScreenView: View {
 
     private func loadAll() async {
         await api.fetchMonitors()
+        // Keep the selection inside the offered choices: with a single screen
+        // the default index 1 is not listed and the Picker would be empty.
+        if !monitorChoices.contains(monitorIndex), let first = monitorChoices.first {
+            monitorIndex = first
+        }
         await api.fetchApps()
     }
 
@@ -178,7 +183,7 @@ struct ScreenView: View {
                                     guard (0...1).contains(x), (0...1).contains(y) else { return }
                                     Task {
                                         await api.clickScreen(xPct: x * 100, yPct: y * 100,
-                                                              monitor: monitorIndex)
+                                                              monitor: streamMonitor)
                                     }
                                 }
                         )

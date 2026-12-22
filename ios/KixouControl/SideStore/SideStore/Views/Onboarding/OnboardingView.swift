@@ -336,6 +336,13 @@ private struct LocalDevVPNStep: View {
         UIApplication.shared.canOpenURL(vpnSchemeURL)
     }
 
+    /// Kixou Control: the built-in SideStore runs inside Control Center, which
+    /// reaches the device through its own WireGuard loopback ("Loopback"
+    /// profile) instead of LocalDevVPN, gone from the App Store.
+    private var isBuiltInHost: Bool {
+        Bundle.Info.isBuiltInSideStoreHost
+    }
+
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
@@ -372,21 +379,29 @@ private struct LocalDevVPNStep: View {
             .animation(.easeInOut, value: isConnected)
 
             VStack(spacing: 8) {
-                Text(NSLocalizedString("LocalDevVPN", comment: ""))
+                Text(isBuiltInHost ? "Loopback (WireGuard)" : NSLocalizedString("LocalDevVPN", comment: ""))
                     .font(.system(size: 28, weight: .bold))
 
-                Text(NSLocalizedString("SideStore communicates with on-device services over a local loopback VPN. Enable LocalDevVPN before verifying.", comment: ""))
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+                if isBuiltInHost {
+                    Text(NSLocalizedString("SideStore reaches this iPhone's services through Control Center's loopback. Turn on Loopback in WireGuard before verifying.", comment: ""))
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                } else {
+                    Text(NSLocalizedString("SideStore communicates with on-device services over a local loopback VPN. Enable LocalDevVPN before verifying.", comment: ""))
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                }
             }
 
             if isConnected {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundColor(.green)
-                    Text(NSLocalizedString("LocalDevVPN is connected.", comment: ""))
+                    Text(isBuiltInHost ? "Loopback is connected." : NSLocalizedString("LocalDevVPN is connected.", comment: ""))
                         .font(.footnote)
                         .foregroundColor(.secondary)
                 }
@@ -420,7 +435,7 @@ private struct LocalDevVPNStep: View {
                         }
                         .multilineTextAlignment(.center)
 
-                        if !isInstalled {
+                        if !isInstalled && !isBuiltInHost {
                             SwiftUI.Button(action: {
                                 UIApplication.shared.open(appStoreURL)
                             }) {
@@ -505,6 +520,13 @@ private struct LocalDevVPNStep: View {
         checkStatus()
         if isConnected {
             errorMessage = nil
+            return
+        }
+
+        if isBuiltInHost {
+            // Kixou Control: nothing to open for the loopback; WireGuard is
+            // managed by the user. Explain what to turn on instead.
+            errorMessage = NSLocalizedString("Loopback isn't on yet. Turn on Loopback in WireGuard, then verify again.", comment: "")
             return
         }
 

@@ -754,7 +754,8 @@ struct DiagnosticSuite: Decodable, Identifiable {
     var status: String?
     var details: [DiagnosticDetail] = []
 
-    var id: String { title ?? UUID().uuidString }
+    // Stable id: a fresh UUID on every read broke ForEach identity.
+    var id: String { title ?? details.first?.name ?? "suite" }
 }
 
 struct DiagnosticsReport: Decodable {

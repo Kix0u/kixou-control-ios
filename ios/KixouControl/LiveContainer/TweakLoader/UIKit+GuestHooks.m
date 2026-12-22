@@ -242,10 +242,16 @@ void LCOpenWebPage(NSString* webPageUrlString, NSString* originalUrl) {
 }
 
 void LCOpenSideStoreURL(NSURL* sidestoreUrl) {
+    // Kixou Control: don't switch to a SideStore this build doesn't carry, and
+    // stop once the switch is requested (the process is about to be killed).
+    if (!NSUserDefaults.sideStoreExist) {
+        return;
+    }
     if ([NSUserDefaults.lcUserDefaults boolForKey:@"LCSwitchAppWithoutAsking"]) {
         [NSUserDefaults.lcUserDefaults setObject:sidestoreUrl.absoluteString forKey:@"launchAppUrlScheme"];
         [NSUserDefaults.lcUserDefaults setObject:@"builtinSideStore" forKey:@"selected"];
         [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
+        return;
     }
     NSString *message = [@"lc.guestTweak.appSwitchTip %@" localizeWithFormat:@"SideStore"];
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];

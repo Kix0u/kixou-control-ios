@@ -1163,6 +1163,19 @@ final class DeviceConnection {
 
     // MARK: Installed apps (installation_proxy over RSD)
 
+    /// Frees an `installation_proxy_get_apps` reply: each plist it holds, then
+    /// the outer `plist_t` array itself (a `Box<[plist_t]>`, released through
+    /// `idevice_data_free` as in `installedAppPlists`).
+    private func freeInstalledAppArray(result: UnsafeMutableRawPointer,
+                                       apps: UnsafeMutablePointer<plist_t?>,
+                                       count: Int) {
+        for i in 0..<count {
+            if let app = apps[i] { plist_free(app) }
+        }
+        idevice_data_free(result.assumingMemoryBound(to: UInt8.self),
+                          UInt(count * MemoryLayout<plist_t?>.stride))
+    }
+
     /// Installed apps as log lines. `applicationType` nil = all.
     func listApps(applicationType: String? = nil) throws -> [String] {
         guard let adapter, let handshake else { throw fail("not connected") }
@@ -1186,6 +1199,7 @@ final class DeviceConnection {
         guard let result, count > 0 else { return [] }
 
         let apps = result.assumingMemoryBound(to: plist_t?.self)
+        defer { freeInstalledAppArray(result: result, apps: apps, count: count) }
         var out: [String] = []
         out.reserveCapacity(count)
         for i in 0..<count {
@@ -1197,9 +1211,7 @@ final class DeviceConnection {
             if let name { line += "  \"\(name)\"" }
             if let version { line += "  v\(version)" }
             out.append(line)
-            if let appPlist { plist_free(appPlist) }
         }
-        // The outer plist_t array has no exposed free: a tiny per-call leak.
         return out
     }
 
@@ -1237,6 +1249,7 @@ final class DeviceConnection {
         guard let result, count > 0 else { return [] }
 
         let apps = result.assumingMemoryBound(to: plist_t?.self)
+        defer { freeInstalledAppArray(result: result, apps: apps, count: count) }
         var out: [InstalledApp] = []
         out.reserveCapacity(count)
         for i in 0..<count {
@@ -1245,7 +1258,6 @@ final class DeviceConnection {
                 out.append(InstalledApp(bundleID: bid,
                                         displayName: plistString(appPlist, "CFBundleDisplayName")))
             }
-            if let appPlist { plist_free(appPlist) }
         }
         return out
     }
@@ -1343,6 +1355,7 @@ final class DeviceConnection {
         guard let result, count > 0 else { return nil }
 
         let apps = result.assumingMemoryBound(to: plist_t?.self)
+        defer { freeInstalledAppArray(result: result, apps: apps, count: count) }
         var byName: String?
         var exact: String?
         var suffixed: String?
@@ -1355,7 +1368,6 @@ final class DeviceConnection {
                 if bid == bundleIDBase { exact = bid }
                 else if bid.hasPrefix(bundleIDBase + ".") { suffixed = bid }
             }
-            if let appPlist { plist_free(appPlist) }
         }
         return byName ?? exact ?? suffixed
     }
@@ -1417,8 +1429,8 @@ final class DeviceConnection {
 
         let uploadStart = Date()
         let uploaded = try uploadBundle(bundlePath, to: remoteRoot, prestaged: prestaged)
-        let reusedNote = prestaged == nil ? "" : String(format: "; %d unchanged files were staged ahead", uploaded.reused)
-        Engine.shared.log(String(format: "Uploaded %d files (%.1f MB) in %.2f s%@.",
+        let reusedNote = prestaged == nil ? "" : String(format: "; %ld unchanged files were staged ahead", uploaded.reused)
+        Engine.shared.log(String(format: "Uploaded %ld files (%.1f MB) in %.2f s%@.",
                                  uploaded.files, Double(uploaded.bytes) / 1_048_576,
                                  Date().timeIntervalSince(uploadStart), reusedNote))
 
@@ -1582,13 +1594,13 @@ final class DeviceConnection {
             DispatchQueue.global(qos: .userInitiated).async(group: lanes) {
                 for (index, file) in files.enumerated() where index % clients.count == lane {
                     var info = AfcFileInfo()
+                    defer { afc_file_info_free(&info) }
                     let error = "\(root)/\(file.relative)".withCString { afc_get_file_info(clients[lane], $0, &info) }
                     let present: Bool
                     if self.ffiError(error, "") != nil {
                         present = false
                     } else {
                         present = Int(info.size) == file.size
-                        afc_file_info_free(&info)
                     }
                     if !present {
                         lock.lock()
@@ -1895,13 +1907,15 @@ final class DeviceConnection {
     /// The file at `remotePath`, or nil if there's none. Any other failure throws.
     private func readIfPresent(_ afc: OpaquePointer, remotePath: String) throws -> Data? {
         var info = AfcFileInfo()
+        // Free what the call filled in, on every path (null pointers are safe):
+        // the struct starts zeroed, so an error leaves nothing to free.
+        defer { afc_file_info_free(&info) }
         if let error = ffiError(remotePath.withCString { afc_get_file_info(afc, $0, &info) },
                                 "afc_get_file_info(\(remotePath)) failed") {
             // AFC error 106, sub-code 8: ObjectNotFound.
             if error.code == 106 && error.subCode == 8 { return nil }
             throw error
         }
-        afc_file_info_free(&info)
 
         var rfile: OpaquePointer?
         try check(remotePath.withCString { afc_file_open(afc, $0, AfcRdOnly, &rfile) },

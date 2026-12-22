@@ -2,6 +2,13 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
+/// `value` as a 0–100 percentage. The progress crosses process boundaries, so a
+/// NaN or out-of-range value shows 0% or 100% instead of trapping.
+private func percentInt(_ value: Double) -> Int {
+    guard value.isFinite else { return 0 }
+    return Int(min(max(value, 0), 1) * 100)
+}
+
 /// Draws `InstallActivityAttributes`: an install's step and percentage in the
 /// Dynamic Island and on the Lock Screen while Control Center is in the
 /// background, or, in orange, what the install needs from the user, or, in
@@ -235,7 +242,7 @@ private struct Percent: View {
     var font: Font
 
     var body: some View {
-        Text("\(Int(state.progress * 100))%")
+        Text("\(percentInt(state.progress))%")
             .font(font.monospacedDigit())
             .foregroundStyle(state.stage == .running ? .white : state.stage.tint)
             .lineLimit(1)

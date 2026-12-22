@@ -58,8 +58,24 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
         // replacing or requesting one on the portal could revoke it or create a
         // second certificate for the same Apple ID.
         if UserDefaults.standard.bool(forKey: "KixouControlCertificateInUse"), let activeCert = activeCert {
-            debugLog("[CertificateProvisioningFlow] Control Center's certificate is in use (serial: \(activeCert.serialNumber)). Bypassing portal fetch, revocation and creation.")
-            return activeCert
+            // Kixou Control: only reuse it when it belongs to the Apple ID's
+            // team; signing with another team's certificate fails with
+            // obscure profile errors. The isCustomCert branch below accepts
+            // any foreign certificate, so stop here with a clear message
+            // instead of falling through.
+            let matchesTeam: Bool
+            if let data = activeCert.data {
+                let details = parseCertificate(derData: data)
+                matchesTeam = details.subject.contains(team.identifier) || details.issuer.contains(team.identifier)
+            } else {
+                matchesTeam = true
+            }
+            if matchesTeam {
+                debugLog("[CertificateProvisioningFlow] Control Center's certificate is in use (serial: \(activeCert.serialNumber)). Bypassing portal fetch, revocation and creation.")
+                return activeCert
+            }
+            debugLog("[CertificateProvisioningFlow] Control Center's certificate (serial: \(activeCert.serialNumber)) isn't for team '\(team.identifier)'; not using it for this sign-in.")
+            throw OperationError.signingCertificateTeamMismatch(teamID: team.identifier)
         }
         
         let isCustomCert = activeCert?.data.map { data in

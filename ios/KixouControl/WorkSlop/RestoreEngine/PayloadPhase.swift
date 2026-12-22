@@ -34,7 +34,7 @@ enum PayloadPhase {
             progress(RestoreProgress(phase: .payload, fraction: fraction, message: message))
         }
 
-        report(0.05, "Building tweak payload…")
+        report(0.05, "Construction du payload des tweaks…")
         let built = PayloadBuilder.build(staged: request.stagedFeatureIDs)
         if isCancelled() { throw RestoreError.cancelled }
         guard !built.files.isEmpty else { throw RestoreError.nothingStaged }
@@ -62,7 +62,7 @@ enum PayloadPhase {
         let data = try JSONEncoder().encode(entries)
         try data.write(to: manifestURL)
 
-        report(1.0, "Payload ready: \(entries.count) files.")
+        report(1.0, "Payload prêt : \(entries.count) fichier\(entries.count > 1 ? "s" : "").")
         return Result(stagingDir: dir, manifestURL: manifestURL, entries: entries, warnings: built.warnings)
     }
 }

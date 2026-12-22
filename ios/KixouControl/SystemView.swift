@@ -426,7 +426,7 @@ struct SystemView: View {
         } footer: {
             Text(status.configured
                  ? "Les alertes du PC arrivent même quand l'app est en arrière-plan."
-                 : "Ajoute les variables KIXOU_APNS_* côté PC pour activer les notifications distantes.")
+                 : "Ajoutez les variables KIXOU_APNS_* côté PC pour activer les notifications distantes.")
         }
     }
 

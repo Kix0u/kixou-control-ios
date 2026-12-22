@@ -98,7 +98,7 @@ final class LaunchArtworkModel: ObservableObject {
         defer { busy = false }
         do {
             guard let data = try await item.loadTransferable(type: Data.self), data.count <= LaunchArtworkImages.maximumPhoto else {
-                throw CustomizationFailure("Cette image est inutilisable. Choisis une autre image.")
+                throw CustomizationFailure("Cette image est inutilisable. Choisissez une autre image.")
             }
             let width = state.width
             let height = state.height
@@ -129,7 +129,7 @@ final class LaunchArtworkModel: ObservableObject {
                 authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
             }
             guard authorization == .authorized || authorization == .limited else {
-                throw CustomizationFailure("Autorise KixouControl à ajouter des photos dans Réglages, puis réessaie.")
+                throw CustomizationFailure("Autorisez KixouControl à ajouter des photos dans Réglages, puis réessayez.")
             }
             try await PHPhotoLibrary.shared().performChanges {
                 let request = PHAssetCreationRequest.forAsset()
@@ -152,7 +152,7 @@ final class LaunchArtworkModel: ObservableObject {
             self.draft = nil
             state = try await store.state(app)
             preview = state?.preview
-            message = "Image de lancement enregistrée. Ferme puis rouvre l'app pour la voir."
+            message = "Image de lancement enregistrée. Fermez puis rouvrez l'app pour la voir."
         } catch {
             message = error.localizedDescription
         }
@@ -188,7 +188,7 @@ struct LaunchArtworkView: View {
     var body: some View {
         List {
             Section {
-                Text("Remplace l'image affichée brièvement au lancement d'une app (SplashBoard). Choisis une photo : elle est recadrée aux dimensions de chaque image de lancement de l'app.")
+                Text("Remplace l'image affichée brièvement au lancement d'une app (SplashBoard). Choisissez une photo : elle est recadrée aux dimensions de chaque image de lancement de l'app.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -204,7 +204,7 @@ struct LaunchArtworkView: View {
                 }
             } else if filtered.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune image de lancement lisible. Ouvre l'app une fois, ferme-la, puis relis.")
+                    EmptyStateRow(text: "Aucune image de lancement lisible. Ouvrez l'app une fois, fermez-la, puis relisez.")
                 }
             } else {
                 Section("Applications (\(filtered.count))") {
@@ -300,7 +300,7 @@ private struct LaunchArtworkEditorView: View {
                 KITInfoRow(label: "Images", value: model.state == nil ? "—" : "\(model.state?.count ?? 0)")
                 KITInfoRow(label: "Restauration", value: (model.state?.canRestore ?? false) ? "disponible" : "aucune image modifiée")
                 if model.state?.count == 0 {
-                    KITNotice(text: "Aucune image de lancement trouvée. Ouvre l'app une fois, ferme-la, puis relis.", tone: .yellow, icon: "info.circle.fill")
+                    KITNotice(text: "Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.", tone: .yellow, icon: "info.circle.fill")
                 }
             }
             Section("Actions") {
@@ -325,7 +325,7 @@ private struct LaunchArtworkEditorView: View {
                 }
                 .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
                 if model.draft != nil {
-                    KITNotice(text: "Nouvelle image prête. Applique-la pour remplacer les images de lancement de l'app.", tone: .purple, icon: "photo.badge.checkmark")
+                    KITNotice(text: "Nouvelle image prête. Appliquez-la pour remplacer les images de lancement de l'app.", tone: .purple, icon: "photo.badge.checkmark")
                     Button {
                         KixouHaptics.tap()
                         asksApply = true
@@ -357,7 +357,7 @@ private struct LaunchArtworkEditorView: View {
                 .disabled(model.busy)
             }
             Section {
-                Text("L'image est affichée brièvement pendant l'ouverture de l'app. Ferme l'app ciblée avant d'appliquer.")
+                Text("L'image est affichée brièvement pendant l'ouverture de l'app. Fermez l'app ciblée avant d'appliquer.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

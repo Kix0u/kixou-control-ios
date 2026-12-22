@@ -88,7 +88,7 @@ struct LiveContainerView: View {
             } header: {
                 Text("SideStore intégré")
             } footer: {
-                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous lui est fourni au lancement ; sinon, connecte-toi avec ton identifiant Apple pour qu'il crée le sien. Pour revenir à Control Center, force sa fermeture puis rouvre-le.")
+                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous lui est fourni au lancement ; sinon, connectez-vous avec votre identifiant Apple pour qu'il crée le sien. Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
             }
         }
     }
@@ -151,9 +151,9 @@ struct LiveContainerView: View {
     /// Explique le rôle du certificat choisi pour les apps invitées et SideStore.
     private var certificateFooter: String {
         if LiveContainerStore.hasBuiltInSideStore {
-            return "Choisis un certificat importé ou importe un .p12 seul, avec ou sans profil : il signe les apps invitées et le SideStore intégré s'en sert à son lancement. La sélection est enregistrée tout de suite pour les deux ; « Utiliser le certificat de SideStore (intégré) » reprend celui du SideStore."
+            return "Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées et le SideStore intégré s'en sert à son lancement. La sélection est enregistrée tout de suite pour les deux. « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt ci-dessus ; « Utiliser le certificat de SideStore (intégré) » reprend celui que SideStore a créé dans son Keychain."
         }
-        return "Choisis un certificat importé ou importe un .p12 seul, avec ou sans profil : il signe les apps invitées. La sélection est enregistrée tout de suite pour LiveContainer."
+        return "Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées. La sélection est enregistrée tout de suite pour LiveContainer ; « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt."
     }
 
     @ViewBuilder
@@ -173,7 +173,7 @@ struct LiveContainerView: View {
                 }
             }
         case .missing:
-            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importe un fichier .p12 seul ou un certificat avec son profil : il est enregistré tout de suite pour LiveContainer\(LiveContainerStore.hasBuiltInSideStore ? " et le SideStore intégré" : "").")
+            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importez un fichier .p12 seul ou un certificat avec son profil : il est enregistré tout de suite pour LiveContainer\(LiveContainerStore.hasBuiltInSideStore ? " et le SideStore intégré" : "").")
         case .mismatch(let team, let expected):
             SideMessageCard(text: "Le certificat enregistré appartient à l'équipe \(team), pas à celle de Control Center (\(expected)).")
         }
@@ -183,7 +183,7 @@ struct LiveContainerView: View {
     private var appsSection: some View {
         Section {
             if store.apps.isEmpty {
-                Text("Aucune app invitée. Importe un fichier .ipa non chiffré pour le lancer sans l'installer.")
+                Text("Aucune app invitée. Importez un fichier .ipa non chiffré pour le lancer sans l'installer.")
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.secondary)
             } else {
@@ -213,7 +213,7 @@ struct LiveContainerView: View {
     @ViewBuilder
     private var helpSection: some View {
         Section {
-            Text("L'app invitée s'exécute à la place de Control Center, avec son propre stockage. Pour revenir à Control Center, force sa fermeture dans le sélecteur d'apps puis rouvre-le.")
+            Text("L'app invitée s'exécute à la place de Control Center, avec son propre stockage. Pour revenir à Control Center, forcez sa fermeture dans le sélecteur d'apps puis rouvrez-le.")
                 .font(.subheadline)
                 .foregroundStyle(KixouTheme.secondary)
             Text("Les apps invitées tournent sans JIT, signées avec le certificat enregistré. Les apps 32 bits, chiffrées ou achetées sur l'App Store ne sont pas prises en charge.")
@@ -361,7 +361,7 @@ struct LiveContainerAppDetailView: View {
         case .ready:
             return "L'app est signée avec le certificat enregistré quand sa signature n'est plus valide."
         case .missing:
-            return "Enregistre un certificat dans la section Certificat pour lancer ou ré-signer une app."
+            return "Enregistrez un certificat dans la section Certificat pour lancer ou ré-signer une app."
         case .mismatch(let team, let expected):
             return "Le certificat enregistré (équipe \(team)) n'a pas la même équipe que Control Center (\(expected))."
         }

@@ -29,6 +29,14 @@ final class CodeSignValidationFlow: @unchecked Sendable {
         context: StandaloneOperationContext? = nil
     ) async throws -> Bool {
         verboseLog("[CodeSignValidationFlow] validateAndResignIfNeeded: entering method")
+        // Kixou Control: the built-in SideStore is Control Center's framework,
+        // not an installed app. There is no "self" InstalledApp to resign, so
+        // validation would only fail and the Resign SideStore screen would
+        // have nothing to do (InstalledApp.fetchAltStore is nil).
+        if Bundle.Info.isBuiltInSideStoreHost {
+            verboseLog("[CodeSignValidationFlow] Built-in SideStore host: skipping self resign validation.")
+            return false
+        }
         guard let appBundle = ALTApplication(fileURL: Bundle.Info.activeBundleURL), 
               let provisioningProfile = appBundle.provisioningProfile else 
         {

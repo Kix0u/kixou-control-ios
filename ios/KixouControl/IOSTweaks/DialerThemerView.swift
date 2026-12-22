@@ -21,7 +21,7 @@ struct DialerThemerView: View {
             optionsSection
             applySection
             Section {
-                Text("Les images sont écrites dans Library/Caches/TelephonyUI-10 du conteneur du Téléphone, pour les six variantes par touche (mask, white, hi, bold). Ouvre ensuite l'app Téléphone et change l'apparence pour que les touches apparaissent. Ne force pas la fermeture de l'app Téléphone.")
+                Text("Les images sont écrites dans Library/Caches/TelephonyUI-10 du conteneur du Téléphone, pour les six variantes par touche (mask, white, hi, bold). Ouvrez ensuite l'app Téléphone et changez l'apparence pour que les touches apparaissent. Ne forcez pas la fermeture de l'app Téléphone.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +185,7 @@ struct DialerThemerView: View {
     private var applySection: some View {
         Section("Appliquer") {
             if !dialer.hasTheme {
-                Text("Importe d'abord un thème ZIP contenant les images de touches (mask = clair, white = sombre). Les touches sans image importée gardent leur apparence actuelle.")
+                Text("Importez d'abord un thème ZIP contenant les images de touches (mask = clair, white = sombre). Les touches sans image importée gardent leur apparence actuelle.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

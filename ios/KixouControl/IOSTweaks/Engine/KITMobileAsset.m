@@ -237,7 +237,12 @@ static NSXPCConnection * _Nullable KITMakeMachConnection(NSString *service) {
     [invocation invoke];
     void *rawResult = NULL;
     [invocation getReturnValue:&rawResult];
-    if (rawResult == NULL) return nil;
+    if (rawResult == NULL) {
+        // -init… returned nil: release the +1 reference kept for the call, or
+        // the allocated connection leaks on every failed attempt.
+        CFRelease(rawAllocated);
+        return nil;
+    }
     // +initWithMachServiceName:options: returns the same +1 object as alloc.
     return (__bridge_transfer NSXPCConnection *)rawResult;
 }

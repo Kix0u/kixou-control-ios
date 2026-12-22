@@ -135,7 +135,7 @@ enum WorkSlopText {
     static func restoreError(_ error: RestoreError) -> String {
         switch error {
         case .alreadyInFlight:
-            return "Une application est déjà en cours. Attends la fin ou annule-la : deux exécutions ne se cumulent jamais."
+            return "Une application est déjà en cours. Attendez la fin ou annulez-la : deux exécutions ne se cumulent jamais."
         case .cancelled:
             return "Exécution annulée."
         case .versionUnknown:
@@ -143,7 +143,7 @@ enum WorkSlopText {
         case .nothingStaged:
             return "Aucun tweak préparé : prépare au moins un tweak avant d'appliquer."
         case .osVersionNotSupported(let version, let build):
-            let b = (build?.isEmpty == false) ? " (build \(build!))" : ""
+            let b = (build?.isEmpty == false) ? " (build \(build ?? ""))" : ""
             return "Version non prise en charge : l'iPhone annonce iOS \(version)\(b), hors de la liste iOS 27.0 (bêtas 1–9, RC, stable) et 27.0.1. Rien n'a été appliqué."
         case .versionOutsidePartialRange(let major):
             return "La restauration partielle couvre iOS 16–26 ; l'iPhone annonce iOS \(major), qui passe par le moteur complet iOS 27."
@@ -169,13 +169,13 @@ enum WorkSlopText {
     /// `PairingStore.format(of:)`), shown in the device section note.
     static func pairingDiagnosis(_ data: Data) -> String {
         guard let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
-            return "Fichier refusé : ce n'est pas une liste de propriétés (plist). Exporte un nouveau fichier d'appairage et réessaie."
+            return "Fichier refusé : ce n'est pas une liste de propriétés (plist). Exportez un nouveau fichier de pairage et réessayez."
         }
         guard let dict = obj as? [String: Any] else {
             return "Fichier refusé : ce plist n'est pas un dictionnaire — un fichier d'appairage doit contenir des clés et des valeurs."
         }
         if dict.isEmpty {
-            return "Fichier refusé : le fichier d'appairage est vide. Exporte-le de nouveau et réessaie."
+            return "Fichier refusé : le fichier de pairage est vide. Exportez-le de nouveau et réessayez."
         }
         let hasIdentifier = (dict["identifier"] as? String)?.isEmpty == false
         let hasHostID = (dict["HostID"] as? String)?.isEmpty == false

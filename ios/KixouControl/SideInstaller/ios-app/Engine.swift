@@ -1022,7 +1022,13 @@ final class Engine {
             }
             // Never taken for a download by the next Install.
             if let path = downloadedIPAPath {
-                try? FileManager.default.removeItem(at: URL(fileURLWithPath: path).deletingLastPathComponent())
+                let container = URL(fileURLWithPath: path).deletingLastPathComponent()
+                try? FileManager.default.removeItem(at: container)
+                // A downloaded IPA unpacked for signing leaves its
+                // "<name>_extracted" folder holding only the emptied "Payload".
+                if resignedFromRelease, container.lastPathComponent == "Payload" {
+                    try? FileManager.default.removeItem(at: container.deletingLastPathComponent())
+                }
             }
             downloadedIPAPath = nil
             stopBackgroundWork()
@@ -2782,7 +2788,7 @@ final class Engine {
                     let leftOut = IPACustomizationStore.forInstall(of: ipaURL).applicable(to: ipaURL)?
                         .customization.removedFiles ?? []
                     let staged = try self.connection.prestageUnsignedBundle(ipaPath: ipa, leavingOut: leftOut)
-                    self.log(String(format: "Staged %d files signing won't change, straight from the IPA, in %.2f s.",
+                    self.log(String(format: "Staged %ld files signing won't change, straight from the IPA, in %.2f s.",
                                     staged.files.count, Date().timeIntervalSince(started)))
                     return staged
                 }
@@ -3673,7 +3679,7 @@ final class Engine {
             let data = try Self.readImport(from: url)
             let kind = PairingFileKind.of(data: data)
             guard kind.isUsable else {
-                lastError = ErrorHelp.explained(L("%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.",
+                lastError = ErrorHelp.explained(L("%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.",
                                                   url.lastPathComponent))
                 log("⛔️ Pairing import: \(lastError ?? "")")
                 return
@@ -3694,7 +3700,7 @@ final class Engine {
         }
         let kind = PairingFileKind.of(data: data)
         guard data.count <= 1 << 20, kind.isUsable else {
-            throw EngineError.message(ErrorHelp.explained(L("%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing or .plist holding this iPhone's pair record.",
+            throw EngineError.message(ErrorHelp.explained(L("%@ isn't a pairing file. Pick the file your computer made — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml holding this iPhone's pair record.",
                                                             name)))
         }
         log("Importing pairing file \(name) from Shortcuts …")
@@ -5164,7 +5170,7 @@ enum Guides {
             steps: [
                 first,
                 L("On a Mac, Windows PC or Linux box, plug this iPhone in, trust the computer, and run jitterbugpair (or “pymobiledevice3 lockdown pair”)."),
-                L("Send the file it writes — a .mobiledevicepairing or .plist — to this iPhone, by AirDrop, iCloud Drive or a cable."),
+                L("Send the file it writes — a .mobiledevicepairing, .mobiledevicepair, .plist or .xml — to this iPhone, by AirDrop, iCloud Drive or a cable."),
                 last,
             ],
             actionLabel: L("Get jitterbugpair"),

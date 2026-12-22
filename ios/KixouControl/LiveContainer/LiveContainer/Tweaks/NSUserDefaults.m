@@ -24,12 +24,12 @@ void swizzle2(Class class, SEL originalAction, Class class2, SEL swizzledAction)
     method_exchangeImplementations(class_getInstanceMethod(class, originalAction), class_getInstanceMethod(class, swizzledAction));
 }
 
-NSURL* appContainerURL = 0;
+// Kixou Control: `appContainerPath` is the only value used (by
+// CFPrefsPlistSource2); the unused NSURL built with URLWithString: was removed.
 NSString* appContainerPath = 0;
 
 void NUDGuestHooksInit(void) {
     appContainerPath = [NSString stringWithUTF8String:getenv("HOME")];
-    appContainerURL = [NSURL URLWithString:appContainerPath];
     
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wundeclared-selector"

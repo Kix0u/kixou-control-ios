@@ -268,16 +268,39 @@ final class SigningIdentityStore {
         }
         let id = earlier?.id ?? UUID()
         let folder = Self.folder(id)
+        let p12URL = Self.p12URL(id), profileURL = Self.profileURL(id)
+        let fm = FileManager.default
+        // What an earlier import of the same pair left, so a failure part-way
+        // puts it back instead of leaving files that don't match the Keychain.
+        let oldP12 = earlier == nil ? nil : try? Data(contentsOf: p12URL)
+        let oldProfile = earlier == nil ? nil : try? Data(contentsOf: profileURL)
+        let oldPassword = earlier == nil ? nil : Self.keychainRead(id)
+        func rollBack() {
+            if earlier == nil {
+                Self.keychainDelete(id)
+                try? fm.removeItem(at: folder)
+                return
+            }
+            // Put the earlier import back exactly as it was, including a file
+            // or Keychain item that couldn't be read before: it goes back as
+            // absent rather than as the new file next to the old password.
+            if let oldP12 { try? oldP12.write(to: p12URL, options: .atomic) }
+            else { try? fm.removeItem(at: p12URL) }
+            if let oldProfile { try? oldProfile.write(to: profileURL, options: .atomic) }
+            else { try? fm.removeItem(at: profileURL) }
+            if let oldPassword { _ = Self.keychainWrite(oldPassword, for: id) }
+            else { Self.keychainDelete(id) }
+        }
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try p12.write(to: Self.p12URL(id), options: .atomic)
-            try profile.write(to: Self.profileURL(id), options: .atomic)
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            try p12.write(to: p12URL, options: .atomic)
+            try profile.write(to: profileURL, options: .atomic)
         } catch {
-            if earlier == nil { try? FileManager.default.removeItem(at: folder) }
+            rollBack()
             throw SigningIdentityError.storage(error.localizedDescription)
         }
         if let status = Self.keychainWrite(password, for: id) {
-            if earlier == nil { try? FileManager.default.removeItem(at: folder) }
+            rollBack()
             throw SigningIdentityError.storage("Keychain error \(status)")
         }
         let entry = ImportedCertificate(id: id, info: info, added: Date())
@@ -636,11 +659,17 @@ enum SelfResign {
         return app
     }
 
+    /// Control Center's bundle IDs as published: Kixou Control's
+    /// (`com.kixou.control`) and FrizzleM's SideInstaller
+    /// (`com.frizzlem.sideinstaller`). A copy signed with an Apple ID team has
+    /// `.<team ID>` after it.
+    static let controlCenterBundleIDs = ["com.kixou.control", SideBySideManager.sideInstallerBundleID]
+
     /// True for a build of Control Center: its bundle ID as published, or with
-    /// a team ID an earlier signing added.
+    /// a team ID an earlier signing added. Kixou Control ships under its own
+    /// ID, and that is the app an update of this copy carries.
     static func isSideInstaller(bundleID: String) -> Bool {
-        let published = SideBySideManager.sideInstallerBundleID
-        return bundleID == published || bundleID.hasPrefix(published + ".")
+        controlCenterBundleIDs.contains { bundleID == $0 || bundleID.hasPrefix($0 + ".") }
     }
 
     /// Where a Control Center build signed with `info` lands. Over this copy

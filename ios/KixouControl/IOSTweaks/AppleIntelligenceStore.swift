@@ -287,7 +287,7 @@ final class AppleIntelligenceStore: ObservableObject {
         }
 
         if !ok {
-            lines.append("Aucune suppression effectuée : iOS refuse l'accès aux assets Apple Intelligence depuis cette app. Utilise le repli « langue Siri » ci-dessous.")
+            lines.append("Aucune suppression effectuée : iOS refuse l'accès aux assets Apple Intelligence depuis cette app. Utilisez le repli « langue Siri » ci-dessous.")
         }
         return (ok, lines.joined(separator: "\n"))
     }

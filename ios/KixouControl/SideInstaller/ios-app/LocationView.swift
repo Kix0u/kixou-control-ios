@@ -3,6 +3,13 @@ import MapKit
 import CoreLocation
 import UniformTypeIdentifiers
 
+/// `value` as a 0–100 percentage. Progress and shares are computed values: a
+/// NaN or out-of-range value shows 0% or 100% instead of trapping.
+private func percentInt(_ value: Double) -> Int {
+    guard value.isFinite else { return 0 }
+    return Int(min(max(value, 0), 1) * 100)
+}
+
 // MARK: - Developer disk image
 
 /// Apple's developer disk image in the two forms iOS takes it in, and where
@@ -896,7 +903,7 @@ final class LocationManager: ObservableObject {
         // Mount progress goes to the activity log only.
         var lastLogged = -1
         _ = try await engine.prepareLocationSimulation { fraction in
-            let step = Int(fraction * 4) * 25
+            let step = Int((fraction.isFinite ? min(max(fraction, 0), 1) : 0) * 4) * 25
             guard step > lastLogged else { return }
             lastLogged = step
             Engine.shared.log("DDI mount: \(step)%")
@@ -1265,7 +1272,7 @@ final class LocationManager: ObservableObject {
                 try Task.checkCancellation()
                 route = nil
                 plannedRoute = planned
-                let mapped = planned.mappedLimitShare.map { ", \(Int($0 * 100))% of limits mapped" } ?? ""
+                let mapped = planned.mappedLimitShare.map { ", \(percentInt($0))% of limits mapped" } ?? ""
                 engine.log("Location: planned a \(mode.rawValue) route over OpenStreetMap "
                            + "(\(waypoints.count) places, \(planned.points.count) points, "
                            + "\(Int(planned.distance)) m, \(Int(planned.duration)) s\(mapped)).")
@@ -1551,7 +1558,7 @@ struct LocationView: View {
     @ViewBuilder
     private var statusPill: some View {
         if let progress = manager.routeProgress {
-            StatusDot(text: L("Playing route · %d%%", Int(progress.fraction * 100)),
+            StatusDot(text: L("Playing route · %d%%", percentInt(progress.fraction)),
                        color: Theme.positive)
         } else if let simulated = manager.simulated {
             StatusDot(text: LocationManager.format(simulated),
@@ -2270,7 +2277,7 @@ struct LocationView: View {
     /// or the average pace on foot or by bike.
     private static func routeDetail(_ planned: PlannedRoute) -> String {
         if let share = planned.mappedLimitShare {
-            let percent = Int((share * 100).rounded(.down))
+            let percent = percentInt(share)
             return percent >= 100 ? L("Speed limits are mapped for all of it.")
                                   : L("Speed limits are mapped for %d%% of it; the rest is estimated.", percent)
         }

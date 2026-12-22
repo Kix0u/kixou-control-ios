@@ -104,6 +104,10 @@ private final class FramedConnection: @unchecked Sendable {
     }
 
     func receiveExactly(_ count: Int) async throws -> Data {
+        // NWConnection.receive requires a maximum length > 0; a zero-length
+        // read (e.g. an empty CODE_ERROR_REMOTE message, tlen == 1) is a
+        // no-op.
+        guard count > 0 else { return Data() }
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Data, Error>) in
             connection.receive(minimumIncompleteLength: count, maximumLength: count) { data, _, isComplete, error in
                 if let error = error {
@@ -196,7 +200,8 @@ final actor MobileBackup2Client {
     }
 
     private func receiveRaw(count: Int) async throws -> Data {
-        try await conn.receiveExactly(count)
+        guard count > 0 else { return Data() }
+        return try await conn.receiveExactly(count)
     }
 
     // MARK: connect: version exchange + hello
@@ -291,8 +296,10 @@ final actor MobileBackup2Client {
             let (name, items) = try await receiveDL()
             switch name {
             case "DLMessageUploadFiles":
-                // Overall progress lives at index 1 (mb2_set_overall_progress_from_message).
-                if items.count > 1, let p = items[1] as? NSNumber {
+                // Overall progress lives at index 2 of the items after the
+                // message name (full-array index 3), like DLMessageDownloadFiles
+                // (mb2_set_overall_progress_from_message).
+                if items.count > 2, let p = items[2] as? NSNumber {
                     progress(p.doubleValue, "Receiving backup…")
                 }
                 fileCount += try await receiveFiles(to: backupRoot, progress: progress)
@@ -315,6 +322,8 @@ final actor MobileBackup2Client {
                 try await handleRemove(items, base: backupRoot)
             case "DLMessageCopyItem":
                 try await handleCopyItem(items, base: backupRoot)
+            case "DLContentsOfDirectory":
+                try await handleListDirectory(items, base: backupRoot)
             case "DLMessageDisconnect":
                 done = true
             case "DLMessageProcessMessage":
@@ -484,6 +493,10 @@ final actor MobileBackup2Client {
                 try await handleMove(items, base: backupRoot)
             case "DLMessageRemoveFiles", "DLMessageRemoveItems":
                 try await handleRemove(items, base: backupRoot)
+            case "DLMessageCopyItem":
+                try await handleCopyItem(items, base: backupRoot)
+            case "DLContentsOfDirectory":
+                try await handleListDirectory(items, base: backupRoot)
             case "DLMessageDisconnect":
                 done = true
             case "DLMessageProcessMessage":
@@ -564,6 +577,8 @@ final actor MobileBackup2Client {
                 try await handleMove(items, base: backupRoot)
             case "DLMessageRemoveFiles", "DLMessageRemoveItems":
                 try await handleRemove(items, base: backupRoot)
+            case "DLMessageCopyItem":
+                try await handleCopyItem(items, base: backupRoot)
             case "DLMessageDisconnect":
                 done = true
             case "DLMessageProcessMessage":

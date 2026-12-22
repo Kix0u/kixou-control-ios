@@ -170,18 +170,17 @@ extension KixouAPI {
     func applyPairingURL(_ raw: String) -> Bool {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let components = URLComponents(string: trimmed),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = components.host, !host.isEmpty,
               let token = components.queryItems?.first(where: { $0.name == "token" })?.value,
               !token.isEmpty else { return false }
 
-        if let host = components.host, !host.isEmpty {
-            serverHost = host
-        }
+        serverHost = host
         if let port = components.port {
             serverPort = String(port)
         }
-        if let scheme = components.scheme?.lowercased() {
-            useHTTPS = scheme == "https"
-        }
+        useHTTPS = scheme == "https"
         apiToken = token
         applyServerSettings()
         showToast("Appareil appairé", tone: .success)

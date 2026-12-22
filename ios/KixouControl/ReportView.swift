@@ -45,7 +45,7 @@ struct ReportView: View {
                 HStack {
                     Text("Bilan")
                     Spacer()
-                    Text("baseline 115 W")
+                    Text("référence 115 W")
                         .font(.caption)
                         .foregroundStyle(KixouTheme.secondary)
                 }

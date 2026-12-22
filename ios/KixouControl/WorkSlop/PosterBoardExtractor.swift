@@ -64,6 +64,10 @@ enum PosterBoardExtractor {
         let extractDir = stagingDir
             .appendingPathComponent("tendies-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true)
+        // Every extracted file is copied into its own pb-<UUID> staging file
+        // below, so the raw extraction folder is only scratch: drop it when
+        // done instead of leaving it until the next PayloadBuilder.build.
+        defer { try? FileManager.default.removeItem(at: extractDir) }
 
         for entry in archive {
             let name = entry.path

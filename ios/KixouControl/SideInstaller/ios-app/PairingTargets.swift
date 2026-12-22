@@ -254,6 +254,14 @@ enum CompositePairingFile {
         return data
     }
 
+    /// UDID du record lockdown en cache, même quand le fichier n'est plus là.
+    /// Sert à compléter un record qui ne porte pas d'UDID (pymobiledevice3,
+    /// idevicepair) lorsqu'on le prépare sans être connecté à l'iPhone.
+    static var cachedLockdownUDID: String? {
+        let udid = UserDefaults.standard.string(forKey: udidKey)
+        return (udid?.isEmpty ?? true) ? nil : udid
+    }
+
     static func storeLockdownRecord(_ data: Data, forUDID udid: String?) throws {
         try data.write(to: PrivateStore.lockdownPairRecord, options: .atomic)
         UserDefaults.standard.set(udid ?? "", forKey: udidKey)

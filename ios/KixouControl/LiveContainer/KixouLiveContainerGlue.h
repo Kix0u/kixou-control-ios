@@ -20,9 +20,4 @@ FOUNDATION_EXPORT NSString *_Nullable KixouLCCertificateTeamID(NSData *data, NSS
 /// empty for a certificate without a team.
 FOUNDATION_EXPORT BOOL KixouLCInspectPKCS12(NSData *data, NSString *password, NSString *_Nullable *_Nullable team);
 
-/// Signs a guest app bundle (all nested Mach-O files) with the certificate
-/// stored for LiveContainer. Runs off the main thread; completion is called on
-/// the main thread.
-FOUNDATION_EXPORT void KixouLCSignAppBundle(NSURL *appURL, void (^completion)(BOOL success, NSString *_Nullable error));
-
 NS_ASSUME_NONNULL_END

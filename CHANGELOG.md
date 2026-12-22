@@ -4,6 +4,69 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-22
+
+### SideStore intégré réparé, pairage automatique et revue totale du code (4.4, build 51)
+
+- **Démarrage du SideStore intégré** (« Unable to Launch SideStore » /
+  `NSCocoaErrorDomain 134081 "Can't add the same store twice"`) :
+  `PersistentContainer.loadPersistentStores()` est idempotent (plus de second
+  ajout du même store), `DatabaseManager.start()` partage l'essai en cours et
+  l'erreur réelle (le bouton « Retry » relance vraiment au lieu de masquer
+  l'échec dans une seconde tentative concurrente), `prepareDatabase()` ne crée
+  plus les sources AltStore, apps et extensions pour l'hôte intégré (l'échec
+  venait de là : Control Center n'a ni profil AltStore ni `InstalledApp` /
+  `InstalledExtension`), et `LaunchViewController` ne démarre qu'une fois et
+  ne bascule qu'une fois vers l'interface.
+- **Certificat conservé et certificat Kixou repris** : au premier lancement en
+  hôte intégré, `AppDelegate` et `MaintenanceManager` ne déconnectent plus le
+  compte ni n'effacent le trousseau (le certificat préparé par Control Center
+  reste en place) ; `CertificateProvisioningFlow` vérifie que le certificat
+  réutilisé porte bien l'équipe attendue (nouvelle erreur
+  `signingCertificateTeamMismatch`), et `CodeSignValidationFlow` ne tente plus
+  de re-signer SideStore dans l'hôte intégré.
+- **Tunnel loopback automatique** : `LCBootstrap` appelle `si_wireguard_start()`
+  au démarrage du SideStore intégré (le SideStore embarqué ne passe pas par
+  `Engine.shared`), ce qui couvre le serveur local utilisé par l'installation.
+  L'étape d'onboarding affiche « Loopback (WireGuard) » au lieu de renvoyer
+  vers LocalDevVPN, et le dossier de sauvegarde SideStore utilise un chemin
+  stable (`com.SideStore.SideStore`).
+- **Pairage synchronisé automatiquement** : nouveau `BuiltInSideStorePairing` —
+  à l'ouverture du SideStore intégré, à chaque rafraîchissement de
+  `PairingManager` et au lancement de Control Center, les fichiers
+  `PairingFile_Lockdown.plist` / `PairingFile_RemoteRP.plist` sont copiés dans
+  `Documents/SideStore/Documents/`, les préférences SideStore reçoivent
+  `isPairingReset = false`, le protocole actif et les réglages anisette. Le
+  SideStore intégré détecte donc le pairage dès sa première étape.
+- **Import automatique du pairage** : déposer un fichier de pairage dans
+  Fichiers › Control Center (`Documents`) suffit — le plus récent candidat
+  (`.mobiledevicepairing`, `.mobiledevicepair`, `.plist`, `.xml` reconnus par
+  le contenu) est importé au lancement ou au retour dans l'app, avec empreinte
+  (taille, date, hash) pour ne jamais réimporter le même fichier ni remplacer
+  un pairage actif par un plus ancien.
+- **Export du pairage dans les paramètres** : section « Pairage » des
+  Réglages Control Center (état du fichier, état du SideStore intégré, export
+  par la feuille de partage, import, gestion du pairage) et l'onglet Pairage
+  exporte aussi le fichier (version fusionnée Lockdown + RemoteRP).
+- **Alerte de certificat LiveContainer** : un `.p12` importé seul, affiché
+  « Certificat prêt — … », n'affiche plus « Aucun certificat » : il est
+  ré-enregistré et restagé pour le SideStore intégré ; message spécifique pour
+  « Utiliser le certificat de SideStore (intégré) » ; mot de passe du
+  certificat relu depuis les réglages standard si l'App Group est absent.
+- **Mise à jour en place** : l'auto-mise à jour reconnaît Control Center
+  (`com.kixou.control` et son préfixe) au lieu de FrizzleM, les sources et
+  notes de version pointent vers Kixou, et `SigningIdentityStore.add` restaure
+  exactement l'état précédent en cas d'échec.
+- **Revue totale du code (vagues de sous-agents)** : corrections dans les 9
+  tables de langue (vouvoiement, « pairage »), les aides de pairage (liste
+  d'extensions), WorkSlop (icônes, restauration, AirFlit, transferts),
+  IOSTweaks (thèmes de clavier, MobileAsset, haptique), SideInstaller
+  (`discardDownload`, fin de plist binaire, détection `.p12`, formats `%ld`,
+  libération des `plist_t` d'`installation_proxy`, `defer` AFC), API Kixou
+  (erreurs HTTP, actions en file, Live Activity), vues Nuit/Réseau (textes
+  honnêtes), confirmations destructives et vues LiveContainer.
+- **Version** : app + widget + Live Activity **4.4** (build 51).
+
 ## 2026-12-21
 
 ### Mise à jour de Control Center : signature avec les seuls droits du profil (4.4, build 50)

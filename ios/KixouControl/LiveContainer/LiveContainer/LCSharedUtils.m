@@ -57,10 +57,14 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
     static dispatch_once_t once;
     static NSString *appGroupID = @"Unknown";
     dispatch_once(&once, ^{
-        NSArray* possibleAppGroups = @[
-            [@"group.com.SideStore.SideStore" stringByAppendingPathExtension:[self teamIdentifier]],
-            [@"group.com.rileytestut.AltStore" stringByAppendingPathExtension:[self teamIdentifier]]
-        ];
+        // Kixou Control: `teamIdentifier` can be nil (no team entitlement and
+        // the Keychain fallback failed); appending a nil extension throws.
+        NSString *team = [self teamIdentifier] ?: @"";
+        NSMutableArray<NSString *> *groups = [NSMutableArray array];
+        for (NSString *base in @[@"group.com.SideStore.SideStore", @"group.com.rileytestut.AltStore"]) {
+            [groups addObject:team.length > 0 ? [base stringByAppendingPathExtension:team] : base];
+        }
+        NSArray* possibleAppGroups = groups;
         
         // we prefer app groups with "Apps" in it, which indicate this app group is actually used by the store.
         for (NSString *group in possibleAppGroups) {
@@ -126,8 +130,15 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
 }
 
 + (NSString *)certificatePassword {
-    NSUserDefaults* nud = NSUserDefaults.lcSharedDefaults ?: NSUserDefaults.standardUserDefaults;
-    return [nud objectForKey:@"LCCertificatePassword"];
+    // Kixou Control: without a signed App Group, `saveCertificate` writes the
+    // password to the standard defaults only while `lcSharedDefaults` points
+    // at the "Unknown" suite, so an empty/missing shared value must fall back
+    // to the standard defaults (as `LCUtils.certificateData` already does).
+    id password = [NSUserDefaults.lcSharedDefaults objectForKey:@"LCCertificatePassword"];
+    if (password) {
+        return password;
+    }
+    return [NSUserDefaults.standardUserDefaults objectForKey:@"LCCertificatePassword"];
 }
 
 + (BOOL)launchToGuestAppWithClassicMode:(NSUInteger)classicMode {

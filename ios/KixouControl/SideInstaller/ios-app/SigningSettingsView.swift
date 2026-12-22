@@ -237,7 +237,8 @@ struct CertificateImportSheet: View {
     }
 
     /// Sorts the picked files into the certificate and the profile. A zip
-    /// gives both, and the password its readme names.
+    /// gives both, and the password its readme names. A file that is neither is
+    /// left out rather than replacing the .p12.
     private func take(_ urls: [URL]) {
         var unreadableZip = false
         for url in urls {
@@ -248,12 +249,19 @@ struct CertificateImportSheet: View {
                 if password.isEmpty, let named = zip.passwords.first { password = named }
                 continue
             }
-            guard let data = try? Data(contentsOf: url) else { continue }
+            guard let data = try? Data(contentsOf: url), !data.isEmpty else { continue }
             let picked = Picked(name: url.lastPathComponent, data: data)
-            if Self.isProfile(url: url, data: data) { profile = picked } else { p12 = picked }
+            if Self.isProfile(url: url, data: data) {
+                profile = picked
+            } else if Self.isP12(url: url, data: data) {
+                p12 = picked
+            }
         }
         if !urls.isEmpty {
-            error = unreadableZip ? L("That .zip doesn't hold a .p12 and a .mobileprovision.") : nil
+            // A broken .zip that came along with a usable .p12 and profile
+            // isn't worth an error.
+            error = (unreadableZip && (p12 == nil || profile == nil))
+                ? L("That .zip doesn't hold a .p12 and a .mobileprovision.") : nil
         }
     }
 
@@ -264,6 +272,16 @@ struct CertificateImportSheet: View {
         case "mobileprovision", "provisionprofile": return true
         case "p12", "pfx":                          return false
         default:                                    return data.range(of: Data("<plist".utf8)) != nil
+        }
+    }
+
+    /// A .p12 by its extension, or else by its DER archive header: a PKCS#12
+    /// file is an ASN.1 SEQUENCE (0x30), never a short text file.
+    private static func isP12(url: URL, data: Data) -> Bool {
+        switch url.pathExtension.lowercased() {
+        case "p12", "pfx":                          return true
+        case "mobileprovision", "provisionprofile": return false
+        default:                                    return data.count >= 512 && data.first == 0x30
         }
     }
 

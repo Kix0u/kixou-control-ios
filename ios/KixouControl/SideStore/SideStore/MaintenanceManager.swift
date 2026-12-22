@@ -52,6 +52,17 @@ public final class MaintenanceManager {
     }
 
     public func performMaintenanceIfNeeded() async {
+        // Kixou Control: the built-in SideStore (Control Center's framework)
+        // starts fresh: it has no old standalone install to migrate, and
+        // passes 1 and 6 would wipe the certificate staged by Control Center
+        // (Keychain.clearAll + signOut) and the anisette settings handed to it
+        // for Apple sign-in. Record them as done so they never run.
+        if Bundle.Info.isBuiltInSideStoreHost {
+            completedCounter = Self.currentMaintenanceCounter
+            debugLog("[MaintenanceManager] Built-in SideStore: skipping one-time maintenance passes.")
+            return
+        }
+
         let current = completedCounter
         guard current < Self.currentMaintenanceCounter else { return }
 

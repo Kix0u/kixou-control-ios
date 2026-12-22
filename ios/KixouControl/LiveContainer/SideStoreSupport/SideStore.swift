@@ -102,7 +102,9 @@ class RefreshHandler: NSObject, RefreshServer {
         if (sideStorePid <= 0 || getpgid(sideStorePid) <= 0) && launchContinuation == nil {
             let lcHome = String(cString:getenv("LC_HOME_PATH"))
             let sideStoreHomeURL = URL(fileURLWithPath: lcHome).appendingPathComponent("Documents/SideStore")
-            let bookmarkData = bookmarkForURL(sideStoreHomeURL)!
+            guard let bookmarkData = bookmarkForURL(sideStoreHomeURL) else {
+                throw NSError(domain: "SideStore", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unable to bookmark SideStore's home folder at \(sideStoreHomeURL.path)."])
+            }
 
             // start LiveProcess
             let extensionItem = NSExtensionItem()

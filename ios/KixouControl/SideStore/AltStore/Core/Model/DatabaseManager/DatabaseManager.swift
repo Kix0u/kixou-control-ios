@@ -32,6 +32,12 @@ public class DatabaseManager: @unchecked Sendable
     }
     
     private var startTask: Task<Void, Error>?
+
+    // Kixou Control: set when the last `start()` attempt failed. Callers that
+    // arrive before then share the failed task (and its real error) instead
+    // of starting a second attempt; only a call made after the failure — the
+    // Retry button — starts one.
+    private var startFailed = false
     
     private let coordinator = NSFileCoordinator()
     private let coordinatorQueue = OperationQueue()
@@ -93,21 +99,35 @@ public class DatabaseManager: @unchecked Sendable
     public func start() async throws
     {
         if self.isStarted { return }
-        
-        let task = self.lock.withLock {
-            if let startTask { return startTask }
-            let task = Task<Void, Error>.detached(priority: .userInitiated) { try await self.performStart() }
+
+        // Kixou Control: every caller that calls `start()` while an attempt is
+        // running (or right after it failed) waits for that same attempt and
+        // gets its real error. Before, the first caller to catch the error
+        // cleared `startTask`, so the next one (LaunchViewController racing
+        // AppDelegate) started a second attempt and re-added the already
+        // loaded store: the alert then said "Can't add the same store twice"
+        // instead of the first error. Only a call made after the failure —
+        // the Retry button — starts another attempt, and
+        // `loadPersistentStores()` now tolerates the store already being there.
+        let task = self.lock.withLock { () -> Task<Void, Error> in
+            if let startTask, !self.startFailed { return startTask }
+
+            self.startFailed = false
+            let task = Task<Void, Error>.detached(priority: .userInitiated) { [weak self] in
+                guard let self = self else { throw CancellationError() }
+                do {
+                    try await self.performStart()
+                    self.lock.withLock { self._isStarted = true }
+                } catch {
+                    self.lock.withLock { self.startFailed = true }
+                    throw error
+                }
+            }
             self.startTask = task
             return task
         }
-        
-        do {
-            try await task.value
-            self.lock.withLock { self._isStarted = true }
-        } catch {
-            self.lock.withLock { self.startTask = nil }
-            throw error
-        }
+
+        try await task.value
     }
 
 
@@ -199,20 +219,22 @@ public class DatabaseManager: @unchecked Sendable
         return activeTeam
     }
 
+    /// Kixou Control: true when this SideStore runs inside another app's
+    /// process — here Control Center's built-in SideStore
+    /// (`Frameworks/SideStoreApp.framework`). SideStoreSupport's hooks then
+    /// report Control Center (`com.kixou.control`) as the active bundle and
+    /// `com.kdt.livecontainer` as the store app ID, so the two differ. In a
+    /// standalone SideStore they are both `com.SideStore.SideStore`.
+    private var isBuiltInSideStoreHost: Bool {
+        return Bundle.Info.isBuiltInSideStoreHost
+    }
+
     private func prepareDatabase() async throws
     {
         guard !Bundle.isAppExtension() else { return }
         
         let context = self.persistentContainer.newBackgroundContext()
         try await context.perform {
-            guard let localAppBundle = ALTApplication(fileURL: Bundle.Info.activeBundleURL) else { return }
-            
-            #if !targetEnvironment(simulator)
-            guard localAppBundle.provisioningProfile != nil else {
-                throw ALTError(.invalidApp)
-            }
-            #endif
-            
             let altStoreSource: Source
             
             if let source = Source.first(satisfying: NSPredicate(format: "%K == %@", #keyPath(Source.identifier), Source.altStoreIdentifier), in: context)
@@ -227,8 +249,32 @@ public class DatabaseManager: @unchecked Sendable
             // Make sure to always update source URL to be current.
             try! altStoreSource.setSourceURL(Source.altStoreSourceURL)
             
+            // Kixou Control: the built-in SideStore is Control Center's
+            // framework, not a SideStore installation. Registering the "self"
+            // app below would describe Control Center: it requires a
+            // provisioning profile on Control Center and on every app
+            // extension (an extension without one threw "The app extension is
+            // missing a valid provisioning profile.", after which the next
+            // `start()` failed with "Can't add the same store twice"), and
+            // caching a copy of the host bundle serves no purpose. The
+            // AltStore source above is all this database needs to start;
+            // installed apps and accounts are reconciled as usual afterwards.
+            if self.isBuiltInSideStoreHost
+            {
+                try context.save()
+                return
+            }
+
+            guard let localAppBundle = ALTApplication(fileURL: Bundle.Info.activeBundleURL) else { return }
+
+            #if !targetEnvironment(simulator)
+            guard localAppBundle.provisioningProfile != nil else {
+                throw ALTError(.invalidApp)
+            }
+            #endif
+
             let storeApp: StoreApp
-            
+
             if let app = StoreApp.first(satisfying: NSPredicate(format: "%K == %@", #keyPath(StoreApp.bundleIdentifier), StoreApp.altstoreAppID), in: context)
             {
                 storeApp = app

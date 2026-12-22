@@ -37,11 +37,11 @@ struct GestaltFieldsView: View {
         List {
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun document chargé. Ouvre les préréglages pour lire l'appareil ou importer un plist.")
+                    EmptyStateRow(text: "Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist.")
                 }
             } else {
                 Section {
-                    Text("Modifie les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil.")
+                    Text("Modifiez les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil.")
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -54,7 +54,7 @@ struct GestaltFieldsView: View {
                     Text("Champs CacheExtra (\(gestalt.working?.extra.count ?? 0) clés)")
                 } footer: {
                     if gestalt.changeCount > 0 {
-                        Text("\(gestalt.changeCount) modification(s) en attente. Applique depuis les préréglages ou l'écran Modifications.")
+                        Text("\(gestalt.changeCount) modification(s) en attente. Appliquez depuis les préréglages ou l'écran Modifications.")
                     } else if allKeys.count > 400 {
                         Text("Affichage limité aux 400 premiers champs (\(allKeys.count) au total). Précise la recherche.")
                     }

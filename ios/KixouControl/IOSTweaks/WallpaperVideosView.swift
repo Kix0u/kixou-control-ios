@@ -15,7 +15,7 @@ final class WallpaperVideosStore: ObservableObject {
     func addVideo(_ url: URL, ignoreLimit: Bool) async -> String? {
         guard videos.count < WallpaperVideos.maximumVideos else {
             try? FileManager.default.removeItem(at: url)
-            return "Tu peux ajouter jusqu'à \(WallpaperVideos.maximumVideos) vidéos."
+            return "Vous pouvez ajouter jusqu'à \(WallpaperVideos.maximumVideos) vidéos."
         }
         let limit = ignoreLimit ? WallpaperVideos.extendedDuration : WallpaperVideos.maximumDuration
         let duration: Double
@@ -92,27 +92,27 @@ final class WallpaperVideosStore: ObservableObject {
             if apply {
                 progress = "Application…"
                 guard !pbContainerPath.isEmpty else {
-                    message = "Paquet enregistré. Recherche le conteneur PosterBoard puis applique-le dans Wallpapers PosterBoard."
+                    message = "Paquet enregistré. Recherchez le conteneur PosterBoard puis appliquez-le dans Wallpapers PosterBoard."
                     await discardQueuedVideos(selected)
                     return false
                 }
                 let ok = await poster.apply([pack], pbContainerPath: pbContainerPath)
                 if ok {
-                    message = "Wallpaper vidéo ajouté. Ouvre la galerie de wallpapers pour le choisir. S'il n'apparaît pas, fais Clear Collections puis redémarre PosterBoard ou fais un respring."
+                    message = "Wallpaper vidéo ajouté. Ouvrez la galerie de wallpapers pour le choisir. S'il n'apparaît pas, faites Clear Collections puis redémarrez PosterBoard ou faites un respring."
                 } else {
-                    message = "Le paquet est enregistré dans Wallpapers PosterBoard. Applique-le depuis cet écran. Si l'ajout échoue, fais Clear Collections puis réessaie."
+                    message = "Le paquet est enregistré dans Wallpapers PosterBoard. Appliquez-le depuis cet écran. Si l'ajout échoue, faites Clear Collections puis réessayez."
                 }
                 await discardQueuedVideos(selected)
                 return ok
             }
-            message = "Wallpaper vidéo enregistré dans la liste Wallpapers PosterBoard. Applique-le quand tu veux."
+            message = "Wallpaper vidéo enregistré dans la liste Wallpapers PosterBoard. Appliquez-le quand vous voulez."
             await discardQueuedVideos(selected)
             return false
         } catch is CancellationError {
             if imported { await discardQueuedVideos(selected) }
             return false
         } catch {
-            message = error.localizedDescription + (imported ? "\n\nLe paquet est enregistré. Applique-le depuis Wallpapers PosterBoard après un Clear Collections." : "")
+            message = error.localizedDescription + (imported ? "\n\nLe paquet est enregistré. Appliquez-le depuis Wallpapers PosterBoard après un Clear Collections." : "")
             if imported { await discardQueuedVideos(selected) }
             return false
         }
@@ -143,7 +143,7 @@ struct WallpaperVideosView: View {
     var body: some View {
         List {
             Section {
-                Text("Choisis jusqu'à \(WallpaperVideos.maximumVideos) vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.")
+                Text("Choisissez jusqu'à \(WallpaperVideos.maximumVideos) vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -171,7 +171,7 @@ struct WallpaperVideosView: View {
 
             if model.videos.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune vidéo choisie. Ajoute une vidéo pour créer un wallpaper animé.")
+                    EmptyStateRow(text: "Aucune vidéo choisie. Ajoutez une vidéo pour créer un wallpaper animé.")
                 }
             } else {
                 Section("Vidéos sélectionnées") {
@@ -220,7 +220,7 @@ struct WallpaperVideosView: View {
                 }
                 .disabled(model.videos.isEmpty || model.busy || loading)
                 if locator.pbHash.isEmpty {
-                    KITNotice(text: "Conteneur PosterBoard introuvable. Tu peux créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur.", tone: .yellow, icon: "info.circle.fill")
+                    KITNotice(text: "Conteneur PosterBoard introuvable. Vous pouvez créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur.", tone: .yellow, icon: "info.circle.fill")
                 }
                 if model.busy || poster.isBusy {
                     HStack(spacing: 8) {
@@ -262,7 +262,7 @@ struct WallpaperVideosView: View {
             Button("Plus tard", role: .cancel) {}
             Button("Ouvrir PosterBoard") { poster.openPosterBoard() }
         } message: {
-            Text("PosterBoard va s'ouvrir. Force sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour.")
+            Text("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour.")
         }
         .task {
             if locator.pbHash.isEmpty && !locator.isFetching { await locator.refresh() }

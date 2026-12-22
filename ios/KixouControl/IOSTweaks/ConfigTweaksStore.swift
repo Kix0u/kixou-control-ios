@@ -34,7 +34,7 @@ final class ConfigTweaksStore: ObservableObject {
             let fm = FileManager.default
             _ = KITAccess.shared.grant(profiles)
             guard KITAccess.shared.grant(profiles) || fm.isReadableFile(atPath: profiles) else {
-                return .failure(KITFailure("Accès refusé au dossier ConfigurationProfiles. Vérifie la version d'iOS et la signature de l'App Group."))
+                return .failure(KITFailure("Accès refusé au dossier ConfigurationProfiles. Vérifiez la version d'iOS et la signature de l'App Group."))
             }
             var footnote = ""
             var supervised = false
@@ -74,7 +74,7 @@ final class ConfigTweaksStore: ObservableObject {
     func apply() async {
         guard !isBusy else { return }
         guard footnote.count <= 256, !footnote.contains(where: { $0.isNewline }) else {
-            message = "Utilise une seule ligne de 256 caractères maximum pour la note d'écran verrouillé."
+            message = "Utilisez une seule ligne de 256 caractères maximum pour la note d'écran verrouillé."
             return
         }
         isBusy = true
@@ -93,8 +93,16 @@ final class ConfigTweaksStore: ObservableObject {
             }
             do {
                 // Footnote file (only created when a footnote is set or the file already exists).
+                // Keep every existing key: only LockScreenFootnote is ours.
                 if !text.isEmpty || fm.fileExists(atPath: shared) {
-                    let footnoteDict: [String: Any] = ["LockScreenFootnote": text]
+                    var footnoteDict: [String: Any] = [:]
+                    if let data = fm.contents(atPath: shared) {
+                        guard let existing = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
+                            throw KITFailure("Le fichier SharedDeviceConfiguration.plist est illisible.")
+                        }
+                        footnoteDict = existing
+                    }
+                    footnoteDict["LockScreenFootnote"] = text
                     let footnoteData = try PropertyListSerialization.data(fromPropertyList: footnoteDict, format: .binary, options: 0)
                     try footnoteData.write(to: URL(fileURLWithPath: shared), options: .atomic)
                 }
@@ -127,7 +135,7 @@ final class ConfigTweaksStore: ObservableObject {
         case .success:
             KixouHaptics.success()
             shouldRespring = true
-            message = "Réglages de configuration appliqués. Si rien ne change, fais un respring ou redémarre."
+            message = "Réglages de configuration appliqués. Si rien ne change, faites un respring ou redémarrez."
             TweakLogStore.shared.log("[config] réglages appliqués (footnote=\(text.isEmpty ? "vide" : "définie"), supervision=\(isSupervised))")
         case .failure(let error):
             message = "Échec de l'application : \(error.localizedDescription)"

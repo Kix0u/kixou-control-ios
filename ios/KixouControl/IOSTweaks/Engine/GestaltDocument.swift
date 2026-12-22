@@ -218,10 +218,12 @@ struct GestaltDocument: @unchecked Sendable {
     }
     func matches(_ other: Self) -> Bool { Self.valuesEqual(root, other.root) }
 
+    /// Both documents must carry the device identity keys and agree on them:
+    /// a plist with neither key is not proof that it belongs to this device.
     func matchesIdentity(_ other: Self) -> Bool {
         let identityKeys = ["re6Zb+zwFKJNlkQTUeT+/w", "VasUgeSzVyHdB27g2XpN0g"]
         for key in identityKeys {
-            if let a = extra[key] as? String, let b = other.extra[key] as? String, a != b { return false }
+            guard let a = extra[key] as? String, let b = other.extra[key] as? String, a == b else { return false }
         }
         return true
     }

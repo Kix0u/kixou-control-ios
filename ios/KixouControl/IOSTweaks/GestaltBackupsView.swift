@@ -73,7 +73,7 @@ struct GestaltBackupsView: View {
                 pendingHardware = nil
             }
         } message: {
-            Text("Seuls le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde sont restaurés. Les réglages IA et région sont conservés. Redémarre puis teste Face ID et la dictée.")
+            Text("Seuls le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde sont restaurés. Les réglages IA et région sont conservés. Redémarrez puis testez Face ID et la dictée.")
         }
         .alert("Restaurer l'identité matérielle depuis ce plist local ?", isPresented: $showLocalHardwareConfirm) {
             Button("Annuler", role: .cancel) {}
@@ -81,7 +81,7 @@ struct GestaltBackupsView: View {
                 Task { await gestalt.restoreHardwareIdentityFromLocal() }
             }
         } message: {
-            Text("Le plist local doit contenir l'identité matérielle réelle de cet appareil (type de produit, carte, CPU, numéro de modèle). Seuls ces quatre champs sont réécrits ; IA, Siri et région sont conservés. Redémarre ensuite.")
+            Text("Le plist local doit contenir l'identité matérielle réelle de cet appareil (type de produit, carte, CPU, numéro de modèle). Seuls ces quatre champs sont réécrits ; IA, Siri et région sont conservés. Redémarrez ensuite.")
         }
     }
 
@@ -103,10 +103,10 @@ struct GestaltBackupsView: View {
                 Label("Rafraîchir", systemImage: "arrow.clockwise")
             }
             if gestalt.changeCount > 0 {
-                KITNotice(text: "Des modifications sont en attente. Applique-les ou annule-les avant de restaurer.", tone: .orange)
+                KITNotice(text: "Des modifications sont en attente. Appliquez-les ou annulez-les avant de restaurer.", tone: .orange)
             }
             if !gestalt.hasDocument {
-                KITNotice(text: "Lis d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil.", tone: .yellow, icon: "info.circle.fill")
+                KITNotice(text: "Lisez d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil.", tone: .yellow, icon: "info.circle.fill")
             }
         } header: {
             HStack(spacing: 6) {

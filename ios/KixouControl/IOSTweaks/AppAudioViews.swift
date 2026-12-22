@@ -245,7 +245,7 @@ final class AppSoundModel: ObservableObject {
 
     func openApp(_ app: LaunchArtworkApp) {
         if !KITOpenApplication(app.id) {
-            message = "L'app n'a pas pu être ouverte. Ouvre-la manuellement."
+            message = "L'app n'a pas pu être ouverte. Ouvrez-la manuellement."
         }
     }
 }
@@ -300,7 +300,7 @@ struct AppAudioLibraryView: View {
                 }
             }
             Section {
-                Text("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Tu peux quand même ouvrir l'app pour créer un son personnalisé avec son nom exact.")
+                Text("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Vous pouvez quand même ouvrir l'app pour créer un son personnalisé avec son nom exact.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -331,7 +331,7 @@ struct AppAudioLibraryView: View {
                 }
             }
             Section {
-                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importe un son du même format, de la même fréquence et du même nombre de canaux.")
+                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importez un son du même format, de la même fréquence et du même nombre de canaux.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -421,7 +421,7 @@ private struct AppSoundFilesView: View {
                 }
             }
             Section {
-                Text("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisis son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisis un audio. Le son est écrit dans Library/Sounds.")
+                Text("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisissez son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisissez un audio. Le son est écrit dans Library/Sounds.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -435,7 +435,7 @@ private struct AppSoundFilesView: View {
                 }
                 .disabled(model.busy || trimmedName.isEmpty)
                 if model.draftNamed != nil {
-                    KITNotice(text: "Audio prêt. Crée le remplacement pour l'écrire dans Library/Sounds.", tone: .purple, icon: "checkmark.circle.fill")
+                    KITNotice(text: "Audio prêt. Créez le remplacement pour l'écrire dans Library/Sounds.", tone: .purple, icon: "checkmark.circle.fill")
                     Button {
                         model.play(replacement: true)
                     } label: {
@@ -460,7 +460,7 @@ private struct AppSoundFilesView: View {
                 Text("Nouveau son")
             }
             Section {
-                Text("« Restaurer » supprime un fichier ajouté ou remet l'original sauvegardé. Ouvre l'app après modification pour entendre le nouveau son.")
+                Text("« Restaurer » supprime un fichier ajouté ou remet l'original sauvegardé. Ouvrez l'app après modification pour entendre le nouveau son.")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -541,7 +541,7 @@ private struct AppSoundEditorView: View {
                 }
                 .disabled(model.selection == nil || model.busy)
                 if model.draft != nil {
-                    KITNotice(text: "Nouvel audio prêt. Écoute-le puis applique le remplacement.", tone: .purple, icon: "music.note")
+                    KITNotice(text: "Nouvel audio prêt. Écoutez-le puis appliquez le remplacement.", tone: .purple, icon: "music.note")
                     Button {
                         model.play(replacement: true)
                     } label: {

@@ -63,7 +63,7 @@ actor LaunchArtworkStore {
         else {
             #if os(iOS) && !targetEnvironment(simulator)
             guard let path = GXCustomizationAccess.launchContainer(for: app.id) else {
-                throw CustomizationFailure("Conteneur de l'app introuvable. Relis la liste.")
+                throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if app.id != Bundle.main.bundleIdentifier {
@@ -159,14 +159,14 @@ actor LaunchArtworkStore {
             for name in try directory.names() {
                 if let file = try directory.read(name), let png = LaunchArtworkImages.export(file.data) { return png }
             }
-            throw CustomizationFailure("Aucune image de lancement trouvée. Ouvre l'app une fois, ferme-la, puis relis.")
+            throw CustomizationFailure("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.")
         }
     }
     func apply(_ photo: Data, to app: LaunchArtworkApp) throws -> Int {
         try access(app) { container, directory in
             try migrateLegacy(app, container: container, directory: directory)
             let names = try directory.names()
-            guard !names.isEmpty else { throw CustomizationFailure("Aucune image de lancement trouvée. Ouvre l'app une fois, ferme-la, puis relis.") }
+            guard !names.isEmpty else { throw CustomizationFailure("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.") }
             var before: [String: LaunchArtworkDirectory.File] = [:], replacements: [String: Data] = [:]
             var total = 0, encodedTotal = 0
             for name in names {
@@ -177,7 +177,7 @@ actor LaunchArtworkStore {
                 let png = try LaunchArtworkImages.render(photo, width: size.width, height: size.height)
                 encodedTotal += png.count
                 guard png.count <= LaunchArtworkDirectory.maximumFile, encodedTotal <= 64 * 1024 * 1024 else {
-                    throw CustomizationFailure("Cette image est inutilisable. Choisis une autre image.")
+                    throw CustomizationFailure("Cette image est inutilisable. Choisissez une autre image.")
                 }
                 before[name] = file; replacements[name] = png
             }
@@ -227,7 +227,7 @@ actor LaunchArtworkStore {
             throw error
         }
     }
-    private var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relis avant d'appliquer.") }
+    private var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relisez avant d'appliquer.") }
     private func log(_ message: String) {
         TweakLogStore.shared.log(message)
     }

@@ -63,18 +63,18 @@ actor LoopbackTransport: DeviceTransport {
 
     // MARK: - helpers
 
-    private func requireTunnel() throws {
+    private func requireTunnel(phase: RestorePhaseID) throws {
         guard DeviceStatus.vpnTunnelActive() else {
             throw RestoreError.phaseFailed(
-                phase: .backup,
+                phase: phase,
                 message: "Loopback tunnel not detected. Install and start the tunnel app first.")
         }
     }
 
-    private func loadIdentity() throws -> PairingIdentity {
+    private func loadIdentity(phase: RestorePhaseID) throws -> PairingIdentity {
         guard PairingStore.isImported, let identity = PairingIdentity.load() else {
             throw RestoreError.phaseFailed(
-                phase: .backup,
+                phase: phase,
                 message: "No readable pairing record. Import it in Settings first.")
         }
         return identity
@@ -82,9 +82,9 @@ actor LoopbackTransport: DeviceTransport {
 
     /// Fresh lockdown handshake (mirrors libimobiledevice's per-operation
     /// lockdownd_client_new_with_handshake pattern).
-    private func handshakedLockdown() async throws -> (LockdownClient, PairingIdentity, String) {
-        try requireTunnel()
-        let identity = try loadIdentity()
+    private func handshakedLockdown(phase: RestorePhaseID) async throws -> (LockdownClient, PairingIdentity, String) {
+        try requireTunnel(phase: phase)
+        let identity = try loadIdentity(phase: phase)
         let lockdown = LockdownClient()
         do {
             try await lockdown.connect()
@@ -102,7 +102,7 @@ actor LoopbackTransport: DeviceTransport {
         else {
             lockdown.close()
             throw RestoreError.phaseFailed(
-                phase: .backup,
+                phase: phase,
                 message: "Device did not report a UDID — refusing to guess one for the backup/restore exchange.")
         }
         return (lockdown, identity, udid)
@@ -142,7 +142,7 @@ actor LoopbackTransport: DeviceTransport {
 
     func pullFullBackup(to stagingDir: URL,
                         progress: @Sendable @escaping (Double) -> Void) async throws -> URL {
-        let (lockdown, identity, udid) = try await handshakedLockdown()
+        let (lockdown, identity, udid) = try await handshakedLockdown(phase: .backup)
         defer { lockdown.close() }
 
         let (port, serviceSSL) = try await lockdown.startService(
@@ -194,7 +194,7 @@ actor LoopbackTransport: DeviceTransport {
         // <aa>/<fileID> + Manifest.db rows), BEFORE this push — the
         // mandated BACKUP → PAYLOAD → MODIF → RESTORE order. This method
         // only pushes; it never mutates the backup.
-        let (lockdown, identity, udid) = try await handshakedLockdown()
+        let (lockdown, identity, udid) = try await handshakedLockdown(phase: .restore)
         defer { lockdown.close() }
 
         let (port, serviceSSL) = try await lockdown.startService(
@@ -263,7 +263,7 @@ actor LoopbackTransport: DeviceTransport {
     }
 
     func rebootDevice() async throws {
-        let (lockdown, _, _) = try await handshakedLockdown()
+        let (lockdown, _, _) = try await handshakedLockdown(phase: .restart)
         defer { lockdown.close() }
         try await lockdown.reboot()
     }
@@ -271,7 +271,7 @@ actor LoopbackTransport: DeviceTransport {
     // MARK: - Partial restore (iOS 16–26, synthesized sparse backup)
 
     func deviceUDID() async throws -> String {
-        let (lockdown, _, udid) = try await handshakedLockdown()
+        let (lockdown, _, udid) = try await handshakedLockdown(phase: .restore)
         defer { lockdown.close() }
         guard !udid.isEmpty, udid != "device" else {
             throw RestoreError.phaseFailed(
@@ -283,7 +283,7 @@ actor LoopbackTransport: DeviceTransport {
 
     func pushPartialRestore(from backupRoot: URL, udid: String,
                             progress: @Sendable @escaping (Double) -> Void) async throws -> Int {
-        let (lockdown, identity, handshakeUDID) = try await handshakedLockdown()
+        let (lockdown, identity, handshakeUDID) = try await handshakedLockdown(phase: .restore)
         defer { lockdown.close() }
         guard handshakeUDID == udid else {
             throw RestoreError.phaseFailed(
@@ -341,7 +341,7 @@ actor LoopbackTransport: DeviceTransport {
         let deadline = Date().addingTimeInterval(timeoutSeconds)
         while Date() < deadline {
             do {
-                let (lockdown, _, _) = try await handshakedLockdown()
+                let (lockdown, _, _) = try await handshakedLockdown(phase: .restore)
                 lockdown.close()
                 return true
             } catch {

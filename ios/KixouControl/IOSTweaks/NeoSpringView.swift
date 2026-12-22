@@ -30,8 +30,8 @@ struct NeoSpringView: View {
                 Text(timedOut ? "Le respring n'a pas abouti." : "Rafraîchissement de SpringBoard…")
                     .font(.headline)
                 Text(timedOut
-                     ? "Cette version d'iOS ne prend peut-être pas en charge la technique. Tu peux fermer cet écran et redémarrer l'appareil manuellement."
-                     : "Ton appareil peut brièvement revenir à l'écran verrouillé.")
+                     ? "Cette version d'iOS ne prend peut-être pas en charge la technique. Vous pouvez fermer cet écran et redémarrer l'appareil manuellement."
+                     : "Votre appareil peut brièvement revenir à l'écran verrouillé.")
                     .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.65))
                 Button(timedOut ? "Fermer" : "Annuler") { running = false; dismiss() }
                     .buttonStyle(.bordered).tint(.white).padding(.top, 8)

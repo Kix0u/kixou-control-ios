@@ -3,10 +3,12 @@ import Foundation
 /// Stages Control Center's selected certificate for the built-in SideStore.
 ///
 /// The built-in SideStore starts with HOME = Documents/SideStore, in the same
-/// sandbox. Its SideStoreSupport reads `KixouCertificate.plist` (p12 +
-/// password) at load time and has SideStore adopt the certificate through its
-/// own CertificateManager. So SideStore signs with Control Center's
-/// certificate instead of creating one of its own.
+/// sandbox. At launch, its own `CertificateManager` (vendored SideStore fork)
+/// reads `KixouCertificate.plist` (p12 + password), adopts the certificate
+/// through `setActiveCertificate` and sets `KixouControlCertificateInUse`.
+/// `SideStoreSupport` only installs the hooks that make SideStore's Keychain
+/// and preferences land in the right places. So SideStore signs with Control
+/// Center's certificate instead of creating one of its own.
 enum SideStoreCertificateSeeder {
     /// Fichier lu par le SideStore intégré au démarrage (HOME =
     /// Documents/SideStore) : clés `p12` (Data) et `password` (String).

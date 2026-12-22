@@ -206,7 +206,12 @@ enum KixouJSONValue: Decodable, Hashable {
         case .string(let value):
             return value
         case .number(let value):
-            return value == value.rounded() ? String(Int(value)) : String(format: "%.2f", value)
+            guard value.isFinite else { return String(value) }
+            if value == value.rounded() {
+                // Int(Double) traps outside its range (e.g. a wild 1e30 value).
+                return abs(value) < 9e15 ? String(Int(value)) : String(format: "%.0f", value)
+            }
+            return String(format: "%.2f", value)
         case .bool(let value):
             return value ? "oui" : "non"
         case .null:

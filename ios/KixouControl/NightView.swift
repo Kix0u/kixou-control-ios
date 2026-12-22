@@ -172,6 +172,8 @@ struct NightView: View {
             }
         } header: {
             Text("Écran & moniteur · DDC/CI")
+        } footer: {
+            Text("La luminosité affichée au chargement est une valeur par défaut : la valeur actuelle du PC n'est pas relue.")
         }
     }
 
@@ -297,13 +299,15 @@ struct NightView: View {
                       danger: true)
         } header: {
             Text("Sous-systèmes")
+        } footer: {
+            Text("L'action du bouton power et la couleur RGB affichées au chargement sont des valeurs par défaut : le PC ne renvoie pas encore ces réglages.")
         }
     }
 
     // MARK: - Media
 
     private var mediaSection: some View {
-        Section("Média & volume · Realtek") {
+        Section {
             SliderRow(title: "Volume master",
                       valueLabel: "\(Int(volume)) %",
                       value: $volume, range: 0...100, step: 2) { editing in
@@ -315,6 +319,10 @@ struct NightView: View {
                 mediaButton("forward.fill", action: "next", tone: .neutral, label: "Piste suivante")
                 mediaButton("speaker.slash.fill", action: "mute", tone: .red, label: "Muet")
             }
+        } header: {
+            Text("Média & volume · Realtek")
+        } footer: {
+            Text("Le volume affiché au chargement est une valeur par défaut : le volume actuel du PC n'est pas relu.")
         }
     }
 

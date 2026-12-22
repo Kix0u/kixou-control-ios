@@ -32,13 +32,11 @@ private func airFlitLogCallback(_ ctx: UnsafeMutableRawPointer?, _ msg: UnsafePo
 enum AirFlitEngine {
     // MARK: - Pairing
 
-    /// AirFlit keeps its own copy of the pairing file, in the same
-    /// Documents folder the user already imports into. AirliftFFI
-    /// accepts standard pairing files (.plist / .mobiledevicepairing /
-    /// .mobilepair from SideStore, AltStore, etc.) — the same kind
-    /// WorkSlop's restore engine uses. If AirFlit reports an auth
-    /// Uses the shared pairing file from Home (PairingStore).
-    /// No separate AirFlit pairing — one pairing file for the whole app.
+    /// AirliftFFI accepts standard pairing files (.plist /
+    /// .mobiledevicepairing / .mobiledevicepair from SideStore, AltStore,
+    /// etc.) — the same kind WorkSlop's restore engine uses. Uses the
+    /// shared pairing file from Home (PairingStore): no separate AirFlit
+    /// pairing, one pairing file for the whole app.
     static var pairingFileURL: URL {
         PairingStore.fileURL
     }
@@ -84,11 +82,11 @@ enum AirFlitEngine {
         var errorDescription: String? {
             switch self {
             case .ffiUnavailable:
-                return "AirliftFFI is not linked. See AIRFLIT-SETUP.md to embed the framework."
+                return "Le moteur AirFlit (AirliftFFI) n'est pas inclus dans cette version de l'application."
             case .noPairingFile:
-                return "No AirFlit pairing file. Import a pairing file first."
+                return "Aucun fichier de pairage pour AirFlit. Importez d'abord un fichier de pairage."
             case .writeFailed(let msg):
-                return "AirFlit write failed: \(msg)"
+                return "Échec de l'écriture AirFlit : \(msg)"
             }
         }
     }

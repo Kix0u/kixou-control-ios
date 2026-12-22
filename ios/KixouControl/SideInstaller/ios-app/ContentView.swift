@@ -1835,9 +1835,12 @@ extension UTType {
     /// same way.
     static let mobileDevicePairing: UTType = UTType(filenameExtension: "mobiledevicepairing") ?? .data
 
-    /// What the pairing-file picker accepts: jitterbugpair's extension, and the
-    /// plain `.plist` pymobiledevice3 and idevicepair write.
-    static var pairingFileTypes: [UTType] { [mobileDevicePairing, .propertyList, .xml] }
+    /// The `.mobiledevicepair` spelling some tools write.
+    static let mobileDevicePair: UTType = UTType(filenameExtension: "mobiledevicepair") ?? .data
+
+    /// What the pairing-file picker accepts: jitterbugpair's extensions, and
+    /// the plain `.plist` (or `.xml`) pymobiledevice3 and idevicepair write.
+    static var pairingFileTypes: [UTType] { [mobileDevicePairing, mobileDevicePair, .propertyList, .xml] }
 }
 
 /// `UIDocumentPickerViewController` wrapped for SwiftUI and shown as a sheet

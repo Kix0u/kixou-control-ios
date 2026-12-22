@@ -7,7 +7,6 @@
 
 #import "KixouLiveContainerGlue.h"
 #import "LiveContainer/LCSharedUtils.h"
-#import "LiveContainerSwiftUI/Utilities/LCUtils.h"
 #import "LiveContainerSwiftUI/codesign/CodeSigner.h"
 
 // LiveContainer asks OfflineClassicModeProbe for the default classic mode of a
@@ -32,20 +31,4 @@ BOOL KixouLCInspectPKCS12(NSData *data, NSString *password, NSString * _Nullable
     if (!certificate) return NO;
     if (team) *team = certificate.organizationalUnit;
     return YES;
-}
-
-void KixouLCSignAppBundle(NSURL *appURL, void (^completion)(BOOL success, NSString *error)) {
-    NSData *certificate = [LCUtils certificateData];
-    NSString *password = [LCSharedUtils certificatePassword];
-    if (!certificate.length || !password.length) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            completion(NO, @"Certificat de signature manquant.");
-        });
-        return;
-    }
-    [SecuritySigner signWithAppURL:appURL key:certificate pass:password completionHandler:^(BOOL success, NSError *error) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            completion(success, success ? nil : (error.localizedDescription ?: @"La signature a échoué."));
-        });
-    }];
 }

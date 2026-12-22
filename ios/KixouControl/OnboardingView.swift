@@ -17,7 +17,7 @@ struct OnboardingView: View {
         OnboardingPage(
             icon: "lock.shield",
             title: "Appaire en un scan",
-            body: "Le jeton d'accès est affiché par le PC au démarrage. Colle-le ou scanne le QR d'appairage dans Connexion. Il reste dans le trousseau iOS."
+            body: "Le jeton d'accès est affiché par le PC au démarrage. Collez-le ou scannez le QR de pairage dans Connexion. Il reste dans le trousseau iOS."
         ),
         OnboardingPage(
             icon: "display.and.arrow.down",

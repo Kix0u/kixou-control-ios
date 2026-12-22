@@ -279,6 +279,22 @@ depuis Control Center sans les installer.
     SideStore signe donc avec le certificat de Control Center sans en créer ni
     en révoquer ; le drapeau `KixouControlCertificateInUse` le protège dans
     `CertificateProvisioningFlow`.
+  - **Démarrage** : la base CoreData est ajoutée une seule fois, `DatabaseManager.start()`
+    partage l'essai et l'erreur réelle (Retry effectif), et `prepareDatabase()` ne
+    crée pas les sources AltStore / apps / extensions pour l'hôte intégré : plus
+    d'erreur « Can't add the same store twice » ni « Unable to Launch SideStore ».
+    Le certificat préparé n'est plus effacé au premier lancement
+    (`AppDelegate`/`MaintenanceManager`), le tunnel loopback démarre au boot via
+    `si_wireguard_start()` (`LCBootstrap`), et l'onboarding propose Loopback au
+    lieu de LocalDevVPN.
+  - **Pairage** : `BuiltInSideStorePairing.sync()` copie les fichiers de pairage
+    dans `Documents/SideStore/Documents/`, remet `isPairingReset = false`, le
+    protocole actif et les réglages anisette dans les préférences SideStore ; il
+    est appelé à l'ouverture du SideStore intégré, au lancement et à chaque
+    rafraîchissement de `PairingManager`. Un fichier de pairage déposé dans
+    Fichiers › Control Center (`Documents`) est importé automatiquement (le plus
+    récent, sans réimport grâce à une empreinte taille/date/hash), et le pairage
+    peut être exporté depuis Réglages Control Center › Pairage ou l'onglet Pairage.
 - **Stockage** : apps dans `Documents/Applications/<bundleid>.app`, conteneurs
   dans `Documents/Data/Application/<UUID>/` (Documents, Library, SystemData,
   tmp, `LCContainerInfo.plist`), tweaks dans `Documents/Tweaks` (visible dans

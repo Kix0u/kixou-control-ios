@@ -111,7 +111,7 @@ struct WorkSlopApplyView: View {
         Section {
             WorkSlopCheckRow(title: "Tweaks préparés",
                              ok: !effectiveStaged.isEmpty,
-                             detail: "\(selection.staged.count + (hasStagedIcons ? 1 : 0))")
+                             detail: "\(effectiveStaged.count)")
             WorkSlopCheckRow(title: "Fichier d'appairage",
                              ok: status.pairingImported,
                              detail: status.pairingImported ? "OK" : "Absent")
@@ -138,7 +138,7 @@ struct WorkSlopApplyView: View {
     private var attestSection: some View {
         Section {
             ToggleRow(title: "Localiser mon iPhone désactivé",
-                      subtitle: "Désactive Localiser (Réglages → [ton nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactive-le après.",
+                      subtitle: "Désactivez Localiser (Réglages → [votre nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactivez-le après.",
                       isOn: $findMyOff)
             if needsRiskAcceptance {
                 ToggleRow(title: "J'accepte le risque de bootloop",
@@ -254,9 +254,9 @@ struct WorkSlopApplyView: View {
 
     private var successText: String {
         if usesFullRoute {
-            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et tes changements seront là au retour."
+            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et vos changements seront là au retour."
         }
-        return "Toutes les phases sont confirmées par l'appareil. Redémarre maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
+        return "Toutes les phases sont confirmées par l'appareil. Redémarrez maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
     }
 
     private var logSection: some View {
@@ -283,19 +283,19 @@ struct WorkSlopApplyView: View {
                 }
                 Section(usesFullRoute ? "Si l'iPhone ne revient pas" : "Comment redémarrer") {
                     if usesFullRoute {
-                        restartStep(1, "Appuie brièvement sur Volume +")
-                        restartStep(2, "Appuie brièvement sur Volume −")
+                        restartStep(1, "Appuyez brièvement sur Volume +")
+                        restartStep(2, "Appuyez brièvement sur Volume −")
                         restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                        restartStep(4, "Rouvre Control Center et vérifie tes tweaks")
+                        restartStep(4, "Rouvrez Control Center et vérifiez vos tweaks")
                     } else {
-                        restartStep(1, "Ouvre Réglages → Général → Éteindre")
-                        restartStep(2, "Glisse le curseur, attends 10 secondes")
+                        restartStep(1, "Ouvrez Réglages → Général → Éteindre")
+                        restartStep(2, "Glissez le curseur, attendez 10 secondes")
                         restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                        restartStep(4, "Vérifie que tes tweaks sont actifs")
+                        restartStep(4, "Vérifiez que vos tweaks sont actifs")
                     }
                 }
                 Section {
-                    Text("Si un tweak n'a pas pris effet, relance Appliquer : le moteur ne renvoie que le nécessaire.")
+                    Text("Si un tweak n'a pas pris effet, relancez Appliquer : le moteur ne renvoie que le nécessaire.")
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }

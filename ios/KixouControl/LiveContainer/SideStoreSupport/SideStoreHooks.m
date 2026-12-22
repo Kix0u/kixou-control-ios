@@ -233,9 +233,13 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
     }
     
     
-    NSString* LCVersion = [NSString stringWithFormat:@"%@-%@",
-                         NSUserDefaults.lcMainBundle.infoDictionary[@"CFBundleShortVersionString"],
-                         NSUserDefaults.lcMainBundle.infoDictionary[@"LCVersionInfo"]];
+    // Kixou Control: LCVersionInfo isn't set in Control Center's Info.plist
+    // (it showed "LC 4.4-(null)"); fall back to the build number.
+    NSString *lcShortVersion = NSUserDefaults.lcMainBundle.infoDictionary[@"CFBundleShortVersionString"] ?: @"?";
+    NSString *lcBuild = NSUserDefaults.lcMainBundle.infoDictionary[@"LCVersionInfo"]
+        ?: NSUserDefaults.lcMainBundle.infoDictionary[@"CFBundleVersion"]
+        ?: @"?";
+    NSString* LCVersion = [NSString stringWithFormat:@"%@-%@", lcShortVersion, lcBuild];
     
     NSString* SSVersion = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
     

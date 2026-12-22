@@ -105,7 +105,7 @@ struct ConfigTweaksView: View {
 
     private var formSection: some View {
         Section {
-            TextField("Ex. Ton nom ou un message court", text: $config.footnote)
+            TextField("Ex. Votre nom ou un message court", text: $config.footnote)
             HStack {
                 Text("Une seule ligne, 256 caractères maximum.")
                     .font(.caption)
@@ -117,14 +117,14 @@ struct ConfigTweaksView: View {
             }
             ToggleRow(
                 title: "Activer la supervision",
-                subtitle: "Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilise pas cette option si l'appareil est déjà configuré MDM.",
+                subtitle: "Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilisez pas cette option si l'appareil est déjà configuré MDM.",
                 badge: "PRUDENCE",
                 badgeTone: .red,
                 isOn: $config.supervised,
                 danger: true
             )
             if config.supervised {
-                KITNotice(text: "Un écran de configuration peut apparaître après le respring. Utilise cette option à tes risques.", tone: .red, icon: "exclamationmark.octagon.fill")
+                KITNotice(text: "Un écran de configuration peut apparaître après le respring. Utilisez cette option à vos risques.", tone: .red, icon: "exclamationmark.octagon.fill")
                 TextField("Nom de l'organisation", text: $config.organizationName)
             }
         } header: {
@@ -141,7 +141,7 @@ struct ConfigTweaksView: View {
     private var actionsSection: some View {
         Section {
             ToggleRow(title: "Respring automatique après application",
-                      subtitle: "Ouvre NeoSpring dès que l'écriture réussit.",
+                      subtitle: "Ouvrez NeoSpring dès que l'écriture réussit.",
                       isOn: $autoRespring)
             Button {
                 KixouHaptics.tap()
