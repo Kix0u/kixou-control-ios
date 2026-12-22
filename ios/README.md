@@ -289,6 +289,18 @@ depuis Control Center sans les installer.
     (`AppDelegate`/`MaintenanceManager`), le tunnel loopback démarre au boot via
     `si_wireguard_start()` (`LCBootstrap`), et l'onboarding propose Loopback au
     lieu de LocalDevVPN.
+  - **Compte Apple** : `BuiltInSideStoreAccount.sync()` copie l'Apple ID actif de
+    Control Center et son mot de passe dans le trousseau du SideStore intégré
+    (service `com.kdt.livecontainer`, clés `appleIDEmailAddress` et
+    `appleIDPassword`) juste avant son lancement ; le SideStore intégré se
+    connecte tout seul avec ce compte (`AuthManager.needsControlCenterSignIn`,
+    `SignInFlowHandler`) et oublie les jetons de l'ancien compte s'il change.
+    L'écran LiveContainer et l'écran Compte Apple affichent le compte et la
+    session présents dans ce trousseau (`BuiltInSideStoreAccount.current`),
+    le dernier transfert et le résultat de la connexion automatique
+    (`BuiltInSideStoreAccountStatus`), relus dans le fichier partagé
+    `Library/Application Support/SideStoreShared/kixou-account-status.json`
+    que le SideStore intégré complète lui-même (`BuiltInSideStoreSignInStatus`).
   - **Pairage** : `BuiltInSideStorePairing.sync()` copie les fichiers de pairage
     dans `Documents/SideStore/Documents/`, remet `isPairingReset = false`, le
     protocole actif et les réglages anisette dans les préférences SideStore ; il
