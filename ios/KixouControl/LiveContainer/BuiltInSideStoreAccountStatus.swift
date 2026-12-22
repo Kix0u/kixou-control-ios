@@ -12,9 +12,9 @@ import Combine
 /// `<Documents>/SideStore`), que Control Center lit sous
 /// `<Documents>/SideStore/Library/Application Support/` sans entitlement.
 /// Le compte affiché comme présent dans SideStore et sa session viennent du
-/// trousseau (`BuiltInSideStoreAccount.current`), pas de ce fichier ; le
-/// fichier garde l'email transféré et les deux résultats, sans mot de passe
-/// ni jeton.
+/// trousseau (`BuiltInSideStoreAccount.current`). Ce fichier ne contient que
+/// le résultat des opérations et leurs dates : ni email, ni mot de passe, ni
+/// jeton.
 enum BuiltInSideStoreAccountStatus {
     /// Nom du fichier partagé (même valeur dans `BuiltInSideStoreSignInStatus`).
     static let fileName = "kixou-account-status.json"
@@ -35,17 +35,17 @@ enum BuiltInSideStoreAccountStatus {
 
     struct Handoff: Equatable {
         let kind: HandoffKind
-        let email: String?
         let message: String?
         let date: Date
 
-        /// Phrase courte pour l'écran.
+        /// Phrase courte pour l'écran. Le compte lui-même est lu dans le
+        /// trousseau (`BuiltInSideStoreAccount.current`), pas dans ce fichier.
         var summary: String {
             switch kind {
             case .handed:
-                return email.map { "Compte transmis : \($0)" } ?? "Compte transmis"
+                return "Compte transmis"
             case .replaced:
-                return email.map { "Compte remplacé : \($0)" } ?? "Compte remplacé"
+                return "Compte remplacé"
             case .unchanged:
                 return "Déjà à jour"
             case .noAccount:
@@ -106,13 +106,11 @@ enum BuiltInSideStoreAccountStatus {
         var root = readRoot()
         var entry: [String: Any] = ["at": Date().timeIntervalSinceReferenceDate]
         switch outcome {
-        case let .staged(email, changedAccount):
+        case let .staged(_, changedAccount):
             entry["kind"] = changedAccount ? HandoffKind.replaced.rawValue : HandoffKind.handed.rawValue
-            entry["email"] = email
             root.removeValue(forKey: "signIn")
-        case let .unchanged(email):
+        case .unchanged:
             entry["kind"] = HandoffKind.unchanged.rawValue
-            entry["email"] = email
         case .noAccount:
             entry["kind"] = HandoffKind.noAccount.rawValue
         case let .keychainError(status):
@@ -133,7 +131,6 @@ enum BuiltInSideStoreAccountStatus {
            let at = entry["at"] as? TimeInterval {
             snapshot.handoff = Handoff(
                 kind: kind,
-                email: entry["email"] as? String,
                 message: entry["message"] as? String,
                 date: Date(timeIntervalSinceReferenceDate: at)
             )

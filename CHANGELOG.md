@@ -22,7 +22,9 @@ encore de version numérotée, les sections sont datées.
   `SideStore/Core/Auth/BuiltInSideStoreSignInStatus.swift`) y écrit le
   résultat de la connexion automatique lancée par `LaunchViewController` ou
   l'étape « Apple ID » de l'onboarding, et l'efface à la déconnexion
-  (`AuthManager.signOut`). Hors SideStore intégré, rien n'est écrit.
+  (`AuthManager.signOut`). Le fichier ne contient que ces résultats et leurs
+  dates : ni email, ni mot de passe, ni jeton. Hors SideStore intégré, rien
+  n'est écrit.
 - **Compte relu en direct** : la ligne « Compte dans SideStore » et l'état de
   la session viennent du trousseau du SideStore intégré
   (`BuiltInSideStoreAccount.current`), pas du fichier ; un changement de compte

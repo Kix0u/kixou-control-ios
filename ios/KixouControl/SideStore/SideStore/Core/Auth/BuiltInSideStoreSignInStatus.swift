@@ -10,7 +10,8 @@ import Foundation
 /// que Control Center lit sous `<SideStore>/Library/Application Support/`
 /// (`BuiltInSideStoreAccountStatus`, côté app). Le transfert du compte y est
 /// déjà écrit par Control Center : ce fichier ne change que la partie
-/// `signIn`, sans toucher à `handoff`.
+/// `signIn`, sans toucher à `handoff`. Il ne contient ni email, ni mot de
+/// passe, ni jeton.
 /// Hors SideStore intégré (SideStore autonome), rien n'est écrit.
 enum BuiltInSideStoreSignInStatus {
     /// Nom du fichier partagé (même valeur dans `BuiltInSideStoreAccountStatus`).
