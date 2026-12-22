@@ -6,6 +6,27 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### Pairage RPPairing sur iOS 26.4+ et alerte d'échec de boot fiable (4.4, build 53)
+
+- **Pairage du SideStore intégré sur iOS 26.4+ (dont iOS 27)** : le record
+  lockdown ne traverse pas la boucle locale depuis iOS 26.4
+  (`Engine.lockdownWorksOverLoopback`), seul un record RPPairing se connecte ;
+  or `SideStorePairingHandoff` choisissait lockdown dès qu'il existait, et
+  `BuiltInSideStorePairing` le copiait en premier. Le protocole actif préfère
+  désormais RPPairing quand lockdown ne passe pas par la boucle locale (même
+  règle pour l'installation de SideStore par SideInstaller ; Side by Side,
+  vers un autre iPhone, garde l'ordre d'avant), et un ancien
+  `preferredPairingProtocol = lockdown` est remplacé par `rppairing` quand le
+  RPPairing vient d'être copié. Sans record RPPairing, le journal le signale.
+- **Alerte « Lancement impossible » après un échec survenu après les hooks
+  invités** : `storeBootError` écrivait dans `lcUserDefaults`, alors que
+  `NUDGuestHooksInit` a déjà remplacé `UserDefaults.standard` par celui de
+  l'app invitée et réidentifié `lcUserDefaults` ; l'UI de Control Center ne
+  lisait donc pas l'erreur. L'erreur est maintenant écrite dans
+  `<LC_HOME_PATH>/tmp/kixou-boot-error.txt` (`BootErrorFile`), lu et effacé
+  par `KixouContentView` et `LiveContainerStore`.
+- **Version** : app + widget + Live Activity **4.4** (build 53).
+
 ### SideStore intégré : les hooks se chargent enfin (4.4, build 52)
 
 - **Cause de « Unable to Launch SideStore — SideSign.SignerError.invalidApp(cause: "") »** :

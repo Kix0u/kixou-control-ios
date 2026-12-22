@@ -118,3 +118,30 @@ enum BootErrorFormatter {
         return out + "…"
     }
 }
+
+/// Fichier où `KixouLiveContainerBoot` dépose la raison d'un lancement invité
+/// échoué (voir `bootErrorFilePath` dans `LCBootstrap.m`). Un fichier et non
+/// `UserDefaults.standard` : après `NUDGuestHooksInit`, les hooks invités ont
+/// remplacé les defaults standard du processus et réidentifié `lcUserDefaults`,
+/// si bien que l'UI de Control Center, relancée dans le même processus, ne les
+/// lit plus.
+enum BootErrorFile {
+    static var url: URL? {
+        guard let home = getenv("LC_HOME_PATH").map({ String(cString: $0) }), !home.isEmpty else {
+            return nil
+        }
+        return URL(fileURLWithPath: home, isDirectory: true)
+            .appendingPathComponent("tmp", isDirectory: true)
+            .appendingPathComponent("kixou-boot-error.txt")
+    }
+
+    /// Lit et efface l'erreur en attente, ou nil s'il n'y en a pas.
+    static func take() -> String? {
+        guard let url,
+              let raw = try? String(contentsOf: url, encoding: .utf8),
+              !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return nil }
+        try? FileManager.default.removeItem(at: url)
+        return raw
+    }
+}

@@ -81,7 +81,11 @@ enum BuiltInSideStorePairing {
             if size > 0 { files.append(name) }
         }
         guard !files.isEmpty else { return nil }
-        var active = files.contains(SideStorePairingHandoff.lockdownFileName) ? "lockdown" : "rppairing"
+        let hasLockdown = files.contains(SideStorePairingHandoff.lockdownFileName)
+        let hasRemote = files.contains(SideStorePairingHandoff.remoteFileName)
+        var active = Engine.lockdownWorksOverLoopback
+            ? (hasLockdown ? "lockdown" : "rppairing")
+            : (hasRemote ? "rppairing" : "lockdown")
         if let data = try? Data(contentsOf: sideStorePreferencesURL),
            let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
            let prefs = plist as? [String: Any] {
@@ -115,6 +119,9 @@ enum BuiltInSideStorePairing {
             return false
         }
         guard let active = records.activeProtocol else { return false }
+        if active == "lockdown" && !Engine.lockdownWorksOverLoopback {
+            Engine.shared.log("⚠️ Pairing: Control Center's pairing file has no RPPairing record, the only kind the built-in SideStore can use over Loopback on iOS 26.4 and later. Regenerate it under Tools › Pairing.")
+        }
         let fm = FileManager.default
         let folder = sideStoreDocumentsURL
         do {
@@ -173,7 +180,9 @@ enum BuiltInSideStorePairing {
 
     /// Écrit `isPairingReset = false` et `activePairingProtocol` dans les
     /// préférences du SideStore intégré, sans toucher aux autres clés (dont
-    /// `preferredPairingProtocol`, choisi par l'utilisateur dans SideStore).
+    /// `preferredPairingProtocol`, choisi par l'utilisateur dans SideStore —
+    /// sauf un « lockdown » devenu inutilisable sur iOS 26.4+ quand le
+    /// RPPairing vient d'être copié).
     /// Applique aussi les réglages anisette qui évitent -80046 / HTTP 503 à la
     /// connexion Apple (voir `SideStoreAnisetteHandoff`), comme le fait
     /// Control Center en installant SideStore. N'écrit la plist que si une
@@ -189,10 +198,20 @@ enum BuiltInSideStorePairing {
            let dict = plist as? [String: Any] {
             prefs = dict
         }
-        let pairingAlreadySet = (prefs["isPairingReset"] as? Bool) == false
+        // Depuis iOS 26.4, lockdown ne passe pas la boucle locale
+        // (`Engine.lockdownWorksOverLoopback`) : un ancien choix « lockdown »
+        // dans SideStore l'empêcherait de charger le fichier RPPairing copié.
+        let staleLockdownPreference = activeProtocol == "rppairing"
+            && !Engine.lockdownWorksOverLoopback
+            && (prefs["preferredPairingProtocol"] as? String) == "lockdown"
+        let pairingAlreadySet = !staleLockdownPreference
+            && (prefs["isPairingReset"] as? Bool) == false
             && (prefs["activePairingProtocol"] as? String) == activeProtocol
         var updated = prefs
         SideStorePairingHandoff.applySettings(to: &updated, activeProtocol: activeProtocol)
+        if staleLockdownPreference {
+            updated["preferredPairingProtocol"] = "rppairing"
+        }
         // Kixou Control: le SideStore intégré n'a jamais reçu cet handoff
         // (réservé à l'installation de SideStore autonome) ; sans lui, la
         // connexion Apple échoue (-80046 / 503) depuis les changements Apple

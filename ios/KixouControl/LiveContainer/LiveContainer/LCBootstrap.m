@@ -772,7 +772,44 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     return [NSString stringWithFormat:@"L'app s'est arrêtée (code %d).", ret];
 }
 
-// Kixou Control: store only a short one-line reason in the defaults read by
+// Kixou Control: where the last failed guest boot leaves its short reason for
+// Control Center's alert. A file under LC_HOME_PATH, not UserDefaults: past
+// NUDGuestHooksInit the process's standard defaults are the guest's and
+// lcUserDefaults was re-identified, so neither is read by Control Center's UI
+// in that same process. LC_HOME_PATH is the host's home and never changes.
+static NSString *bootErrorFilePath(void) {
+    const char *lcHome = getenv("LC_HOME_PATH");
+    if (!lcHome || !*lcHome) {
+        lcHome = getenv("HOME");
+    }
+    if (!lcHome || !*lcHome) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%s/tmp/kixou-boot-error.txt", lcHome];
+}
+
+static void writeBootErrorFile(NSString *line) {
+    NSString *path = bootErrorFilePath();
+    if (path.length == 0 || line.length == 0) {
+        return;
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    [fm createDirectoryAtPath:[path stringByDeletingLastPathComponent]
+  withIntermediateDirectories:YES attributes:nil error:nil];
+    NSError *error = nil;
+    if (![line writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+        NSLog(@"[LCBootstrap] couldn't write the boot error file: %@", error);
+    }
+}
+
+static void clearBootErrorFile(void) {
+    NSString *path = bootErrorFilePath();
+    if (path.length > 0) {
+        [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+    }
+}
+
+// Kixou Control: store only a short one-line reason in the file read by
 // Control Center's alert. The full error and any stack trace go to the log.
 static void storeBootError(NSString *raw) {
     if (raw.length == 0) {
@@ -787,7 +824,7 @@ static void storeBootError(NSString *raw) {
     if (line.length > 220) {
         line = [[line substringToIndex:220] stringByAppendingString:@"…"];
     }
-    [lcUserDefaults setObject:line forKey:@"error"];
+    writeBootErrorFile(line);
 }
 
 static void exceptionHandler(NSException *exception) {
@@ -805,6 +842,7 @@ static void exceptionHandler(NSException *exception) {
         [context cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 userInfo:@{NSLocalizedDescriptionKey: summary}]];
     } else {
         [lcUserDefaults setObject:summary forKey:@"error"];
+        writeBootErrorFile(summary);
     }
 }
 
@@ -897,6 +935,8 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
             lcLaunchURL = launchUrl;
             [lcUserDefaults removeObjectForKey:@"launchAppUrlScheme"];
         }
+        // Drop an error left by an earlier failed launch before trying again.
+        clearBootErrorFile();
         NSString *appError = invokeAppMain(selectedApp, selectedContainer, argc, argv);
         if (appError) {
             // The guest did not start: store a short reason, then let Control
@@ -906,6 +946,7 @@ int KixouLiveContainerBoot(int argc, char *argv[]) {
             // The guest returned normally: drop an error left by an earlier
             // failed launch so it does not pop up now.
             [lcUserDefaults removeObjectForKey:@"error"];
+            clearBootErrorFile();
         }
     }
     return 0;

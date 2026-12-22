@@ -1741,7 +1741,8 @@ final class SideBySideManager: ObservableObject {
             if !records.missingLockdownKeys.isEmpty {
                 engine.log("⚠️ The lockdown record lacks \(records.missingLockdownKeys.joined(separator: ", ")), which newer SideStore builds require, so it stays out of their files.")
             }
-            guard let active = records.activeProtocol else {
+            // Their iPhone's iOS is unknown: keep lockdown first, as before.
+            guard let active = records.activeProtocol(lockdownWorksOverLoopback: true) else {
                 engine.log("⚠️ Nothing in the pairing file that newer \(appName) builds can load.")
                 return
             }

@@ -145,9 +145,15 @@ struct KixouContentView: View {
         }
     }
 
-    /// Affiche une seule fois l'erreur de boot invitée stockée dans les
-    /// defaults par KixouLiveContainerBoot (`error`), puis l'efface.
+    /// Affiche une seule fois l'erreur de boot invitée laissée par
+    /// KixouLiveContainerBoot (fichier `kixou-boot-error.txt`, ou clé `error`
+    /// des defaults pour les erreurs levées avant les hooks invités), puis
+    /// l'efface.
     private func consumeBootError() {
+        if let raw = BootErrorFile.take() {
+            bootError = BootErrorFormatter.readable(raw)
+            return
+        }
         let defaults = UserDefaults.standard
         guard let raw = defaults.string(forKey: "error"), !raw.isEmpty else { return }
         defaults.removeObject(forKey: "error")

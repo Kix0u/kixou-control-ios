@@ -576,10 +576,25 @@ enum SideStorePairingHandoff {
         /// Keys missing from a partial lockdown record, for the log.
         let missingLockdownKeys: [String]
 
-        /// The protocol SideStore should load. Lockdown goes first: SideStore
-        /// reaches lockdownd over the loopback VPN, while the RPPairing listener
-        /// can refuse a tunnel from the device itself.
+        /// The protocol SideStore should load on this iPhone. Lockdown goes
+        /// first where it reaches lockdownd over the loopback VPN (before iOS
+        /// 26.4, where the RPPairing listener can refuse a tunnel from the
+        /// device itself). From iOS 26.4 on, lockdownd hangs up on a loopback
+        /// connection and only RPPairing connects
+        /// (`Engine.lockdownWorksOverLoopback`), so RPPairing goes first.
         var activeProtocol: String? {
+            activeProtocol(lockdownWorksOverLoopback: Engine.lockdownWorksOverLoopback)
+        }
+
+        /// The protocol to pick for an iPhone whose iOS is described by
+        /// `lockdownWorksOverLoopback`. Side by Side hands pairing to another
+        /// iPhone, whose iOS is unknown, and keeps lockdown first.
+        func activeProtocol(lockdownWorksOverLoopback: Bool) -> String? {
+            if lockdownWorksOverLoopback {
+                if lockdown != nil { return "lockdown" }
+            } else if remote != nil {
+                return "rppairing"
+            }
             if lockdown != nil { return "lockdown" }
             if remote != nil { return "rppairing" }
             return nil

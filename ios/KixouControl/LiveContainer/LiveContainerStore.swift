@@ -115,7 +115,9 @@ final class LiveContainerStore: ObservableObject {
         ensureDirectories()
         apps = loadApps()
         refreshCertificate()
-        if showBootError, let error = defaults.string(forKey: "error"), !error.isEmpty {
+        if showBootError, let raw = BootErrorFile.take() {
+            presentAlert(title: "Lancement impossible", message: readable(raw))
+        } else if showBootError, let error = defaults.string(forKey: "error"), !error.isEmpty {
             defaults.removeObject(forKey: "error")
             presentAlert(title: "Lancement impossible", message: readable(error))
         }
