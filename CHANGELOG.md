@@ -6,6 +6,34 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### LiveContainer : mise à jour d'une app avec un IPA sans perdre ses données (4.4, build 58)
+
+- **Option « Mettre à jour avec un IPA… »** : le détail d'une app invitée
+  (`LiveContainerAppDetailView`) propose ce bouton, qui ouvre le sélecteur de
+  fichiers et appelle `LiveContainerStore.update(appID:from:)`. L'ancienne
+  version est remplacée par la nouvelle, mais le conteneur de données
+  (`dataUUID` inchangé : documents, réglages, caches) et les réglages
+  LiveContainer de l'app (`LCAppInfo.plist` : dossier de tweaks, langue, mode
+  classique…) sont conservés ; seules les données de patch de l'ancien binaire
+  sont retirées pour que la nouvelle version soit patchée et signée à neuf.
+- **Ré-import du même identifiant** : `LiveContainerStore.install(from:)`
+  détecte une app déjà installée avec le même identifiant et passe par la
+  même mise à jour (`applyUpdate`), avec l'alerte « App mise à jour » qui
+  indique l'ancienne et la nouvelle version ; une app absente reste installée
+  par `applyFreshInstall` (nouveau conteneur vide, retiré si l'installation
+  échoue).
+- **Contrôles et retour arrière** : un IPA dont l'identifiant n'est pas celui
+  de l'app à mettre à jour est refusé avec un message clair. L'ancienne
+  version est déplacée dans un dossier temporaire pendant l'opération : si la
+  signature ou le patch échoue, elle est remise en place et l'alerte
+  « Mise à jour impossible » s'affiche (ou « Import impossible » lors d'un
+  ré-import depuis la liste) ; l'app et ses données restent utilisables.
+  L'import d'un IPA sans identifiant lisible (`Unknown`) est aussi refusé.
+- **Non vérifié sur iPhone** (la CI ne fait que compiler) : sélection d'un
+  IPA depuis le détail d'une app, mise à jour réelle avec conservation des
+  données, refus d'un IPA d'une autre app et retour arrière en cas d'échec.
+- **Version** : app + widget + Live Activity **4.4** (build 58).
+
 ### SideStore intégré : déconnexion et compte choisi à la main respectés (4.4, build 57)
 
 - **Choix manuel respecté** : quand l'utilisateur se déconnecte dans le

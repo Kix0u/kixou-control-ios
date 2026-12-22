@@ -8,7 +8,7 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 57).
+Version courante : **4.4** (build 58).
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
@@ -231,8 +231,14 @@ depuis Control Center sans les installer.
   pour choisir celui qui signe), l'import d'un certificat (`.p12` +
   `.mobileprovision`, `CertificateImportSheet`), l'import d'un `.p12` seul
   avec son mot de passe, la liste des apps invitées et
-  l'import d'IPA ; le détail d'une app propose Lancer, Ré-signer,
-  Réinitialiser les données et Supprimer. Le certificat choisi ou importé est
+  l'import d'IPA ; le détail d'une app propose Lancer, « Mettre à jour avec
+  un IPA… », Ré-signer, Réinitialiser les données et Supprimer. Réimporter
+  l'IPA d'une app déjà installée (ou « Mettre à jour avec un IPA… » depuis son
+  détail) remplace l'ancienne version par la nouvelle sans effacer le
+  conteneur de données ni les réglages LiveContainer de l'app (`applyUpdate` :
+  même `dataUUID`, `LCAppInfo.plist` repris sans les données de patch de
+  l'ancien binaire) ; un IPA d'une autre app est refusé et l'ancienne version
+  est remise en place si la signature échoue. Le certificat choisi ou importé est
   appliqué automatiquement à LiveContainer et à SideStore. La section
   « SideStore intégré » montre aussi le compte Apple et la session de
   SideStore, le dernier transfert depuis Control Center et le résultat de la

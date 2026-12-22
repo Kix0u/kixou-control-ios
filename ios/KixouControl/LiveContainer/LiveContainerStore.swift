@@ -396,8 +396,18 @@ final class LiveContainerStore: ObservableObject {
         return StandaloneP12ImportResult(name: name, team: team, sideStoreStaged: staged)
     }
 
-    /// Décompresse un IPA, l'installe dans Documents/Applications et le signe
-    /// avec le certificat enregistré.
+    /// IPA décompressé et contrôlé, prêt à être installé.
+    private struct StagedIPA {
+        let bundleURL: URL
+        let bundleID: String
+        let displayName: String
+        let executableName: String
+    }
+
+    /// Décompresse un IPA et l'installe dans Documents/Applications, signé
+    /// avec le certificat enregistré. Si une app du même identifiant est déjà
+    /// installée, elle est mise à jour sans perdre ses données
+    /// (`applyUpdate`).
     @MainActor
     func install(from source: URL) async {
         guard ensureCertificateReady() else {
@@ -414,71 +424,182 @@ final class LiveContainerStore: ObservableObject {
         }
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-            let scoped = source.startAccessingSecurityScopedResource()
-            defer { if scoped { source.stopAccessingSecurityScopedResource() } }
-            let extract = staging.appendingPathComponent("unzipped", isDirectory: true)
-            try fm.createDirectory(at: extract, withIntermediateDirectories: true)
-            do {
-                try await Self.unzip(source, to: extract)
-            } catch {
-                throw LiveContainerMessage("Lecture de l'IPA impossible : \(error.localizedDescription)")
+            let ipa = try await prepareIPA(from: source, staging: staging)
+            if let existing = installedApp(matchingBundleID: ipa.bundleID) {
+                try await applyUpdate(ipa, appID: existing.id, previous: existing.info, staging: staging)
+            } else {
+                try await applyFreshInstall(ipa)
             }
-            let payload = extract.appendingPathComponent("Payload", isDirectory: true)
-            let payloadItems = (try? fm.contentsOfDirectory(at: payload, includingPropertiesForKeys: nil)) ?? []
-            guard let bundleURL = payloadItems.first(where: { $0.pathExtension == "app" }) else {
-                throw LiveContainerMessage("Aucun dossier .app dans Payload. Choisissez un IPA non chiffré.")
-            }
-            guard let info = LCAppInfo(bundlePath: bundleURL.path),
-                  let bundleID = info.bundleIdentifier(), !bundleID.isEmpty else {
-                throw LiveContainerMessage("Info.plist illisible : cet IPA n'est pas une app iOS valide.")
-            }
-            let displayName = info.displayName() ?? bundleID
-            let plist = NSDictionary(contentsOf: bundleURL.appendingPathComponent("Info.plist"))
-            guard let executableName = plist?.object(forKey: "CFBundleExecutable") as? String,
-                  fm.fileExists(atPath: bundleURL.appendingPathComponent(executableName).path) else {
-                throw LiveContainerMessage("Exécutable introuvable dans l'app : l'IPA est incomplet.")
-            }
-
-            let folder = Self.folderName(for: bundleID)
-            let destination = appsDirectory.appendingPathComponent(folder, isDirectory: true)
-            // Réinstallation : on garde le conteneur de données existant.
-            var container = ""
-            if fm.fileExists(atPath: destination.path) {
-                if let previous = LCAppInfo(bundlePath: destination.path)?.dataUUID, !previous.isEmpty,
-                   fm.fileExists(atPath: containerURL(previous).path) {
-                    container = previous
-                }
-                try fm.removeItem(at: destination)
-            }
-            if container.isEmpty {
-                container = UUID().uuidString
-                makeContainer(folder: container, bundleID: bundleID)
-            }
-
-            busyMessage = "Installation de \(displayName)…"
-            try fm.moveItem(at: bundleURL, to: destination)
-            try? fm.setAttributes([.posixPermissions: 0o755],
-                                  ofItemAtPath: destination.appendingPathComponent(executableName).path)
-            guard let installed = LCAppInfo(bundlePath: destination.path) else {
-                try? fm.removeItem(at: destination)
-                throw LiveContainerMessage("Impossible de relire l'app installée.")
-            }
-            installed.relativeBundlePath = folder
-            installed.spoofSDKVersion = true
-            installed.installationDate = Date()
-            installed.dataUUID = container
-
-            busyMessage = "Signature de \(displayName)…"
-            let (success, error) = await patchAndSign(installed, force: false)
-            guard success else {
-                try? fm.removeItem(at: destination)
-                throw LiveContainerMessage(readable(error ?? "La signature a échoué."))
-            }
-            apps = loadApps()
-            KixouHaptics.success()
-            presentAlert(title: "App installée", message: "\(displayName) est prête. Ouvrez-la pour la lancer.")
         } catch {
             presentAlert(title: "Import impossible", message: error.localizedDescription)
+        }
+    }
+
+    /// Met à jour une app invitée avec l'IPA d'une nouvelle version de la
+    /// même app : l'ancienne version est remplacée, mais le conteneur de
+    /// données (documents, réglages, caches) et les réglages LiveContainer
+    /// (dossier de tweaks, langue, mode classique…) sont conservés. Un IPA
+    /// d'une autre app est refusé ; si la signature échoue, l'ancienne
+    /// version est remise en place.
+    @MainActor
+    func update(appID: String, from source: URL) async {
+        guard ensureCertificateReady() else {
+            presentAlert(title: "Certificat requis",
+                         message: "Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées.")
+            return
+        }
+        guard busyMessage == nil else { return }
+        guard let previous = LCAppInfo(bundlePath: appURL(appID).path),
+              let currentName = previous.displayName() else {
+            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
+            return
+        }
+        let currentBundleID = previous.bundleIdentifier() ?? "Unknown"
+        busyMessage = "Lecture de l'IPA…"
+        let staging = fm.temporaryDirectory.appendingPathComponent("LCUpdate-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            try? fm.removeItem(at: staging)
+            busyMessage = nil
+        }
+        do {
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            let ipa = try await prepareIPA(from: source, staging: staging)
+            guard ipa.bundleID == currentBundleID else {
+                throw LiveContainerMessage("Cet IPA n'est pas une mise à jour de \(currentName) : il contient « \(ipa.displayName) » (\(ipa.bundleID)) au lieu de l'app « \(currentBundleID) ». Choisissez l'IPA de la même app.")
+            }
+            try await applyUpdate(ipa, appID: appID, previous: previous, staging: staging)
+        } catch {
+            presentAlert(title: "Mise à jour impossible", message: error.localizedDescription)
+        }
+    }
+
+    /// App déjà installée qui porte cet identifiant (`id` = nom du dossier
+    /// dans Applications) et son info LiveContainer.
+    private func installedApp(matchingBundleID bundleID: String) -> (id: String, info: LCAppInfo)? {
+        let urls = (try? fm.contentsOfDirectory(at: appsDirectory, includingPropertiesForKeys: nil)) ?? []
+        for url in urls where url.pathExtension == "app" {
+            guard let info = LCAppInfo(bundlePath: url.path), info.bundleIdentifier() == bundleID else { continue }
+            return (url.lastPathComponent, info)
+        }
+        return nil
+    }
+
+    /// Décompresse l'IPA dans `staging` et contrôle son Info.plist et son
+    /// exécutable.
+    private func prepareIPA(from source: URL, staging: URL) async throws -> StagedIPA {
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        let extract = staging.appendingPathComponent("unzipped", isDirectory: true)
+        try fm.createDirectory(at: extract, withIntermediateDirectories: true)
+        do {
+            try await Self.unzip(source, to: extract)
+        } catch {
+            throw LiveContainerMessage("Lecture de l'IPA impossible : \(error.localizedDescription)")
+        }
+        let payload = extract.appendingPathComponent("Payload", isDirectory: true)
+        let payloadItems = (try? fm.contentsOfDirectory(at: payload, includingPropertiesForKeys: nil)) ?? []
+        guard let bundleURL = payloadItems.first(where: { $0.pathExtension == "app" }) else {
+            throw LiveContainerMessage("Aucun dossier .app dans Payload. Choisissez un IPA non chiffré.")
+        }
+        guard let info = LCAppInfo(bundlePath: bundleURL.path),
+              let bundleID = info.bundleIdentifier(), !bundleID.isEmpty, bundleID != "Unknown" else {
+            throw LiveContainerMessage("Info.plist illisible : cet IPA n'est pas une app iOS valide.")
+        }
+        let displayName = info.displayName() ?? bundleID
+        let plist = NSDictionary(contentsOf: bundleURL.appendingPathComponent("Info.plist"))
+        guard let executableName = plist?.object(forKey: "CFBundleExecutable") as? String,
+              fm.fileExists(atPath: bundleURL.appendingPathComponent(executableName).path) else {
+            throw LiveContainerMessage("Exécutable introuvable dans l'app : l'IPA est incomplet.")
+        }
+        return StagedIPA(bundleURL: bundleURL, bundleID: bundleID, displayName: displayName, executableName: executableName)
+    }
+
+    /// Installe une app absente de la liste avec un nouveau conteneur vide.
+    @MainActor
+    private func applyFreshInstall(_ ipa: StagedIPA) async throws {
+        let folder = Self.folderName(for: ipa.bundleID)
+        let destination = appsDirectory.appendingPathComponent(folder, isDirectory: true)
+        if fm.fileExists(atPath: destination.path) {
+            try fm.removeItem(at: destination)
+        }
+        let container = UUID().uuidString
+        makeContainer(folder: container, bundleID: ipa.bundleID)
+        busyMessage = "Installation de \(ipa.displayName)…"
+        try fm.moveItem(at: ipa.bundleURL, to: destination)
+        try? fm.setAttributes([.posixPermissions: 0o755],
+                              ofItemAtPath: destination.appendingPathComponent(ipa.executableName).path)
+        guard let installed = LCAppInfo(bundlePath: destination.path) else {
+            try? fm.removeItem(at: destination)
+            try? fm.removeItem(at: containerURL(container))
+            throw LiveContainerMessage("Impossible de relire l'app installée.")
+        }
+        installed.relativeBundlePath = folder
+        installed.spoofSDKVersion = true
+        installed.installationDate = Date()
+        installed.dataUUID = container
+
+        busyMessage = "Signature de \(ipa.displayName)…"
+        let (success, error) = await patchAndSign(installed, force: false)
+        guard success else {
+            try? fm.removeItem(at: destination)
+            try? fm.removeItem(at: containerURL(container))
+            throw LiveContainerMessage(readable(error ?? "La signature a échoué."))
+        }
+        apps = loadApps()
+        KixouHaptics.success()
+        presentAlert(title: "App installée", message: "\(ipa.displayName) est prête. Ouvrez-la pour la lancer.")
+    }
+
+    /// Remplace l'app `appID` par la version de `ipa` en gardant son conteneur
+    /// de données et ses réglages LiveContainer. L'ancienne version est
+    /// déplacée dans `staging` puis remise en place si la signature échoue.
+    @MainActor
+    private func applyUpdate(_ ipa: StagedIPA, appID: String, previous: LCAppInfo, staging: URL) async throws {
+        let destination = appURL(appID)
+        let oldVersion = previous.version() ?? "—"
+        let container = ensureContainer(for: previous)
+        let backup = staging.appendingPathComponent("backup.app", isDirectory: true)
+        try fm.moveItem(at: destination, to: backup)
+        do {
+            busyMessage = "Mise à jour de \(ipa.displayName)…"
+            try fm.moveItem(at: ipa.bundleURL, to: destination)
+            // Reprend les réglages LiveContainer de l'ancienne version sans
+            // les données de patch de l'ancien binaire : la nouvelle version
+            // est patchée et signée à neuf.
+            var saved = (NSDictionary(contentsOf: backup.appendingPathComponent("LCAppInfo.plist")) as? [String: Any]) ?? [:]
+            for key in ["LCPatchRevision", "segCountMismatch", "LCTweakLoaderCantInject",
+                        "LCClassicModeCache", "is32bit", "isJITNeeded", "classicMode",
+                        "dontInjectTweakLoader"] {
+                saved.removeValue(forKey: key)
+            }
+            _ = (saved as NSDictionary).write(to: destination.appendingPathComponent("LCAppInfo.plist"), atomically: true)
+            guard let installed = LCAppInfo(bundlePath: destination.path) else {
+                throw LiveContainerMessage("Impossible de relire l'app installée.")
+            }
+            installed.relativeBundlePath = appID
+            installed.spoofSDKVersion = true
+            installed.dataUUID = container
+            busyMessage = "Signature de \(ipa.displayName)…"
+            let (success, error) = await patchAndSign(installed, force: false)
+            guard success else {
+                throw LiveContainerMessage(readable(error ?? "La signature a échoué."))
+            }
+            try? fm.removeItem(at: backup)
+            apps = loadApps()
+            KixouHaptics.success()
+            presentAlert(title: "App mise à jour",
+                         message: "\(ipa.displayName) passe de la version \(oldVersion) à la version \(installed.version() ?? "—"). Les données de l'app sont conservées.")
+        } catch {
+            // Remet l'ancienne version en place : l'app et ses données restent
+            // utilisables.
+            try? fm.removeItem(at: destination)
+            do {
+                try fm.moveItem(at: backup, to: destination)
+            } catch let restoreError {
+                Engine.shared.log("⚠️ LiveContainer: couldn't restore the previous version of \(appID) after a failed update (\(restoreError.localizedDescription)).")
+            }
+            apps = loadApps()
+            throw error
         }
     }
 

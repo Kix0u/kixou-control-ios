@@ -211,7 +211,7 @@ struct LiveContainerView: View {
             Text("Apps invitées")
         } footer: {
             if !store.apps.isEmpty {
-                Text("\(store.apps.count) app\(store.apps.count > 1 ? "s" : "") dans Fichiers › Control Center › Applications.")
+                Text("\(store.apps.count) app\(store.apps.count > 1 ? "s" : "") dans Fichiers › Control Center › Applications. Réimporter l'IPA d'une app déjà installée la met à jour sans effacer ses données.")
             }
         }
     }
@@ -231,13 +231,14 @@ struct LiveContainerView: View {
     }
 }
 
-/// Détail d'une app invitée : lancement, re-signature, données et suppression.
+/// Détail d'une app invitée : lancement, mise à jour, re-signature, données et suppression.
 struct LiveContainerAppDetailView: View {
     let appID: String
     @ObservedObject private var store = LiveContainerStore.shared
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
     @State private var confirmDelete = false
+    @State private var updating = false
 
     private var app: GuestApp? {
         store.apps.first { $0.id == appID }
@@ -265,6 +266,11 @@ struct LiveContainerAppDetailView: View {
         .overlay {
             if let message = store.busyMessage {
                 LiveContainerBusyOverlay(message: message)
+            }
+        }
+        .fileImporter(isPresented: $updating, allowedContentTypes: [.ipa]) { result in
+            if case .success(let url) = result {
+                Task { await store.update(appID: appID, from: url) }
             }
         }
         .onAppear {
@@ -335,6 +341,12 @@ struct LiveContainerAppDetailView: View {
             }
             .disabled(!app.isSupported || store.busyMessage != nil || !store.certificateState.isReady)
             Button {
+                updating = true
+            } label: {
+                Label("Mettre à jour avec un IPA…", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .disabled(store.busyMessage != nil || !store.certificateState.isReady)
+            Button {
                 store.resignApp(appID: app.id)
             } label: {
                 Label("Ré-signer", systemImage: "signature")
@@ -343,7 +355,7 @@ struct LiveContainerAppDetailView: View {
         } header: {
             Text("Actions")
         } footer: {
-            Text(certificateHint)
+            Text(actionsHint)
         }
     }
 
@@ -362,12 +374,14 @@ struct LiveContainerAppDetailView: View {
         }
     }
 
-    private var certificateHint: String {
+    /// Explication des actions et de l'état du certificat.
+    private var actionsHint: String {
+        let updateHint = "« Mettre à jour avec un IPA… » installe une nouvelle version de la même app (même identifiant) sans effacer ses données ni ses réglages ; l'ancienne version est remise en place si la mise à jour échoue."
         switch store.certificateState {
         case .ready:
-            return "L'app est signée avec le certificat enregistré quand sa signature n'est plus valide."
+            return "L'app est signée avec le certificat enregistré quand sa signature n'est plus valide. " + updateHint
         case .missing:
-            return "Enregistrez un certificat dans la section Certificat pour lancer ou ré-signer une app."
+            return "Enregistrez un certificat dans la section Certificat pour lancer, mettre à jour ou ré-signer une app."
         case .mismatch(let team, let expected):
             return "Le certificat enregistré (équipe \(team)) n'a pas la même équipe que Control Center (\(expected))."
         }
