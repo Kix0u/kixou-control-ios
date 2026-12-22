@@ -6,6 +6,20 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### Correctif de build 52 vérifié dans l'IPA : réglage d'export inutile retiré (4.4, build 54)
+
+- **Vérification de l'IPA de build 53** : `SideStoreSupport` n'importe plus
+  aucun symbole `LCSharedUtils` et contient bien `NSClassFromString`,
+  `SideStoreClient` et `hook_appbundleIdentifier`. La classe `LCSharedUtils`
+  est définie dans le binaire principal (`__objc_classlist`, section 47) :
+  le runtime Objective-C l'enregistre et `NSClassFromString` la retrouve,
+  même si elle n'est pas dans le tri d'export.
+- **`LD_EXPORT_SYMBOLS: YES` retiré** : le réglage ajouté en build 52 ne
+  change rien (le binaire principal exporte toujours les mêmes 7 701
+  symboles Swift/Rust, aucun symbole ObjC) ; le laisser aurait fait croire
+  que `LCSharedUtils` est exportée.
+- **Version** : app + widget + Live Activity **4.4** (build 54).
+
 ### Pairage RPPairing sur iOS 26.4+ et alerte d'échec de boot fiable (4.4, build 53)
 
 - **Pairage du SideStore intégré sur iOS 26.4+ (dont iOS 27)** : le record
@@ -40,10 +54,8 @@ encore de version numérotée, les sections sont datées.
 - **Correctif** : `SideStoreSupport` retrouve `LCSharedUtils` à l'exécution
   (`NSClassFromString`, comme `TweakLoader`) et ne dépend plus que des
   bibliothèques système ; `-Wl,-U,_OBJC_CLASS_$_LCSharedUtils` est supprimé.
-  Le binaire principal demande à exporter ses symboles
-  (`LD_EXPORT_SYMBOLS: YES`). `LCBootstrap` vérifie le résultat du `dlopen`
-  de `SideStoreSupport` et affiche l'échec réel au lieu de lancer un SideStore
-  sans hooks.
+  `LCBootstrap` vérifie le résultat du `dlopen` de `SideStoreSupport` et
+  affiche l'échec réel au lieu de lancer un SideStore sans hooks.
 - **Erreurs de lancement visibles** : l'erreur laissée par
   `KixouLiveContainerBoot` s'affiche dès le retour sur l'écran d'accueil de
   Control Center (`KixouContentView`), et `BootErrorFormatter` ne réécrit plus

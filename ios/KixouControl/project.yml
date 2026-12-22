@@ -114,7 +114,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control
         PRODUCT_NAME: KixouControl
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         # Tweaks iOS: Objective-C engine (worse_query, pathleak, GX helpers).
@@ -132,14 +132,6 @@ targets:
         # (_CFGetProgname/_CFGetProcessPath), dyld (_dyld_get_sdk_version) and
         # Security (SecTask*) export them at runtime.
         OTHER_LDFLAGS: "-lc++ -lsideinstaller_ffi -Wl,-U,_CFGetProgname -Wl,-U,_CFGetProcessPath -Wl,-U,_dyld_get_sdk_version -Wl,-U,_SecTaskCreateFromSelf -Wl,-U,_SecTaskCopyValueForEntitlement"
-        # LiveContainer / SideStore intégré : TweakLoader et SideStoreSupport,
-        # dlopenés par LCBootstrap, référencent des classes du binaire
-        # principal (LCSharedUtils, défauts partagés, etc.). Les apps Xcode 27
-        # n'exportent plus leurs symboles par défaut : sans ce réglage,
-        # dlopen(SideStoreSupport) échouait sur « Symbol not found:
-        # _OBJC_CLASS_$_LCSharedUtils » et aucun hook SideStore n'était
-        # installé.
-        LD_EXPORT_SYMBOLS: YES
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/SideInstaller/SideInstallerFFI.xcframework/ios-arm64"
         SWIFT_INCLUDE_PATHS: "$(SRCROOT)/SideInstaller/rust-core/include"
         GENERATE_INFOPLIST_FILE: NO
@@ -190,7 +182,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.SideStoreSupport
         PRODUCT_NAME: SideStoreSupport
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: YES
@@ -218,7 +210,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.LiveActivity
         PRODUCT_NAME: SideInstallerLiveActivity
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: SideInstaller/ios-live-activity/Info.plist
@@ -253,7 +245,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kixou.control.widgets
         PRODUCT_NAME: KixouWidgets
         MARKETING_VERSION: "4.4"
-        CURRENT_PROJECT_VERSION: "53"
+        CURRENT_PROJECT_VERSION: "54"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: ../KixouWidgets/Info.plist
