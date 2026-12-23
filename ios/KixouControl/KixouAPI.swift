@@ -239,6 +239,17 @@ final class KixouAPI: ObservableObject {
     @Published var adaptiveQuality: Bool {
         didSet { UserDefaults.standard.set(adaptiveQuality, forKey: "kixou_adaptive_quality") }
     }
+    /// Bandeau « PC injoignable » : une fois masqué par l'utilisateur, délai
+    /// en minutes avant qu'il réapparaisse tant que le PC reste injoignable.
+    @Published var offlineBannerReappearMinutes: Int {
+        didSet { UserDefaults.standard.set(offlineBannerReappearMinutes, forKey: "kixou_offline_banner_minutes") }
+    }
+    /// Bandeau « PC injoignable » : false = une fois masqué, il ne réapparaît
+    /// plus tant que le PC n'a pas répondu de nouveau (ou au prochain
+    /// lancement de l'app).
+    @Published var offlineBannerReappears: Bool {
+        didSet { UserDefaults.standard.set(offlineBannerReappears, forKey: "kixou_offline_banner_reappears") }
+    }
     @Published var pendingActionCount = 0
     @Published var speedTest: SpeedTestResult?
     @Published var terminalHistory: [String] = []
@@ -304,6 +315,9 @@ final class KixouAPI: ObservableObject {
         self.requireBiometrics = UserDefaults.standard.object(forKey: "kixou_biometrics") as? Bool ?? true
         self.liveActivityOn = UserDefaults.standard.bool(forKey: KixouPcLiveActivity.enabledKey)
         self.adaptiveQuality = UserDefaults.standard.object(forKey: "kixou_adaptive_quality") as? Bool ?? true
+        let offlineMinutes = UserDefaults.standard.object(forKey: "kixou_offline_banner_minutes") as? Int ?? 15
+        self.offlineBannerReappearMinutes = min(max(offlineMinutes, 1), 240)
+        self.offlineBannerReappears = UserDefaults.standard.object(forKey: "kixou_offline_banner_reappears") as? Bool ?? true
         self.activeProfileID = UserDefaults.standard.string(forKey: "kixou_active_profile")
         self.terminalHistory = UserDefaults.standard.stringArray(forKey: "kixou_terminal_history") ?? []
         self.terminalFavorites = UserDefaults.standard.stringArray(forKey: "kixou_terminal_favorites") ?? []

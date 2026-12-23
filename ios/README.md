@@ -8,7 +8,7 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 58).
+Version courante : **4.4** (build 59).
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
@@ -897,7 +897,15 @@ Relancer `python ios/tools/make_branding.py` après une modification de la palet
 - Les actions renvoient un toast de succès/erreur avec retour haptique ; les
   erreurs HTTP du backend (`{"error": ...}`) sont affichées telles quelles.
 - Une bannière « PC injoignable » apparaît sous l'en-tête avec un bouton de
-  reconnexion immédiat.
+  reconnexion immédiat. Une fois masquée (×), elle reste cachée pendant le
+  délai réglé dans « Connexion au PC » › « Bandeau « PC injoignable » »
+  (1 à 240 minutes, 15 par défaut, `KixouAPI.offlineBannerReappearMinutes`),
+  même si le texte d'erreur change entre-temps, puis revient d'elle-même si le
+  PC ne répond toujours pas (`offlineBannerHiddenAt`,
+  `waitForOfflineBannerReappear`). Si la réapparition est désactivée
+  (`KixouAPI.offlineBannerReappears`), elle ne revient qu'après une reconnexion
+  au PC ou au prochain lancement de l'app (le réglage reste désactivé). Les deux réglages sont mémorisés
+  (`kixou_offline_banner_minutes`, `kixou_offline_banner_reappears`).
 
 ## Couverture fonctionnelle
 

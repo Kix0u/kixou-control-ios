@@ -7,8 +7,11 @@ struct KixouContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: KixouTab = .home
     @State private var showAuthSheet = false
-    /// Banners the user hid for now; they come back when the state changes.
-    @State private var hiddenOfflineBanner: String?
+    /// Date à laquelle le bandeau « PC injoignable » a été masqué (bouton ×) ;
+    /// nil = bandeau autorisé. Il redevient autorisé à la fin du délai réglé
+    /// dans « Connexion au PC » (ou jamais tant que la réapparition est
+    /// désactivée), et dès que le PC répond de nouveau.
+    @State private var offlineBannerHiddenAt: Date?
     @State private var hiddenAuthBanner = false
     @State private var deepLink: KixouNotificationRoute?
     @State private var showOnboarding = false
@@ -40,9 +43,9 @@ struct KixouContentView: View {
                                onClose: { withAnimation(.snappy) { hiddenAuthBanner = true } })
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
-            } else if let error = api.lastError, !api.isConnected, hiddenOfflineBanner != error {
+            } else if let error = api.lastError, !api.isConnected, offlineBannerHiddenAt == nil {
                 OfflineBanner(message: error) {
-                    withAnimation(.snappy) { hiddenOfflineBanner = error }
+                    withAnimation(.snappy) { offlineBannerHiddenAt = Date() }
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -68,9 +71,9 @@ struct KixouContentView: View {
         .animation(.snappy, value: api.authRequired)
         .animation(.snappy, value: api.isConnected)
         .animation(.snappy, value: hiddenAuthBanner)
-        .animation(.snappy, value: hiddenOfflineBanner)
+        .animation(.snappy, value: offlineBannerHiddenAt)
         .onChange(of: api.isConnected) { _, connected in
-            if connected { hiddenOfflineBanner = nil }
+            if connected { offlineBannerHiddenAt = nil }
         }
         .onChange(of: api.authRequired) { _, required in
             if !required { hiddenAuthBanner = false }
@@ -89,6 +92,9 @@ struct KixouContentView: View {
             // Give the saved address a moment, then sweep the current network.
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             autoDiscover()
+        }
+        .task(id: offlineBannerReappearKey) {
+            await waitForOfflineBannerReappear()
         }
         .sheet(isPresented: $showAuthSheet) {
             ConnectionSettingsView()
@@ -164,6 +170,36 @@ struct KixouContentView: View {
     private func autoDiscover() {
         guard !api.isConnected, !showAuthSheet, !autoDiscovery.isSearching else { return }
         autoDiscovery.start()
+    }
+
+    /// Ce qui fait repartir le délai de réapparition du bandeau « PC
+    /// injoignable » : masquage, activation de la réapparition et durée.
+    private struct OfflineBannerReappearKey: Equatable {
+        let hiddenAt: Date?
+        let reappears: Bool
+        let minutes: Int
+    }
+
+    private var offlineBannerReappearKey: OfflineBannerReappearKey {
+        OfflineBannerReappearKey(hiddenAt: offlineBannerHiddenAt,
+                                 reappears: api.offlineBannerReappears,
+                                 minutes: api.offlineBannerReappearMinutes)
+    }
+
+    /// Remet le bandeau « PC injoignable » à l'écran à la fin du délai réglé
+    /// dans « Connexion au PC », si la réapparition est activée et que le PC
+    /// n'a pas répondu entre-temps.
+    @MainActor
+    private func waitForOfflineBannerReappear() async {
+        guard let hiddenAt = offlineBannerHiddenAt, api.offlineBannerReappears else { return }
+        let delay = TimeInterval(min(max(api.offlineBannerReappearMinutes, 1), 240) * 60)
+        let remaining = delay - Date().timeIntervalSince(hiddenAt)
+        if remaining > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+        }
+        guard !api.isConnected, offlineBannerHiddenAt == hiddenAt else { return }
+        withAnimation(.snappy) { offlineBannerHiddenAt = nil }
     }
 
     private func open(_ route: KixouNotificationRoute) {
@@ -385,6 +421,18 @@ struct ConnectionSettingsView: View {
         ("HTTPS", "192.168.137.1", "8443")
     ]
 
+    /// Durée du délai de réapparition du bandeau, en minutes ou en heures
+    /// rondes (ex. « 1 h 30 min »).
+    private var offlineBannerDelayText: String {
+        let minutes = min(max(api.offlineBannerReappearMinutes, 1), 240)
+        if minutes >= 60 {
+            let hours = minutes / 60
+            let rest = minutes % 60
+            return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+        }
+        return "\(minutes) min"
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -448,6 +496,24 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     .disabled(rotating)
+                }
+
+                Section {
+                    Toggle("Réapparition automatique du bandeau", isOn: $api.offlineBannerReappears)
+                    if api.offlineBannerReappears {
+                        Stepper(value: $api.offlineBannerReappearMinutes, in: 1...240) {
+                            HStack {
+                                Text("Délai avant réapparition")
+                                Spacer()
+                                Text(offlineBannerDelayText)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Bandeau « PC injoignable »")
+                } footer: {
+                    Text("Après avoir touché × sur le bandeau « PC injoignable », il reste masqué pendant ce délai tant que le PC ne répond pas, puis revient de lui-même. Désactivez la réapparition pour qu'il ne revienne qu'après une reconnexion au PC (ou au prochain lancement de l'app).")
                 }
 
                 Section("Serveurs enregistrés") {

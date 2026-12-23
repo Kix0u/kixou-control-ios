@@ -6,6 +6,30 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-22
 
+### Bandeau « PC injoignable » : délai de réapparition réglable et option pour le désactiver (4.4, build 59)
+
+- **Réapparition trop rapide corrigée** : le bandeau masqué (×) n'est plus
+  comparé au texte d'erreur (`hiddenOfflineBanner`) ; il reste caché pendant un
+  délai réel (`offlineBannerHiddenAt`) même si le message d'erreur change entre
+  deux tentatives, puis revient de lui-même si le PC ne répond toujours pas
+  (`waitForOfflineBannerReappear`, relancé par `.task(id:)` quand le masquage
+  ou les réglages changent).
+- **Nouveaux réglages** dans « Connexion au PC » (icône engrenage dans la barre
+  d'outils), section « Bandeau « PC injoignable » » : « Réapparition
+  automatique du bandeau » (activée par défaut ; désactivée, le bandeau masqué
+  ne revient qu'après une reconnexion au PC ou au prochain lancement de l'app,
+  le réglage restant désactivé) et « Délai avant réapparition » de 1 à 240
+  minutes (15 par défaut). Les deux
+  choix sont mémorisés dans `UserDefaults` (`kixou_offline_banner_reappears`,
+  `kixou_offline_banner_minutes`, propriétés `KixouAPI.offlineBannerReappears`
+  et `KixouAPI.offlineBannerReappearMinutes`). La reconnexion au PC réarme le
+  bandeau comme avant.
+- **Non vérifié sur iPhone** (la CI ne fait que compiler) : masquage du
+  bandeau, retour après le délai réglé, absence de retour quand la
+  réapparition est désactivée, changement des réglages pendant que le bandeau
+  est masqué.
+- **Version** : app + widget + Live Activity **4.4** (build 59).
+
 ### LiveContainer : mise à jour d'une app avec un IPA sans perdre ses données (4.4, build 58)
 
 - **Option « Mettre à jour avec un IPA… »** : le détail d'une app invitée
