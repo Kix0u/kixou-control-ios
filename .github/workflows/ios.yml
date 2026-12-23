@@ -123,8 +123,8 @@ jobs:
         run: |
           set -euo pipefail
           # SideStore's SwiftPM graph downloads OpenSSL and Unicorn from GitHub
-          # releases. Pre-filling the cache by URL hash skips Xcode's artifact
-          # resolution path, like the SideStore nightly workflow.
+          # releases; pre-filling the cache by URL hash skips Xcode's artifact
+          # resolution path (same as SideStore's nightly workflow).
           ARTIFACTS_DIR="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
           mkdir -p "$ARTIFACTS_DIR"
           OPENSSL_FILE="$ARTIFACTS_DIR/https___github_com_krzyzanowskim_OpenSSL_releases_download_3_6_2000_OpenSSL_xcframework_zip"
