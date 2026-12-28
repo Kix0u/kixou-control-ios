@@ -51,7 +51,7 @@ struct ProfilePortalDetailView: View {
         List {
             Section(header: Text("Profile Information"), footer: Text("You can edit the profile name and regenerate the profile with updated certificate or device associations.")) {
                 HStack {
-                    Text("Name")
+                    Text(verbatim: "Name")
                         .foregroundColor(.secondary)
                         .frame(width: 100, alignment: .leading)
                     TextField("Profile Name", text: $editedName)

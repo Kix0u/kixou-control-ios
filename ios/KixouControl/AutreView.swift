@@ -43,7 +43,7 @@ struct AutreView: View {
             }
 
             Section {
-                LabeledContent("Version",
+                LabeledContent(String("Version"),
                                value: "v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "4.4")
                                     + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")")
             } header: {

@@ -1,0 +1,15 @@
+"État du PC avec ${applicationName}" = "Estado del PC con ${applicationName}";
+"Statut ${applicationName}" = "Estado de ${applicationName}";
+"Verrouille le PC avec ${applicationName}" = "Bloquear el PC con ${applicationName}";
+"Éteins le PC avec ${applicationName}" = "Apagar el PC con ${applicationName}";
+"Spoof my location to ${place} with ${applicationName}" = "Simular mi ubicación en ${place} con ${applicationName}";
+"Set my ${applicationName} location to ${place}" = "Fijar la ubicación de ${applicationName} en ${place}";
+"Spoof my location with ${applicationName}" = "Simular mi ubicación con ${applicationName}";
+"Reset my location with ${applicationName}" = "Restablecer mi ubicación con ${applicationName}";
+"Stop spoofing my location with ${applicationName}" = "Detener la simulación de mi ubicación con ${applicationName}";
+"Stop the route in ${applicationName}" = "Detener la ruta en ${applicationName}";
+"Where is my ${applicationName} location" = "Dónde está mi ubicación de ${applicationName}";
+"Refresh my apps with ${applicationName}" = "Renovar mis apps con ${applicationName}";
+"Refresh my sideloaded apps with ${applicationName}" = "Renovar mis apps sideloadeadas con ${applicationName}";
+"Install ${app} with ${applicationName}" = "Instalar ${app} con ${applicationName}";
+"Connect LocalDevVPN with ${applicationName}" = "Conectar LocalDevVPN con ${applicationName}";

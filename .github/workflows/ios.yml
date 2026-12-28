@@ -1,4 +1,4 @@
-# Relance CI build 63 (métadonnées Siri localisées).
+# Relance CI build 64 (métadonnées Siri en 10 langues).
 name: Build iOS IPA
 
 permissions:
@@ -315,14 +315,19 @@ jobs:
           grep "Payload/KixouControl.app/Frameworks/SideStoreApp.framework/SideStore" ipa-contents.txt \
             && echo "[+] Built-in SideStore embedded" \
             || { echo "::error::SideStoreApp missing from the IPA"; exit 1; }
-          # Localized Siri / Shortcuts / widget gallery strings and Siri phrases.
+          # Localized Siri / Shortcuts / widget gallery strings and Siri phrases
+          # for the 10 languages: fr, en and the 8 SideInstaller languages.
+          for lang in fr en es it vi zh-Hans ja ko pt tr; do
+            for f in \
+              "Payload/KixouControl.app/$lang.lproj/Localizable.strings" \
+              "Payload/KixouControl.app/$lang.lproj/AppShortcuts.strings" \
+              "Payload/KixouControl.app/PlugIns/KixouWidgets.appex/$lang.lproj/Localizable.strings"; do
+              grep -F "$f" ipa-contents.txt >/dev/null \
+                && echo "[+] $f" \
+                || { echo "::error::$f missing from the IPA"; exit 1; }
+            done
+          done
           for f in \
-            Payload/KixouControl.app/en.lproj/Localizable.strings \
-            Payload/KixouControl.app/fr.lproj/Localizable.strings \
-            Payload/KixouControl.app/en.lproj/AppShortcuts.strings \
-            Payload/KixouControl.app/fr.lproj/AppShortcuts.strings \
-            Payload/KixouControl.app/PlugIns/KixouWidgets.appex/en.lproj/Localizable.strings \
-            Payload/KixouControl.app/PlugIns/KixouWidgets.appex/fr.lproj/Localizable.strings \
             Payload/KixouControl.app/Metadata.appintents/extract.actionsdata \
             Payload/KixouControl.app/PlugIns/KixouWidgets.appex/Metadata.appintents/extract.actionsdata; do
             grep -F "$f" ipa-contents.txt >/dev/null \

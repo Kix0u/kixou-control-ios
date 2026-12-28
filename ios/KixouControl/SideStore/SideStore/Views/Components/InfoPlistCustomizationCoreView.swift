@@ -626,7 +626,7 @@ public struct InfoPlistCustomizationCoreView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Version")
+                        Text(verbatim: "Version")
                             .font(.caption)
                             .foregroundColor(.secondary)
                         TextField("1.0.0", text: $versionString)

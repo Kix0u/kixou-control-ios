@@ -371,7 +371,7 @@ private struct AppSoundFilesView: View {
 
     var body: some View {
         List {
-            Section("App") {
+            Section {
                 KITInfoRow(label: T("Nom"), value: app.name)
                 KITInfoRow(label: T("Identifiant"), value: app.id)
                 Button {
@@ -393,6 +393,8 @@ private struct AppSoundFilesView: View {
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
+            } header: {
+                Text(verbatim: "App")
             }
             Section {
                 if model.partial {

@@ -382,10 +382,14 @@ sont dans `ios/KixouControl/Resources/EnglishStrings.json` (copie widget dans
 `GMText`. La terminologie anglaise reprend celle des dépôts sources (GestaltX,
 Erosion, Pocket Poster, WorkSlop, SideStore/SideInstaller, LiveContainer).
 Les métadonnées système (App Intents, phrases Siri, noms des contrôles et
-widgets dans les galeries) sont localisées à part, en français et en anglais,
-dans `ios/KixouControl/Resources/{fr,en}.lproj/` (`Localizable.strings`,
-`AppShortcuts.strings`) et `ios/KixouWidgets/Resources/{fr,en}.lproj/Localizable.strings` ;
-elles suivent la langue de l'iPhone, pas le sélecteur de l'app.
+widgets dans les galeries) sont localisées à part, en dix langues — français,
+anglais et les huit langues de SideInstaller (espagnol, italien, vietnamien,
+chinois simplifié, japonais, coréen, portugais, turc) — dans
+`ios/KixouControl/Resources/{fr,en,es,it,vi,zh-Hans,ja,ko,pt,tr}.lproj/`
+(`Localizable.strings`, `AppShortcuts.strings`) et
+`ios/KixouWidgets/Resources/{fr,en,es,it,vi,zh-Hans,ja,ko,pt,tr}.lproj/Localizable.strings` ;
+elles suivent la langue de l'iPhone, pas le sélecteur de l'app, et reprennent
+la terminologie des tables `*Strings.swift` de SideInstaller.
 
 ---
 
@@ -405,8 +409,8 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
 - **Siri / Raccourcis** : « État du PC », « Verrouille le PC », « Éteins le PC »
   (confirmation obligatoire), « Active le mode nuit », plus les 7 actions
   SideInstaller (position, itinéraires, apps sideloadées, pairage, Loopback) ;
-  titres, descriptions et phrases sont localisés en français et en anglais
-  selon la langue de l'iPhone.
+  titres, descriptions et phrases sont localisés dans ces dix langues selon
+  la langue de l'iPhone.
 - **Appairage** : *Réglages → Scanner le QR d'appairage* lit l'URL `?token=…`
   affichée par le PC et configure hôte, port, HTTPS et jeton d'un coup.
 - **Partage invités** : *Réseau → Partager le Wi-Fi (QR)* affiche le QR

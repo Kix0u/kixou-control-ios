@@ -1,0 +1,15 @@
+"État du PC avec ${applicationName}" = "${applicationName} ile PC durumu";
+"Statut ${applicationName}" = "${applicationName} durumu";
+"Verrouille le PC avec ${applicationName}" = "${applicationName} ile PC'yi kilitle";
+"Éteins le PC avec ${applicationName}" = "${applicationName} ile PC'yi kapat";
+"Spoof my location to ${place} with ${applicationName}" = "Konumumu ${applicationName} ile ${place} olarak ayarla";
+"Set my ${applicationName} location to ${place}" = "${applicationName} konumumu ${place} olarak ayarla";
+"Spoof my location with ${applicationName}" = "Konumumu ${applicationName} ile taklit et";
+"Reset my location with ${applicationName}" = "Konumumu ${applicationName} ile sıfırla";
+"Stop spoofing my location with ${applicationName}" = "Konumumu ${applicationName} ile taklit etmeyi durdur";
+"Stop the route in ${applicationName}" = "${applicationName} içindeki rotayı durdur";
+"Where is my ${applicationName} location" = "${applicationName} konumum nerede";
+"Refresh my apps with ${applicationName}" = "Uygulamalarımı ${applicationName} ile yenile";
+"Refresh my sideloaded apps with ${applicationName}" = "Yan yüklenen uygulamalarımı ${applicationName} ile yenile";
+"Install ${app} with ${applicationName}" = "${app} uygulamasını ${applicationName} ile yükle";
+"Connect LocalDevVPN with ${applicationName}" = "LocalDevVPN'e ${applicationName} ile bağlan";

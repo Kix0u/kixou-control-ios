@@ -308,7 +308,7 @@ struct PairingFileManagementView: View {
                     SwiftUI.Button {
                         viewModel.promptImport(for: proto)
                     } label: {
-                        Label("Import Pairing File", systemImage: "square.and.arrow.down")
+                        Label(String("Import Pairing File"), systemImage: "square.and.arrow.down")
                     }
                 }
             }

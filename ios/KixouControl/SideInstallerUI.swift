@@ -337,7 +337,7 @@ struct SideInstallerInstallView: View {
                 Text(T("Chargement des versions…")).foregroundStyle(KixouTheme.secondary)
             }
         } else if catalog != nil {
-            Picker("Version", selection: versionBinding) {
+            Picker(String("Version"), selection: versionBinding) {
                 Text(latest.map { T("Dernière (%@)", String(describing: $0.title)) } ?? T("Dernière")).tag(ReleaseVersion?.none)
                 ForEach(others) { version in
                     Text(version.menuTitle).tag(Optional(version))

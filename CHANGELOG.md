@@ -6,6 +6,40 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-28
 
+### Métadonnées Siri dans 10 langues (4.4, build 64)
+
+- **Huit langues SideInstaller en plus** : les tables système des métadonnées
+  App Intents, phrases Siri et widgets existent maintenant aussi en espagnol
+  (`es`), italien (`it`), vietnamien (`vi`), chinois simplifié (`zh-Hans`),
+  japonais (`ja`), coréen (`ko`), portugais (`pt`, traduction brésilienne) et
+  turc (`tr`), en plus de `fr` et `en` :
+  `ios/KixouControl/Resources/{es,it,vi,zh-Hans,ja,ko,pt,tr}.lproj/Localizable.strings`
+  (192 clés) et `AppShortcuts.strings` (15 phrases),
+  `ios/KixouWidgets/Resources/{es,it,vi,zh-Hans,ja,ko,pt,tr}.lproj/Localizable.strings`
+  (41 clés). La terminologie reprend celle des tables `*Strings.swift` de
+  SideInstaller (`SpanishStrings.swift`, …, `TurkishStrings.swift`) ; les 15
+  clés d'interface déjà traduites dans ces tables (Name, Speed, Walk, Cycle,
+  Drive, Version, App, Release, Stable, Nightly, Install, Pairing, Device,
+  connected, Show Developer Mode in Settings) reprennent leur valeur exacte.
+  `Start` (point de départ d'un itinéraire) est traduit à part : la table
+  SideInstaller l'utilise pour le bouton « Commencer ».
+- **Langues système** : `zh-Hans.lproj` couvre le chinois simplifié (le chinois
+  traditionnel retombe sur le français, comme les autres langues non fournies) ;
+  `pt.lproj` couvre toutes les variantes du portugais avec la traduction
+  brésilienne, comme la table de l'app. Les métadonnées suivent toujours la
+  langue de l'iPhone (ou la langue par app), pas le sélecteur *Langue* de l'app.
+- **Littéraux SwiftUI délocalisés** : `LabeledContent("Version")` (AutreView),
+  `TextField("Port")` (KixouContentView), `Picker("Version")` (SideInstallerUI),
+  `Text("Stable")` / `Text("Nightly")` (SideInstallerToolsUI),
+  `Section("App")` (AppAudioViews), `Text("App")` (LiveContainerView) et trois
+  libellés de l'interface SideStore (`Text("Name")`, `Text("Version")`,
+  `Label("Import Pairing File")`) passent par `String(...)` ou
+  `Text(verbatim:)` : ces textes restent dans la langue de leur écran au lieu
+  d'être traduits par les nouvelles tables système.
+- La CI vérifie la présence des tables `.lproj` des 10 langues dans l'IPA.
+- *Non vérifié sur iPhone (la CI ne fait que compiler)* : rendu réel des titres,
+  descriptions et phrases Siri dans les 10 langues.
+
 ### Métadonnées Siri localisées (4.4, build 63)
 
 - **Tables système fr / en** : `ios/KixouControl/Resources/{fr,en}.lproj/Localizable.strings`

@@ -1071,8 +1071,8 @@ struct SideInstallerSideBySideView: View {
             }
             if let source = manager.app.source, source != .custom, source.channels(stableReleased: true).count > 1 {
                 Picker(T("Canal"), selection: Binding(get: { manager.channel }, set: { manager.channel = $0 })) {
-                    Text("Stable").tag(ReleaseChannel.stable)
-                    Text("Nightly").tag(ReleaseChannel.nightly)
+                    Text(verbatim: "Stable").tag(ReleaseChannel.stable)
+                    Text(verbatim: "Nightly").tag(ReleaseChannel.nightly)
                 }
                 .pickerStyle(.segmented)
                 .disabled(manager.isRunning)

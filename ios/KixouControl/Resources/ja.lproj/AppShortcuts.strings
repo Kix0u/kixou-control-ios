@@ -1,0 +1,15 @@
+"État du PC avec ${applicationName}" = "${applicationName}で PC の状態を確認";
+"Statut ${applicationName}" = "${applicationName}の状態";
+"Verrouille le PC avec ${applicationName}" = "${applicationName}で PC をロック";
+"Éteins le PC avec ${applicationName}" = "${applicationName}で PC をシャットダウン";
+"Spoof my location to ${place} with ${applicationName}" = "${applicationName}で位置情報を${place}に偽装";
+"Set my ${applicationName} location to ${place}" = "${applicationName}の位置情報を${place}に設定";
+"Spoof my location with ${applicationName}" = "${applicationName}で位置情報を偽装";
+"Reset my location with ${applicationName}" = "${applicationName}で位置情報をリセット";
+"Stop spoofing my location with ${applicationName}" = "${applicationName}で位置情報の偽装を停止";
+"Stop the route in ${applicationName}" = "${applicationName}でルートを停止";
+"Where is my ${applicationName} location" = "${applicationName}の位置情報は今どこ";
+"Refresh my apps with ${applicationName}" = "${applicationName}でアプリを更新";
+"Refresh my sideloaded apps with ${applicationName}" = "${applicationName}でサイドロード済みアプリを更新";
+"Install ${app} with ${applicationName}" = "${applicationName}で${app}をインストール";
+"Connect LocalDevVPN with ${applicationName}" = "${applicationName}で LocalDevVPN を接続";

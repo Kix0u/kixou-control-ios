@@ -459,7 +459,7 @@ struct ConnectionSettingsView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
-                    TextField("Port", text: $api.serverPort)
+                    TextField(String("Port"), text: $api.serverPort)
                         .keyboardType(.numberPad)
                     Toggle(T("Connexion HTTPS"), isOn: $api.useHTTPS)
                 } header: {

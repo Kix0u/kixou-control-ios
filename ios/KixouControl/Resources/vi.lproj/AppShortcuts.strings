@@ -1,0 +1,15 @@
+"État du PC avec ${applicationName}" = "Trạng thái PC với ${applicationName}";
+"Statut ${applicationName}" = "Trạng thái ${applicationName}";
+"Verrouille le PC avec ${applicationName}" = "Khóa PC với ${applicationName}";
+"Éteins le PC avec ${applicationName}" = "Tắt PC với ${applicationName}";
+"Spoof my location to ${place} with ${applicationName}" = "Giả lập vị trí của tôi đến ${place} với ${applicationName}";
+"Set my ${applicationName} location to ${place}" = "Đặt vị trí của tôi trên ${applicationName} thành ${place}";
+"Spoof my location with ${applicationName}" = "Giả lập vị trí của tôi với ${applicationName}";
+"Reset my location with ${applicationName}" = "Đặt lại vị trí của tôi với ${applicationName}";
+"Stop spoofing my location with ${applicationName}" = "Dừng giả lập vị trí của tôi với ${applicationName}";
+"Stop the route in ${applicationName}" = "Dừng lộ trình trong ${applicationName}";
+"Where is my ${applicationName} location" = "Vị trí của tôi trên ${applicationName} ở đâu";
+"Refresh my apps with ${applicationName}" = "Gia hạn ứng dụng của tôi với ${applicationName}";
+"Refresh my sideloaded apps with ${applicationName}" = "Gia hạn ứng dụng sideload của tôi với ${applicationName}";
+"Install ${app} with ${applicationName}" = "Cài ${app} với ${applicationName}";
+"Connect LocalDevVPN with ${applicationName}" = "Kết nối LocalDevVPN với ${applicationName}";

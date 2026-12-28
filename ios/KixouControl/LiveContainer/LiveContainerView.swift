@@ -327,7 +327,7 @@ struct LiveContainerAppDetailView: View {
                     .textSelection(.enabled)
             }
         } header: {
-            Text("App")
+            Text(verbatim: "App")
         }
     }
 
