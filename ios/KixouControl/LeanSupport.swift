@@ -79,7 +79,7 @@ enum LeanCatalog {
             title: T("Découverte — #eval"),
             code: [
                 T("-- Bienvenue dans Lean 4 !"),
-                #eval \"Bonjour depuis Lean !\",
+                "#eval \"Bonjour depuis Lean !\"",
                 "#eval 2 + 2 * 10",
                 "#eval IO.println \"Salut depuis #eval !\"",
                 ""
