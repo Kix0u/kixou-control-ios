@@ -13,29 +13,29 @@ struct ReportView: View {
     var body: some View {
         List {
             Section {
-                Picker("Période", selection: $days) {
-                    Text("30 jours").tag(30)
-                    Text("90 jours").tag(90)
+                Picker(T("Période"), selection: $days) {
+                    Text(T("30 jours")).tag(30)
+                    Text(T("90 jours")).tag(90)
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: days) { _, value in
                     Task { await api.fetchMonthlyReport(days: value) }
                 }
             } header: {
-                Text("Période")
+                Text(T("Période"))
             } footer: {
-                Text("\(report?.samples ?? 0) échantillons")
+                Text(T("%@ échantillons", String(describing: report?.samples ?? 0)))
             }
 
             Section {
-                MetricRow(label: "Énergie",
+                MetricRow(label: T("Énergie"),
                           value: "\(Fmt.number(report?.kwh, digits: 2)) kWh")
-                MetricRow(label: "Coût",
+                MetricRow(label: T("Coût"),
                           value: "\(Fmt.number(report?.costEur, digits: 2)) €")
                 MetricRow(label: "CO₂",
                           value: "\(Fmt.number(report?.co2Kg, digits: 2)) kg",
                           tone: .green)
-                MetricRow(label: "Moyenne",
+                MetricRow(label: T("Moyenne"),
                           value: "\(Fmt.number(report?.avgW, digits: 0)) W",
                           tone: .orange)
                 MetricRow(label: "Pic",
@@ -45,19 +45,19 @@ struct ReportView: View {
                 HStack {
                     Text("Bilan")
                     Spacer()
-                    Text("référence 115 W")
+                    Text(T("référence 115 W"))
                         .font(.caption)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             } footer: {
-                Text("CO₂ : \(Fmt.number(report?.co2GPerKwh, digits: 0)) g/kWh · modifiable dans Énergie.")
+                Text(T("CO₂ : %@ g/kWh · modifiable dans Énergie.", String(describing: Fmt.number(report?.co2GPerKwh, digits: 0))))
             }
 
-            Section("kWh par jour") {
+            Section(T("kWh par jour")) {
                 let points = Array((report?.series ?? []).suffix(21))
                 let peak = max(points.compactMap { $0.kwh }.max() ?? 0, 0.01)
                 if points.isEmpty {
-                    EmptyStateRow(text: "Pas encore d'historique d'énergie sur la période.")
+                    EmptyStateRow(text: T("Pas encore d'historique d'énergie sur la période."))
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .bottom, spacing: 3) {
@@ -82,7 +82,7 @@ struct ReportView: View {
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(KixouTheme.secondary)
 
-                        Text("Pic journalier : \(Fmt.number(peak, digits: 2)) kWh")
+                        Text(T("Pic journalier : %@ kWh", Fmt.number(peak, digits: 2)))
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -93,29 +93,29 @@ struct ReportView: View {
             Section {
                 let profiles = report?.profiles ?? []
                 if profiles.isEmpty {
-                    EmptyStateRow(text: "Aucun profil enregistré sur la période.")
+                    EmptyStateRow(text: T("Aucun profil enregistré sur la période."))
                 } else {
                     ForEach(profiles) { profile in
                         MetricRow(label: profile.title,
-                                  value: "\(Fmt.number(profile.avgW, digits: 1)) W · \(profile.samples ?? 0) relevés",
+                                  value: T("%@ W · %@ relevés", String(describing: Fmt.number(profile.avgW, digits: 1)), String(describing: profile.samples ?? 0)),
                                   tone: (profile.avgW ?? 0) < 115 ? .green : .orange)
                     }
                 }
             } header: {
-                Text("Puissance moyenne par profil")
+                Text(T("Puissance moyenne par profil"))
             } footer: {
-                Text("Chaque échantillon de 10 s est tagué avec le profil actif : la moyenne est mesurée, pas estimée.")
+                Text(T("Chaque échantillon de 10 s est tagué avec le profil actif : la moyenne est mesurée, pas estimée."))
             }
 
             Section {
-                ActionButton(title: "Partager l'image du rapport",
+                ActionButton(title: T("Partager l'image du rapport"),
                              icon: "square.and.arrow.up",
                              tone: .cyan) {
                     Task { await api.downloadMonthlyReport(days: days) }
                 }
             }
         }
-        .navigationTitle("Rapport mensuel")
+        .navigationTitle(T("Rapport mensuel"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {

@@ -13,7 +13,7 @@ struct AutreView: View {
                     SideInstallerHomeView()
                 } label: {
                     KixouLinkRow(title: "Control Center",
-                                 subtitle: "Installer, signer et gérer des apps sur l'iPhone",
+                                 subtitle: T("Installer, signer et gérer des apps sur l'iPhone"),
                                  icon: "square.and.arrow.down.on.square",
                                  tone: .cyan)
                 }
@@ -21,7 +21,7 @@ struct AutreView: View {
                     LiveContainerView()
                 } label: {
                     KixouLinkRow(title: "LiveContainer",
-                                 subtitle: "Lancer des apps iOS invitées sans les installer",
+                                 subtitle: T("Lancer des apps iOS invitées sans les installer"),
                                  icon: "shippingbox",
                                  tone: .purple)
                 }
@@ -33,8 +33,8 @@ struct AutreView: View {
                 NavigationLink {
                     AutreToolsView()
                 } label: {
-                    KixouLinkRow(title: "Outils PC",
-                                 subtitle: "Mode nuit, écran distant, réseau, fichiers, système, Lean et audit",
+                    KixouLinkRow(title: T("Outils PC"),
+                                 subtitle: T("Mode nuit, écran distant, réseau, fichiers, système, Lean et audit"),
                                  icon: "wrench.and.screwdriver",
                                  tone: .cyan)
                 }
@@ -49,11 +49,11 @@ struct AutreView: View {
             } header: {
                 Text("Application")
             } footer: {
-                Text("Kixou Control Center · pilotage local du PC et de l'iPhone depuis l'iPhone et l'iPad.")
+                Text(T("Kixou Control Center · pilotage local du PC et de l'iPhone depuis l'iPhone et l'iPad."))
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Autre")
+        .navigationTitle(T("Autre"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -75,43 +75,43 @@ struct AutreToolsView: View {
                 NavigationLink {
                     NightView()
                 } label: {
-                    KixouLinkRow(title: "Mode nuit",
-                                 subtitle: "Silence, écrans, périphériques et planification",
+                    KixouLinkRow(title: T("Mode nuit"),
+                                 subtitle: T("Silence, écrans, périphériques et planification"),
                                  icon: "moon.stars",
                                  tone: .cyan)
                 }
                 NavigationLink {
                     ScreenView()
                 } label: {
-                    KixouLinkRow(title: "Écran distant",
-                                 subtitle: "Capture, trackpad, clavier et apps",
+                    KixouLinkRow(title: T("Écran distant"),
+                                 subtitle: T("Capture, trackpad, clavier et apps"),
                                  icon: "display",
                                  tone: .green)
                 }
                 NavigationLink {
                     NetworkView()
                 } label: {
-                    KixouLinkRow(title: "Réseau",
-                                 subtitle: "Hotspot, double réseau et diagnostic",
+                    KixouLinkRow(title: T("Réseau"),
+                                 subtitle: T("Hotspot, double réseau et diagnostic"),
                                  icon: "wifi",
                                  tone: .cyan)
                 }
                 NavigationLink {
                     FilesView()
                 } label: {
-                    KixouLinkRow(title: "Fichiers",
-                                 subtitle: "Dropzone, partage et presse-papiers",
+                    KixouLinkRow(title: T("Fichiers"),
+                                 subtitle: T("Dropzone, partage et presse-papiers"),
                                  icon: "folder",
                                  tone: .cyan)
                 }
             }
 
-            Section("Système") {
+            Section(T("Système")) {
                 NavigationLink {
                     SystemView()
                 } label: {
-                    KixouLinkRow(title: "Système",
-                                 subtitle: "Redémarrage, session, diagnostic, alertes, HTTPS et sauvegarde",
+                    KixouLinkRow(title: T("Système"),
+                                 subtitle: T("Redémarrage, session, diagnostic, alertes, HTTPS et sauvegarde"),
                                  icon: "gearshape",
                                  tone: .neutral)
                 }
@@ -119,22 +119,22 @@ struct AutreToolsView: View {
                     LeanView()
                 } label: {
                     KixouLinkRow(title: "Lean 4",
-                                 subtitle: "Écrire et exécuter du code Lean sur le PC",
+                                 subtitle: T("Écrire et exécuter du code Lean sur le PC"),
                                  icon: "chevron.left.forwardslash.chevron.right",
                                  tone: .cyan)
                 }
                 NavigationLink {
                     AuditView()
                 } label: {
-                    KixouLinkRow(title: "Journal d'audit",
-                                 subtitle: "Qui a changé quel réglage, avant et après",
+                    KixouLinkRow(title: T("Journal d'audit"),
+                                 subtitle: T("Qui a changé quel réglage, avant et après"),
                                  icon: "list.bullet",
                                  tone: .neutral)
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Outils PC")
+        .navigationTitle(T("Outils PC"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

@@ -11,18 +11,18 @@ struct OnboardingView: View {
     private let pages: [OnboardingPage] = [
         OnboardingPage(
             icon: "antenna.radiowaves.left.and.right",
-            title: "Retrouve ton PC",
-            body: "Connecte l'iPhone au hotspot du PC (192.168.137.1) ou au même réseau que la Box. L'app cherche le serveur Kixou toute seule."
+            title: T("Retrouve ton PC"),
+            body: T("Connecte l'iPhone au hotspot du PC (192.168.137.1) ou au même réseau que la Box. L'app cherche le serveur Kixou toute seule.")
         ),
         OnboardingPage(
             icon: "lock.shield",
-            title: "Appaire en un scan",
-            body: "Le jeton d'accès est affiché par le PC au démarrage. Collez-le ou scannez le QR de pairage dans Connexion. Il reste dans le trousseau iOS."
+            title: T("Appaire en un scan"),
+            body: T("Le jeton d'accès est affiché par le PC au démarrage. Collez-le ou scannez le QR de pairage dans Connexion. Il reste dans le trousseau iOS.")
         ),
         OnboardingPage(
             icon: "display.and.arrow.down",
-            title: "Tout piloter",
-            body: "Écran distant, scènes, fichiers, terminal, énergie et réveil à distance. Les actions sûres sont rejouées dès que le PC revient en ligne."
+            title: T("Tout piloter"),
+            body: T("Écran distant, scènes, fichiers, terminal, énergie et réveil à distance. Les actions sûres sont rejouées dès que le PC revient en ligne.")
         )
     ]
 
@@ -30,7 +30,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                Button("Passer") {
+                Button(T("Passer")) {
                     KixouHaptics.tap()
                     onFinish()
                 }
@@ -55,7 +55,7 @@ struct OnboardingView: View {
                     onFinish()
                 }
             } label: {
-                Text(page < pages.count - 1 ? "Continuer" : "Ouvrir Control Center")
+                Text(page < pages.count - 1 ? T("Continuer") : T("Ouvrir Control Center"))
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
@@ -89,7 +89,7 @@ struct OnboardingView: View {
             }
             .padding(.horizontal, 12)
             if index == 1 {
-                Label(api.apiToken.isEmpty ? "Jeton non configuré" : "Jeton enregistré",
+                Label(api.apiToken.isEmpty ? T("Jeton non configuré") : T("Jeton enregistré"),
                       systemImage: api.apiToken.isEmpty ? "key.slash" : "checkmark.circle.fill")
                     .font(.subheadline)
                     .foregroundStyle(api.apiToken.isEmpty ? KixouTheme.orange : KixouTheme.green)

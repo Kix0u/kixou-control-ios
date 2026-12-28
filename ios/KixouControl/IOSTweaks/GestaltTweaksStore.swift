@@ -11,7 +11,7 @@ final class GestaltTweaksStore: ObservableObject {
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
     @Published private(set) var isBusy = false
-    @Published private(set) var status = "Lecture du MobileGestalt…"
+    @Published private(set) var status = T("Lecture du MobileGestalt…")
     @Published private(set) var deviceAccessible = false
     @Published private(set) var backups: [BackupRecord] = []
     @Published private(set) var logs: [String] = []
@@ -211,8 +211,8 @@ final class GestaltTweaksStore: ObservableObject {
                 result = try await files.commit(restored, expected: before)
                 needsRespring = result.source == .device
                 message = result.source == .device
-                    ? "Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil."
-                    : "Modifications locales enregistrées. Exportez le plist pour garder une copie."
+                    ? T("Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil.")
+                    : T("Modifications locales enregistrées. Exportez le plist pour garder une copie.")
             }
             snapshot = result
             working = before.rebasingPendingEdits(pending, onto: result.document, excluding: [], preservingCacheData: false)
@@ -221,7 +221,7 @@ final class GestaltTweaksStore: ObservableObject {
                 try working?.setWAPI(value)
             }
             cacheOptionChoice = .keep
-            log("[restore-option] Valeurs d'origine restaurées.")
+            log(T("[restore-option] Valeurs d'origine restaurées."))
             await reloadBackups()
         } catch {
             failed(error)
@@ -267,8 +267,8 @@ final class GestaltTweaksStore: ObservableObject {
                 result = try await files.commit(restored, expected: before, originallyAbsentKeys: absentKeys)
                 needsRespring = result.source == .device
                 message = result.source == .device
-                    ? "Valeurs d'origine restaurées. Un redémarrage peut être nécessaire."
-                    : "Modifications locales enregistrées."
+                    ? T("Valeurs d'origine restaurées. Un redémarrage peut être nécessaire.")
+                    : T("Modifications locales enregistrées.")
             }
             snapshot = result
             var rebased = before.rebasingPendingEdits(pending, onto: result.document, excluding: Set(capability.keys))
@@ -277,7 +277,7 @@ final class GestaltTweaksStore: ObservableObject {
             choices[capability.id] = .keep
             if capability.id == "dynamicIsland" { subtype = 0 }
             if capability.id == ModelPreset.restoration.id { modelID = "keep" }
-            log("[restore-field] \(capability.title) : valeurs d'origine restaurées.")
+            log(T("[restore-field] %@ : valeurs d'origine restaurées.", String(describing: capability.title)))
             await reloadBackups()
         } catch {
             failed(error)
@@ -291,7 +291,7 @@ final class GestaltTweaksStore: ObservableObject {
 
     private func describe(_ value: Any?) -> String {
         guard let value else { return "∅" }
-        if let data = value as? Data { return "\(data.count) octets" }
+        if let data = value as? Data { return T("%@ octets", String(describing: data.count)) }
         let text = PlistValueKind.detect(value).text(for: value)
         return text.count > 80 ? String(text.prefix(80)) + "…" : text
     }
@@ -303,7 +303,7 @@ final class GestaltTweaksStore: ObservableObject {
         var matched = 0
         for (key, oldValue) in before {
             guard let newValue = after[key] else {
-                changes.append((key, .line("- \(path(key))  (avant : \(describe(oldValue)))")))
+                changes.append((key, .line(T("- %@  (avant : %@)", String(describing: path(key)), String(describing: describe(oldValue))))))
                 continue
             }
             matched += 1
@@ -331,21 +331,21 @@ final class GestaltTweaksStore: ObservableObject {
     }
 
     private func summarize(_ document: GestaltDocument) -> [String] {
-        var lines = ["CacheExtra : \(document.extra.count) clés"]
-        if let cacheData = document.root["CacheData"] as? Data { lines.append("CacheData : \(cacheData.count) octets") }
+        var lines = [T("CacheExtra : %@ clés", String(describing: document.extra.count))]
+        if let cacheData = document.root["CacheData"] as? Data { lines.append(T("CacheData : %@ octets", String(describing: cacheData.count))) }
         do {
             let layout = try MobileGestaltCacheLayout.resolve(in: document)
-            lines.append("Disposition du cache : \(layout.uuid), \(layout.slotCount) emplacements")
-            lines.append(String(format: "green-tea : index %d, décalage 0x%X ; not-green-tea : index %d, décalage 0x%X",
+            lines.append(T("Disposition du cache : %@, %@ emplacements", String(describing: layout.uuid), String(describing: layout.slotCount)))
+            lines.append(String(format: T("green-tea : index %d, décalage 0x%X ; not-green-tea : index %d, décalage 0x%X"),
                                 layout.greenTeaIndex, layout.greenTeaOffset, layout.notGreenTeaIndex, layout.notGreenTeaOffset))
-        } catch { lines.append("Décalages du cache : " + error.localizedDescription) }
-        if let model = document.artwork["ArtworkDeviceProductDescription"] as? String { lines.append("nom du modèle : \(model)") }
+        } catch { lines.append(T("Décalages du cache : ") + error.localizedDescription) }
+        if let model = document.artwork["ArtworkDeviceProductDescription"] as? String { lines.append(T("nom du modèle : %@", String(describing: model))) }
         if let subtype = document.artwork["ArtworkDeviceSubType"] { lines.append("subtype : \(describe(subtype))") }
-        if let region = document.extra[GestaltKeys.regionCode] as? String { lines.append("code région : \(region)") }
+        if let region = document.extra[GestaltKeys.regionCode] as? String { lines.append(T("code région : %@", String(describing: region))) }
         for key in [GestaltKeys.regionInfo, GestaltKeys.legacyRegionInfo] {
-            if let info = document.extra[key] as? String { lines.append("info région : \(info)") }
+            if let info = document.extra[key] as? String { lines.append(T("info région : %@", String(describing: info))) }
         }
-        if let product = document.extra[GestaltKeys.productType] as? String { lines.append("type de produit : \(product)") }
+        if let product = document.extra[GestaltKeys.productType] as? String { lines.append(T("type de produit : %@", String(describing: product))) }
         return lines
     }
 
@@ -361,20 +361,20 @@ final class GestaltTweaksStore: ObservableObject {
     func connect(showErrorAlert: Bool = true) async {
         guard !isBusy else { return }
         isBusy = true
-        status = "Lecture du MobileGestalt…"
-        log("[lecture] accès à MobileGestalt")
+        status = T("Lecture du MobileGestalt…")
+        log(T("[lecture] accès à MobileGestalt"))
         defer { isBusy = false }
         do {
             let result = try await files.loadDevice()
             accept(result)
             deviceAccessible = true
-            status = "MobileGestalt lu"
-            log("[lecture] plist : \(result.data.count) octets")
-            for line in summarize(result.document) { log("[lecture] " + line) }
-            log("MobileGestalt de l'appareil lu.")
+            status = T("MobileGestalt lu")
+            log(T("[lecture] plist : %@ octets", String(describing: result.data.count)))
+            for line in summarize(result.document) { log(T("[lecture] ") + line) }
+            log(T("MobileGestalt de l'appareil lu."))
         } catch {
             deviceAccessible = false
-            status = "Accès refusé"
+            status = T("Accès refusé")
             if showErrorAlert { failed(error) } else { log(error.localizedDescription) }
         }
         await reloadBackups()
@@ -393,16 +393,16 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let values = try url.resourceValues(forKeys: [.fileSizeKey])
             guard (values.fileSize ?? 0) <= 16 * 1024 * 1024 else {
-                throw KITFailure("Choisissez un plist de moins de 16 Mo.")
+                throw KITFailure(T("Choisissez un plist de moins de 16 Mo."))
             }
             let data = try Data(contentsOf: url)
             let result = try await files.loadLocal(data: data, name: url.lastPathComponent)
             accept(result)
-            status = "Fichier local ouvert"
+            status = T("Fichier local ouvert")
             needsRespring = false
-            log("[open] \(url.lastPathComponent) : \(result.data.count) octets")
+            log(T("[open] %@ : %@ octets", String(describing: url.lastPathComponent), String(describing: result.data.count)))
             for line in summarize(result.document) { log("[open] " + line) }
-            message = "Fichier local ouvert : \(url.lastPathComponent). Les modifications restent locales jusqu'à l'export ou l'écriture sur l'appareil."
+            message = T("Fichier local ouvert : %@. Les modifications restent locales jusqu'à l'export ou l'écriture sur l'appareil.", String(describing: url.lastPathComponent))
         } catch { failed(error) }
     }
 
@@ -421,11 +421,11 @@ final class GestaltTweaksStore: ObservableObject {
             let changed = !restored.document.matches(live.document)
             accept(restored)
             needsRespring = needsRespring || changed
-            status = "Écriture vérifiée sur l'appareil"
+            status = T("Écriture vérifiée sur l'appareil")
             message = changed
-                ? "Plist écrit et vérifié sur l'appareil. Un redémarrage peut être nécessaire."
+                ? T("Plist écrit et vérifié sur l'appareil. Un redémarrage peut être nécessaire.")
                 : KITMessage.localized("This backup already matches the device. No changes were made.")
-            log("[restore] plist local écrit sur l'appareil")
+            log(T("[restore] plist local écrit sur l'appareil"))
             await reloadBackups()
         } catch {
             failed(error)
@@ -493,16 +493,16 @@ final class GestaltTweaksStore: ObservableObject {
         isBusy = true
         defer { isBusy = false }
         do {
-            log("[apply] source=\(snapshot.source.rawValue) champs=\(changeCount)")
+            log(T("[apply] source=%@ champs=%@", String(describing: snapshot.source.rawValue), String(describing: changeCount)))
             logChanges(from: snapshot.document, to: edited, prefix: "[diff] ")
             let absentKeys = Set(Capability.all.filter { choices[$0.id] == .removeAdded }.flatMap(\.keys))
             let result = try await files.commit(edited, expected: snapshot, originallyAbsentKeys: absentKeys)
             accept(result)
             needsRespring = result.source == .device
-            status = result.source == .device ? "Écriture vérifiée sur l'appareil" : "Modifications locales enregistrées"
+            status = result.source == .device ? T("Écriture vérifiée sur l'appareil") : T("Modifications locales enregistrées")
             message = result.source == .device
-                ? "Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil."
-                : "Modifications locales enregistrées. Exportez le plist pour garder une copie."
+                ? T("Écriture vérifiée. Certaines fonctions demandent un redémarrage de l'appareil.")
+                : T("Modifications locales enregistrées. Exportez le plist pour garder une copie.")
             log(status)
             await reloadBackups()
         } catch {
@@ -519,8 +519,8 @@ final class GestaltTweaksStore: ObservableObject {
         defer { isBusy = false }
         do {
             try await files.backup(snapshot)
-            log("Sauvegarde enregistrée")
-            message = "Sauvegarde enregistrée."
+            log(T("Sauvegarde enregistrée"))
+            message = T("Sauvegarde enregistrée.")
             await reloadBackups()
         } catch { failed(error) }
     }
@@ -536,7 +536,7 @@ final class GestaltTweaksStore: ObservableObject {
             return
         }
         guard before.source == .device else {
-            message = "La restauration matérielle demande le MobileGestalt de l'appareil."
+            message = T("La restauration matérielle demande le MobileGestalt de l'appareil.")
             return
         }
         isBusy = true
@@ -544,7 +544,7 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let physical = GXCopyPhysicalHardwareIdentity()
             guard let product = physical["hw.machine"], let board = physical["hw.model"] else {
-                throw KITFailure("L'identité matérielle de cet appareil n'a pas pu être vérifiée.")
+                throw KITFailure(T("L'identité matérielle de cet appareil n'a pas pu être vérifiée."))
             }
             let live = try await files.loadDevice()
             let result: DocumentSnapshot
@@ -560,9 +560,9 @@ final class GestaltTweaksStore: ObservableObject {
             accept(result)
             needsRespring = needsRespring || changed
             message = (changed
-                ? "Identité matérielle d'origine restaurée et vérifiée."
+                ? T("Identité matérielle d'origine restaurée et vérifiée.")
                 : KITMessage.localized("This backup already matches the device. No changes were made."))
-                + " Un redémarrage peut être nécessaire."
+                + T(" Un redémarrage peut être nécessaire.")
             await reloadBackups()
         } catch {
             failed(error)
@@ -582,7 +582,7 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let physical = GXCopyPhysicalHardwareIdentity()
             guard let product = physical["hw.machine"], let board = physical["hw.model"] else {
-                throw KITFailure("L'identité matérielle de cet appareil n'a pas pu être vérifiée.")
+                throw KITFailure(T("L'identité matérielle de cet appareil n'a pas pu être vérifiée."))
             }
             let live = try await files.loadDevice()
             let result = try await files.restoreHardwareIdentityFromOriginal(imported.document, expected: live,
@@ -592,9 +592,9 @@ final class GestaltTweaksStore: ObservableObject {
             accept(result)
             needsRespring = needsRespring || changed
             message = (changed
-                ? "Identité matérielle d'origine restaurée et vérifiée."
+                ? T("Identité matérielle d'origine restaurée et vérifiée.")
                 : KITMessage.localized("This backup already matches the device. No changes were made."))
-                + " Un redémarrage peut être nécessaire."
+                + T(" Un redémarrage peut être nécessaire.")
             await reloadBackups()
         } catch {
             failed(error)
@@ -609,7 +609,7 @@ final class GestaltTweaksStore: ObservableObject {
             return
         }
         if snapshot.source == .device && record.source != .device {
-            message = "Cette sauvegarde n'appartient pas à cet appareil. Ouvrez-la comme fichier local."
+            message = T("Cette sauvegarde n'appartient pas à cet appareil. Ouvrez-la comme fichier local.")
             return
         }
         isBusy = true
@@ -617,7 +617,7 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let data = try await files.backupData(record)
             let restored = try GestaltDocument(data: data)
-            log("[restore] \(record.filename) · \(record.byteCount) octets · raison=\(record.reason)")
+            log(T("[restore] %@ · %@ octets · raison=%@", String(describing: record.filename), String(describing: record.byteCount), String(describing: record.reason)))
             logChanges(from: snapshot.document, to: restored, prefix: "[restore-diff] ")
             let result = try await files.commit(restored, expected: snapshot, restoring: record)
             let changed = !result.document.matches(snapshot.document)
@@ -625,9 +625,9 @@ final class GestaltTweaksStore: ObservableObject {
             needsRespring = result.source == .device && (needsRespring || changed)
             message = result.source == .device
                 ? (changed
-                    ? "Sauvegarde restaurée et vérifiée. Un redémarrage peut être nécessaire."
+                    ? T("Sauvegarde restaurée et vérifiée. Un redémarrage peut être nécessaire.")
                     : KITMessage.localized("This backup already matches the device. No changes were made."))
-                : "Sauvegarde ouverte comme document local."
+                : T("Sauvegarde ouverte comme document local.")
             log(message ?? "")
             await reloadBackups()
         } catch {
@@ -647,7 +647,7 @@ final class GestaltTweaksStore: ObservableObject {
         do {
             let data = try await files.backupData(record)
             accept(try await files.loadLocal(data: data, name: record.filename))
-            status = "Fichier local ouvert"
+            status = T("Fichier local ouvert")
         } catch { failed(error) }
     }
 

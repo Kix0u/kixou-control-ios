@@ -26,7 +26,7 @@ struct FilesView: View {
             filesSection
             clipboardSection
         }
-        .navigationTitle("Fichiers")
+        .navigationTitle(T("Fichiers"))
         .navigationBarTitleDisplayMode(.large)
         .refreshable { await api.fetchDropzone() }
         .task {
@@ -42,39 +42,39 @@ struct FilesView: View {
                 Task { await api.uploadDropzoneFiles(urls) }
             }
         }
-        .confirmationDialog("Supprimer ce fichier ?",
+        .confirmationDialog(T("Supprimer ce fichier ?"),
                             isPresented: $showDeleteConfirm,
                             titleVisibility: .visible) {
-            Button("Supprimer", role: .destructive) {
+            Button(T("Supprimer"), role: .destructive) {
                 if let name = fileToDelete {
                     Task { await api.deleteDropzoneFile(name) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
             Text(fileToDelete ?? "")
         }
-        .confirmationDialog("Exécuter ce fichier sur le PC ?",
+        .confirmationDialog(T("Exécuter ce fichier sur le PC ?"),
                             isPresented: $showExecuteConfirm,
                             titleVisibility: .visible) {
-            Button("Exécuter", role: .destructive) {
+            Button(T("Exécuter"), role: .destructive) {
                 if let name = executeTarget {
                     Task { await api.executeDropzoneFile(name) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("\(executeTarget ?? "")\nLe fichier sera lancé avec les droits du serveur Kixou.")
+            Text(T("%@\nLe fichier sera lancé avec les droits du serveur Kixou.", String(describing: executeTarget ?? "")))
         }
-        .alert("Renommer le fichier", isPresented: $showRename) {
-            TextField("Nouveau nom", text: $renameText)
-            Button("Renommer") {
+        .alert(T("Renommer le fichier"), isPresented: $showRename) {
+            TextField(T("Nouveau nom"), text: $renameText)
+            Button(T("Renommer")) {
                 if let target = renameTarget {
                     let newName = renameText
                     Task { _ = await api.renameDropzoneFile(target, to: newName) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
             Text(renameTarget ?? "")
         }
@@ -92,25 +92,25 @@ struct FilesView: View {
         let canUpload = guardInfo?.canUpload ?? true
         let barTint = used > 90 ? KixouTheme.red : (used > 75 ? KixouTheme.orange : KixouTheme.green)
         return Section {
-            MetricRow(label: "Espace libre",
+            MetricRow(label: T("Espace libre"),
                       value: "\(Fmt.number(guardInfo?.freeGb, digits: 1)) Go",
                       tone: canUpload ? .green : .red)
-            MetricRow(label: "Espace total",
+            MetricRow(label: T("Espace total"),
                       value: "\(Fmt.number(guardInfo?.totalGb, digits: 0)) Go")
-            MetricRow(label: "Seuil d'alerte",
+            MetricRow(label: T("Seuil d'alerte"),
                       value: "\(Fmt.number(guardInfo?.thresholdGb, digits: 1)) Go")
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: min(max(used, 0), 100), total: 100)
                     .tint(barTint)
                 Text(canUpload
-                     ? "Uploads autorisés · \(Fmt.number(used, digits: 0)) % utilisé"
-                     : "Uploads bloqués — libérez de l'espace sur le PC")
+                     ? T("Uploads autorisés · %@ %% utilisé", String(describing: Fmt.number(used, digits: 0)))
+                     : T("Uploads bloqués — libérez de l'espace sur le PC"))
                     .font(.footnote)
                     .foregroundStyle(canUpload ? KixouTheme.secondary : KixouTheme.red)
             }
         } header: {
             HStack {
-                Text("Garde disque")
+                Text(T("Garde disque"))
                 Spacer()
                 TechBadge(text: canUpload ? "SAFE" : "FULL", tone: canUpload ? .green : .red)
             }
@@ -125,14 +125,14 @@ struct FilesView: View {
             Button {
                 showImporter = true
             } label: {
-                Label("Choisir un fichier", systemImage: "icloud.and.arrow.up")
+                Label(T("Choisir un fichier"), systemImage: "icloud.and.arrow.up")
             }
             .disabled(!canUpload)
 
             if api.isUploading {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(api.uploadedFileName ?? "Envoi…")
+                        Text(api.uploadedFileName ?? T("Envoi…"))
                             .font(.subheadline)
                             .lineLimit(1)
                         Spacer()
@@ -147,22 +147,22 @@ struct FilesView: View {
             Button {
                 Task { await api.openDropzoneFolder() }
             } label: {
-                Label("Ouvrir le dossier sur le PC", systemImage: "folder")
+                Label(T("Ouvrir le dossier sur le PC"), systemImage: "folder")
             }
             Button {
                 Task { await api.fetchDropzone() }
             } label: {
-                Label("Actualiser la liste", systemImage: "arrow.clockwise")
+                Label(T("Actualiser la liste"), systemImage: "arrow.clockwise")
             }
         } header: {
             HStack {
-                Text("Envoyer vers le PC")
+                Text(T("Envoyer vers le PC"))
                 Spacer()
                 TechBadge(text: api.isUploading ? "ENVOI" : "DROPZONE",
                           tone: api.isUploading ? .orange : .purple)
             }
         } footer: {
-            Text("Le fichier arrive dans le Dropzone du PC.")
+            Text(T("Le fichier arrive dans le Dropzone du PC."))
         }
     }
 
@@ -171,7 +171,7 @@ struct FilesView: View {
     private var filesSection: some View {
         Section {
             if api.dropzoneFiles.isEmpty {
-                EmptyStateRow(text: "Le Dropzone est vide.")
+                EmptyStateRow(text: T("Le Dropzone est vide."))
             } else {
                 ForEach(api.dropzoneFiles) { file in
                     fileRow(file)
@@ -179,7 +179,7 @@ struct FilesView: View {
             }
         } header: {
             HStack {
-                Text("Fichiers du Dropzone")
+                Text(T("Fichiers du Dropzone"))
                 Spacer()
                 Text("\(api.dropzoneFiles.count)")
                     .foregroundStyle(.secondary)
@@ -209,22 +209,22 @@ struct FilesView: View {
                 Button {
                     Task { previewURL = await api.previewDropzoneFile(name) }
                 } label: {
-                    Label("Aperçu QuickLook", systemImage: "eye")
+                    Label(T("Aperçu QuickLook"), systemImage: "eye")
                 }
                 Button {
                     Task { await api.downloadDropzoneFile(name) }
                 } label: {
-                    Label("Télécharger sur l'iPhone", systemImage: "arrow.down.circle")
+                    Label(T("Télécharger sur l'iPhone"), systemImage: "arrow.down.circle")
                 }
                 Button {
                     Task { await api.openDropzoneFile(name) }
                 } label: {
-                    Label("Ouvrir sur le PC", systemImage: "play.rectangle")
+                    Label(T("Ouvrir sur le PC"), systemImage: "play.rectangle")
                 }
                 Button {
                     Task { shareLink = await api.createDropzoneShare(name) }
                 } label: {
-                    Label("Partager", systemImage: "square.and.arrow.up")
+                    Label(T("Partager"), systemImage: "square.and.arrow.up")
                 }
                 Divider()
                 Button {
@@ -232,20 +232,20 @@ struct FilesView: View {
                     renameText = name
                     showRename = true
                 } label: {
-                    Label("Renommer", systemImage: "pencil")
+                    Label(T("Renommer"), systemImage: "pencil")
                 }
                 Button {
                     executeTarget = name
                     showExecuteConfirm = true
                 } label: {
-                    Label("Exécuter sur le PC", systemImage: "bolt.fill")
+                    Label(T("Exécuter sur le PC"), systemImage: "bolt.fill")
                 }
                 Divider()
                 Button(role: .destructive) {
                     fileToDelete = name
                     showDeleteConfirm = true
                 } label: {
-                    Label("Supprimer", systemImage: "trash")
+                    Label(T("Supprimer"), systemImage: "trash")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -253,19 +253,19 @@ struct FilesView: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Actions pour \(file.displayName)")
+            .accessibilityLabel(T("Actions pour %@", String(describing: file.displayName)))
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 fileToDelete = nameToDelete
                 showDeleteConfirm = true
             } label: {
-                Label("Supprimer", systemImage: "trash")
+                Label(T("Supprimer"), systemImage: "trash")
             }
             Button {
                 Task { await api.downloadDropzoneFile(name) }
             } label: {
-                Label("Télécharger", systemImage: "arrow.down.circle")
+                Label(T("Télécharger"), systemImage: "arrow.down.circle")
             }
         }
     }
@@ -297,14 +297,14 @@ struct FilesView: View {
                 Button {
                     Task { await api.fetchClipboard() }
                 } label: {
-                    Label("Lire le PC", systemImage: "arrow.down.doc")
+                    Label(T("Lire le PC"), systemImage: "arrow.down.doc")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 Button {
                     Task { await api.pushClipboard(api.clipboardText) }
                 } label: {
-                    Label("Envoyer au PC", systemImage: "arrow.up.doc")
+                    Label(T("Envoyer au PC"), systemImage: "arrow.up.doc")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -314,19 +314,19 @@ struct FilesView: View {
                 Button {
                     if let text = UIPasteboard.general.string {
                         api.clipboardText = text
-                        api.showToast("Collé depuis l'iPhone", tone: .info)
+                        api.showToast(T("Collé depuis l'iPhone"), tone: .info)
                     }
                 } label: {
-                    Label("Coller (iPhone)", systemImage: "doc.on.clipboard")
+                    Label(T("Coller (iPhone)"), systemImage: "doc.on.clipboard")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
 
                 Button {
                     UIPasteboard.general.string = api.clipboardText
-                    api.showToast("Copié sur l'iPhone", tone: .info)
+                    api.showToast(T("Copié sur l'iPhone"), tone: .info)
                 } label: {
-                    Label("Copier (iPhone)", systemImage: "doc.on.doc")
+                    Label(T("Copier (iPhone)"), systemImage: "doc.on.doc")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -335,7 +335,7 @@ struct FilesView: View {
             }
         } header: {
             HStack {
-                Text("Presse-papiers partagé")
+                Text(T("Presse-papiers partagé"))
                 Spacer()
                 TechBadge(text: "SYNC", tone: .purple)
             }

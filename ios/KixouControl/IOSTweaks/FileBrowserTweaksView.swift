@@ -27,7 +27,7 @@ struct FileBrowserTweaksView: View {
                 contentSection
             }
         }
-        .navigationTitle("Fichiers")
+        .navigationTitle(T("Fichiers"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
@@ -43,33 +43,33 @@ struct FileBrowserTweaksView: View {
                 await files.writeText(newText, to: item)
             }
         }
-        .kitAlert("Fichiers", message: $files.message)
-        .alert("Aller au dossier", isPresented: $showGoTo) {
+        .kitAlert(T("Fichiers"), message: $files.message)
+        .alert(T("Aller au dossier"), isPresented: $showGoTo) {
             TextField("/var/mobile/...", text: $goToPath)
-            Button("Annuler", role: .cancel) {}
-            Button("Ouvrir") {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Ouvrir")) {
                 let path = goToPath
                 Task { await files.open(path) }
             }
         } message: {
-            Text("Saisissez un chemin absolu. L'accès est demandé avec worse_query si nécessaire.")
+            Text(T("Saisissez un chemin absolu. L'accès est demandé avec worse_query si nécessaire."))
         }
-        .alert("Nouveau dossier", isPresented: $showNewFolder) {
-            TextField("Nom du dossier", text: $newFolderName)
-            Button("Annuler", role: .cancel) {}
-            Button("Créer") {
+        .alert(T("Nouveau dossier"), isPresented: $showNewFolder) {
+            TextField(T("Nom du dossier"), text: $newFolderName)
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Créer")) {
                 let name = newFolderName
                 Task { await files.createFolder(named: name) }
             }
         } message: {
-            Text("Le dossier est créé dans \(files.currentPath).")
+            Text(T("Le dossier est créé dans %@.", String(describing: files.currentPath)))
         }
-        .alert("Renommer", isPresented: Binding(
+        .alert(T("Renommer"), isPresented: Binding(
             get: { pendingRename != nil }, set: { if !$0 { pendingRename = nil } }
         )) {
-            TextField("Nouveau nom", text: $renameText)
-            Button("Annuler", role: .cancel) { pendingRename = nil }
-            Button("Renommer") {
+            TextField(T("Nouveau nom"), text: $renameText)
+            Button(T("Annuler"), role: .cancel) { pendingRename = nil }
+            Button(T("Renommer")) {
                 if let item = pendingRename {
                     let name = renameText
                     Task { await files.rename(item, to: name) }
@@ -77,18 +77,18 @@ struct FileBrowserTweaksView: View {
                 pendingRename = nil
             }
         } message: {
-            Text("Nouveau nom pour \(pendingRename?.name ?? "").")
+            Text(T("Nouveau nom pour %@.", String(describing: pendingRename?.name ?? "")))
         }
-        .alert("Supprimer cet élément ?", isPresented: Binding(
+        .alert(T("Supprimer cet élément ?"), isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingDelete = nil }
-            Button("Supprimer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingDelete = nil }
+            Button(T("Supprimer"), role: .destructive) {
                 if let item = pendingDelete { Task { _ = await files.delete(item) } }
                 pendingDelete = nil
             }
         } message: {
-            Text(pendingDelete.map { "\($0.name) sera supprimé définitivement. Cette action est irréversible." } ?? "")
+            Text(pendingDelete.map { T("%@ sera supprimé définitivement. Cette action est irréversible.", String(describing: $0.name)) } ?? "")
         }
     }
 
@@ -119,7 +119,7 @@ struct FileBrowserTweaksView: View {
             }
         }
         Section {
-            Text("Les dossiers protégés sont ouverts avec worse_query (extension de sandbox). Les listes des groupes système et des conteneurs peuvent utiliser pathleak : règle l'intensité (inode max) dans l'onglet Tweaks → Conteneurs.")
+            Text(T("Les dossiers protégés sont ouverts avec worse_query (extension de sandbox). Les listes des groupes système et des conteneurs peuvent utiliser pathleak : règle l'intensité (inode max) dans l'onglet Tweaks → Conteneurs."))
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -127,10 +127,10 @@ struct FileBrowserTweaksView: View {
                 goToPath = ""
                 showGoTo = true
             } label: {
-                Label("Aller à un dossier", systemImage: "arrow.right.to.line")
+                Label(T("Aller à un dossier"), systemImage: "arrow.right.to.line")
             }
         } header: {
-            Text("Accès")
+            Text(T("Accès"))
         }
     }
 
@@ -170,7 +170,7 @@ struct FileBrowserTweaksView: View {
                         Button {
                             Task { await files.open(parent) }
                         } label: {
-                            Label("Retour", systemImage: "chevron.left")
+                            Label(T("Retour"), systemImage: "chevron.left")
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -189,7 +189,7 @@ struct FileBrowserTweaksView: View {
                                                 ? files.currentPath
                                                 : URL(fileURLWithPath: files.currentPath).lastPathComponent)
                     } label: {
-                        Label(files.isFavorite(files.currentPath) ? "Retirer le favori" : "Favori",
+                        Label(files.isFavorite(files.currentPath) ? T("Retirer le favori") : "Favori",
                               systemImage: files.isFavorite(files.currentPath) ? "star.slash" : "star")
                     }
                     .buttonStyle(.bordered)
@@ -198,7 +198,7 @@ struct FileBrowserTweaksView: View {
                         goToPath = files.currentPath
                         showGoTo = true
                     } label: {
-                        Label("Aller à", systemImage: "arrow.right.to.line")
+                        Label(T("Aller à"), systemImage: "arrow.right.to.line")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -206,21 +206,21 @@ struct FileBrowserTweaksView: View {
                         newFolderName = ""
                         showNewFolder = true
                     } label: {
-                        Label("Nouveau dossier", systemImage: "folder.badge.plus")
+                        Label(T("Nouveau dossier"), systemImage: "folder.badge.plus")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     Button {
                         showImporter = true
                     } label: {
-                        Label("Importer", systemImage: "square.and.arrow.down")
+                        Label(T("Importer"), systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     Button {
                         Task { await files.reload() }
                     } label: {
-                        Label("Rafraîchir", systemImage: "arrow.clockwise")
+                        Label(T("Rafraîchir"), systemImage: "arrow.clockwise")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -228,7 +228,7 @@ struct FileBrowserTweaksView: View {
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Dossier actuel")
+                Text(T("Dossier actuel"))
                 if files.isFavorite(files.currentPath) {
                     Spacer(minLength: 4)
                     TechBadge(text: "FAVORI", tone: .yellow)
@@ -245,26 +245,26 @@ struct FileBrowserTweaksView: View {
             if files.isBusy {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Lecture…")
+                    Text(T("Lecture…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             } else if files.items.isEmpty {
-                EmptyStateRow(text: "Dossier vide ou illisible. Vérifiez l'accès ou augmentez l'intensité pathleak.")
+                EmptyStateRow(text: T("Dossier vide ou illisible. Vérifiez l'accès ou augmentez l'intensité pathleak."))
             } else {
                 ForEach(files.items) { item in
                     itemRow(item)
                 }
             }
         } header: {
-            Text("Contenu (\(files.items.count) élément\(files.items.count > 1 ? "s" : ""))")
+            Text(T("Contenu (%@ élément%@)", String(describing: files.items.count), String(describing: files.items.count > 1 ? "s" : "")))
         }
     }
 
     private func subtitle(_ item: KitFileItem) -> String {
         var parts: [String] = []
         if item.isSymlink { parts.append("lien") }
-        if item.isDirectory { parts.append("dossier") } else { parts.append(KITFormat.bytes(item.size)) }
+        if item.isDirectory { parts.append(T("dossier")) } else { parts.append(KITFormat.bytes(item.size)) }
         if let date = item.modified { parts.append(KITFormat.shortDate(date)) }
         return parts.joined(separator: " · ")
     }
@@ -287,7 +287,7 @@ struct FileBrowserTweaksView: View {
         } else if item.ext == "zip" {
             Task { await files.extractZip(item) }
         } else {
-            files.message = "Aperçu non disponible pour \(item.name). Utilisez le menu pour exporter, renommer ou supprimer."
+            files.message = T("Aperçu non disponible pour %@. Utilisez le menu pour exporter, renommer ou supprimer.", String(describing: item.name))
         }
     }
 
@@ -316,40 +316,40 @@ struct FileBrowserTweaksView: View {
             .buttonStyle(.plain)
             Menu {
                 if item.isDirectory {
-                    Button { Task { await files.open(item.path) } } label: { Label("Ouvrir", systemImage: "folder") }
+                    Button { Task { await files.open(item.path) } } label: { Label(T("Ouvrir"), systemImage: "folder") }
                 } else if item.isText || item.isPlist {
-                    Button { openEditor(item) } label: { Label("Éditer", systemImage: "pencil") }
+                    Button { openEditor(item) } label: { Label(T("Éditer"), systemImage: "pencil") }
                 }
                 if item.ext == "zip" {
-                    Button { Task { await files.extractZip(item) } } label: { Label("Extraire le ZIP", systemImage: "doc.zipper") }
+                    Button { Task { await files.extractZip(item) } } label: { Label(T("Extraire le ZIP"), systemImage: "doc.zipper") }
                 }
                 if !item.isDirectory {
                     Button {
                         Task {
                             if let export = await files.export(item) { exportItem = export }
                         }
-                    } label: { Label("Exporter", systemImage: "square.and.arrow.up") }
+                    } label: { Label(T("Exporter"), systemImage: "square.and.arrow.up") }
                 }
                 Button {
                     renameText = item.name
                     pendingRename = item
-                } label: { Label("Renommer", systemImage: "pencil") }
+                } label: { Label(T("Renommer"), systemImage: "pencil") }
                 Button {
                     files.toggleFavorite(path: item.path, name: item.name)
                 } label: {
-                    Label(files.isFavorite(item.path) ? "Retirer des favoris" : "Ajouter aux favoris",
+                    Label(files.isFavorite(item.path) ? T("Retirer des favoris") : T("Ajouter aux favoris"),
                           systemImage: files.isFavorite(item.path) ? "star.slash" : "star")
                 }
                 Divider()
                 Button(role: .destructive) {
                     pendingDelete = item
-                } label: { Label("Supprimer", systemImage: "trash") }
+                } label: { Label(T("Supprimer"), systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.body)
                     .foregroundStyle(KixouTheme.accent)
             }
-            .accessibilityLabel("Actions pour \(item.name)")
+            .accessibilityLabel(T("Actions pour %@", String(describing: item.name)))
         }
     }
 }
@@ -372,7 +372,7 @@ struct FileTextEditorSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 10) {
                 if item.isPlist {
-                    KITNotice(text: "Édition XML du plist. Le plist est validé avant écriture ; en cas d'erreur, rien n'est enregistré.",
+                    KITNotice(text: T("Édition XML du plist. Le plist est validé avant écriture ; en cas d'erreur, rien n'est enregistré."),
                               tone: .yellow, icon: "info.circle.fill")
                 }
                 TextEditor(text: $text)
@@ -387,7 +387,7 @@ struct FileTextEditorSheet: View {
                 if saving {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Enregistrement…")
+                        Text(T("Enregistrement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -399,10 +399,10 @@ struct FileTextEditorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { dismiss() }
+                    Button(T("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Enregistrer") {
+                    Button(T("Enregistrer")) {
                         guard !saving else { return }
                         saving = true
                         let newText = text

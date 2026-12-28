@@ -27,13 +27,13 @@ struct NeoSpringView: View {
             #endif
             VStack(spacing: 18) {
                 if !timedOut { ProgressView().tint(.white).controlSize(.large) }
-                Text(timedOut ? "Le respring n'a pas abouti." : "Rafraîchissement de SpringBoard…")
+                Text(timedOut ? T("Le respring n'a pas abouti.") : T("Rafraîchissement de SpringBoard…"))
                     .font(.headline)
                 Text(timedOut
-                     ? "Cette version d'iOS ne prend peut-être pas en charge la technique. Vous pouvez fermer cet écran et redémarrer l'appareil manuellement."
-                     : "Votre appareil peut brièvement revenir à l'écran verrouillé.")
+                     ? T("Cette version d'iOS ne prend peut-être pas en charge la technique. Vous pouvez fermer cet écran et redémarrer l'appareil manuellement.")
+                     : T("Votre appareil peut brièvement revenir à l'écran verrouillé."))
                     .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.65))
-                Button(timedOut ? "Fermer" : "Annuler") { running = false; dismiss() }
+                Button(timedOut ? T("Fermer") : T("Annuler")) { running = false; dismiss() }
                     .buttonStyle(.bordered).tint(.white).padding(.top, 8)
             }
             .foregroundStyle(.white).padding(32).frame(maxWidth: 440)

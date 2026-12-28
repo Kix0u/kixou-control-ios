@@ -248,7 +248,7 @@ actor RestoreEngine {
                 let partialProgress: @Sendable (Double) -> Void = { f in
                     onProgress(RestoreProgress(
                         phase: .restore, fraction: f,
-                        message: "Restauration partielle… \(Int(f * 100)) %"))
+                        message: T("Restauration partielle… %@ %%", String(describing: Int(f * 100)))))
                 }
                 try await PartialRestoreEngine.shared.run(
                     request: request, transport: transport,

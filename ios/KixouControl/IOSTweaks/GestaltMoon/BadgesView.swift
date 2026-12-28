@@ -22,14 +22,14 @@ struct BadgesView: View {
     var body: some View {
         List {
             Section {
-                Text("La pastille est écrite dans la base FrontBoard (SBApplicationBadgeKey). Un respring applique le changement.")
+                Text(T("La pastille est écrite dans la base FrontBoard (SBApplicationBadgeKey). Un respring applique le changement."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Lecture des pastilles…")
+                        Text(T("Lecture des pastilles…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -47,8 +47,8 @@ struct BadgesView: View {
             if model.items.isEmpty && !model.busy {
                 Section {
                     EmptyStateRow(text: model.loaded
-                                  ? "Aucune app avec une pastille ou une entrée dans la base FrontBoard."
-                                  : "Lecture impossible. Vérifiez l'accès worse_query puis relisez.")
+                                  ? T("Aucune app avec une pastille ou une entrée dans la base FrontBoard.")
+                                  : T("Lecture impossible. Vérifiez l'accès worse_query puis relisez."))
                 }
             } else {
                 Section {
@@ -69,7 +69,7 @@ struct BadgesView: View {
                                         .lineLimit(1)
                                 }
                                 Spacer(minLength: 8)
-                                TechBadge(text: item.badge.isEmpty ? "AUCUNE" : item.badge,
+                                TechBadge(text: item.badge.isEmpty ? T("AUCUNE") : item.badge,
                                           tone: item.badge.isEmpty ? .neutral : .red)
                             }
                             .contentShape(Rectangle())
@@ -80,7 +80,7 @@ struct BadgesView: View {
                 } header: {
                     Text("Applications · \(filtered.count)")
                 } footer: {
-                    Text("Touchez une app pour définir un nombre ou un texte, ou vider sa pastille.")
+                    Text(T("Touchez une app pour définir un nombre ou un texte, ou vider sa pastille."))
                 }
             }
 
@@ -99,33 +99,33 @@ struct BadgesView: View {
                 .disabled(model.busy)
             }
         }
-        .searchable(text: $query, prompt: "Rechercher une app")
+        .searchable(text: $query, prompt: Text(T("Rechercher une app")))
         .navigationTitle(GMText("App Badges"))
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
         .kitAlert(GMText("App Badges"), message: $model.message)
         .task { await model.load() }
-        .alert("Pastille de \(editing?.displayName ?? "")", isPresented: Binding(
+        .alert(T("Pastille de %@", String(describing: editing?.displayName ?? "")), isPresented: Binding(
             get: { editing != nil },
             set: { if !$0 { editing = nil } }
         )) {
-            TextField("Nombre ou texte", text: $draft)
-            Button("Définir") {
+            TextField(T("Nombre ou texte"), text: $draft)
+            Button(T("Définir")) {
                 if let item = editing {
                     let value = draft
                     Task { await model.setBadge(value, for: item.bundleID) }
                 }
                 editing = nil
             }
-            Button("Vider", role: .destructive) {
+            Button(T("Vider"), role: .destructive) {
                 if let item = editing {
                     Task { await model.setBadge("", for: item.bundleID) }
                 }
                 editing = nil
             }
-            Button("Annuler", role: .cancel) { editing = nil }
+            Button(T("Annuler"), role: .cancel) { editing = nil }
         } message: {
-            Text("Entrez un nombre ou un texte court. « Vider » retire la pastille de cette app.")
+            Text(T("Entrez un nombre ou un texte court. « Vider » retire la pastille de cette app."))
         }
     }
 }

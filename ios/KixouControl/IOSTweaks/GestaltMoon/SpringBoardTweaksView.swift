@@ -43,11 +43,11 @@ enum HiddenPrefsTool: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .system: return "Préférences cachées de SpringBoard et des domaines globaux (verrouillage, alimentation, barre d'état, Safari, accessibilité…)."
-        case .camera: return "Options cachées de l'app Appareil photo : histogramme, indicateurs, formats vidéo."
-        case .experimental: return "Clés de profils de diagnostic Apple et options expérimentales iOS 27.3."
-        case .liquidGlass: return "Interrupteurs Liquid Glass du système : dock, reflets, horloge, boutons et écran verrouillé."
-        case .softwareUpdates: return "Clés de com.apple.softwareupdateservicesd : mises à jour automatiques, délais, MDM."
+        case .system: return T("Préférences cachées de SpringBoard et des domaines globaux (verrouillage, alimentation, barre d'état, Safari, accessibilité…).")
+        case .camera: return T("Options cachées de l'app Appareil photo : histogramme, indicateurs, formats vidéo.")
+        case .experimental: return T("Clés de profils de diagnostic Apple et options expérimentales iOS 27.3.")
+        case .liquidGlass: return T("Interrupteurs Liquid Glass du système : dock, reflets, horloge, boutons et écran verrouillé.")
+        case .softwareUpdates: return T("Clés de com.apple.softwareupdateservicesd : mises à jour automatiques, délais, MDM.")
         }
     }
 
@@ -103,12 +103,12 @@ struct HiddenPrefsHomeView: View {
                     }
                 }
             } header: {
-                Text("Préférences cachées")
+                Text(T("Préférences cachées"))
             } footer: {
-                Text("Les réglages sont écrits directement dans les plists de préférences via worse_query. Les valeurs d'origine sont sauvegardées avant la première écriture.")
+                Text(T("Les réglages sont écrits directement dans les plists de préférences via worse_query. Les valeurs d'origine sont sauvegardées avant la première écriture."))
             }
         }
-        .navigationTitle("Préférences cachées")
+        .navigationTitle(T("Préférences cachées"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -156,15 +156,15 @@ struct SpringBoardTweaksView: View {
                 HStack(spacing: 8) {
                     KixouStatusDot(active: KITRuntime.isSupported())
                     Text(KITRuntime.isSupported()
-                         ? "Accès worse_query disponible."
-                         : "worse_query est corrigé sur cette version d'iOS : les modifications système ne fonctionneront pas.")
+                         ? T("Accès worse_query disponible.")
+                         : T("worse_query est corrigé sur cette version d'iOS : les modifications système ne fonctionneront pas."))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -178,13 +178,13 @@ struct SpringBoardTweaksView: View {
                     }
                 }
                 if !KITRuntime.isSupported() {
-                    KITNotice(text: "Les écritures échoueront probablement sur cette version d'iOS.", tone: .red)
+                    KITNotice(text: T("Les écritures échoueront probablement sur cette version d'iOS."), tone: .red)
                 }
             }
 
             if groups.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucun réglage disponible sur cette version d'iOS.")
+                    EmptyStateRow(text: T("Aucun réglage disponible sur cette version d'iOS."))
                 }
             } else {
                 ForEach(groups, id: \.self) { group in
@@ -202,7 +202,7 @@ struct SpringBoardTweaksView: View {
                         Text(GMText("Re-assert tweak changes"))
                             .font(.body)
                             .foregroundStyle(KixouTheme.text)
-                        Text("Réécrit les clés plusieurs fois pour battre cfprefsd et prévient si le système remet les anciennes valeurs. Plus lent : à activer seulement si les changements ne tiennent pas.")
+                        Text(T("Réécrit les clés plusieurs fois pour battre cfprefsd et prévient si le système remet les anciennes valeurs. Plus lent : à activer seulement si les changements ne tiennent pas."))
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -218,7 +218,7 @@ struct SpringBoardTweaksView: View {
                     KixouHaptics.tap()
                     Task { await model.apply(domains: domains) }
                 } label: {
-                    Label(model.busy ? "Application…" : GMText("Apply"), systemImage: "checkmark.circle.fill")
+                    Label(model.busy ? T("Application…") : GMText("Apply"), systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -250,23 +250,23 @@ struct SpringBoardTweaksView: View {
                     Text(GMText("Apply"))
                     Spacer(minLength: 4)
                     if isDirty {
-                        TechBadge(text: "MODIFIÉ", tone: .orange)
+                        TechBadge(text: T("MODIFIÉ"), tone: .orange)
                     } else if model.loaded {
-                        TechBadge(text: "À JOUR", tone: .green)
+                        TechBadge(text: T("À JOUR"), tone: .green)
                     }
                 }
             } footer: {
-                Text("\(model.accessMethod) · Les clés .GlobalPreferences demandent un redémarrage complet ; les autres domaines s'appliquent après un respring.")
+                Text(T("%@ · Les clés .GlobalPreferences demandent un redémarrage complet ; les autres domaines s'appliquent après un respring.", String(describing: model.accessMethod)))
             }
         }
         .navigationTitle(tool.title)
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
-        .kitAlert("Préférences cachées", message: $model.alertMessage)
+        .kitAlert(T("Préférences cachées"), message: $model.alertMessage)
         .sheet(isPresented: $showDiagnostics) {
             NavigationStack {
                 ScrollView {
-                    Text(model.diagnostics.isEmpty ? "Aucune donnée." : model.diagnostics)
+                    Text(model.diagnostics.isEmpty ? T("Aucune donnée.") : model.diagnostics)
                         .font(.system(.caption, design: .monospaced))
                         .foregroundStyle(KixouTheme.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,8 +319,8 @@ private struct SpringBoardTweakRow: View {
             } else if tweak.explicitTriState {
                 tweakLabel
                 Picker("", selection: explicitBinding) {
-                    Text("Non défini").tag("unset")
-                    Text("Activé").tag("true")
+                    Text(T("Non défini")).tag("unset")
+                    Text(T("Activé")).tag("true")
                     Text(GMText("Off")).tag("false")
                 }
                 .pickerStyle(.segmented)
@@ -341,7 +341,7 @@ private struct SpringBoardTweakRow: View {
                     .foregroundStyle(KixouTheme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if tweak.internalOnly {
-                    TechBadge(text: "INTERNE", tone: .orange)
+                    TechBadge(text: T("INTERNE"), tone: .orange)
                 }
             }
             Text(GMText(tweak.detailKey))

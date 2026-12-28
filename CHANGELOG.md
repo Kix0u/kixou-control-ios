@@ -6,6 +6,41 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-28
 
+### Langue anglaise dans les Réglages (4.4, build 61)
+
+- **Sélecteur de langue** dans Réglages › Connexion au PC : section *Langue*
+  (Français / English, `Picker` segmenté lié à `KixouLanguageStore.shared`).
+  Le changement s'applique immédiatement à toute l'interface, sans redémarrage
+  (`.id(language.language)` sur la racine de `KixouContentView`), et au widget
+  via l'App Group (`kixou_language`).
+- **Socle de localisation** `KixouLocalization.swift` : `KixouLanguage`,
+  `KixouLanguageStore` (ObservableObject partagé), `KixouEnglishStrings`
+  (table chargée depuis `Resources/EnglishStrings.json`, 2 467 entrées) et le
+  helper global `T(_ fr: String, _ args: CVarArg...)` qui renvoie l'anglais
+  quand la langue est English ou le français d'origine sinon ; les marqueurs
+  `%@` / `%%` sont remplis par `String(format:)`.
+- **Chaînes de l'app** : les littéraux français de l'interface (racine,
+  `IOSTweaks/` hors catalogues de données, `WorkSlop/`, `LiveContainer/`
+  top-level, widget) passent par `T(...)` — libellés, boutons, titres, alertes,
+  toasts, messages d'erreur et formats interpolés (ex. `T("Restauration… %@ %%",
+  ...)`). Les identifiants (clés `SBTweak`, `featureID`, slugs, UUID, symboles
+  SF, codes pays) restent des littéraux non traduits.
+- **Terminologie d'origine** : les traductions anglaises reprennent les termes
+  des dépôts sources — GestaltX (*MobileGestalt Editor*, *Capabilities*,
+  *Apply Changes*, *Respring Required*, *Session Log*, *Pending Changes*…),
+  Erosion (*Config Tweaks*, *Custom Resolution*, *Glass Appearance*, *Revert
+  Tweaks*…), Pocket Poster (*wallpaper pack*, *Collections*…), WorkSlop /
+  AirFlit / NeoSpring, SideStore / SideInstaller / LiveContainer, Kixou
+  Control Center.
+- **GestaltMoon** : `GMText(_:)` renvoie la clé anglaise d'origine quand la
+  langue est English et `GestaltMoonStrings.fr[key]` en français (l'UI
+  GestaltMoon suit donc le sélecteur sans table supplémentaire).
+- Le widget (`KixouWidgets`) compile `KixouLocalization.swift` et embarque sa
+  copie de `Resources/EnglishStrings.json`.
+- *Non vérifié sur iPhone (la CI ne fait que compiler)* : rendu réel du
+  sélecteur et bascule live de chaque écran, y compris les vues présentées en
+  feuille (Réglages) et le widget.
+
 ### Fusion de GestaltMoon dans Tweaks iOS (4.4, build 60)
 
 - **Nouvelle section « GestaltMoon »** dans le hub Tweaks

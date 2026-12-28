@@ -21,10 +21,10 @@ struct PosterBoardTweaksView: View {
             containerSection
             if poster.packs.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucun paquet .tendies importé. Importez un paquet pour appliquer des wallpapers personnalisés.")
+                    EmptyStateRow(text: T("Aucun paquet .tendies importé. Importez un paquet pour appliquer des wallpapers personnalisés."))
                 }
             } else {
-                Section("Paquets importés (\(poster.packs.count))") {
+                Section(T("Paquets importés (%@)", String(describing: poster.packs.count))) {
                     ForEach($poster.packs) { $pack in
                         packRow(pack: $pack)
                     }
@@ -32,7 +32,7 @@ struct PosterBoardTweaksView: View {
             }
             actionsSection
             Section {
-                Text("Clear Collections reconstruit les collections PosterBoard ; Réinitialiser supprime les descriptors des dossiers Collections, Mercury et Photos.")
+                Text(T("Clear Collections reconstruit les collections PosterBoard ; Réinitialiser supprime les descriptors des dossiers Collections, Mercury et Photos."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -46,42 +46,42 @@ struct PosterBoardTweaksView: View {
             }
         }
         .kitAlert("PosterBoard", message: $poster.message)
-        .alert("Wallpapers appliqués", isPresented: $showAppliedAlert) {
-            Button("Plus tard", role: .cancel) {}
-            Button("Ouvrir PosterBoard") { poster.openPosterBoard() }
+        .alert(T("Wallpapers appliqués"), isPresented: $showAppliedAlert) {
+            Button(T("Plus tard"), role: .cancel) {}
+            Button(T("Ouvrir PosterBoard")) { poster.openPosterBoard() }
         } message: {
-            Text("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour. Si aucun wallpaper n'apparaît, faites Clear Collections puis réappliquez.")
+            Text(T("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour. Si aucun wallpaper n'apparaît, faites Clear Collections puis réappliquez."))
         }
-        .alert("Supprimer ce paquet ?", isPresented: Binding(
+        .alert(T("Supprimer ce paquet ?"), isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingDelete = nil }
-            Button("Supprimer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingDelete = nil }
+            Button(T("Supprimer"), role: .destructive) {
                 if let pack = pendingDelete { poster.deletePack(pack) }
                 pendingDelete = nil
             }
         } message: {
-            Text("Le paquet importé est supprimé de l'app. Les wallpapers déjà appliqués restent sur l'appareil.")
+            Text(T("Le paquet importé est supprimé de l'app. Les wallpapers déjà appliqués restent sur l'appareil."))
         }
-        .alert("Réinitialiser les wallpapers ?", isPresented: $pendingResetAll) {
-            Button("Annuler", role: .cancel) {}
-            Button("Réinitialiser", role: .destructive) {
+        .alert(T("Réinitialiser les wallpapers ?"), isPresented: $pendingResetAll) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Réinitialiser"), role: .destructive) {
                 Task { await poster.resetAllWallpapers(pbContainerPath: locator.posterContainerPath) }
             }
         } message: {
-            Text("Les descriptors des dossiers Collections, Mercury et Photos sont supprimés du conteneur PosterBoard. Rouvrez PosterBoard ou faites un respring.")
+            Text(T("Les descriptors des dossiers Collections, Mercury et Photos sont supprimés du conteneur PosterBoard. Rouvrez PosterBoard ou faites un respring."))
         }
         .alert("Clear Collections ?", isPresented: $pendingClearCollections) {
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
             Button("Clear Collections", role: .destructive) { poster.clearCollections() }
         } message: {
-            Text("La langue système actuelle est réappliquée pour que PosterBoard reconstruise ses collections. L'écran peut se rafraîchir brièvement.")
+            Text(T("La langue système actuelle est réappliquée pour que PosterBoard reconstruise ses collections. L'écran peut se rafraîchir brièvement."))
         }
-        .alert("Vider les imports ?", isPresented: $pendingClearImports) {
-            Button("Annuler", role: .cancel) {}
-            Button("Vider", role: .destructive) { poster.clearImports() }
+        .alert(T("Vider les imports ?"), isPresented: $pendingClearImports) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Vider"), role: .destructive) { poster.clearImports() }
         } message: {
-            Text("Tous les paquets importés dans l'app sont supprimés. Les wallpapers déjà appliqués ne changent pas.")
+            Text(T("Tous les paquets importés dans l'app sont supprimés. Les wallpapers déjà appliqués ne changent pas."))
         }
         .task {
             if locator.pbHash.isEmpty && !locator.isFetching { await locator.refresh() }
@@ -104,27 +104,27 @@ struct PosterBoardTweaksView: View {
                     }
                 }
             } label: {
-                Label("Rechercher le conteneur", systemImage: "magnifyingglass")
+                Label(T("Rechercher le conteneur"), systemImage: "magnifyingglass")
             }
             .disabled(locator.isFetching)
             Button {
                 poster.openPosterBoard()
             } label: {
-                Label("Ouvrir PosterBoard", systemImage: "arrow.up.right.square")
+                Label(T("Ouvrir PosterBoard"), systemImage: "arrow.up.right.square")
             }
             if locator.isFetching {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Recherche…")
+                    Text(T("Recherche…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Conteneur PosterBoard")
+                Text(T("Conteneur PosterBoard"))
                 Spacer(minLength: 4)
-                TechBadge(text: locator.pbHash.isEmpty ? "INTROUVABLE" : "PRÊT",
+                TechBadge(text: locator.pbHash.isEmpty ? T("INTROUVABLE") : T("PRÊT"),
                           tone: locator.pbHash.isEmpty ? .red : .green)
             }
         }
@@ -140,11 +140,11 @@ struct PosterBoardTweaksView: View {
         let already = poster.packs.filter(\.isOn).reduce(0) { $0 + $1.descrNames.count }
         let total = already + value.descrNames.count
         if total > 15 {
-            poster.message = "Maximum 15 wallpapers à la fois (\(total) demandés). Décochez un autre paquet avant d'activer celui-ci."
+            poster.message = T("Maximum 15 wallpapers à la fois (%@ demandés). Décochez un autre paquet avant d'activer celui-ci.", String(describing: total))
             return
         }
         if total > 5 {
-            poster.message = "Plus de 5 wallpapers sélectionnés : certains peuvent ne pas s'afficher correctement. Vous pouvez quand même appliquer."
+            poster.message = T("Plus de 5 wallpapers sélectionnés : certains peuvent ne pas s'afficher correctement. Vous pouvez quand même appliquer.")
         }
         value.isOn = true
         pack.wrappedValue = value
@@ -181,13 +181,13 @@ struct PosterBoardTweaksView: View {
             Menu {
                 Button(role: .destructive) {
                     pendingDelete = value
-                } label: { Label("Supprimer le paquet", systemImage: "trash") }
+                } label: { Label(T("Supprimer le paquet"), systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.body)
                     .foregroundStyle(KixouTheme.accent)
             }
-            .accessibilityLabel("Actions du paquet \(value.name)")
+            .accessibilityLabel(T("Actions du paquet %@", String(describing: value.name)))
         }
     }
 
@@ -201,19 +201,19 @@ struct PosterBoardTweaksView: View {
                     if ok { showAppliedAlert = true }
                 }
             } label: {
-                Label("Appliquer les wallpapers", systemImage: "checkmark.circle.fill")
+                Label(T("Appliquer les wallpapers"), systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(KixouTheme.green)
             .disabled(enabledCount == 0 || poster.isBusy || locator.pbHash.isEmpty)
             if locator.pbHash.isEmpty {
-                KITNotice(text: "Lancez la recherche du conteneur avant d'appliquer.", tone: .yellow, icon: "info.circle.fill")
+                KITNotice(text: T("Lancez la recherche du conteneur avant d'appliquer."), tone: .yellow, icon: "info.circle.fill")
             }
             Button {
                 showImporter = true
             } label: {
-                Label("Importer un paquet", systemImage: "square.and.arrow.down")
+                Label(T("Importer un paquet"), systemImage: "square.and.arrow.down")
             }
             Button {
                 pendingClearCollections = true
@@ -223,19 +223,19 @@ struct PosterBoardTweaksView: View {
             Button(role: .destructive) {
                 pendingResetAll = true
             } label: {
-                Label("Réinitialiser les wallpapers", systemImage: "trash")
+                Label(T("Réinitialiser les wallpapers"), systemImage: "trash")
             }
             .disabled(locator.pbHash.isEmpty || poster.isBusy)
             Button(role: .destructive) {
                 pendingClearImports = true
             } label: {
-                Label("Vider les imports", systemImage: "xmark.bin")
+                Label(T("Vider les imports"), systemImage: "xmark.bin")
             }
             .disabled(poster.packs.isEmpty)
             if poster.isBusy {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Traitement…")
+                    Text(T("Traitement…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
@@ -249,7 +249,7 @@ struct PosterBoardTweaksView: View {
                 }
             }
         } footer: {
-            Text("L'application copie les descriptors sélectionnés dans le conteneur PosterBoard.")
+            Text(T("L'application copie les descriptors sélectionnés dans le conteneur PosterBoard."))
         }
     }
 }

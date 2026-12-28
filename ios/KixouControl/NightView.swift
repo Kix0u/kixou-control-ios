@@ -34,7 +34,7 @@ struct NightView: View {
             mediaSection
             automationSection
         }
-        .navigationTitle("Mode Nuit")
+        .navigationTitle(T("Mode Nuit"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ConnectionStatusButton() }
@@ -78,23 +78,23 @@ struct NightView: View {
 
     private var heroSection: some View {
         Section {
-            ActionButton(title: nightActive ? "Quitter le mode nuit" : "Activer le mode nuit",
+            ActionButton(title: nightActive ? T("Quitter le mode nuit") : T("Activer le mode nuit"),
                          icon: nightActive ? "sun.max.fill" : "moon.stars.fill",
                          tone: nightActive ? .neutral : .cyan,
                          filled: !nightActive) {
                 Task { await api.toggleNightMode(!nightActive) }
             }
-            checklistItem("Écrans coupés (hard-lock)")
-            checklistItem("Ryzen verrouillé 1.8 GHz · 22 threads C6")
+            checklistItem(T("Écrans coupés (hard-lock)"))
+            checklistItem(T("Ryzen verrouillé 1.8 GHz · 22 threads C6"))
             checklistItem("RTX 4060 Ti P8 · 210/405 MHz · 0 RPM")
-            checklistItem("RGB & LEDs éteintes (#000000)")
-            checklistItem("Codec audio Realtek muet (D3 sleep)")
-            checklistItem("Clavier & souris gelés")
-            checklistItem("Hotspot Wi-Fi 6 & serveur actifs")
+            checklistItem(T("RGB & LEDs éteintes (#000000)"))
+            checklistItem(T("Codec audio Realtek muet (D3 sleep)"))
+            checklistItem(T("Clavier & souris gelés"))
+            checklistItem(T("Hotspot Wi-Fi 6 & serveur actifs"))
         } header: {
-            Text("Mode nuit silencieux")
+            Text(T("Mode nuit silencieux"))
         } footer: {
-            Text(nightActive ? "Le mode nuit est actif." : "Prêt à activer.")
+            Text(nightActive ? T("Le mode nuit est actif.") : T("Prêt à activer."))
         }
     }
 
@@ -109,19 +109,19 @@ struct NightView: View {
 
     private var schedulerSection: some View {
         Section {
-            ToggleRow(title: "Automatisation quotidienne",
-                      subtitle: "Active et libère le mode silencieux selon l'horaire",
+            ToggleRow(title: T("Automatisation quotidienne"),
+                      subtitle: T("Active et libère le mode silencieux selon l'horaire"),
                       isOn: $scheduleEnabled)
-            DatePicker("Début", selection: $startTime, displayedComponents: .hourAndMinute)
-            DatePicker("Fin", selection: $endTime, displayedComponents: .hourAndMinute)
-            Picker("Action au réveil", selection: $restoreMode) {
-                Text("Restaurer 100 % stock").tag("STOCK_RESTORE")
-                Text("Rester en LIGHT-ECO").tag("LIGHT_ECO")
-                Text("Arrêt complet").tag("SHUTDOWN")
-                Text("Mise en veille").tag("SLEEP")
+            DatePicker(selection: $startTime, displayedComponents: .hourAndMinute) { Text(T("Début")) }
+            DatePicker(selection: $endTime, displayedComponents: .hourAndMinute) { Text(T("Fin")) }
+            Picker(T("Action au réveil"), selection: $restoreMode) {
+                Text(T("Restaurer 100 % stock")).tag("STOCK_RESTORE")
+                Text(T("Rester en LIGHT-ECO")).tag("LIGHT_ECO")
+                Text(T("Arrêt complet")).tag("SHUTDOWN")
+                Text(T("Mise en veille")).tag("SLEEP")
             }
             .pickerStyle(.menu)
-            ActionButton(title: "Enregistrer l'horaire", icon: "checkmark.circle.fill", tone: .cyan) {
+            ActionButton(title: T("Enregistrer l'horaire"), icon: "checkmark.circle.fill", tone: .cyan) {
                 Task {
                     await api.saveNightSchedule(enabled: scheduleEnabled,
                                                 start: NightView.timeString(startTime),
@@ -131,9 +131,9 @@ struct NightView: View {
                 }
             }
         } header: {
-            Text("Horaire quotidien")
+            Text(T("Horaire quotidien"))
         } footer: {
-            Text("Le mode nuit suit cet horaire automatiquement. Les scènes restent des raccourcis manuels, sans horaire.")
+            Text(T("Le mode nuit suit cet horaire automatiquement. Les scènes restent des raccourcis manuels, sans horaire."))
         }
     }
 
@@ -142,63 +142,63 @@ struct NightView: View {
     private var displaySection: some View {
         Section {
             HStack(spacing: 8) {
-                ActionButton(title: "Éteindre", icon: "moon.fill", tone: .red, compact: true) {
+                ActionButton(title: T("Éteindre"), icon: "moon.fill", tone: .red, compact: true) {
                     Task { await api.setScreen(on: false) }
                 }
-                ActionButton(title: "Réveiller", icon: "sun.max.fill", tone: .green, compact: true) {
+                ActionButton(title: T("Réveiller"), icon: "sun.max.fill", tone: .green, compact: true) {
                     Task { await api.setScreen(on: true) }
                 }
             }
-            ToggleRow(title: "Hard-lock écrans éteints",
-                      subtitle: "Blackout persistant, ignore les réveils souris",
+            ToggleRow(title: T("Hard-lock écrans éteints"),
+                      subtitle: T("Blackout persistant, ignore les réveils souris"),
                       badge: (api.peripherals.hardLockScreen ?? false) ? "LOCKED" : "OFF",
                       badgeTone: (api.peripherals.hardLockScreen ?? false) ? .red : .neutral,
                       isOn: Binding(
                         get: { api.peripherals.hardLockScreen ?? false },
                         set: { value in Task { await api.setHardLock(value) } }
                       ), danger: true)
-            ToggleRow(title: "Switch 60 Hz éco",
-                      subtitle: "Réduit la charge du moteur d'affichage GPU",
+            ToggleRow(title: T("Switch 60 Hz éco"),
+                      subtitle: T("Réduit la charge du moteur d'affichage GPU"),
                       badge: (api.peripherals.refreshRate60hz ?? false) ? "60 HZ" : "NATIVE",
                       badgeTone: (api.peripherals.refreshRate60hz ?? false) ? .green : .neutral,
                       isOn: Binding(
                         get: { api.peripherals.refreshRate60hz ?? false },
                         set: { value in Task { await api.setRefreshRate60(value) } }
                       ))
-            SliderRow(title: "Luminosité DDC/CI",
+            SliderRow(title: T("Luminosité DDC/CI"),
                       valueLabel: "\(Int(brightness)) %",
                       value: $brightness, range: 0...100, step: 1) { editing in
                 if !editing { Task { await api.setBrightness(Int(brightness)) } }
             }
         } header: {
-            Text("Écran & moniteur · DDC/CI")
+            Text(T("Écran & moniteur · DDC/CI"))
         } footer: {
-            Text("La luminosité affichée au chargement est une valeur par défaut : la valeur actuelle du PC n'est pas relue.")
+            Text(T("La luminosité affichée au chargement est une valeur par défaut : la valeur actuelle du PC n'est pas relue."))
         }
     }
 
     // MARK: - Input
 
     private var inputSection: some View {
-        Section("Clavier & souris") {
-            ToggleRow(title: "Souris — gel safe (Mode A)",
-                      subtitle: "Win32 BlockInput + blocage des réveils",
+        Section(T("Clavier & souris")) {
+            ToggleRow(title: T("Souris — gel safe (Mode A)"),
+                      subtitle: T("Win32 BlockInput + blocage des réveils"),
                       isOn: Binding(get: { api.peripherals.mouseMode1Blocked ?? false },
                                     set: { value in Task { await api.setMouseBlock(value) } }),
                       danger: true)
-            ToggleRow(title: "Souris — coupure USB (Mode B)",
-                      subtitle: "Désactivation PnP, capteur optique hors tension",
+            ToggleRow(title: T("Souris — coupure USB (Mode B)"),
+                      subtitle: T("Désactivation PnP, capteur optique hors tension"),
                       badge: "0 W", badgeTone: .red,
                       isOn: Binding(get: { api.peripherals.mouseMode2Cut ?? false },
                                     set: { value in Task { await api.setMouseCutoff(value) } }),
                       danger: true)
-            ToggleRow(title: "Clavier — gel safe (Mode A)",
-                      subtitle: "Gel d'entrée et désarmement des réveils",
+            ToggleRow(title: T("Clavier — gel safe (Mode A)"),
+                      subtitle: T("Gel d'entrée et désarmement des réveils"),
                       isOn: Binding(get: { api.peripherals.keyboardMode1Blocked ?? false },
                                     set: { value in Task { await api.setKeyboardBlock(value) } }),
                       danger: true)
-            ToggleRow(title: "Clavier — coupure USB (Mode B)",
-                      subtitle: "Désactivation composite, coupe RGB et switches",
+            ToggleRow(title: T("Clavier — coupure USB (Mode B)"),
+                      subtitle: T("Désactivation composite, coupe RGB et switches"),
                       badge: "0 W", badgeTone: .red,
                       isOn: Binding(get: { api.peripherals.keyboardMode2Cut ?? false },
                                     set: { value in Task { await api.setKeyboardCutoff(value) } }),
@@ -210,23 +210,23 @@ struct NightView: View {
 
     private var subsystemsSection: some View {
         Section {
-            ToggleRow(title: "Webcam", subtitle: "Désactivation PnP caméra pour confidentialité & énergie",
+            ToggleRow(title: "Webcam", subtitle: T("Désactivation PnP caméra pour confidentialité & énergie"),
                       badge: "0 W", badgeTone: .red,
                       isOn: Binding(get: { api.peripherals.webcamDisabled ?? false },
                                     set: { value in Task { await api.setWebcam(value) } }),
                       danger: true)
-            ToggleRow(title: "Radio Bluetooth", subtitle: "Désactivation PnP de l'adaptateur Bluetooth",
+            ToggleRow(title: T("Radio Bluetooth"), subtitle: T("Désactivation PnP de l'adaptateur Bluetooth"),
                       badge: "0 W", badgeTone: .red,
                       isOn: Binding(get: { api.peripherals.bluetoothDisabled ?? false },
                                     set: { value in Task { await api.setBluetooth(value) } }),
                       danger: true)
-            ToggleRow(title: "Muet audio DAC / haut-parleurs",
-                      subtitle: "Le codec Realtek entre en D3 cold sleep",
+            ToggleRow(title: T("Muet audio DAC / haut-parleurs"),
+                      subtitle: T("Le codec Realtek entre en D3 cold sleep"),
                       isOn: Binding(get: { api.peripherals.audioMuted ?? false },
                                     set: { value in Task { await api.setAudioMute(value) } }),
                       danger: true)
-            ToggleRow(title: "Cartes réseau secondaires",
-                      subtitle: "Désactive VMnet1, VMnet8 et Ethernet USB",
+            ToggleRow(title: T("Cartes réseau secondaires"),
+                      subtitle: T("Désactive VMnet1, VMnet8 et Ethernet USB"),
                       badge: (api.telemetry.secondaryNicsDisabled ?? api.bootstrap.secondaryNicsDisabled ?? false) ? "OFF" : "ON",
                       badgeTone: .red,
                       isOn: Binding(get: { api.telemetry.secondaryNicsDisabled ?? api.bootstrap.secondaryNicsDisabled ?? false },
@@ -238,7 +238,7 @@ struct NightView: View {
                                     set: { value in Task { await api.setRgbBlackout(value) } }),
                       danger: true)
             HStack(spacing: 10) {
-                Text("Couleur RGB")
+                Text(T("Couleur RGB"))
                     .font(.body)
                 Spacer(minLength: 4)
                 ForEach(["00FF66", "00B4FF", "B000FF", "FF6B00", "FFFFFF"], id: \.self) { hex in
@@ -261,46 +261,46 @@ struct NightView: View {
                 }
             }
             HStack(spacing: 8) {
-                TextField("Couleur RGB (#RRGGBB)", text: $rgbHex)
+                TextField(T("Couleur RGB (#RRGGBB)"), text: $rgbHex)
                     .font(.body.monospaced())
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .multilineTextAlignment(.trailing)
                     .onSubmit { Task { await api.setRgbColor(rgbHex) } }
-                Button("Appliquer") {
+                Button(T("Appliquer")) {
                     Task { await api.setRgbColor(rgbHex) }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
-            ToggleRow(title: "Bouton d'allumage",
-                      subtitle: "Verrouille le bouton du boîtier",
+            ToggleRow(title: T("Bouton d'allumage"),
+                      subtitle: T("Verrouille le bouton du boîtier"),
                       badge: (api.peripherals.powerButtonLocked ?? false) ? "LOCKED" : "ACTIVE",
                       badgeTone: (api.peripherals.powerButtonLocked ?? false) ? .orange : .green,
                       isOn: Binding(get: { api.peripherals.powerButtonLocked ?? false },
                                     set: { value in Task { await api.setPowerButtonLock(value) } }),
                       danger: true)
-            Picker("Action du bouton power", selection: $powerAction) {
-                Text("Rien").tag("nothing")
-                Text("Veille").tag("sleep")
+            Picker(T("Action du bouton power"), selection: $powerAction) {
+                Text(T("Rien")).tag("nothing")
+                Text(T("Veille")).tag("sleep")
                 Text("Hiberner").tag("hibernate")
-                Text("Arrêter").tag("shutdown")
+                Text(T("Arrêter")).tag("shutdown")
             }
             .pickerStyle(.menu)
             .onChange(of: powerAction) { _, value in
                 Task { await api.setPowerButtonAction(value) }
             }
-            ToggleRow(title: "LED bouton & boîtier",
-                      subtitle: "Coupe l'éclairage du bouton et de la carte mère",
+            ToggleRow(title: T("LED bouton & boîtier"),
+                      subtitle: T("Coupe l'éclairage du bouton et de la carte mère"),
                       badge: (api.peripherals.chassisLedOff ?? false) ? "0 W OFF" : "ON",
                       badgeTone: (api.peripherals.chassisLedOff ?? false) ? .orange : .green,
                       isOn: Binding(get: { api.peripherals.chassisLedOff ?? false },
                                     set: { value in Task { await api.setChassisLed(value) } }),
                       danger: true)
         } header: {
-            Text("Sous-systèmes")
+            Text(T("Sous-systèmes"))
         } footer: {
-            Text("L'action du bouton power et la couleur RGB affichées au chargement sont des valeurs par défaut : le PC ne renvoie pas encore ces réglages.")
+            Text(T("L'action du bouton power et la couleur RGB affichées au chargement sont des valeurs par défaut : le PC ne renvoie pas encore ces réglages."))
         }
     }
 
@@ -308,21 +308,21 @@ struct NightView: View {
 
     private var mediaSection: some View {
         Section {
-            SliderRow(title: "Volume master",
+            SliderRow(title: T("Volume master"),
                       valueLabel: "\(Int(volume)) %",
                       value: $volume, range: 0...100, step: 2) { editing in
                 if !editing { Task { await api.setVolume(Int(volume)) } }
             }
             HStack(spacing: 8) {
-                mediaButton("backward.fill", action: "prev", tone: .neutral, label: "Piste précédente")
-                mediaButton("playpause.fill", action: "playpause", tone: .cyan, label: "Lecture et pause")
-                mediaButton("forward.fill", action: "next", tone: .neutral, label: "Piste suivante")
-                mediaButton("speaker.slash.fill", action: "mute", tone: .red, label: "Muet")
+                mediaButton("backward.fill", action: "prev", tone: .neutral, label: T("Piste précédente"))
+                mediaButton("playpause.fill", action: "playpause", tone: .cyan, label: T("Lecture et pause"))
+                mediaButton("forward.fill", action: "next", tone: .neutral, label: T("Piste suivante"))
+                mediaButton("speaker.slash.fill", action: "mute", tone: .red, label: T("Muet"))
             }
         } header: {
-            Text("Média & volume · Realtek")
+            Text(T("Média & volume · Realtek"))
         } footer: {
-            Text("Le volume affiché au chargement est une valeur par défaut : le volume actuel du PC n'est pas relu.")
+            Text(T("Le volume affiché au chargement est une valeur par défaut : le volume actuel du PC n'est pas relu."))
         }
     }
 
@@ -342,23 +342,23 @@ struct NightView: View {
 
     private var automationSection: some View {
         Section {
-            ToggleRow(title: "Moteur d'automatisation",
-                      subtitle: "Les actions manuelles restent prioritaires 90 s",
+            ToggleRow(title: T("Moteur d'automatisation"),
+                      subtitle: T("Les actions manuelles restent prioritaires 90 s"),
                       isOn: $automationEnabled)
-            ToggleRow(title: "Inactivité → LIGHT-ECO",
-                      subtitle: "Bascule après \(Int(idleMinutes)) min sans clavier/souris",
+            ToggleRow(title: T("Inactivité → LIGHT-ECO"),
+                      subtitle: T("Bascule après %@ min sans clavier/souris", String(describing: Int(idleMinutes))),
                       isOn: $idleEnabled)
-            SliderRow(title: "Seuil d'inactivité", valueLabel: "\(Int(idleMinutes)) min",
+            SliderRow(title: T("Seuil d'inactivité"), valueLabel: T("%@ min", String(describing: Int(idleMinutes))),
                       value: $idleMinutes, range: 5...60, step: 5, tint: KixouTheme.orange)
-            ToggleRow(title: "Hotspot vide → écrans off",
-                      subtitle: "ULTRA-ECO après \(Int(emptyMinutes)) min sans client",
+            ToggleRow(title: T("Hotspot vide → écrans off"),
+                      subtitle: T("ULTRA-ECO après %@ min sans client", String(describing: Int(emptyMinutes))),
                       isOn: $emptyEnabled)
-            SliderRow(title: "Seuil sans client", valueLabel: "\(Int(emptyMinutes)) min",
+            SliderRow(title: T("Seuil sans client"), valueLabel: T("%@ min", String(describing: Int(emptyMinutes))),
                       value: $emptyMinutes, range: 5...120, step: 5, tint: KixouTheme.orange)
-            ToggleRow(title: "Réveil au retour d'un client",
-                      subtitle: "Rallume les écrans et restaure le profil",
+            ToggleRow(title: T("Réveil au retour d'un client"),
+                      subtitle: T("Rallume les écrans et restaure le profil"),
                       isOn: $returnWake)
-            ActionButton(title: "Enregistrer les règles", icon: "checkmark.circle.fill", tone: .cyan) {
+            ActionButton(title: T("Enregistrer les règles"), icon: "checkmark.circle.fill", tone: .cyan) {
                 Task {
                     await api.saveAutomation(enabled: automationEnabled,
                                              idleEnabled: idleEnabled,
@@ -370,9 +370,9 @@ struct NightView: View {
                 }
             }
         } header: {
-            Text("Règles automatiques")
+            Text(T("Règles automatiques"))
         } footer: {
-            Text(automationEnabled ? "Moteur actif." : "Moteur désactivé.")
+            Text(automationEnabled ? T("Moteur actif.") : T("Moteur désactivé."))
         }
     }
 

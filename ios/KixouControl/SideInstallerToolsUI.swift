@@ -17,8 +17,8 @@ struct SideInstallerCertsView: View {
             Section {
                 if manager.certs.isEmpty {
                     Text(manager.hasLoaded
-                         ? "Aucun certificat de développement sur ce compte Apple."
-                         : "Chargez les certificats pour voir ceux de votre compte Apple.")
+                         ? T("Aucun certificat de développement sur ce compte Apple.")
+                         : T("Chargez les certificats pour voir ceux de votre compte Apple."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.certs) { cert in
@@ -27,33 +27,33 @@ struct SideInstallerCertsView: View {
                 if manager.isBusy {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Traitement en cours…").foregroundStyle(KixouTheme.secondary)
+                        Text(T("Traitement en cours…")).foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } header: {
-                Text("Certificats de développement")
+                Text(T("Certificats de développement"))
             } footer: {
-                Text("Apple limite les certificats de développement. Révoquer un certificat empêche de lancer les apps déjà signées avec lui, sur tous les appareils.")
+                Text(T("Apple limite les certificats de développement. Révoquer un certificat empêche de lancer les apps déjà signées avec lui, sur tous les appareils."))
             }
 
             Section {
                 Button {
                     manager.loadCerts()
                 } label: {
-                    Label("Charger les certificats", systemImage: "arrow.clockwise")
+                    Label(T("Charger les certificats"), systemImage: "arrow.clockwise")
                 }
                 .disabled(manager.isBusy)
                 if manager.canUseSideStoreCertificate {
                     Button {
                         manager.requestSideStoreCertificate(retryInstall: false)
                     } label: {
-                        Label(manager.isImporting ? "Vérification du certificat…" : "Utiliser le certificat de SideStore",
+                        Label(manager.isImporting ? T("Vérification du certificat…") : T("Utiliser le certificat de SideStore"),
                               systemImage: "checkmark.seal")
                     }
                     .disabled(manager.isBusy)
                 }
             } footer: {
-                Text("SideStore peut créer le certificat à la place de Control Center : Control Center le récupère et signe avec, sans rien révoquer.")
+                Text(T("SideStore peut créer le certificat à la place de Control Center : Control Center le récupère et signe avec, sans rien révoquer."))
             }
 
             if let error = manager.lastError {
@@ -73,18 +73,18 @@ struct SideInstallerCertsView: View {
         .navigationTitle("Certificats")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { manager.autoLoad() }
-        .confirmationDialog("Révoquer « \(revoking?.displayName ?? "") » ?",
+        .confirmationDialog(T("Révoquer « %@ » ?", String(describing: revoking?.displayName ?? "")),
                             isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
                             titleVisibility: .visible) {
             if let cert = revoking {
-                Button("Révoquer", role: .destructive) {
+                Button(T("Révoquer"), role: .destructive) {
                     manager.revoke(cert)
                     revoking = nil
                 }
             }
-            Button("Annuler", role: .cancel) { revoking = nil }
+            Button(T("Annuler"), role: .cancel) { revoking = nil }
         } message: {
-            Text("Les apps déjà signées avec ce certificat ne se lanceront plus, sur tous les appareils. Cette action est irréversible.")
+            Text(T("Les apps déjà signées avec ce certificat ne se lanceront plus, sur tous les appareils. Cette action est irréversible."))
         }
         .sheet(item: $exporting) { cert in
             CertExportSheet(cert: cert) { password, bundleID in
@@ -106,9 +106,9 @@ struct SideInstallerCertsView: View {
                 Text(cert.displayName)
                     .font(.body.weight(.medium))
                     .lineLimit(2)
-                if cert.isSigning { TechBadge(text: "Utilisé", tone: .green) }
-                if cert.isExpired { TechBadge(text: "Expiré", tone: .red) }
-                if cert.signedSideInstaller { TechBadge(text: "Signe cette app", tone: .orange) }
+                if cert.isSigning { TechBadge(text: T("Utilisé"), tone: .green) }
+                if cert.isExpired { TechBadge(text: T("Expiré"), tone: .red) }
+                if cert.signedSideInstaller { TechBadge(text: T("Signe cette app"), tone: .orange) }
             }
             if let machine = cert.machineLabel {
                 Text(machine)
@@ -116,18 +116,18 @@ struct SideInstallerCertsView: View {
                     .foregroundStyle(KixouTheme.secondary)
             }
             if let date = cert.expiresAt {
-                Text("Expire le \(date.formatted(date: .abbreviated, time: .omitted))")
+                Text(T("Expire le %@", String(describing: date.formatted(date: .abbreviated, time: .omitted))))
                     .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
             }
             HStack(spacing: 8) {
-                Button("Exporter") {
+                Button(T("Exporter")) {
                     exporting = cert
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(manager.isBusy)
-                Button("Révoquer", role: .destructive) {
+                Button(T("Révoquer"), role: .destructive) {
                     revoking = cert
                 }
                 .buttonStyle(.bordered)
@@ -167,40 +167,40 @@ private struct CertExportSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("Mot de passe du fichier .p12", text: $password)
+                    SecureField(T("Mot de passe du fichier .p12"), text: $password)
                 } header: {
                     Text(cert.displayName)
                 } footer: {
-                    Text("Choisissez un mot de passe pour protéger le fichier .p12 (laissez vide pour un fichier sans mot de passe).")
+                    Text(T("Choisissez un mot de passe pour protéger le fichier .p12 (laissez vide pour un fichier sans mot de passe)."))
                 }
 
                 Section {
-                    TextField("Bundle ID (ex. com.exemple.app)", text: $bundleID)
+                    TextField(T("Bundle ID (ex. com.exemple.app)"), text: $bundleID)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                     if !bundleID.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Button("Effacer") { bundleID = "" }
+                        Button(T("Effacer")) { bundleID = "" }
                             .foregroundStyle(KixouTheme.red)
                     }
                 } header: {
-                    Text("App à signer")
+                    Text(T("App à signer"))
                 } footer: {
-                    Text("Le profil .mobileprovision est créé pour ce Bundle ID. Laissez vide pour tenter un App ID wildcard * : si l'équipe n'en a pas et qu'Apple refuse d'en créer un, Control Center réessaie avec son propre Bundle ID, et le .p12 est exporté quand même pour LiveContainer et SideStore.")
+                    Text(T("Le profil .mobileprovision est créé pour ce Bundle ID. Laissez vide pour tenter un App ID wildcard * : si l'équipe n'en a pas et qu'Apple refuse d'en créer un, Control Center réessaie avec son propre Bundle ID, et le .p12 est exporté quand même pour LiveContainer et SideStore."))
                 }
 
                 Section {
                     if isLoading {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
-                            Text("Lecture des apps installées…").foregroundStyle(KixouTheme.secondary)
+                            Text(T("Lecture des apps installées…")).foregroundStyle(KixouTheme.secondary)
                         }
                     } else if let loadError {
-                        Text("Apps installées illisibles : \(loadError)")
+                        Text(T("Apps installées illisibles : %@", String(describing: loadError)))
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                     } else if apps.isEmpty {
-                        Text("Aucune app installée trouvée. Saisissez le Bundle ID à la main.")
+                        Text(T("Aucune app installée trouvée. Saisissez le Bundle ID à la main."))
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)
                     } else {
@@ -229,19 +229,19 @@ private struct CertExportSheet: View {
                         }
                     }
                 } header: {
-                    Text("Apps installées")
+                    Text(T("Apps installées"))
                 } footer: {
-                    Text("Touchez une app pour utiliser son Bundle ID.")
+                    Text(T("Touchez une app pour utiliser son Bundle ID."))
                 }
             }
-            .navigationTitle("Exporter le certificat")
+            .navigationTitle(T("Exporter le certificat"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(T("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Exporter") {
+                    Button(T("Exporter")) {
                         onExport(password, bundleID.trimmingCharacters(in: .whitespacesAndNewlines))
                         dismiss()
                     }
@@ -285,7 +285,7 @@ struct SideInstallerJITView: View {
     var body: some View {
         List {
             if let status = manager.status {
-                Section("Session") {
+                Section(T("Session")) {
                     Text(status.app.name)
                         .font(.headline)
                     Text(phaseText(status))
@@ -293,7 +293,7 @@ struct SideInstallerJITView: View {
                         .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if status.preparedBytes > 0 {
-                        Text("\(ByteCountFormatter.string(fromByteCount: Int64(status.preparedBytes), countStyle: .memory)) de mémoire JIT préparée")
+                        Text(T("%@ de mémoire JIT préparée", String(describing: ByteCountFormatter.string(fromByteCount: Int64(status.preparedBytes), countStyle: .memory))))
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -308,17 +308,17 @@ struct SideInstallerJITView: View {
                 Button {
                     manager.load()
                 } label: {
-                    Label(manager.isLoading ? "Chargement…" : "Lire les apps compatibles", systemImage: "arrow.clockwise")
+                    Label(manager.isLoading ? T("Chargement…") : T("Lire les apps compatibles"), systemImage: "arrow.clockwise")
                 }
                 .disabled(manager.isBusy || manager.isLoading)
                 if manager.isPairing {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Préparation du fichier de pairage…").foregroundStyle(KixouTheme.secondary)
+                        Text(T("Préparation du fichier de pairage…")).foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } footer: {
-                Text("Le JIT permet à un émulateur ou à une app de faire tourner du code généré à la volée. Control Center ouvre l'app sous le debugger et reste en arrière-plan pendant qu'elle tourne.")
+                Text(T("Le JIT permet à un émulateur ou à une app de faire tourner du code généré à la volée. Control Center ouvre l'app sous le debugger et reste en arrière-plan pendant qu'elle tourne."))
             }
             if let error = manager.lastError {
                 Section {
@@ -335,8 +335,8 @@ struct SideInstallerJITView: View {
             Section("Apps") {
                 if manager.apps.isEmpty {
                     Text(manager.hasLoaded
-                         ? "Aucune app compatible avec le JIT."
-                         : "Charge la liste des apps installées avec le droit de débogage.")
+                         ? T("Aucune app compatible avec le JIT.")
+                         : T("Charge la liste des apps installées avec le droit de débogage."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.apps) { app in
@@ -355,7 +355,7 @@ struct SideInstallerJITView: View {
                             if manager.startingBundleID == app.bundleID || manager.status?.app.id == app.id {
                                 ProgressView().controlSize(.small)
                             } else {
-                                Button("Activer") {
+                                Button(T("Activer")) {
                                     manager.enable(app)
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -363,7 +363,7 @@ struct SideInstallerJITView: View {
                                 .disabled(manager.isBusy || engine.isRunning)
                             }
                         }
-                        Picker("Mode", selection: Binding(get: { manager.mode(for: app) },
+                        Picker(T("Mode"), selection: Binding(get: { manager.mode(for: app) },
                                                          set: { manager.setMode($0, for: app) })) {
                             ForEach(JITMode.allCases) { mode in
                                 Text(modeTitle(mode)).tag(mode)
@@ -384,20 +384,20 @@ struct SideInstallerJITView: View {
 
     private func phaseText(_ status: JITManager.Status) -> String {
         switch status.phase {
-        case .connecting: return "Connexion au debugger de l'iPhone…"
-        case .launching:  return "Ouverture de \(status.app.name)…"
-        case .attaching:  return "Attachement du debugger…"
+        case .connecting: return T("Connexion au debugger de l'iPhone…")
+        case .launching:  return T("Ouverture de %@…", String(describing: status.app.name))
+        case .attaching:  return T("Attachement du debugger…")
         case .attached, .ended:
-            return "Le JIT est actif. Control Center reste attaché pendant que \(status.app.name) tourne : gardez Control Center en arrière-plan, car le fermer coupe le JIT."
+            return T("Le JIT est actif. Control Center reste attaché pendant que %@ tourne : gardez Control Center en arrière-plan, car le fermer coupe le JIT.", String(describing: status.app.name))
         }
     }
 
     private func modeTitle(_ mode: JITMode) -> String {
         switch mode {
         case .automatic: return "Automatique"
-        case .detach:    return "Détacher"
+        case .detach:    return T("Détacher")
         case .universal: return "Universel"
-        case .legacy:    return "Ancien (legacy)"
+        case .legacy:    return T("Ancien (legacy)")
         case .geode:     return "Geode"
         }
     }
@@ -418,27 +418,27 @@ struct SideInstallerLocationView: View {
         Form {
             Section {
                 if let simulated = manager.simulated {
-                    LabeledContent("Position simulée", value: LocationManager.format(simulated))
-                    Button("Arrêter la simulation", role: .destructive) {
+                    LabeledContent(T("Position simulée"), value: LocationManager.format(simulated))
+                    Button(T("Arrêter la simulation"), role: .destructive) {
                         manager.stop()
                     }
                 } else {
                     Text(manager.stage == .ready
-                         ? "Aucune position simulée."
-                         : "Choisissez une position ci-dessous : la connexion à l'iPhone se prépare toute seule.")
+                         ? T("Aucune position simulée.")
+                         : T("Choisissez une position ci-dessous : la connexion à l'iPhone se prépare toute seule."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 if manager.isBusy || manager.isImportingRoute || manager.isPlanningRoute {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("Traitement en cours…").foregroundStyle(KixouTheme.secondary)
+                        Text(T("Traitement en cours…")).foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } header: {
                 Text("Simulation")
             }
 
-            Section("Coordonnées") {
+            Section(T("Coordonnées")) {
                 TextField("Latitude (ex. 48.8566)", text: $latitude)
                     .keyboardType(.numbersAndPunctuation)
                 TextField("Longitude (ex. 2.3522)", text: $longitude)
@@ -446,14 +446,14 @@ struct SideInstallerLocationView: View {
                 Button {
                     simulateTyped()
                 } label: {
-                    Label("Simuler cette position", systemImage: "location.fill")
+                    Label(T("Simuler cette position"), systemImage: "location.fill")
                 }
                 .disabled(!canSimulate || manager.isBusy || manager.isPlayingRoute)
             }
 
-            Section("Lieux enregistrés") {
+            Section(T("Lieux enregistrés")) {
                 if manager.savedPlaces.isEmpty {
-                    Text("Aucun lieu enregistré.")
+                    Text(T("Aucun lieu enregistré."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.savedPlaces) { place in
@@ -480,18 +480,18 @@ struct SideInstallerLocationView: View {
                     }
                 }
                 HStack {
-                    TextField("Nom du lieu", text: $placeName)
-                    Button("Enregistrer") {
+                    TextField(T("Nom du lieu"), text: $placeName)
+                    Button(T("Enregistrer")) {
                         saveTypedPlace()
                     }
                     .disabled(!canSimulate || placeName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
 
-            Section("Itinéraire GPX") {
+            Section(T("Itinéraire GPX")) {
                 if let route = manager.route {
-                    LabeledContent("Itinéraire", value: route.name)
-                    Picker("Vitesse", selection: Binding(get: { manager.routeSpeed }, set: { manager.routeSpeed = $0 })) {
+                    LabeledContent(T("Itinéraire"), value: route.name)
+                    Picker(T("Vitesse"), selection: Binding(get: { manager.routeSpeed }, set: { manager.routeSpeed = $0 })) {
                         ForEach(RouteSpeed.allCases) { speed in
                             Text(routeSpeedTitle(speed)).tag(speed)
                         }
@@ -505,7 +505,7 @@ struct SideInstallerLocationView: View {
                                     .foregroundStyle(KixouTheme.secondary)
                             }
                         }
-                        Button("Arrêter l'itinéraire", role: .destructive) {
+                        Button(T("Arrêter l'itinéraire"), role: .destructive) {
                             manager.stopRoute()
                         }
                     }
@@ -513,7 +513,7 @@ struct SideInstallerLocationView: View {
                 Button {
                     showRouteImporter = true
                 } label: {
-                    Label(manager.route == nil ? "Importer un itinéraire (GPX, KML, JSON…)" : "Remplacer l'itinéraire",
+                    Label(manager.route == nil ? T("Importer un itinéraire (GPX, KML, JSON…)") : T("Remplacer l'itinéraire"),
                           systemImage: "doc.badge.plus")
                 }
                 .disabled(manager.isImportingRoute || manager.isPlayingRoute || manager.isBusy)
@@ -530,15 +530,15 @@ struct SideInstallerLocationView: View {
                     Button {
                         manager.playRoute()
                     } label: {
-                        Label("Lancer l'itinéraire", systemImage: "play.fill")
+                        Label(T("Lancer l'itinéraire"), systemImage: "play.fill")
                     }
                     .disabled(manager.isBusy || manager.isPlayingRoute)
-                    Button("Retirer l'itinéraire", role: .destructive) {
+                    Button(T("Retirer l'itinéraire"), role: .destructive) {
                         manager.removeRoute()
                     }
                     .disabled(manager.isBusy)
                     if route.points.count == 1 {
-                        Text("Ce fichier ne contient qu'un seul point : utilise les coordonnées pour simuler cette position.")
+                        Text(T("Ce fichier ne contient qu'un seul point : utilise les coordonnées pour simuler cette position."))
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -546,8 +546,8 @@ struct SideInstallerLocationView: View {
             }
 
             Section {
-                Toggle("Partir de la position actuelle", isOn: Binding(get: { manager.startsFromDevice }, set: { manager.startsFromDevice = $0 }))
-                Picker("Déplacement", selection: Binding(get: { manager.travelMode }, set: { manager.travelMode = $0 })) {
+                Toggle(T("Partir de la position actuelle"), isOn: Binding(get: { manager.startsFromDevice }, set: { manager.startsFromDevice = $0 }))
+                Picker(T("Déplacement"), selection: Binding(get: { manager.travelMode }, set: { manager.travelMode = $0 })) {
                     ForEach(TravelMode.allCases) { mode in
                         Text(travelModeTitle(mode)).tag(mode)
                     }
@@ -575,13 +575,13 @@ struct SideInstallerLocationView: View {
                 Button {
                     addTypedStop()
                 } label: {
-                    Label("Ajouter les coordonnées comme arrêt", systemImage: "plus.circle")
+                    Label(T("Ajouter les coordonnées comme arrêt"), systemImage: "plus.circle")
                 }
                 .disabled(!canSimulate)
                 Button {
                     manager.planRoute()
                 } label: {
-                    Label(manager.isPlanningRoute ? "Calcul du trajet…" : "Calculer le trajet", systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
+                    Label(manager.isPlanningRoute ? T("Calcul du trajet…") : T("Calculer le trajet"), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill")
                 }
                 .disabled(!manager.canPlanRoute)
                 if let planned = manager.plannedRoute {
@@ -593,32 +593,32 @@ struct SideInstallerLocationView: View {
                                 .font(.caption)
                                 .foregroundStyle(KixouTheme.secondary)
                         }
-                        Button("Arrêter le trajet", role: .destructive) {
+                        Button(T("Arrêter le trajet"), role: .destructive) {
                             manager.stopRoute()
                         }
                     } else {
                         Button {
                             manager.playRoute()
                         } label: {
-                            Label("Lancer le trajet", systemImage: "play.fill")
+                            Label(T("Lancer le trajet"), systemImage: "play.fill")
                         }
                         .disabled(manager.isBusy || manager.isPlayingRoute)
                     }
-                    Button("Effacer le trajet", role: .destructive) {
+                    Button(T("Effacer le trajet"), role: .destructive) {
                         manager.removePlannedRoute()
                     }
                     .disabled(manager.isPlayingRoute)
                 }
                 if !manager.stops.isEmpty {
-                    Button("Vider les arrêts", role: .destructive) {
+                    Button(T("Vider les arrêts"), role: .destructive) {
                         manager.removeAllStops()
                     }
                     .disabled(manager.isPlayingRoute)
                 }
             } header: {
-                Text("Trajet planifié")
+                Text(T("Trajet planifié"))
             } footer: {
-                Text("Le trajet planifié suit les routes (OpenStreetMap) à la vitesse autorisée de chaque portion. Ajoutez au moins deux arrêts pour pouvoir le calculer.")
+                Text(T("Le trajet planifié suit les routes (OpenStreetMap) à la vitesse autorisée de chaque portion. Ajoutez au moins deux arrêts pour pouvoir le calculer."))
             }
 
             if let error = manager.lastError {
@@ -676,18 +676,18 @@ struct SideInstallerLocationView: View {
 
     private func routeSpeedTitle(_ speed: RouteSpeed) -> String {
         switch speed {
-        case .recorded: return "Comme enregistré"
-        case .walk:     return "À pied"
-        case .cycle:    return "À vélo"
-        case .drive:    return "En voiture"
+        case .recorded: return T("Comme enregistré")
+        case .walk:     return T("À pied")
+        case .cycle:    return T("À vélo")
+        case .drive:    return T("En voiture")
         }
     }
 
     private func travelModeTitle(_ mode: TravelMode) -> String {
         switch mode {
         case .drive: return "Voiture"
-        case .cycle: return "Vélo"
-        case .walk:  return "À pied"
+        case .cycle: return T("Vélo")
+        case .walk:  return T("À pied")
         }
     }
 }
@@ -707,11 +707,11 @@ struct SideInstallerEntitlementsView: View {
                 Button {
                     manager.loadApps()
                 } label: {
-                    Label(manager.isWorking ? "Chargement…" : "Charger les App ID", systemImage: "arrow.clockwise")
+                    Label(manager.isWorking ? T("Chargement…") : T("Charger les App ID"), systemImage: "arrow.clockwise")
                 }
                 .disabled(manager.isBusy)
             } footer: {
-                Text("Les droits (entitlements) ajoutent des capacités à une app : plus de mémoire, accès aux groupes, etc. Chaque droit est demandé séparément à Apple.")
+                Text(T("Les droits (entitlements) ajoutent des capacités à une app : plus de mémoire, accès aux groupes, etc. Chaque droit est demandé séparément à Apple."))
             }
             if let error = manager.lastError {
                 Section {
@@ -722,8 +722,8 @@ struct SideInstallerEntitlementsView: View {
             Section("App ID") {
                 if manager.apps.isEmpty {
                     Text(manager.hasLoaded
-                         ? "Aucun App ID sur cette équipe."
-                         : "Chargez les App ID de votre compte Apple.")
+                         ? T("Aucun App ID sur cette équipe.")
+                         : T("Chargez les App ID de votre compte Apple."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(manager.apps) { app in
@@ -756,7 +756,7 @@ struct SideInstallerEntitlementsView: View {
                         .disabled(manager.isBusy)
                         if let outcomes = manager.outcomes[app.id], !outcomes.isEmpty {
                             ForEach(outcomes) { outcome in
-                                Label(outcome.ok ? "\(outcome.name) : activé" : "\(outcome.name) : \(outcome.error)",
+                                Label(outcome.ok ? T("%@ : activé", String(describing: outcome.name)) : "\(outcome.name) : \(outcome.error)",
                                       systemImage: outcome.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
                                     .font(.caption)
                                     .foregroundStyle(outcome.ok ? KixouTheme.green : KixouTheme.red)
@@ -789,7 +789,7 @@ struct SideInstallerEntitlementsView: View {
                                             Text(item.name)
                                                 .foregroundStyle(KixouTheme.text)
                                             if item.recommended {
-                                                Text("Recommandé pour une app sideloadée")
+                                                Text(T("Recommandé pour une app sideloadée"))
                                                     .font(.caption)
                                                     .foregroundStyle(KixouTheme.secondary)
                                             }
@@ -809,10 +809,10 @@ struct SideInstallerEntitlementsView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Annuler") { chosen = nil }
+                        Button(T("Annuler")) { chosen = nil }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Activer") {
+                        Button(T("Activer")) {
                             let ids = Array(selection)
                             chosen = nil
                             manager.enable(ids, on: app)
@@ -842,11 +842,11 @@ struct SideInstallerSourcesView: View {
                     sourceRow(url)
                 }
                 HStack {
-                    TextField("Adresse d'une source (https://…)", text: $newSource)
+                    TextField(T("Adresse d'une source (https://…)"), text: $newSource)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
-                    Button("Ajouter") {
+                    Button(T("Ajouter")) {
                         let text = newSource
                         newSource = ""
                         Task { _ = await manager.add(text) }
@@ -861,11 +861,11 @@ struct SideInstallerSourcesView: View {
             } header: {
                 Text("Sources")
             } footer: {
-                Text("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Control Center télécharge l'app choisie, la signe avec votre compte Apple et l'installe.")
+                Text(T("Une source est un catalogue JSON (format AltStore) qui liste des apps installables. Control Center télécharge l'app choisie, la signe avec votre compte Apple et l'installe."))
             }
 
             if !manager.openSuggestions.isEmpty {
-                Section("Sources suggérées") {
+                Section(T("Sources suggérées")) {
                     ForEach(manager.openSuggestions) { suggestion in
                         Button {
                             Task { _ = await manager.add(suggestion.url.absoluteString) }
@@ -892,14 +892,14 @@ struct SideInstallerSourcesView: View {
                 Button {
                     Task { await manager.refresh() }
                 } label: {
-                    Label(manager.isRefreshing ? "Actualisation…" : "Actualiser les sources", systemImage: "arrow.clockwise")
+                    Label(manager.isRefreshing ? T("Actualisation…") : T("Actualiser les sources"), systemImage: "arrow.clockwise")
                 }
                 .disabled(manager.isRefreshing)
             }
 
             Section {
                 if listings.isEmpty {
-                    Text(manager.isRefreshing ? "Chargement des catalogues…" : "Aucune app disponible pour l'instant.")
+                    Text(manager.isRefreshing ? T("Chargement des catalogues…") : T("Aucune app disponible pour l'instant."))
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 ForEach(listings) { listing in
@@ -914,14 +914,14 @@ struct SideInstallerSourcesView: View {
                                         .foregroundStyle(KixouTheme.secondary)
                                 }
                                 Text("\(listing.sourceName) · v\(listing.app.latest?.version ?? "?")"
-                                     + (listing.installedVersion.map { " · installée v\($0)" } ?? ""))
+                                     + (listing.installedVersion.map { T(" · installée v%@", String(describing: $0)) } ?? ""))
                                     .font(.caption)
                                     .foregroundStyle(KixouTheme.secondary)
                                     .lineLimit(2)
                             }
                             Spacer(minLength: 6)
                             if let version = listing.app.latest {
-                                Button(listing.hasUpdate ? "Mettre à jour" : "Installer") {
+                                Button(listing.hasUpdate ? T("Mettre à jour") : T("Installer")) {
                                     manager.install(version, of: listing.app)
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -939,9 +939,9 @@ struct SideInstallerSourcesView: View {
                     .padding(.vertical, 2)
                 }
             } header: {
-                Text("Apps disponibles")
+                Text(T("Apps disponibles"))
             } footer: {
-                Text("Toucher « Installer » prépare le lien de téléchargement : accepte-le dans l'écran d'installation pour lancer l'installation.")
+                Text(T("Toucher « Installer » prépare le lien de téléchargement : accepte-le dans l'écran d'installation pour lancer l'installation."))
             }
         }
         .listStyle(.insetGrouped)
@@ -1035,7 +1035,7 @@ struct SideInstallerSideBySideView: View {
     @ViewBuilder
     private var whatSection: some View {
         Section {
-            Picker("App à installer", selection: Binding(get: { manager.app }, set: { newApp in
+            Picker(T("App à installer"), selection: Binding(get: { manager.app }, set: { newApp in
                 manager.app = newApp
                 // Keep the channel on one the new app offers.
                 let offered = newApp.source?.channels(stableReleased: true) ?? ReleaseChannel.allCases
@@ -1050,12 +1050,12 @@ struct SideInstallerSideBySideView: View {
             .disabled(manager.isRunning)
             if manager.app == .custom {
                 if let custom = manager.customIPA {
-                    LabeledContent("IPA choisi", value: custom.name + (custom.version.map { " (v\($0))" } ?? ""))
+                    LabeledContent(T("IPA choisi"), value: custom.name + (custom.version.map { " (v\($0))" } ?? ""))
                 }
                 Button {
                     showIPAImporter = true
                 } label: {
-                    Label(manager.isImportingIPA ? "Import en cours…" : "Choisir un .ipa", systemImage: "folder")
+                    Label(manager.isImportingIPA ? T("Import en cours…") : T("Choisir un .ipa"), systemImage: "folder")
                 }
                 .disabled(manager.isRunning || manager.isImportingIPA)
                 .fileImporter(isPresented: $showIPAImporter, allowedContentTypes: [.ipa], allowsMultipleSelection: false) { result in
@@ -1070,7 +1070,7 @@ struct SideInstallerSideBySideView: View {
                 }
             }
             if let source = manager.app.source, source != .custom, source.channels(stableReleased: true).count > 1 {
-                Picker("Canal", selection: Binding(get: { manager.channel }, set: { manager.channel = $0 })) {
+                Picker(T("Canal"), selection: Binding(get: { manager.channel }, set: { manager.channel = $0 })) {
                     Text("Stable").tag(ReleaseChannel.stable)
                     Text("Nightly").tag(ReleaseChannel.nightly)
                 }
@@ -1078,21 +1078,21 @@ struct SideInstallerSideBySideView: View {
                 .disabled(manager.isRunning)
             }
         } header: {
-            Text("App à installer sur son iPhone")
+            Text(T("App à installer sur son iPhone"))
         } footer: {
-            Text("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec votre compte Apple : SideStore, LiveContainer, AltStore ou un IPA de votre choix (par exemple Kixou Control Center).")
+            Text(T("Side by Side installe une app sur un autre iPhone du même réseau Wi-Fi, avec votre compte Apple : SideStore, LiveContainer, AltStore ou un IPA de votre choix (par exemple Kixou Control Center)."))
         }
     }
 
     // MARK: Target
 
     private var targetSection: some View {
-        Section("Son iPhone") {
-            Toggle("Je connais son adresse IP",
+        Section(T("Son iPhone")) {
+            Toggle(T("Je connais son adresse IP"),
                    isOn: Binding(get: { manager.knowsAddress }, set: { manager.knowsAddress = $0 }))
                 .disabled(manager.isRunning)
             if manager.knowsAddress {
-                TextField("Adresse IP (ex. 192.168.1.42)",
+                TextField(T("Adresse IP (ex. 192.168.1.42)"),
                           text: Binding(get: { manager.targetIP }, set: { manager.targetIP = $0 }))
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
@@ -1104,7 +1104,7 @@ struct SideInstallerSideBySideView: View {
                         .foregroundStyle(KixouTheme.red)
                 }
             } else {
-                Text("Sans adresse, son iPhone se pairera depuis ses réglages (Mode développeur › Pairage).")
+                Text(T("Sans adresse, son iPhone se pairera depuis ses réglages (Mode développeur › Pairage)."))
                     .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
             }
@@ -1118,25 +1118,25 @@ struct SideInstallerSideBySideView: View {
         let saved = AccountStore.shared.active
         Section {
             if let saved {
-                Toggle("Utiliser le compte enregistré (\(saved.normalized))",
+                Toggle(T("Utiliser le compte enregistré (%@)", String(describing: saved.normalized)),
                        isOn: Binding(get: { manager.usesSavedAccount }, set: { manager.usesSavedAccount = $0 }))
                     .disabled(manager.isRunning)
             }
             if !manager.usesSavedAccount || saved == nil {
-                TextField("Identifiant Apple",
+                TextField(T("Identifiant Apple"),
                           text: Binding(get: { manager.appleID }, set: { manager.appleID = $0 }))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.emailAddress)
                     .disabled(manager.isRunning)
-                SecureField("Mot de passe",
+                SecureField(T("Mot de passe"),
                             text: Binding(get: { manager.password }, set: { manager.password = $0 }))
                     .disabled(manager.isRunning)
             }
         } header: {
-            Text("Compte Apple qui signe")
+            Text(T("Compte Apple qui signe"))
         } footer: {
-            Text("Les identifiants saisis ici ne sont pas enregistrés : ils servent uniquement à cette installation. La double authentification peut être demandée sur son iPhone.")
+            Text(T("Les identifiants saisis ici ne sont pas enregistrés : ils servent uniquement à cette installation. La double authentification peut être demandée sur son iPhone."))
         }
     }
 
@@ -1163,10 +1163,10 @@ struct SideInstallerSideBySideView: View {
                     }
                 }
                 if let summary = manager.targetSummary {
-                    LabeledContent("Appareil cible", value: summary)
+                    LabeledContent(T("Appareil cible"), value: summary)
                 }
                 if manager.waitingForTrust {
-                    SideMessageCard(text: "Confirmez la demande de confiance (Trust) qui s'affiche sur son iPhone.",
+                    SideMessageCard(text: T("Confirmez la demande de confiance (Trust) qui s'affiche sur son iPhone."),
                                     systemImage: "hand.raised.fill", tint: KixouTheme.orange)
                 }
                 if manager.pairingInSettings {
@@ -1177,27 +1177,27 @@ struct SideInstallerSideBySideView: View {
                             .multilineTextAlignment(.center)
                             .textSelection(.enabled)
                     }
-                    Text("Sur son iPhone : Réglages › Confidentialité et sécurité › Mode développeur › Pairage, puis choisissez cet appareil et saisissez le code affiché ici.")
+                    Text(T("Sur son iPhone : Réglages › Confidentialité et sécurité › Mode développeur › Pairage, puis choisissez cet appareil et saisissez le code affiché ici."))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }
-                Button("Annuler", role: .cancel) {
+                Button(T("Annuler"), role: .cancel) {
                     manager.cancel()
                 }
                 .disabled(manager.isCancelling)
             } else {
                 if manager.finished {
-                    SideMessageCard(text: "\(manager.installedAppName ?? manager.runName) est installé sur son iPhone.",
+                    SideMessageCard(text: T("%@ est installé sur son iPhone.", String(describing: manager.installedAppName ?? manager.runName)),
                                     systemImage: "checkmark.circle.fill", tint: KixouTheme.green)
                 }
                 if let error = manager.lastError {
                     SideMessageCard(text: error)
-                    Button("Modifier les réglages") {
+                    Button(T("Modifier les réglages")) {
                         manager.editDetails()
                     }
                 }
                 if let left = manager.pairingLeftOutOn {
-                    Text("Son iPhone (iOS \(left)) a besoin d'un fichier de pairage créé sur ordinateur pour que l'app se connecte sans câble.")
+                    Text(T("Son iPhone (iOS %@) a besoin d'un fichier de pairage créé sur ordinateur pour que l'app se connecte sans câble.", String(describing: left)))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }
@@ -1206,7 +1206,7 @@ struct SideInstallerSideBySideView: View {
                 } label: {
                     HStack {
                         Image(systemName: "arrow.down.app")
-                        Text(manager.finished || manager.lastError != nil ? "Réessayer" : "Installer sur son iPhone")
+                        Text(manager.finished || manager.lastError != nil ? T("Réessayer") : T("Installer sur son iPhone"))
                     }
                     .font(.body.weight(.semibold))
                     .frame(maxWidth: .infinity)
@@ -1214,15 +1214,15 @@ struct SideInstallerSideBySideView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(!manager.hasCredentials || manager.addressProblem != nil)
                 if manager.finished {
-                    Button("Installer une autre app") {
+                    Button(T("Installer une autre app")) {
                         manager.installAnother()
                     }
-                    Button("Terminer et effacer les identifiants", role: .destructive) {
+                    Button(T("Terminer et effacer les identifiants"), role: .destructive) {
                         manager.finishAndReset()
                     }
                 }
                 if manager.remembersTheirIPhone && !manager.finished {
-                    Button("Oublier son iPhone et les identifiants", role: .destructive) {
+                    Button(T("Oublier son iPhone et les identifiants"), role: .destructive) {
                         manager.clear()
                     }
                 }
@@ -1236,7 +1236,7 @@ struct SideInstallerSideBySideView: View {
         case .sideStore:      return "SideStore"
         case .liveContainer:  return "LiveContainer + SideStore"
         case .altStore:       return "AltStore"
-        case .custom:         return "IPA personnalisé"
+        case .custom:         return T("IPA personnalisé")
         }
     }
 }

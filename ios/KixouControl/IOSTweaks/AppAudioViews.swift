@@ -130,7 +130,7 @@ final class AppSoundModel: ObservableObject {
             files = result.files
             partial = result.partial
         } catch {
-            TweakLogStore.shared.log("[audio] scan \(app.id) échoué : \(error.localizedDescription)")
+            TweakLogStore.shared.log(T("[audio] scan %@ échoué : %@", String(describing: app.id), String(describing: error.localizedDescription)))
             message = error.localizedDescription
         }
     }
@@ -145,7 +145,7 @@ final class AppSoundModel: ObservableObject {
         do {
             selection = try await store.select(entry, app: app)
         } catch {
-            TweakLogStore.shared.log("[audio] sélection \(app.id)/\(entry.path) échouée : \(error.localizedDescription)")
+            TweakLogStore.shared.log(T("[audio] sélection %@/%@ échouée : %@", String(describing: app.id), String(describing: entry.path), String(describing: error.localizedDescription)))
             message = error.localizedDescription
         }
     }
@@ -176,10 +176,10 @@ final class AppSoundModel: ObservableObject {
         do {
             try await store.createNamed(name, data: data, app: app)
             draftNamed = nil
-            message = "Son remplacé."
+            message = T("Son remplacé.")
             return true
         } catch {
-            TweakLogStore.shared.log("[audio] création \(app.id)/\(name) échouée : \(error.localizedDescription)")
+            TweakLogStore.shared.log(T("[audio] création %@/%@ échouée : %@", String(describing: app.id), String(describing: name), String(describing: error.localizedDescription)))
             message = error.localizedDescription
             return false
         }
@@ -195,7 +195,7 @@ final class AppSoundModel: ObservableObject {
             try AVAudioSession.sharedInstance().setActive(true)
             player = try AVAudioPlayer(data: data)
             guard player?.play() == true else {
-                throw CustomizationFailure("Ce format audio n'est pas pris en charge.")
+                throw CustomizationFailure(T("Ce format audio n'est pas pris en charge."))
             }
         } catch {
             message = error.localizedDescription
@@ -236,16 +236,16 @@ final class AppSoundModel: ObservableObject {
             } else {
                 self.selection = nil
             }
-            message = restore ? "Son d'origine restauré." : "Son remplacé."
+            message = restore ? T("Son d'origine restauré.") : T("Son remplacé.")
         } catch {
-            TweakLogStore.shared.log("[audio] \(restore ? "restauration" : "application") \(app.id)/\(selection.entry.path) échouée : \(error.localizedDescription)")
+            TweakLogStore.shared.log(T("[audio] %@ %@/%@ échouée : %@", String(describing: restore ? T("restauration") : "application"), String(describing: app.id), String(describing: selection.entry.path), String(describing: error.localizedDescription)))
             message = error.localizedDescription
         }
     }
 
     func openApp(_ app: LaunchArtworkApp) {
         if !KITOpenApplication(app.id) {
-            message = "L'app n'a pas pu être ouverte. Ouvrez-la manuellement."
+            message = T("L'app n'a pas pu être ouverte. Ouvrez-la manuellement.")
         }
     }
 }
@@ -268,7 +268,7 @@ struct AppAudioLibraryView: View {
     var body: some View {
         List {
             Section {
-                Text("Remplace les sons de notification d'une app. La liste montre les apps dont un dossier Sound ou Sounds contient déjà des fichiers audio.")
+                Text(T("Remplace les sons de notification d'une app. La liste montre les apps dont un dossier Sound ou Sounds contient déjà des fichiers audio."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -277,17 +277,17 @@ struct AppAudioLibraryView: View {
                 Section {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Recherche des sons de notification…")
+                        Text(T("Recherche des sons de notification…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } else {
-                Section("Sons existants") {
+                Section(T("Sons existants")) {
                     if existingApps.isEmpty {
                         EmptyStateRow(text: search.isEmpty
-                                      ? "Aucune app avec des sons de notification trouvée."
-                                      : "Aucune app ne correspond à la recherche.")
+                                      ? T("Aucune app avec des sons de notification trouvée.")
+                                      : T("Aucune app ne correspond à la recherche."))
                     } else {
                         ForEach(existingApps) { app in
                             NavigationLink {
@@ -300,19 +300,19 @@ struct AppAudioLibraryView: View {
                 }
             }
             Section {
-                Text("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Vous pouvez quand même ouvrir l'app pour créer un son personnalisé avec son nom exact.")
+                Text(T("Ces apps n'ont pas de son détecté dans Sound ou Sounds. Vous pouvez quand même ouvrir l'app pour créer un son personnalisé avec son nom exact."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     withAnimation { showOther.toggle() }
                 } label: {
-                    Label(showOther ? "Masquer les apps" : "Afficher les apps",
+                    Label(showOther ? T("Masquer les apps") : T("Afficher les apps"),
                           systemImage: showOther ? "chevron.up" : "chevron.down")
                 }
                 if showOther {
                     if otherApps.isEmpty {
-                        EmptyStateRow(text: "Aucune autre app.")
+                        EmptyStateRow(text: T("Aucune autre app."))
                     } else {
                         ForEach(otherApps) { app in
                             NavigationLink {
@@ -325,27 +325,27 @@ struct AppAudioLibraryView: View {
                 }
             } header: {
                 HStack(spacing: 6) {
-                    Text("Autres apps")
+                    Text(T("Autres apps"))
                     Spacer(minLength: 4)
                     TechBadge(text: "\(catalog.otherApps.count)")
                 }
             }
             Section {
-                Text("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importez un son du même format, de la même fréquence et du même nombre de canaux.")
+                Text(T("Les fichiers modifiés sont sauvegardés à côté de l'original (.bak) et peuvent être restaurés. Les formats MP3, FLAC et AAC ne sont pas convertis : importez un son du même format, de la même fréquence et du même nombre de canaux."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .searchable(text: $search, prompt: "Rechercher une app")
-        .navigationTitle("Audio des apps")
+        .searchable(text: $search, prompt: Text(T("Rechercher une app")))
+        .navigationTitle(T("Audio des apps"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     catalog.refresh(force: true)
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(T("Relire"), systemImage: "arrow.clockwise")
                 }
                 .disabled(catalog.scanning)
             }
@@ -372,23 +372,23 @@ private struct AppSoundFilesView: View {
     var body: some View {
         List {
             Section("App") {
-                KITInfoRow(label: "Nom", value: app.name)
-                KITInfoRow(label: "Identifiant", value: app.id)
+                KITInfoRow(label: T("Nom"), value: app.name)
+                KITInfoRow(label: T("Identifiant"), value: app.id)
                 Button {
                     model.openApp(app)
                 } label: {
-                    Label("Ouvrir l'app", systemImage: "arrow.up.right.square")
+                    Label(T("Ouvrir l'app"), systemImage: "arrow.up.right.square")
                 }
                 Button {
                     Task { await model.scan(app) }
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(T("Relire"), systemImage: "arrow.clockwise")
                 }
                 .disabled(model.busy)
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -396,12 +396,12 @@ private struct AppSoundFilesView: View {
             }
             Section {
                 if model.partial {
-                    KITNotice(text: "Certains dossiers n'ont pas pu être lus ou la limite de lecture est atteinte.", tone: .yellow, icon: "info.circle.fill")
+                    KITNotice(text: T("Certains dossiers n'ont pas pu être lus ou la limite de lecture est atteinte."), tone: .yellow, icon: "info.circle.fill")
                 }
                 if model.files.isEmpty {
-                    EmptyStateRow(text: model.busy ? "Lecture des sons…" : "Aucun son trouvé dans Library/Sounds, Library/Sound, Sounds ou Sound.")
+                    EmptyStateRow(text: model.busy ? T("Lecture des sons…") : T("Aucun son trouvé dans Library/Sounds, Library/Sound, Sounds ou Sound."))
                 } else if filteredFiles.isEmpty {
-                    EmptyStateRow(text: "Aucun son ne correspond au filtre.")
+                    EmptyStateRow(text: T("Aucun son ne correspond au filtre."))
                 } else {
                     ForEach(filteredFiles) { entry in
                         NavigationLink {
@@ -414,32 +414,32 @@ private struct AppSoundFilesView: View {
                     }
                 }
             } header: {
-                Text("Sons (\(model.files.count))")
+                Text(T("Sons (%@)", String(describing: model.files.count)))
             } footer: {
                 if !model.files.isEmpty {
-                    Text("Tous les sons listés ne sont pas forcément le son de notification actuel. Écoute-les avant de remplacer celui qui convient.")
+                    Text(T("Tous les sons listés ne sont pas forcément le son de notification actuel. Écoute-les avant de remplacer celui qui convient."))
                 }
             }
             Section {
-                Text("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisissez son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisissez un audio. Le son est écrit dans Library/Sounds.")
+                Text(T("Pour remplacer un son de notification inclus dans l'app et absent de la liste, saisissez son nom de fichier exact avec son extension (ex. sms-received.caf), puis choisissez un audio. Le son est écrit dans Library/Sounds."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                TextField("Nom exact (ex. received.caf)", text: $newName)
+                TextField(T("Nom exact (ex. received.caf)"), text: $newName)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button {
                     showNamedImporter = true
                 } label: {
-                    Label("Choisir un audio", systemImage: "square.and.arrow.down")
+                    Label(T("Choisir un audio"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(model.busy || trimmedName.isEmpty)
                 if model.draftNamed != nil {
-                    KITNotice(text: "Audio prêt. Créez le remplacement pour l'écrire dans Library/Sounds.", tone: .purple, icon: "checkmark.circle.fill")
+                    KITNotice(text: T("Audio prêt. Créez le remplacement pour l'écrire dans Library/Sounds."), tone: .purple, icon: "checkmark.circle.fill")
                     Button {
                         model.play(replacement: true)
                     } label: {
-                        Label("Écouter", systemImage: "play.fill")
+                        Label(T("Écouter"), systemImage: "play.fill")
                     }
                     Button(role: .destructive) {
                         model.discard()
@@ -449,7 +449,7 @@ private struct AppSoundFilesView: View {
                     Button {
                         confirmCreate = true
                     } label: {
-                        Label("Créer le remplacement", systemImage: "checkmark.circle.fill")
+                        Label(T("Créer le remplacement"), systemImage: "checkmark.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -457,16 +457,16 @@ private struct AppSoundFilesView: View {
                     .disabled(model.busy || trimmedName.isEmpty)
                 }
             } header: {
-                Text("Nouveau son")
+                Text(T("Nouveau son"))
             }
             Section {
-                Text("« Restaurer » supprime un fichier ajouté ou remet l'original sauvegardé. Ouvrez l'app après modification pour entendre le nouveau son.")
+                Text(T("« Restaurer » supprime un fichier ajouté ou remet l'original sauvegardé. Ouvrez l'app après modification pour entendre le nouveau son."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .searchable(text: $search, prompt: "Filtrer les sons")
+        .searchable(text: $search, prompt: Text(T("Filtrer les sons")))
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showNamedImporter, allowedContentTypes: [.item]) { result in
@@ -477,10 +477,10 @@ private struct AppSoundFilesView: View {
                 model.message = error.localizedDescription
             }
         }
-        .kitAlert("Audio des apps", message: $model.message)
-        .alert("Créer ce remplacement ?", isPresented: $confirmCreate) {
-            Button("Annuler", role: .cancel) {}
-            Button("Créer") {
+        .kitAlert(T("Audio des apps"), message: $model.message)
+        .alert(T("Créer ce remplacement ?"), isPresented: $confirmCreate) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Créer")) {
                 let name = trimmedName
                 Task {
                     if await model.createNamed(name, app: app) {
@@ -490,7 +490,7 @@ private struct AppSoundFilesView: View {
                 }
             }
         } message: {
-            Text("Le son est écrit dans Library/Sounds/\(trimmedName). Un fichier .bak mémorise qu'aucun original existait.")
+            Text(T("Le son est écrit dans Library/Sounds/%@. Un fichier .bak mémorise qu'aucun original existait.", String(describing: trimmedName)))
         }
         .onAppear {
             Task { await model.scan(app) }
@@ -508,22 +508,22 @@ private struct AppSoundEditorView: View {
 
     var body: some View {
         List {
-            Section("Son") {
+            Section(T("Son")) {
                 KITInfoRow(label: "App", value: app.name)
-                KITInfoRow(label: "Chemin", value: entry.group.map { $0 + " / " + entry.path } ?? entry.path)
-                KITInfoRow(label: "Taille", value: KITFormat.bytes(Int(entry.bytes)))
+                KITInfoRow(label: T("Chemin"), value: entry.group.map { $0 + " / " + entry.path } ?? entry.path)
+                KITInfoRow(label: T("Taille"), value: KITFormat.bytes(Int(entry.bytes)))
                 if let duration = model.selection?.duration {
-                    KITInfoRow(label: "Durée", value: String(format: "%.2f s", duration))
+                    KITInfoRow(label: T("Durée"), value: String(format: "%.2f s", duration))
                 }
                 if model.selection?.canRestore == true {
-                    KITNotice(text: "Une sauvegarde d'origine est disponible pour ce son.", tone: .green, icon: "checkmark.circle.fill")
+                    KITNotice(text: T("Une sauvegarde d'origine est disponible pour ce son."), tone: .green, icon: "checkmark.circle.fill")
                 }
             }
-            Section("Écouter et choisir") {
+            Section(T("Écouter et choisir")) {
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -531,21 +531,21 @@ private struct AppSoundEditorView: View {
                 Button {
                     model.play(replacement: false)
                 } label: {
-                    Label("Écouter le son actuel", systemImage: "play.fill")
+                    Label(T("Écouter le son actuel"), systemImage: "play.fill")
                 }
                 .disabled(model.selection == nil || model.busy)
                 Button {
                     showImporter = true
                 } label: {
-                    Label("Choisir un audio", systemImage: "square.and.arrow.down")
+                    Label(T("Choisir un audio"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(model.selection == nil || model.busy)
                 if model.draft != nil {
-                    KITNotice(text: "Nouvel audio prêt. Écoutez-le puis appliquez le remplacement.", tone: .purple, icon: "music.note")
+                    KITNotice(text: T("Nouvel audio prêt. Écoutez-le puis appliquez le remplacement."), tone: .purple, icon: "music.note")
                     Button {
                         model.play(replacement: true)
                     } label: {
-                        Label("Écouter le remplaçant", systemImage: "play.fill")
+                        Label(T("Écouter le remplaçant"), systemImage: "play.fill")
                     }
                     .disabled(model.busy)
                     Button(role: .destructive) {
@@ -556,12 +556,12 @@ private struct AppSoundEditorView: View {
                     .disabled(model.busy)
                 }
             }
-            Section("Appliquer") {
+            Section(T("Appliquer")) {
                 Button {
                     KixouHaptics.tap()
                     confirmsApply = true
                 } label: {
-                    Label(model.busy ? "Traitement…" : "Appliquer le remplacement", systemImage: "checkmark.circle.fill")
+                    Label(model.busy ? T("Traitement…") : T("Appliquer le remplacement"), systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -570,12 +570,12 @@ private struct AppSoundEditorView: View {
                 Button {
                     confirmsRestore = true
                 } label: {
-                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer l'original"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(model.selection?.canRestore != true || model.busy)
             }
             Section {
-                Text("Le remplacement garde le format, la fréquence et le nombre de canaux du son d'origine. L'original est copié dans un fichier .bak à côté du son avant toute écriture.")
+                Text(T("Le remplacement garde le format, la fréquence et le nombre de canaux du son d'origine. L'original est copié dans un fichier .bak à côté du son avant toute écriture."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -590,18 +590,18 @@ private struct AppSoundEditorView: View {
                 model.message = error.localizedDescription
             }
         }
-        .kitAlert("Audio des apps", message: $model.message)
-        .alert("Appliquer ce remplacement ?", isPresented: $confirmsApply) {
-            Button("Annuler", role: .cancel) {}
-            Button("Appliquer") { Task { await model.apply(app) } }
+        .kitAlert(T("Audio des apps"), message: $model.message)
+        .alert(T("Appliquer ce remplacement ?"), isPresented: $confirmsApply) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Appliquer")) { Task { await model.apply(app) } }
         } message: {
-            Text("Le son de notification est remplacé. L'original est sauvegardé à côté du fichier.")
+            Text(T("Le son de notification est remplacé. L'original est sauvegardé à côté du fichier."))
         }
-        .alert("Restaurer le son d'origine ?", isPresented: $confirmsRestore) {
-            Button("Annuler", role: .cancel) {}
-            Button("Restaurer") { Task { await model.apply(app, restore: true) } }
+        .alert(T("Restaurer le son d'origine ?"), isPresented: $confirmsRestore) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Restaurer")) { Task { await model.apply(app, restore: true) } }
         } message: {
-            Text("Le fichier d'origine est remis en place ou le son ajouté est supprimé.")
+            Text(T("Le fichier d'origine est remis en place ou le son ajouté est supprimé."))
         }
         .task { await model.select(entry, app: app) }
         .onDisappear { model.stop() }

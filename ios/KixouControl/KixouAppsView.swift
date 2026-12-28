@@ -14,7 +14,7 @@ struct KixouAppsView: View {
 
     var body: some View {
         List {
-            Section("Système") {
+            Section(T("Système")) {
                 MetricRow(label: "CPU",
                           value: "\(Fmt.number(summary?.cpu?.percent, digits: 0)) % · \(cpuDetail)",
                           tone: .cyan)
@@ -29,24 +29,24 @@ struct KixouAppsView: View {
                           tone: .purple)
             }
 
-            Section("Carte graphique") {
-                MetricRow(label: "Charge GPU", value: Fmt.percent(gpu?.utilizationPct), tone: .orange)
-                MetricRow(label: "Contrôleur mémoire", value: Fmt.percent(gpu?.memoryControllerPct))
-                MetricRow(label: "Bus PCIe", value: Fmt.percent(gpu?.busInterfacePct))
+            Section(T("Carte graphique")) {
+                MetricRow(label: T("Charge GPU"), value: Fmt.percent(gpu?.utilizationPct), tone: .orange)
+                MetricRow(label: T("Contrôleur mémoire"), value: Fmt.percent(gpu?.memoryControllerPct))
+                MetricRow(label: T("Bus PCIe"), value: Fmt.percent(gpu?.busInterfacePct))
                 MetricRow(label: "VRAM", value: "\(vramDetail) · \(Fmt.percent(gpu?.vramPercent))", tone: .purple)
-                MetricRow(label: "Température cœur", value: Fmt.celsius(gpu?.coreTempC))
+                MetricRow(label: T("Température cœur"), value: Fmt.celsius(gpu?.coreTempC))
                 MetricRow(label: "Hot spot", value: Fmt.celsius(gpu?.hotspotTempC), tone: .orange)
-                MetricRow(label: "Température VRAM", value: Fmt.celsius(gpu?.vramTempC))
-                MetricRow(label: "Cœur / mémoire", value: clocksText)
-                MetricRow(label: "Puissance / limite", value: powerText)
-                MetricRow(label: "Ventilateur", value: fanText)
-                MetricRow(label: "Lien PCIe", value: pcieText)
+                MetricRow(label: T("Température VRAM"), value: Fmt.celsius(gpu?.vramTempC))
+                MetricRow(label: T("Cœur / mémoire"), value: clocksText)
+                MetricRow(label: T("Puissance / limite"), value: powerText)
+                MetricRow(label: T("Ventilateur"), value: fanText)
+                MetricRow(label: T("Lien PCIe"), value: pcieText)
             }
 
             Section {
-                Toggle("Fenêtres visibles uniquement", isOn: $windowsOnly)
+                Toggle(T("Fenêtres visibles uniquement"), isOn: $windowsOnly)
                 if filteredProcesses.isEmpty {
-                    EmptyStateRow(text: "Aucune application pour ce filtre.")
+                    EmptyStateRow(text: T("Aucune application pour ce filtre."))
                 } else {
                     ForEach(Array(filteredProcesses.prefix(60))) { proc in
                         processRow(proc)
@@ -55,11 +55,11 @@ struct KixouAppsView: View {
             } header: {
                 Text("Applications (\(filteredProcesses.count))")
             } footer: {
-                Text("La VRAM par app vient des compteurs Windows (WDDM). Une valeur à 0 signifie que le pilote ne publie pas la mesure.")
+                Text(T("La VRAM par app vient des compteurs Windows (WDDM). Une valeur à 0 signifie que le pilote ne publie pas la mesure."))
             }
         }
         .listStyle(.insetGrouped)
-        .searchable(text: $query, prompt: "Rechercher une app")
+        .searchable(text: $query, prompt: Text(T("Rechercher une app")))
         .navigationTitle("Applications")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -69,33 +69,33 @@ struct KixouAppsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Tri", selection: $sort) {
-                        Text("Charge").tag("load")
+                        Text(T("Charge")).tag("load")
                         Text("CPU").tag("cpu")
                         Text("RAM").tag("memory")
                         Text("GPU").tag("gpu")
                         Text("VRAM").tag("vram")
-                        Text("Nom").tag("name")
+                        Text(T("Nom")).tag("name")
                     }
                     Divider()
                     Button {
                         Task { await api.fetchProcesses() }
                     } label: {
-                        Label("Actualiser", systemImage: "arrow.clockwise")
+                        Label(T("Actualiser"), systemImage: "arrow.clockwise")
                     }
                     Button(role: .destructive) {
                         Task { await api.shedBloat() }
                     } label: {
-                        Label("Réduire le bloat", systemImage: "scissors")
+                        Label(T("Réduire le bloat"), systemImage: "scissors")
                     }
                     Button {
                         Task { await api.restoreBloat() }
                     } label: {
-                        Label("Restaurer le bloat", systemImage: "arrow.uturn.backward")
+                        Label(T("Restaurer le bloat"), systemImage: "arrow.uturn.backward")
                     }
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                 }
-                .accessibilityLabel("Tri et actions")
+                .accessibilityLabel(T("Tri et actions"))
             }
         }
         .refreshable {
@@ -110,7 +110,7 @@ struct KixouAppsView: View {
 
     private var cpuDetail: String {
         let threads = summary?.cpu?.threads ?? 0
-        guard threads > 0 else { return "En attente du relevé" }
+        guard threads > 0 else { return T("En attente du relevé") }
         return "\(threads) threads · \(summary?.cpu?.frequencyMhz ?? 0) MHz"
     }
 
@@ -137,7 +137,7 @@ struct KixouAppsView: View {
     private var fanText: String {
         let pct = Int(gpu?.fanSpeedPct ?? 0)
         if let rpm = gpu?.fanRpm, rpm > 0 {
-            return "\(pct) % · \(Int(rpm)) tr/min"
+            return T("%@ %% · %@ tr/min", String(describing: pct), String(describing: Int(rpm)))
         }
         return "\(pct) %"
     }
@@ -179,7 +179,7 @@ struct KixouAppsView: View {
                     .font(.title3)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Fermer \(proc.name)")
+            .accessibilityLabel(T("Fermer %@", String(describing: proc.name)))
         }
     }
 

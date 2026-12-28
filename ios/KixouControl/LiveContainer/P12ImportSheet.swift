@@ -23,9 +23,9 @@ struct P12ImportSheet: View {
                         Image(systemName: "key.fill")
                             .foregroundStyle(.secondary)
                             .frame(width: 24)
-                        Text("Certificat .p12")
+                        Text(T("Certificat .p12"))
                         Spacer(minLength: 8)
-                        Text(pickedName ?? "Aucun")
+                        Text(pickedName ?? T("Aucun"))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -34,15 +34,15 @@ struct P12ImportSheet: View {
                     Button {
                         showPicker = true
                     } label: {
-                        Label("Choisir un fichier .p12…", systemImage: "folder")
+                        Label(T("Choisir un fichier .p12…"), systemImage: "folder")
                     }
                 } footer: {
-                    Text("Choisissez un fichier .p12 ou .pfx. Aucun profil .mobileprovision n'est demandé.")
+                    Text(T("Choisissez un fichier .p12 ou .pfx. Aucun profil .mobileprovision n'est demandé."))
                 }
                 Section {
-                    SecureField("Mot de passe du .p12", text: $password)
+                    SecureField(T("Mot de passe du .p12"), text: $password)
                 } footer: {
-                    Text("Le mot de passe qui ouvre le fichier .p12 (laissez vide s'il n'y en a pas).")
+                    Text(T("Le mot de passe qui ouvre le fichier .p12 (laissez vide s'il n'y en a pas)."))
                 }
                 if let error {
                     Section {
@@ -52,22 +52,22 @@ struct P12ImportSheet: View {
                     }
                 }
                 Section {
-                    Text("Ce certificat signe les apps invitées de LiveContainer et, s'il est intégré, le SideStore. Il doit appartenir à la même équipe que Control Center.")
+                    Text(T("Ce certificat signe les apps invitées de LiveContainer et, s'il est intégré, le SideStore. Il doit appartenir à la même équipe que Control Center."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Importer un .p12")
+            .navigationTitle(T("Importer un .p12"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { dismiss() }
+                    Button(T("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if isImporting {
                         ProgressView()
                     } else {
-                        Button("Importer") { importP12() }
+                        Button(T("Importer")) { importP12() }
                             .disabled(pickedData == nil)
                     }
                 }
@@ -82,13 +82,13 @@ struct P12ImportSheet: View {
                         pickedName = url.lastPathComponent
                         error = nil
                     } else {
-                        error = "Lecture du fichier impossible."
+                        error = T("Lecture du fichier impossible.")
                     }
                 case .failure(let failure):
                     error = failure.localizedDescription
                 }
             }
-            .alert("Certificat enregistré", isPresented: successBinding) {
+            .alert(T("Certificat enregistré"), isPresented: successBinding) {
                 Button("OK") { dismiss() }
             } message: {
                 Text(imported?.summary ?? "")

@@ -15,7 +15,7 @@ final class WallpaperVideosStore: ObservableObject {
     func addVideo(_ url: URL, ignoreLimit: Bool) async -> String? {
         guard videos.count < WallpaperVideos.maximumVideos else {
             try? FileManager.default.removeItem(at: url)
-            return "Vous pouvez ajouter jusqu'à \(WallpaperVideos.maximumVideos) vidéos."
+            return T("Vous pouvez ajouter jusqu'à %@ vidéos.", String(describing: WallpaperVideos.maximumVideos))
         }
         let limit = ignoreLimit ? WallpaperVideos.extendedDuration : WallpaperVideos.maximumDuration
         let duration: Double
@@ -23,17 +23,17 @@ final class WallpaperVideosStore: ObservableObject {
             duration = try await WallpaperVideos.duration(of: url)
         } catch {
             try? FileManager.default.removeItem(at: url)
-            TweakLogStore.shared.log("[vidéos] durée illisible pour \(url.lastPathComponent) (\(error.localizedDescription))")
-            return "La vidéo n'a pas pu être lue."
+            TweakLogStore.shared.log(T("[vidéos] durée illisible pour %@ (%@)", String(describing: url.lastPathComponent), String(describing: error.localizedDescription)))
+            return T("La vidéo n'a pas pu être lue.")
         }
         guard duration.isFinite, duration > 0 else {
             try? FileManager.default.removeItem(at: url)
-            return "La vidéo n'a pas pu être lue."
+            return T("La vidéo n'a pas pu être lue.")
         }
         guard duration <= limit + 0.05 else {
             try? FileManager.default.removeItem(at: url)
-            TweakLogStore.shared.log("[vidéos] vidéo trop longue \(url.lastPathComponent) (\(duration) s, limite \(limit) s)")
-            return "La vidéo importée est trop longue. Elle doit durer \(Int(limit)) secondes ou moins."
+            TweakLogStore.shared.log(T("[vidéos] vidéo trop longue %@ (%@ s, limite %@ s)", String(describing: url.lastPathComponent), String(describing: duration), String(describing: limit)))
+            return T("La vidéo importée est trop longue. Elle doit durer %@ secondes ou moins.", String(describing: Int(limit)))
         }
         videos.append(WallpaperVideo(url: url, duration: duration))
         return nil
@@ -69,50 +69,50 @@ final class WallpaperVideosStore: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for (index, video) in selected.enumerated() {
-                let label = "Génération de la vidéo \(index + 1) sur \(selected.count)…"
+                let label = T("Génération de la vidéo %@ sur %@…", String(describing: index + 1), String(describing: selected.count))
                 progress = label
                 let source = video.url
                 let reverses = video.autoReverses
                 try await Task.detached(priority: .userInitiated) {
                     try await WallpaperVideos.makeDescriptor(from: source, autoReverses: reverses, in: directory) { done, total in
                         Task { @MainActor [weak self] in
-                            self?.progress = label + " Image \(done) sur ~\(total)"
+                            self?.progress = label + T(" Image %@ sur ~%@", String(describing: done), String(describing: total))
                         }
                     }
                 }.value
             }
-            progress = "Enregistrement du paquet…"
+            progress = T("Enregistrement du paquet…")
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "fr_FR")
             formatter.dateStyle = .medium
             formatter.timeStyle = .short
-            let name = "Wallpaper vidéo \(formatter.string(from: Date()))"
+            let name = T("Wallpaper vidéo %@", String(describing: formatter.string(from: Date())))
             let pack = try poster.addGeneratedPack(from: directory, name: name)
             imported = true
             if apply {
-                progress = "Application…"
+                progress = T("Application…")
                 guard !pbContainerPath.isEmpty else {
-                    message = "Paquet enregistré. Recherchez le conteneur PosterBoard puis appliquez-le dans Wallpapers PosterBoard."
+                    message = T("Paquet enregistré. Recherchez le conteneur PosterBoard puis appliquez-le dans Wallpapers PosterBoard.")
                     await discardQueuedVideos(selected)
                     return false
                 }
                 let ok = await poster.apply([pack], pbContainerPath: pbContainerPath)
                 if ok {
-                    message = "Wallpaper vidéo ajouté. Ouvrez la galerie de wallpapers pour le choisir. S'il n'apparaît pas, faites Clear Collections puis redémarrez PosterBoard ou faites un respring."
+                    message = T("Wallpaper vidéo ajouté. Ouvrez la galerie de wallpapers pour le choisir. S'il n'apparaît pas, faites Clear Collections puis redémarrez PosterBoard ou faites un respring.")
                 } else {
-                    message = "Le paquet est enregistré dans Wallpapers PosterBoard. Appliquez-le depuis cet écran. Si l'ajout échoue, faites Clear Collections puis réessayez."
+                    message = T("Le paquet est enregistré dans Wallpapers PosterBoard. Appliquez-le depuis cet écran. Si l'ajout échoue, faites Clear Collections puis réessayez.")
                 }
                 await discardQueuedVideos(selected)
                 return ok
             }
-            message = "Wallpaper vidéo enregistré dans la liste Wallpapers PosterBoard. Appliquez-le quand vous voulez."
+            message = T("Wallpaper vidéo enregistré dans la liste Wallpapers PosterBoard. Appliquez-le quand vous voulez.")
             await discardQueuedVideos(selected)
             return false
         } catch is CancellationError {
             if imported { await discardQueuedVideos(selected) }
             return false
         } catch {
-            message = error.localizedDescription + (imported ? "\n\nLe paquet est enregistré. Appliquez-le depuis Wallpapers PosterBoard après un Clear Collections." : "")
+            message = error.localizedDescription + (imported ? T("\n\nLe paquet est enregistré. Appliquez-le depuis Wallpapers PosterBoard après un Clear Collections.") : "")
             if imported { await discardQueuedVideos(selected) }
             return false
         }
@@ -143,27 +143,27 @@ struct WallpaperVideosView: View {
     var body: some View {
         List {
             Section {
-                Text("Choisissez jusqu'à \(WallpaperVideos.maximumVideos) vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.")
+                Text(T("Choisissez jusqu'à %@ vidéos courtes pour créer un wallpaper animé. Chaque vidéo est convertie en images puis ajoutée à la liste Wallpapers PosterBoard.", String(describing: WallpaperVideos.maximumVideos)))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     showPicker = true
                 } label: {
-                    Label("Choisir des vidéos", systemImage: "video.badge.plus")
+                    Label(T("Choisir des vidéos"), systemImage: "video.badge.plus")
                 }
                 .disabled(remaining == 0 || loading || model.busy)
                 if loading {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Chargement…")
+                        Text(T("Chargement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } header: {
                 HStack(spacing: 6) {
-                    Text("Vidéos")
+                    Text(T("Vidéos"))
                     Spacer(minLength: 4)
                     TechBadge(text: "\(model.videos.count) / \(WallpaperVideos.maximumVideos)", tone: .purple)
                 }
@@ -171,10 +171,10 @@ struct WallpaperVideosView: View {
 
             if model.videos.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune vidéo choisie. Ajoutez une vidéo pour créer un wallpaper animé.")
+                    EmptyStateRow(text: T("Aucune vidéo choisie. Ajoutez une vidéo pour créer un wallpaper animé."))
                 }
             } else {
-                Section("Vidéos sélectionnées") {
+                Section(T("Vidéos sélectionnées")) {
                     ForEach($model.videos) { $video in
                         videoRow(video: $video)
                     }
@@ -184,8 +184,8 @@ struct WallpaperVideosView: View {
             Section {
                 Toggle(isOn: $ignoreDurationLimit) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Ignorer la limite de 12 secondes")
-                        Text("Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard.")
+                        Text(T("Ignorer la limite de 12 secondes"))
+                        Text(T("Les wallpapers plus longs sont plus lourds et peuvent ne pas se charger dans PosterBoard."))
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -194,10 +194,10 @@ struct WallpaperVideosView: View {
             } header: {
                 Text("Options")
             } footer: {
-                Text("Limite actuelle : \(limitSeconds) secondes par vidéo.")
+                Text(T("Limite actuelle : %@ secondes par vidéo.", String(describing: limitSeconds)))
             }
 
-            Section("Créer") {
+            Section(T("Créer")) {
                 if let progress = model.progress {
                     KITNotice(text: progress, tone: .purple, icon: "hourglass")
                 }
@@ -205,7 +205,7 @@ struct WallpaperVideosView: View {
                     KixouHaptics.tap()
                     confirmApply = true
                 } label: {
-                    Label("Créer et appliquer", systemImage: "checkmark.circle.fill")
+                    Label(T("Créer et appliquer"), systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -216,16 +216,16 @@ struct WallpaperVideosView: View {
                         _ = await model.createVideoWallpaper(apply: false, poster: poster, pbContainerPath: locator.posterContainerPath)
                     }
                 } label: {
-                    Label("Enregistrer dans la liste", systemImage: "tray.and.arrow.down")
+                    Label(T("Enregistrer dans la liste"), systemImage: "tray.and.arrow.down")
                 }
                 .disabled(model.videos.isEmpty || model.busy || loading)
                 if locator.pbHash.isEmpty {
-                    KITNotice(text: "Conteneur PosterBoard introuvable. Vous pouvez créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur.", tone: .yellow, icon: "info.circle.fill")
+                    KITNotice(text: T("Conteneur PosterBoard introuvable. Vous pouvez créer le paquet puis l'appliquer depuis Wallpapers PosterBoard après une recherche du conteneur."), tone: .yellow, icon: "info.circle.fill")
                 }
                 if model.busy || poster.isBusy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -233,13 +233,13 @@ struct WallpaperVideosView: View {
             }
 
             Section {
-                Text("Chaque vidéo devient un wallpaper image par image (30 i/s maximum, 2796 px maximum) dans un paquet CollectionsPoster.")
+                Text(T("Chaque vidéo devient un wallpaper image par image (30 i/s maximum, 2796 px maximum) dans un paquet CollectionsPoster."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .navigationTitle("Wallpapers vidéo")
+        .navigationTitle(T("Wallpapers vidéo"))
         .navigationBarTitleDisplayMode(.inline)
         .photosPicker(isPresented: $showPicker, selection: $pickerItems, maxSelectionCount: max(1, remaining), matching: .videos)
         .onChange(of: pickerItems) { _, items in
@@ -247,22 +247,22 @@ struct WallpaperVideosView: View {
             pickerItems = []
             Task { await load(items) }
         }
-        .kitAlert("Wallpapers vidéo", message: $model.message)
-        .alert("Créer et appliquer ?", isPresented: $confirmApply) {
-            Button("Annuler", role: .cancel) {}
-            Button("Appliquer") {
+        .kitAlert(T("Wallpapers vidéo"), message: $model.message)
+        .alert(T("Créer et appliquer ?"), isPresented: $confirmApply) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Appliquer")) {
                 Task {
                     applied = await model.createVideoWallpaper(apply: true, poster: poster, pbContainerPath: locator.posterContainerPath)
                 }
             }
         } message: {
-            Text("Cela ajoute de nouveaux wallpapers sans remplacer les wallpapers existants.")
+            Text(T("Cela ajoute de nouveaux wallpapers sans remplacer les wallpapers existants."))
         }
-        .alert("Wallpaper vidéo appliqué", isPresented: $applied) {
-            Button("Plus tard", role: .cancel) {}
-            Button("Ouvrir PosterBoard") { poster.openPosterBoard() }
+        .alert(T("Wallpaper vidéo appliqué"), isPresented: $applied) {
+            Button(T("Plus tard"), role: .cancel) {}
+            Button(T("Ouvrir PosterBoard")) { poster.openPosterBoard() }
         } message: {
-            Text("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour.")
+            Text(T("PosterBoard va s'ouvrir. Forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour."))
         }
         .task {
             if locator.pbHash.isEmpty && !locator.isFetching { await locator.refresh() }
@@ -284,7 +284,7 @@ struct WallpaperVideosView: View {
                     .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(KixouTheme.secondary)
                 Toggle(isOn: video.autoReverses) {
-                    Text("Aller-retour")
+                    Text(T("Aller-retour"))
                         .font(.subheadline)
                 }
             }
@@ -298,7 +298,7 @@ struct WallpaperVideosView: View {
             }
             .buttonStyle(.borderless)
             .disabled(model.busy)
-            .accessibilityLabel("Retirer la vidéo")
+            .accessibilityLabel(T("Retirer la vidéo"))
         }
     }
 
@@ -309,7 +309,7 @@ struct WallpaperVideosView: View {
         for item in items {
             do {
                 guard let movie = try await item.loadTransferable(type: PickedMovie.self) else {
-                    problems.append("La vidéo n'a pas pu être lue.")
+                    problems.append(T("La vidéo n'a pas pu être lue."))
                     continue
                 }
                 if let problem = await model.addVideo(movie.url, ignoreLimit: ignoreDurationLimit) {
@@ -320,7 +320,7 @@ struct WallpaperVideosView: View {
             }
         }
         if !problems.isEmpty {
-            model.message = "Import vidéo impossible\n\n" + Array(Set(problems)).sorted().joined(separator: "\n")
+            model.message = T("Import vidéo impossible\n\n") + Array(Set(problems)).sorted().joined(separator: "\n")
         }
     }
 }

@@ -18,8 +18,8 @@ struct ScreenView: View {
     @State private var hardwareKeyboard = false
 
     private let keyChips: [(String, String)] = [
-        ("Entrée", "enter"), ("Échap", "esc"), ("Tab", "tab"),
-        ("Espace", "space"), ("Retour", "backspace"),
+        (T("Entrée"), "enter"), (T("Échap"), "esc"), ("Tab", "tab"),
+        ("Espace", "space"), (T("Retour"), "backspace"),
         ("Alt+F4", "alt_f4"), ("Win+D", "win_d")
     ]
 
@@ -33,7 +33,7 @@ struct ScreenView: View {
             appsSection
             terminalSection
         }
-        .navigationTitle("Écran distant")
+        .navigationTitle(T("Écran distant"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
@@ -116,40 +116,40 @@ struct ScreenView: View {
 
             Picker("Moniteur", selection: $monitorIndex) {
                 ForEach(monitorChoices, id: \.self) { index in
-                    Text(index == 0 ? "Tous" : "Écran \(index)").tag(index)
+                    Text(index == 0 ? T("Tous") : T("Écran %@", String(describing: index))).tag(index)
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Qualité")
+                Text(T("Qualité"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Picker("Qualité", selection: $quality) {
+                Picker(T("Qualité"), selection: $quality) {
                     Text("Basse").tag("low")
-                    Text("Moyenne").tag("medium")
+                    Text(T("Moyenne")).tag("medium")
                     Text("Haute").tag("high")
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
 
-            Toggle("Qualité adaptative selon le débit", isOn: $api.adaptiveQuality)
+            Toggle(T("Qualité adaptative selon le débit"), isOn: $api.adaptiveQuality)
 
             if api.screenFallbackActive {
-                Label("Repli capture HTTP : le WebSocket est bloqué sur ce réseau.",
+                Label(T("Repli capture HTTP : le WebSocket est bloqué sur ce réseau."),
                       systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.orange)
             }
         } header: {
             HStack {
-                Text("Flux vidéo")
+                Text(T("Flux vidéo"))
                 Spacer()
                 TechBadge(text: screenBadge,
                           tone: api.isStreamingScreen ? .green : (api.screenImage == nil ? .orange : .neutral))
             }
         } footer: {
-            Text("Touchez l'image pour cliquer à cet endroit sur le PC.")
+            Text(T("Touchez l'image pour cliquer à cet endroit sur le PC."))
         }
     }
 
@@ -200,8 +200,8 @@ struct ScreenView: View {
                     Image(systemName: "display.trianglebadge.exclamationmark")
                         .font(.title2)
                         .foregroundStyle(.secondary)
-                    Text(api.isStreamingScreen ? "Connexion au flux…"
-                         : (api.screenStreamError == nil ? "Flux en pause." : "Flux indisponible."))
+                    Text(api.isStreamingScreen ? T("Connexion au flux…")
+                         : (api.screenStreamError == nil ? T("Flux en pause.") : T("Flux indisponible.")))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     if let error = api.screenStreamError {
@@ -230,7 +230,7 @@ struct ScreenView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(8)
-                .accessibilityLabel("Plein écran")
+                .accessibilityLabel(T("Plein écran"))
             }
         }
         .padding(.horizontal, 0)
@@ -247,32 +247,32 @@ struct ScreenView: View {
                     startStream()
                 }
             } label: {
-                Label(api.isStreamingScreen ? "Mettre le flux en pause" : "Reprendre le flux",
+                Label(api.isStreamingScreen ? T("Mettre le flux en pause") : T("Reprendre le flux"),
                       systemImage: api.isStreamingScreen ? "pause.fill" : "play.fill")
             }
             Button {
                 Task { await api.peekScreen() }
             } label: {
-                Label("Aperçu de 3 secondes", systemImage: "eye")
+                Label(T("Aperçu de 3 secondes"), systemImage: "eye")
             }
             Button {
                 Task { await api.setScreen(on: false) }
             } label: {
-                Label("Éteindre l'écran du PC", systemImage: "moon.fill")
+                Label(T("Éteindre l'écran du PC"), systemImage: "moon.fill")
             }
             Button {
                 Task { await api.setScreen(on: true) }
             } label: {
-                Label("Allumer l'écran du PC", systemImage: "sun.max.fill")
+                Label(T("Allumer l'écran du PC"), systemImage: "sun.max.fill")
             }
             Button {
                 if let text = UIPasteboard.general.string, !text.isEmpty {
                     Task { await api.sendScreenText(text) }
                 } else {
-                    api.showToast("Presse-papiers vide", tone: .warning)
+                    api.showToast(T("Presse-papiers vide"), tone: .warning)
                 }
             } label: {
-                Label("Coller le texte du presse-papiers", systemImage: "doc.on.clipboard")
+                Label(T("Coller le texte du presse-papiers"), systemImage: "doc.on.clipboard")
             }
         }
     }
@@ -287,7 +287,7 @@ struct ScreenView: View {
                     Image(systemName: "hand.draw")
                         .font(.title2)
                         .foregroundStyle(.secondary)
-                    Text("1 doigt : curseur · 2 doigts : défilement · appui long : clic droit")
+                    Text(T("1 doigt : curseur · 2 doigts : défilement · appui long : clic droit"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -316,7 +316,7 @@ struct ScreenView: View {
                 Button {
                     Task { await api.mouseButton("left", action: "click") }
                 } label: {
-                    Label("Clic G", systemImage: "cursorarrow.click")
+                    Label(T("Clic G"), systemImage: "cursorarrow.click")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -333,21 +333,21 @@ struct ScreenView: View {
                 Button {
                     Task { await api.mouseButton("right", action: "click") }
                 } label: {
-                    Label("Clic D", systemImage: "cursorarrow.rays")
+                    Label(T("Clic D"), systemImage: "cursorarrow.rays")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 Button {
                     Task { await api.scrollMouse(amount: 3) }
                 } label: {
-                    Label("Molette ↑", systemImage: "chevron.up")
+                    Label(T("Molette ↑"), systemImage: "chevron.up")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 Button {
                     Task { await api.scrollMouse(amount: -3) }
                 } label: {
-                    Label("Molette ↓", systemImage: "chevron.down")
+                    Label(T("Molette ↓"), systemImage: "chevron.down")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -366,7 +366,7 @@ struct ScreenView: View {
 
     private var keyboardSection: some View {
         Section {
-            Toggle("Utiliser un clavier Bluetooth ou physique", isOn: $hardwareKeyboard)
+            Toggle(T("Utiliser un clavier Bluetooth ou physique"), isOn: $hardwareKeyboard)
                 .background(
                     HardwareKeyboardCatcher(
                         isActive: hardwareKeyboard,
@@ -392,7 +392,7 @@ struct ScreenView: View {
             }
 
             HStack(spacing: 8) {
-                TextField("Texte à taper sur le PC…", text: $textToSend, axis: .vertical)
+                TextField(T("Texte à taper sur le PC…"), text: $textToSend, axis: .vertical)
                     .lineLimit(1...3)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -406,10 +406,10 @@ struct ScreenView: View {
                     Image(systemName: "paperplane.fill")
                 }
                 .buttonStyle(.borderedProminent)
-                .accessibilityLabel("Envoyer le texte")
+                .accessibilityLabel(T("Envoyer le texte"))
             }
         } header: {
-            Text("Clavier distant")
+            Text(T("Clavier distant"))
         }
     }
 
@@ -419,24 +419,24 @@ struct ScreenView: View {
         Section {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8),
                                 GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                displayButton("Étendre", mode: "extend", icon: "rectangle.split.3x1")
+                displayButton(T("Étendre"), mode: "extend", icon: "rectangle.split.3x1")
                 displayButton("Cloner", mode: "clone", icon: "rectangle.on.rectangle")
-                displayButton("Interne", mode: "internal", icon: "laptopcomputer")
-                displayButton("Externe", mode: "external", icon: "display")
+                displayButton(T("Interne"), mode: "internal", icon: "laptopcomputer")
+                displayButton(T("Externe"), mode: "external", icon: "display")
             }
             .controlSize(.small)
 
             if api.monitors.isEmpty {
-                EmptyStateRow(text: "Aucun moniteur détecté.")
+                EmptyStateRow(text: T("Aucun moniteur détecté."))
             } else {
                 ForEach(api.monitors.indices, id: \.self) { index in
-                    MetricRow(label: index == 0 ? "Tous les écrans" : "Moniteur \(index)",
+                    MetricRow(label: index == 0 ? T("Tous les écrans") : T("Moniteur %@", String(describing: index)),
                               value: api.monitors[index].label,
                               tone: .neutral, monospaced: true)
                 }
             }
         } header: {
-            Text("Topologie d'affichage")
+            Text(T("Topologie d'affichage"))
         }
     }
 
@@ -457,16 +457,16 @@ struct ScreenView: View {
             Button {
                 Task { await api.fetchApps() }
             } label: {
-                Label("Actualiser la liste", systemImage: "arrow.clockwise")
+                Label(T("Actualiser la liste"), systemImage: "arrow.clockwise")
             }
             Button {
                 showAddApp = true
             } label: {
-                Label("Ajouter une application", systemImage: "plus")
+                Label(T("Ajouter une application"), systemImage: "plus")
             }
 
             if api.apps.isEmpty {
-                EmptyStateRow(text: "Aucune application détectée.")
+                EmptyStateRow(text: T("Aucune application détectée."))
             } else {
                 ForEach(api.apps) { app in
                     appRow(app)
@@ -474,9 +474,9 @@ struct ScreenView: View {
             }
         } header: {
             HStack {
-                Text("Lanceur d'applications")
+                Text(T("Lanceur d'applications"))
                 Spacer()
-                TechBadge(text: "\(api.apps.filter { $0.isRunning == true }.count) EN COURS", tone: .green)
+                TechBadge(text: T("%@ EN COURS", String(describing: api.apps.filter { $0.isRunning == true }.count)), tone: .green)
             }
         }
     }
@@ -492,7 +492,7 @@ struct ScreenView: View {
                 Text(app.name)
                     .font(.body)
                     .lineLimit(1)
-                Text(running ? "RAM \(Fmt.number(app.ramMb, digits: 0)) Mo · PID \(app.pids.first ?? 0)" : "Arrêtée")
+                Text(running ? "RAM \(Fmt.number(app.ramMb, digits: 0)) Mo · PID \(app.pids.first ?? 0)" : T("Arrêtée"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -505,17 +505,17 @@ struct ScreenView: View {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Supprimer \(app.name)")
+                .accessibilityLabel(T("Supprimer %@", String(describing: app.name)))
             }
             if running {
-                Button("Fermer") {
+                Button(T("Fermer")) {
                     Task { await api.killApp(app.id) }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .tint(KixouTheme.red)
             } else {
-                Button("Lancer") {
+                Button(T("Lancer")) {
                     Task { await api.launchApp(app.id) }
                 }
                 .buttonStyle(.bordered)
@@ -539,26 +539,26 @@ struct ScreenView: View {
     private var addAppSheet: some View {
         NavigationStack {
             Form {
-                Section("Nouvelle application") {
-                    TextField("Nom", text: $newAppName)
-                    TextField("Chemin ou commande", text: $newAppPath)
+                Section(T("Nouvelle application")) {
+                    TextField(T("Nom"), text: $newAppName)
+                    TextField(T("Chemin ou commande"), text: $newAppPath)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
                 Section {
-                    Text("Exemple : C:\\Program Files\\MonApp\\app.exe ou une commande shell.")
+                    Text(T("Exemple : C:\\Program Files\\MonApp\\app.exe ou une commande shell."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Ajouter une app")
+            .navigationTitle(T("Ajouter une app"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { showAddApp = false }
+                    Button(T("Annuler")) { showAddApp = false }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Ajouter") {
+                    Button(T("Ajouter")) {
                         let name = newAppName.trimmingCharacters(in: .whitespacesAndNewlines)
                         let path = newAppPath.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !name.isEmpty, !path.isEmpty else { return }
@@ -590,18 +590,18 @@ struct ScreenView: View {
             HStack(spacing: 8) {
                 Menu {
                     if api.terminalHistory.isEmpty {
-                        Text("Aucune commande")
+                        Text(T("Aucune commande"))
                     } else {
                         ForEach(api.terminalHistory.prefix(20), id: \.self) { item in
                             Button(item) { command = item }
                         }
                         Divider()
-                        Button("Effacer l'historique", role: .destructive) {
+                        Button(T("Effacer l'historique"), role: .destructive) {
                             api.clearTerminalHistory()
                         }
                     }
                 } label: {
-                    Label("Historique", systemImage: "clock.arrow.circlepath")
+                    Label(T("Historique"), systemImage: "clock.arrow.circlepath")
                 }
 
                 Spacer()
@@ -616,7 +616,7 @@ struct ScreenView: View {
                         .foregroundStyle(KixouTheme.yellow)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Ajouter ou retirer des favoris")
+                .accessibilityLabel(T("Ajouter ou retirer des favoris"))
             }
 
             if !api.terminalFavorites.isEmpty {
@@ -651,7 +651,7 @@ struct ScreenView: View {
                     Image(systemName: "return")
                 }
                 .buttonStyle(.borderedProminent)
-                .accessibilityLabel("Exécuter la commande")
+                .accessibilityLabel(T("Exécuter la commande"))
             }
 
             HStack(spacing: 8) {
@@ -666,7 +666,7 @@ struct ScreenView: View {
                 Button {
                     api.clearTerminal()
                 } label: {
-                    Label("Effacer", systemImage: "trash")
+                    Label(T("Effacer"), systemImage: "trash")
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -784,7 +784,7 @@ struct ScreenFullscreenView: View {
                             .background(Color.black.opacity(0.55), in: Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Quitter le plein écran")
+                    .accessibilityLabel(T("Quitter le plein écran"))
                     .padding(16)
                 }
                 Spacer()

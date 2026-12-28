@@ -124,7 +124,7 @@ enum PayloadBuilder {
                 // The bundle ID becomes part of the WebClips folder name:
                 // refuse anything that could escape Library/WebClips.
                 guard let safeBundleID = safeWebClipBundleID(entry.bundleID) else {
-                    warnings.append("custom-icons: bundle ID invalide '\(entry.bundleID)' - ignoré.")
+                    warnings.append(T("custom-icons: bundle ID invalide '%@' - ignoré.", String(describing: entry.bundleID)))
                     continue
                 }
                 let safeName = entry.appName

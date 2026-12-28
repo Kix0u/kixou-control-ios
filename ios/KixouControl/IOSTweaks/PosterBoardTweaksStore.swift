@@ -16,7 +16,7 @@ enum PBPath: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .wpKit: return "Collections"
         case .mercury: return "Mercury"
-        case .photos: return "Photos / Vidéos"
+        case .photos: return T("Photos / Vidéos")
         }
     }
 
@@ -115,12 +115,12 @@ final class PosterBoardTweaksStore: ObservableObject {
         case .success(let pack):
             packs.append(pack)
             lastActionSucceeded = true
-            message = "Paquet importé : \(pack.name) (\(pack.descrNames.count) wallpaper\(pack.descrNames.count > 1 ? "s" : ""))."
+            message = T("Paquet importé : %@ (%@ wallpaper%@).", String(describing: pack.name), String(describing: pack.descrNames.count), String(describing: pack.descrNames.count > 1 ? "s" : ""))
             TweakLogStore.shared.log("[posterboard] import \(pack.name) → \(pack.target.rawValue)")
         case .failure(let error):
             lastActionSucceeded = false
-            message = "Import .tendies impossible : \(error.localizedDescription)"
-            TweakLogStore.shared.log("[posterboard] import échoué : \(error.localizedDescription)")
+            message = T("Import .tendies impossible : %@", String(describing: error.localizedDescription))
+            TweakLogStore.shared.log(T("[posterboard] import échoué : %@", String(describing: error.localizedDescription)))
         }
     }
 
@@ -133,7 +133,7 @@ final class PosterBoardTweaksStore: ObservableObject {
         try KITZip.extract(source, to: raw)
 
         var rootURLs = try fm.contentsOfDirectory(at: raw, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)
-        guard !rootURLs.isEmpty else { throw KITFailure("Archive vide.") }
+        guard !rootURLs.isEmpty else { throw KITFailure(T("Archive vide.")) }
         // Some packs nest everything inside a single top-level folder.
         if let nested = rootURLs.first(where: {
             !$0.lastPathComponent.localizedCaseInsensitiveContains("descriptor")
@@ -175,9 +175,9 @@ final class PosterBoardTweaksStore: ObservableObject {
         }
 
         guard !descriptorURLs.isEmpty else {
-            throw KITFailure("Aucun descriptor trouvé dans l'archive .tendies.")
+            throw KITFailure(T("Aucun descriptor trouvé dans l'archive .tendies."))
         }
-        guard descriptorURLs.count <= 50 else { throw KITFailure("Trop de wallpapers dans ce paquet (50 maximum).") }
+        guard descriptorURLs.count <= 50 else { throw KITFailure(T("Trop de wallpapers dans ce paquet (50 maximum).")) }
 
         let name = source.deletingPathExtension().lastPathComponent
         let folderName = "ImportedTendies_\(name)_\(UUID().uuidString)"
@@ -249,8 +249,8 @@ final class PosterBoardTweaksStore: ObservableObject {
         let pack = try Self.makeGeneratedPack(from: sourceDirectory, name: name, packsRoot: packsFolder)
         packs.append(pack)
         lastActionSucceeded = true
-        message = "Paquet vidéo enregistré : \(pack.name) (\(pack.descrNames.count) wallpaper\(pack.descrNames.count > 1 ? "s" : ""))."
-        TweakLogStore.shared.log("[posterboard] paquet généré \(pack.name) → \(pack.target.rawValue)")
+        message = T("Paquet vidéo enregistré : %@ (%@ wallpaper%@).", String(describing: pack.name), String(describing: pack.descrNames.count), String(describing: pack.descrNames.count > 1 ? "s" : ""))
+        TweakLogStore.shared.log(T("[posterboard] paquet généré %@ → %@", String(describing: pack.name), String(describing: pack.target.rawValue)))
         return pack
     }
 
@@ -259,8 +259,8 @@ final class PosterBoardTweaksStore: ObservableObject {
         let folders = try fm.contentsOfDirectory(at: sourceDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)
             .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        guard !folders.isEmpty else { throw KITFailure("Aucun wallpaper généré.") }
-        guard folders.count <= 50 else { throw KITFailure("Trop de wallpapers dans ce paquet (50 maximum).") }
+        guard !folders.isEmpty else { throw KITFailure(T("Aucun wallpaper généré.")) }
+        guard folders.count <= 50 else { throw KITFailure(T("Trop de wallpapers dans ce paquet (50 maximum).")) }
         let safeName = name.isEmpty ? "Video" : name
         let folderName = "Generated_\(safeName)_\(UUID().uuidString)"
         let destination = packsRoot.appendingPathComponent(folderName, isDirectory: true)
@@ -282,7 +282,7 @@ final class PosterBoardTweaksStore: ObservableObject {
     func apply(_ enabled: [TendiesPack], pbContainerPath: String) async -> Bool {
         guard !isBusy else { return false }
         guard !pbContainerPath.isEmpty else {
-            message = "Conteneur PosterBoard introuvable. Lancez la recherche du conteneur puis réessayez."
+            message = T("Conteneur PosterBoard introuvable. Lancez la recherche du conteneur puis réessayez.")
             return false
         }
         guard !enabled.isEmpty else { return false }
@@ -299,12 +299,12 @@ final class PosterBoardTweaksStore: ObservableObject {
         switch outcome {
         case .success(let count):
             lastActionSucceeded = true
-            message = "\(count) wallpaper\(count > 1 ? "s" : "") appliqué\(count > 1 ? "s" : ""). PosterBoard va s'ouvrir : forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour."
-            TweakLogStore.shared.log("[posterboard] \(count) wallpaper(s) appliqué(s)")
+            message = T("%@ wallpaper%@ appliqué%@. PosterBoard va s'ouvrir : forcez sa fermeture depuis le sélecteur d'apps s'il ne se met pas à jour.", String(describing: count), String(describing: count > 1 ? "s" : ""), String(describing: count > 1 ? "s" : ""))
+            TweakLogStore.shared.log(T("[posterboard] %@ wallpaper(s) appliqué(s)", String(describing: count)))
             return true
         case .failure(let error):
-            message = "Application impossible : \(error.localizedDescription)"
-            TweakLogStore.shared.log("[posterboard] échec apply : \(error.localizedDescription)")
+            message = T("Application impossible : %@", String(describing: error.localizedDescription))
+            TweakLogStore.shared.log(T("[posterboard] échec apply : %@", String(describing: error.localizedDescription)))
             return false
         }
     }
@@ -312,7 +312,7 @@ final class PosterBoardTweaksStore: ObservableObject {
     private nonisolated static func install(_ packs: [TendiesPack], container: String, packsRoot: URL) throws -> Int {
         let fm = FileManager.default
         _ = KITAccess.shared.grant(container)
-        guard fm.fileExists(atPath: container) else { throw KITFailure("conteneur PosterBoard absent ou accès refusé") }
+        guard fm.fileExists(atPath: container) else { throw KITFailure(T("conteneur PosterBoard absent ou accès refusé")) }
         var installed = 0
         for pack in packs {
             let targetDir = URL(fileURLWithPath: container).appendingPathComponent(pack.target.relativePath, isDirectory: true)
@@ -324,7 +324,7 @@ final class PosterBoardTweaksStore: ObservableObject {
                 _ = KITAccess.shared.grantChain(targetDir.path)
             }
             guard fm.fileExists(atPath: targetDir.path) else {
-                throw KITFailure("accès refusé à \(pack.target.title)")
+                throw KITFailure(T("accès refusé à %@", String(describing: pack.target.title)))
             }
             let sourceDir = packsRoot.appendingPathComponent(pack.folderName, isDirectory: true)
             for name in pack.descrNames {
@@ -336,7 +336,7 @@ final class PosterBoardTweaksStore: ObservableObject {
                     try fm.copyItem(at: source, to: dest)
                     installed += 1
                 } catch {
-                    throw KITFailure("copie de \(name) : \(error.localizedDescription)")
+                    throw KITFailure(T("copie de %@ : %@", String(describing: name), String(describing: error.localizedDescription)))
                 }
             }
         }
@@ -345,7 +345,7 @@ final class PosterBoardTweaksStore: ObservableObject {
 
     func resetWallpapers(_ kind: PBPath, pbContainerPath: String) async -> Bool {
         guard !pbContainerPath.isEmpty else {
-            message = "Conteneur PosterBoard introuvable."
+            message = T("Conteneur PosterBoard introuvable.")
             return false
         }
         isBusy = true
@@ -365,7 +365,7 @@ final class PosterBoardTweaksStore: ObservableObject {
             for url in contents { try? fm.removeItem(at: url) }
             return true
         }.value
-        message = ok ? "Wallpapers \(kind.title) réinitialisés." : "Réinitialisation \(kind.title) impossible (accès refusé)."
+        message = ok ? T("Wallpapers %@ réinitialisés.", String(describing: kind.title)) : T("Réinitialisation %@ impossible (accès refusé).", String(describing: kind.title))
         return ok
     }
 
@@ -375,20 +375,20 @@ final class PosterBoardTweaksStore: ObservableObject {
             let ok = await resetWallpapers(kind, pbContainerPath: pbContainerPath)
             if !ok { allOK = false }
         }
-        if allOK { message = "Tous les wallpapers PosterBoard ont été réinitialisés. Rouvrez PosterBoard ou faites un respring." }
+        if allOK { message = T("Tous les wallpapers PosterBoard ont été réinitialisés. Rouvrez PosterBoard ou faites un respring.") }
     }
 
     /// Pocket Poster "Reset Collections": re-applies the current language.
     func clearCollections() {
         guard let language = PosterCollections.currentLanguage() else {
-            message = "La langue système n'a pas pu être lue. Changez la langue dans Réglages puis revenez pour rafraîchir les collections."
+            message = T("La langue système n'a pas pu être lue. Changez la langue dans Réglages puis revenez pour rafraîchir les collections.")
             return
         }
         if PosterCollections.reset(language: language) {
-            message = "Collections effacées. PosterBoard va se rafraîchir. Appliquez vos wallpapers à nouveau."
+            message = T("Collections effacées. PosterBoard va se rafraîchir. Appliquez vos wallpapers à nouveau.")
             TweakLogStore.shared.log("[posterboard] Clear Collections (\(language))")
         } else {
-            message = "L'API de langue n'a pas pu être appelée. Dans Réglages → Général → Langue et région, changez de langue puis revenez."
+            message = T("L'API de langue n'a pas pu être appelée. Dans Réglages → Général → Langue et région, changez de langue puis revenez.")
         }
     }
 

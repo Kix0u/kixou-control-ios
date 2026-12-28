@@ -6,15 +6,15 @@ import AppIntents
 
 struct KixouWidgetConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "PC Control Center"
-    static var description = IntentDescription("Adresse et jeton du PC à surveiller. Laisse vide pour utiliser les réglages de l'app.")
+    static var description = IntentDescription(LocalizedStringKey(T("Adresse et jeton du PC à surveiller. Laisse vide pour utiliser les réglages de l'app.")))
 
-    @Parameter(title: "Adresse du PC", description: "IP ou nom (vide = réglages de l'app)")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Adresse du PC")), description: LocalizedStringResource(stringLiteral: T("IP ou nom (vide = réglages de l'app)")))
     var host: String?
 
-    @Parameter(title: "Port", description: "8080 par défaut")
+    @Parameter(title: "Port", description: LocalizedStringResource(stringLiteral: T("8080 par défaut")))
     var port: String?
 
-    @Parameter(title: "Jeton d'accès", description: "Affiché par le serveur au démarrage")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Jeton d'accès")), description: LocalizedStringResource(stringLiteral: T("Affiché par le serveur au démarrage")))
     var token: String?
 
     init() {}
@@ -91,8 +91,8 @@ struct KixouWidgetView: View {
             if snapshot == nil {
                 Spacer(minLength: 0)
                 Text(entry.paired
-                     ? "PC injoignable.\nVérifie le Wi-Fi et l'IP."
-                     : "Ouvre Control Center et appaire l'app, puis ajoute le jeton ici.")
+                     ? T("PC injoignable.\nVérifie le Wi-Fi et l'IP.")
+                     : T("Ouvre Control Center et appaire l'app, puis ajoute le jeton ici."))
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
@@ -208,7 +208,7 @@ struct KixouStatusWidget: Widget {
                 }
         }
         .configurationDisplayName("Control Center")
-        .description("CPU, températures, consommation et clients du PC.")
+        .description(LocalizedStringKey(T("CPU, températures, consommation et clients du PC.")))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

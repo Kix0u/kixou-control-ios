@@ -481,17 +481,17 @@ struct SceneActions: Codable, Hashable {
         var parts: [String] = []
         if let profile {
             switch profile {
-            case "SUPREME_ECO": parts.append("SUPRÊME")
+            case "SUPREME_ECO": parts.append(T("SUPRÊME"))
             case "ULTRA_ECO": parts.append("ULTRA-ECO")
             case "LIGHT_ECO": parts.append("LIGHT-ECO")
             default: parts.append("STOCK")
             }
         }
-        if nightMode == true { parts.append("nuit") }
-        if screenOn == false { parts.append("écran off") }
+        if nightMode == true { parts.append(T("nuit")) }
+        if screenOn == false { parts.append(T("écran off")) }
         if rgbBlackout == true { parts.append("RGB off") }
         if let qosCap, qosCap != "uncapped" { parts.append(qosCap) }
-        return parts.isEmpty ? "Actions personnalisées" : parts.joined(separator: " · ")
+        return parts.isEmpty ? T("Actions personnalisées") : parts.joined(separator: " · ")
     }
 }
 
@@ -830,9 +830,9 @@ enum KixouTab: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "Console"
         case .apps: return "Apps"
-        case .power: return "Puissance"
+        case .power: return T("Puissance")
         case .modules: return "Tweaks"
-        case .autre: return "Autre"
+        case .autre: return T("Autre")
         }
     }
 

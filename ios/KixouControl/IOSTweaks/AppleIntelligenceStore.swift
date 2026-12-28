@@ -22,23 +22,23 @@ enum AppleIntelligenceCatalog {
         "/System/Library/PreinstalledAssetsV2/RequiredByOs"
     ]
 
-    static let types: [AppleIntelligenceType] = [
+    static var types: [AppleIntelligenceType] { [
         AppleIntelligenceType(
             id: "com.apple.MobileAsset.UAF.FM.GenerativeModels",
-            title: "Modèles génératifs",
-            detail: "Modèles Apple Intelligence sur l'appareil (Foundation Models).",
+            title: T("Modèles génératifs"),
+            detail: T("Modèles Apple Intelligence sur l'appareil (Foundation Models)."),
             assetSets: ["com.apple.modelcatalog"]),
         AppleIntelligenceType(
             id: "com.apple.MobileAsset.UAF.FM.Overrides",
-            title: "Réglages des modèles",
-            detail: "Adaptations et overrides des modèles génératifs.",
+            title: T("Réglages des modèles"),
+            detail: T("Adaptations et overrides des modèles génératifs."),
             assetSets: ["com.apple.modelcatalog"]),
         AppleIntelligenceType(
             id: "com.apple.MobileAsset.UAF.FM.Visual",
-            title: "Modèles visuels",
-            detail: "Génération d'images, Genmoji et Image Playground.",
+            title: T("Modèles visuels"),
+            detail: T("Génération d'images, Genmoji et Image Playground."),
             assetSets: ["com.apple.MobileAsset.UAF.FM.Visual"])
-    ]
+    ] }
 
     /// "com.apple.MobileAsset.UAF.FM.Visual" → "com_apple_MobileAsset_UAF_FM_Visual".
     static func folderName(forAssetType type: String) -> String {
@@ -139,7 +139,7 @@ final class AppleIntelligenceStore: ObservableObject {
         if deep {
             let located = result.filter { !$0.locatedPaths.isEmpty }.count
             let folders = result.filter { $0.folderLocated }.count
-            TweakLogStore.shared.log("[ia] recherche disque : \(folders) dossier(s) UAF_FM, \(located) paquet(s) localisé(s)")
+            TweakLogStore.shared.log(T("[ia] recherche disque : %@ dossier(s) UAF_FM, %@ paquet(s) localisé(s)", String(describing: folders), String(describing: located)))
         }
     }
 
@@ -243,7 +243,7 @@ final class AppleIntelligenceStore: ObservableObject {
         if !parsed.ok {
             lines.append("MobileAsset : \(parsed.error ?? "requête refusée").")
         } else if parsed.assets.isEmpty {
-            lines.append("MobileAsset : aucun asset au catalogue.")
+            lines.append(T("MobileAsset : aucun asset au catalogue."))
         } else {
             let response = KITMobileAssetPurge(type.id, parsed.assets.map(\.id))
             let purged = (response["purged"] as? [String]) ?? []
@@ -251,7 +251,7 @@ final class AppleIntelligenceStore: ObservableObject {
             purgedCount = purged.count
             if !purged.isEmpty {
                 ok = true
-                lines.append("MobileAsset : \(purged.count) asset(s) purgé(s).")
+                lines.append(T("MobileAsset : %@ asset(s) purgé(s).", String(describing: purged.count)))
             }
             if !failed.isEmpty {
                 let codes = Set(failed.compactMap { item -> String? in
@@ -260,7 +260,7 @@ final class AppleIntelligenceStore: ObservableObject {
                     return nil
                 }).sorted()
                 let detail = codes.isEmpty ? "" : " (code \(codes.joined(separator: ", ")))"
-                lines.append("MobileAsset : \(failed.count) purge(s) refusée(s)\(detail).")
+                lines.append(T("MobileAsset : %@ purge(s) refusée(s)%@.", String(describing: failed.count), String(describing: detail)))
             }
             if purged.isEmpty && failed.isEmpty {
                 lines.append("MobileAsset : \(response["error"] as? String ?? "asset introuvable").")
@@ -271,7 +271,7 @@ final class AppleIntelligenceStore: ObservableObject {
         let removed = removeAssetFiles(for: type)
         if !removed.isEmpty {
             ok = true
-            lines.append("Fichiers : \(removed.count) élément(s) supprimé(s).")
+            lines.append(T("Fichiers : %@ élément(s) supprimé(s).", String(describing: removed.count)))
         }
 
         // 3. Service UAF en repli quand MobileAsset n'a rien purgé.
@@ -280,14 +280,14 @@ final class AppleIntelligenceStore: ObservableObject {
             if response["ok"] as? Bool ?? false {
                 ok = true
                 let service = response["service"] as? String ?? "UAF"
-                lines.append("Service UAF : réinitialisation acceptée (\(service)).")
+                lines.append(T("Service UAF : réinitialisation acceptée (%@).", String(describing: service)))
             } else {
                 lines.append("Service UAF : \(response["error"] as? String ?? "refusé").")
             }
         }
 
         if !ok {
-            lines.append("Aucune suppression effectuée : iOS refuse l'accès aux assets Apple Intelligence depuis cette app. Utilisez le repli « langue Siri » ci-dessous.")
+            lines.append(T("Aucune suppression effectuée : iOS refuse l'accès aux assets Apple Intelligence depuis cette app. Utilisez le repli « langue Siri » ci-dessous."))
         }
         return (ok, lines.joined(separator: "\n"))
     }
@@ -309,7 +309,7 @@ final class AppleIntelligenceStore: ObservableObject {
                     try fm.removeItem(atPath: path)
                     removed.append(path)
                 } catch {
-                    TweakLogStore.shared.log("[ia] suppression refusée : \(path) (\(error.localizedDescription))")
+                    TweakLogStore.shared.log(T("[ia] suppression refusée : %@ (%@)", String(describing: path), String(describing: error.localizedDescription)))
                 }
             }
         }

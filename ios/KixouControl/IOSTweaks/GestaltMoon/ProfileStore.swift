@@ -145,10 +145,10 @@ enum ProfileStore {
         }
 
         guard let out = try? PropertyListSerialization.data(fromPropertyList: root, format: format, options: 0) else {
-            throw ProfileStoreError.io("encodage impossible de " + file.rawValue)
+            throw ProfileStoreError.io(T("encodage impossible de ") + file.rawValue)
         }
         try Hotd0g.write(path(file), out)
-        log("\(changes.count) modification(s) écrite(s) dans \(file.rawValue)")
+        log(T("%@ modification(s) écrite(s) dans %@", String(describing: changes.count), String(describing: file.rawValue)))
     }
 
     private static func backupIfNeeded(_ file: ProfileFile, data: Data, log: (String) -> Void) throws {
@@ -156,17 +156,17 @@ enum ProfileStore {
         guard !fm.fileExists(atPath: dest.path) else { return }
         try fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
         try data.write(to: dest, options: .atomic)
-        log("\(file.rawValue) sauvegardé")
+        log(T("%@ sauvegardé", String(describing: file.rawValue)))
     }
 
     /// Réécrit l'original sauvegardé sur l'appareil.
     static func restore(_ file: ProfileFile, log: (String) -> Void = { _ in }) throws {
         let src = backupURL(file)
         guard let data = try? Data(contentsOf: src) else {
-            throw ProfileStoreError.missing(file.rawValue + " (sauvegarde)")
+            throw ProfileStoreError.missing(file.rawValue + T(" (sauvegarde)"))
         }
         try? Hotd0g.grant(directory)
         try Hotd0g.write(path(file), data)
-        log("\(file.rawValue) restauré depuis la sauvegarde")
+        log(T("%@ restauré depuis la sauvegarde", String(describing: file.rawValue)))
     }
 }

@@ -18,12 +18,12 @@ struct WorkSlopIconsView: View {
             }
 
             Section {
-                Text("Pack d'icônes iOS 18 par catwithabaloon (v2.0), identique à WorkSlop Desktop v15.")
+                Text(T("Pack d'icônes iOS 18 par catwithabaloon (v2.0), identique à WorkSlop Desktop v15."))
                     .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
             }
         }
-        .navigationTitle("Icônes personnalisées")
+        .navigationTitle(T("Icônes personnalisées"))
         .navigationBarTitleDisplayMode(.large)
         .sheet(item: $editingDraft) { draft in
             WorkSlopIconEditorView(
@@ -42,7 +42,7 @@ struct WorkSlopIconsView: View {
     private var yourIconsSection: some View {
         Section {
             if iconStage.entries.isEmpty {
-                Text("Aucune icône personnalisée. Ajoutez une icône (image + nom + bundle ID) ou choisissez-en dans la galerie ci-dessous.")
+                Text(T("Aucune icône personnalisée. Ajoutez une icône (image + nom + bundle ID) ou choisissez-en dans la galerie ci-dessous."))
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -51,11 +51,11 @@ struct WorkSlopIconsView: View {
                     HStack(spacing: 12) {
                         WorkSlopIconThumb(data: entry.imageData, size: 42)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.appName.isEmpty ? "App sans nom" : entry.appName)
+                            Text(entry.appName.isEmpty ? T("App sans nom") : entry.appName)
                                 .font(.body)
                                 .foregroundStyle(KixouTheme.text)
                                 .lineLimit(1)
-                            Text(entry.bundleID.isEmpty ? "Bundle ID non défini" : entry.bundleID)
+                            Text(entry.bundleID.isEmpty ? T("Bundle ID non défini") : entry.bundleID)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(KixouTheme.secondary)
                                 .lineLimit(1)
@@ -67,7 +67,7 @@ struct WorkSlopIconsView: View {
                             Image(systemName: "pencil")
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("Modifier \(entry.appName)")
+                        .accessibilityLabel(T("Modifier %@", String(describing: entry.appName)))
                         Button(role: .destructive) {
                             if let i = iconStage.entries.firstIndex(where: { $0.id == entry.id }) {
                                 iconStage.remove(at: IndexSet(integer: i))
@@ -77,7 +77,7 @@ struct WorkSlopIconsView: View {
                             Image(systemName: "trash")
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel("Supprimer \(entry.appName)")
+                        .accessibilityLabel(T("Supprimer %@", String(describing: entry.appName)))
                     }
                 }
             }
@@ -87,12 +87,12 @@ struct WorkSlopIconsView: View {
                 let idx = iconStage.addBlank()
                 editingDraft = iconStage.entries[idx]
             } label: {
-                Label("Ajouter une icône", systemImage: "plus")
+                Label(T("Ajouter une icône"), systemImage: "plus")
             }
         } header: {
-            Text("Mes icônes · \(iconStage.entries.count)")
+            Text(T("Mes icônes · %@", String(describing: iconStage.entries.count)))
         } footer: {
-            Text("Choisissez une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")
+            Text(T("Choisissez une image, un nom d'app et son bundle ID (ex. com.apple.mobilesafari). Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau."))
         }
     }
 
@@ -122,7 +122,7 @@ struct WorkSlopIconsView: View {
                 }
                 KixouHaptics.success()
             } label: {
-                Label("Tout sélectionner", systemImage: "checkmark.circle")
+                Label(T("Tout sélectionner"), systemImage: "checkmark.circle")
             }
         } header: {
             Text("\(WorkSlopText.variantTitle(variant)) · \(list.count)")
@@ -266,7 +266,7 @@ struct WorkSlopIconEditorView: View {
         NavigationStack {
             Form {
                 Section("Application") {
-                    TextField("Nom de l'app", text: $draft.appName)
+                    TextField(T("Nom de l'app"), text: $draft.appName)
                         .textInputAutocapitalization(.words)
                     TextField("Bundle ID", text: $draft.bundleID)
                         .font(.body.monospaced())
@@ -287,21 +287,21 @@ struct WorkSlopIconEditorView: View {
                         }
                     }
                     PhotosPicker(selection: $picked, matching: .images) {
-                        Label(draft.imageData == nil ? "Importer une image" : "Changer l'image",
+                        Label(draft.imageData == nil ? T("Importer une image") : T("Changer l'image"),
                               systemImage: "photo.on.rectangle")
                     }
                 } header: {
-                    Text("Image de l'icône")
+                    Text(T("Image de l'icône"))
                 } footer: {
-                    Text("Un bundle ID est obligatoire pour préparer cette icône. Le nom peut rester vide (libellé masqué, comme sur le bureau).")
+                    Text(T("Un bundle ID est obligatoire pour préparer cette icône. Le nom peut rester vide (libellé masqué, comme sur le bureau)."))
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Icône")
+            .navigationTitle(T("Icône"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { onCancel() }
+                    Button(T("Annuler")) { onCancel() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { onSave(draft) }

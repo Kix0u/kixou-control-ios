@@ -5,11 +5,11 @@ import WidgetKit
 // MARK: - Intent
 
 struct KixouSceneIntent: AppIntent {
-    static var title: LocalizedStringResource = "Appliquer une scène"
-    static var description = IntentDescription("Applique une scène Kixou en un geste.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Appliquer une scène")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Applique une scène Kixou en un geste.")))
     static var openAppWhenRun = false
 
-    @Parameter(title: "Scène")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Scène")))
     var sceneID: String
 
     init() {}
@@ -67,12 +67,12 @@ struct KixouScenesProvider: TimelineProvider {
         }
     }
 
-    static let preview: [KixouWidgetScene] = [
+    static var preview: [KixouWidgetScene] { [
         KixouWidgetScene(id: "gaming", name: "Gaming", icon: "gamecontroller.fill", color: "orange", builtin: true),
         KixouWidgetScene(id: "focus", name: "Focus", icon: "brain.head.profile", color: "cyan", builtin: true),
-        KixouWidgetScene(id: "night", name: "Nuit", icon: "moon.stars.fill", color: "purple", builtin: true),
-        KixouWidgetScene(id: "eco-max", name: "Éco max", icon: "leaf.fill", color: "green", builtin: true)
-    ]
+        KixouWidgetScene(id: "night", name: T("Nuit"), icon: "moon.stars.fill", color: "purple", builtin: true),
+        KixouWidgetScene(id: "eco-max", name: T("Éco max"), icon: "leaf.fill", color: "green", builtin: true)
+    ] }
 }
 
 // MARK: - View
@@ -88,7 +88,7 @@ struct KixouScenesWidgetView: View {
                 Circle()
                     .fill(entry.paired ? KixouWidgetTint.green : KixouWidgetTint.red)
                     .frame(width: 6, height: 6)
-                Text("SCÈNES")
+                Text(T("SCÈNES"))
                     .font(.system(size: 9, weight: .heavy, design: .rounded))
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
@@ -97,8 +97,8 @@ struct KixouScenesWidgetView: View {
             if entry.scenes.isEmpty {
                 Spacer(minLength: 0)
                 Text(entry.paired
-                     ? "Aucune scène. Crée-en dans l'app."
-                     : "Ouvre l'app et appaire le PC.")
+                     ? T("Aucune scène. Crée-en dans l'app.")
+                     : T("Ouvre l'app et appaire le PC."))
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
                     .lineLimit(3)
@@ -158,8 +158,8 @@ struct KixouScenesWidget: Widget {
                     )
                 }
         }
-        .configurationDisplayName("Scènes Kixou")
-        .description("Applique une scène du PC en un geste.")
+        .configurationDisplayName(LocalizedStringKey(T("Scènes Kixou")))
+        .description(LocalizedStringKey(T("Applique une scène du PC en un geste.")))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

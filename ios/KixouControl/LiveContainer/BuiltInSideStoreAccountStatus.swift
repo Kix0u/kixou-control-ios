@@ -53,9 +53,9 @@ enum BuiltInSideStoreAccountStatus {
         var summary: String {
             switch kind {
             case .signedOut:
-                return "Déconnecté dans SideStore"
+                return T("Déconnecté dans SideStore")
             case .signedIn:
-                return "Compte choisi dans SideStore"
+                return T("Compte choisi dans SideStore")
             }
         }
     }
@@ -70,15 +70,15 @@ enum BuiltInSideStoreAccountStatus {
         var summary: String {
             switch kind {
             case .handed:
-                return "Compte transmis"
+                return T("Compte transmis")
             case .replaced:
-                return "Compte remplacé"
+                return T("Compte remplacé")
             case .unchanged:
-                return "Déjà à jour"
+                return T("Déjà à jour")
             case .noAccount:
-                return "Rien transmis : aucun compte actif n'a de mot de passe enregistré"
+                return T("Rien transmis : aucun compte actif n'a de mot de passe enregistré")
             case .keychainError:
-                return message.map { "Refusé par le trousseau (\($0))" } ?? "Refusé par le trousseau"
+                return message.map { T("Refusé par le trousseau (%@)", String(describing: $0)) } ?? T("Refusé par le trousseau")
             }
         }
     }
@@ -89,7 +89,7 @@ enum BuiltInSideStoreAccountStatus {
         let date: Date
 
         /// « Réussie » ou « Échouée ».
-        var summary: String { succeeded ? "Réussie" : "Échouée" }
+        var summary: String { succeeded ? T("Réussie") : T("Échouée") }
     }
 
     struct Snapshot: Equatable {

@@ -62,12 +62,12 @@ enum WallpaperVideos {
             return seconds
         }
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
-            throw CustomizationFailure("La vidéo n'a pas pu être lue.")
+            throw CustomizationFailure(T("La vidéo n'a pas pu être lue."))
         }
         if let seconds = finitePositiveSeconds(try await track.load(.timeRange).duration) {
             return seconds
         }
-        throw CustomizationFailure("La vidéo n'a pas pu être lue.")
+        throw CustomizationFailure(T("La vidéo n'a pas pu être lue."))
     }
 
     static func finitePositiveSeconds(_ time: CMTime) -> Double? {
@@ -80,7 +80,7 @@ enum WallpaperVideos {
     static func template() throws -> URL {
         guard let url = Bundle.main.url(forResource: templateName, withExtension: nil),
               (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
-            throw CustomizationFailure("Le modèle VideoCAML est absent de cette version.")
+            throw CustomizationFailure(T("Le modèle VideoCAML est absent de cette version."))
         }
         return url
     }
@@ -99,7 +99,7 @@ enum WallpaperVideos {
 
         let asset = AVURLAsset(url: video)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
-            throw CustomizationFailure("La vidéo n'a pas pu être lue.")
+            throw CustomizationFailure(T("La vidéo n'a pas pu être lue."))
         }
         let (naturalSize, transform, nominalRate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
         let duration = try await Self.duration(of: video)
@@ -112,7 +112,7 @@ enum WallpaperVideos {
         let frameRate = min(sourceRate, maximumFrameRate)
         let expected = max(1, Int((duration * frameRate).rounded(.towardZero)))
         if expected > maximumFrameCount {
-            throw CustomizationFailure("La vidéo est trop longue pour être convertie en wallpaper.")
+            throw CustomizationFailure(T("La vidéo est trop longue pour être convertie en wallpaper."))
         }
 
         let reader = try AVAssetReader(asset: asset)
@@ -121,7 +121,7 @@ enum WallpaperVideos {
         ])
         output.alwaysCopiesSampleData = false
         reader.add(output)
-        guard reader.startReading() else { throw reader.error ?? CustomizationFailure("La vidéo n'a pas pu être lue.") }
+        guard reader.startReading() else { throw reader.error ?? CustomizationFailure(T("La vidéo n'a pas pu être lue.")) }
 
         let context = CIContext(options: [.cacheIntermediates: false])
         let interval = 1.0 / frameRate
@@ -147,8 +147,8 @@ enum WallpaperVideos {
             }
             progress(frames, expected)
         }
-        if reader.status == .failed { throw reader.error ?? CustomizationFailure("La vidéo n'a pas pu être lue.") }
-        guard frames > 0 else { throw CustomizationFailure("La vidéo n'a pas pu être lue.") }
+        if reader.status == .failed { throw reader.error ?? CustomizationFailure(T("La vidéo n'a pas pu être lue.")) }
+        guard frames > 0 else { throw CustomizationFailure(T("La vidéo n'a pas pu être lue.")) }
         let animationDuration = Double(frames) / frameRate
 
         let caml = """
@@ -223,10 +223,10 @@ enum WallpaperVideos {
     private static func jpeg(_ image: CGImage) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
-            throw CustomizationFailure("La vidéo n'a pas pu être lue.")
+            throw CustomizationFailure(T("La vidéo n'a pas pu être lue."))
         }
         CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { throw CustomizationFailure("La vidéo n'a pas pu être lue.") }
+        guard CGImageDestinationFinalize(destination) else { throw CustomizationFailure(T("La vidéo n'a pas pu être lue.")) }
         return data as Data
     }
 

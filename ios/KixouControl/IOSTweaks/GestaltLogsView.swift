@@ -13,38 +13,38 @@ struct GestaltLogsView: View {
     }
 
     private var transcript: String {
-        lines.isEmpty ? "Aucune entrée pour le moment." : lines.joined(separator: "\n")
+        lines.isEmpty ? T("Aucune entrée pour le moment.") : lines.joined(separator: "\n")
     }
 
     var body: some View {
         List {
             Section {
-                KixouSegmented(options: [(title: "MobileGestalt", tag: false), (title: "Général", tag: true)], selection: $showAll)
+                KixouSegmented(options: [(title: "MobileGestalt", tag: false), (title: T("Général"), tag: true)], selection: $showAll)
                 Button {
                     UIPasteboard.general.string = transcript
                     copied = true
                     KixouHaptics.tap()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                 } label: {
-                    Label(copied ? "Copié" : "Copier", systemImage: "doc.on.doc")
+                    Label(copied ? T("Copié") : T("Copier"), systemImage: "doc.on.doc")
                 }
                 if !lines.isEmpty {
                     ShareLink(item: transcript) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
+                        Label(T("Partager"), systemImage: "square.and.arrow.up")
                     }
                 }
                 Button(role: .destructive) {
                     confirmClear = true
                 } label: {
-                    Label("Effacer", systemImage: "trash")
+                    Label(T("Effacer"), systemImage: "trash")
                 }
                 .disabled(lines.isEmpty)
             } header: {
-                Text("Journal")
+                Text(T("Journal"))
             } footer: {
                 Text(showAll
-                     ? "Journal général : worse_query, conteneurs, PosterBoard, Dialer et configuration."
-                     : "Journal MobileGestalt : lecture, différences avant écriture, relecture vérifiée et journal worse_query.")
+                     ? T("Journal général : worse_query, conteneurs, PosterBoard, Dialer et configuration.")
+                     : T("Journal MobileGestalt : lecture, différences avant écriture, relecture vérifiée et journal worse_query."))
             }
             Section("Lignes (\(lines.count))") {
                 Text(transcript)
@@ -55,16 +55,16 @@ struct GestaltLogsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .navigationTitle("Journal")
+        .navigationTitle(T("Journal"))
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Effacer le journal ?", isPresented: $confirmClear) {
-            Button("Effacer", role: .destructive) {
+        .alert(T("Effacer le journal ?"), isPresented: $confirmClear) {
+            Button(T("Effacer"), role: .destructive) {
                 if showAll { tweakLog.clear() } else { gestalt.clearLog() }
                 KixouHaptics.tap()
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text(showAll ? "Tout le journal général sera effacé." : "Tout le journal MobileGestalt sera effacé.")
+            Text(showAll ? T("Tout le journal général sera effacé.") : T("Tout le journal MobileGestalt sera effacé."))
         }
     }
 }

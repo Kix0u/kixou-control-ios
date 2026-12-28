@@ -12,7 +12,7 @@ enum KixouBiometrics {
     /// passcode/biometry configured, so the app can never lock itself out.
     static func authenticate(reason: String) async -> Bool {
         let context = LAContext()
-        context.localizedCancelTitle = "Annuler"
+        context.localizedCancelTitle = T("Annuler")
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
             return true

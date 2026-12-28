@@ -31,7 +31,7 @@ struct WorkSlopTweaksView: View {
 
             if features.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucun tweak dans cette catégorie.")
+                    EmptyStateRow(text: T("Aucun tweak dans cette catégorie."))
                 } footer: {
                     Text(group.footer)
                 }
@@ -48,11 +48,11 @@ struct WorkSlopTweaksView: View {
             }
 
             if group.id == "posterboard" {
-                Section("Fichiers") {
+                Section(T("Fichiers")) {
                     NavigationLink {
                         WorkSlopPosterBoardView()
                     } label: {
-                        Label("Fichiers PosterBoard", systemImage: "rectangle.on.rectangle")
+                        Label(T("Fichiers PosterBoard"), systemImage: "rectangle.on.rectangle")
                     }
                 }
             }

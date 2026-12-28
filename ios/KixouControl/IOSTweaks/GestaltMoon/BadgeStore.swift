@@ -54,10 +54,10 @@ final class BadgeStore {
     private func ensureAccess(log: @escaping (String) -> Void) throws {
         do {
             try Hotd0g.grant(frontBoardDir)
-            log("accès accordé : \(frontBoardDir)")
+            log(T("accès accordé : %@", String(describing: frontBoardDir)))
         } catch {
             try? Hotd0g.grant("/private/var/mobile/Library")
-            log("accès tenté via /Library")
+            log(T("accès tenté via /Library"))
         }
         guard fm.fileExists(atPath: dbPath) else {
             throw BadgeError.access(GMText("applicationState.db not found."))
@@ -69,7 +69,7 @@ final class BadgeStore {
         try? fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: URL(fileURLWithPath: dbPath)) {
             try? data.write(to: dbBackupURL, options: .atomic)
-            log("applicationState.db sauvegardé (\(data.count) octets)")
+            log(T("applicationState.db sauvegardé (%@ octets)", String(describing: data.count)))
         }
     }
 
@@ -214,7 +214,7 @@ final class BadgeStore {
             guard sqlite3_step(stmt) == SQLITE_DONE else {
                 throw BadgeError.sqlite(String(cString: sqlite3_errmsg(db)))
             }
-            log("pastille effacée pour \(bundleID)")
+            log(T("pastille effacée pour %@", String(describing: bundleID)))
             return
         }
 
@@ -224,7 +224,7 @@ final class BadgeStore {
 
         guard let appRowID = queryID(db, sql: "SELECT id FROM application_identifier_tab WHERE application_identifier = ?", text: bundleID),
               let keyRowID = queryID(db, sql: "SELECT id FROM key_tab WHERE key = ?", text: badgeKey) else {
-            throw BadgeError.sqlite("identifiants de ligne introuvables")
+            throw BadgeError.sqlite(T("identifiants de ligne introuvables"))
         }
 
         var exists = false
@@ -257,7 +257,7 @@ final class BadgeStore {
         guard sqlite3_step(writeStmt) == SQLITE_DONE else {
             throw BadgeError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
-        log("pastille '\(trimmed)' définie pour \(bundleID)")
+        log(T("pastille '%@' définie pour %@", String(describing: trimmed), String(describing: bundleID)))
     }
 
     func clearAllBadges(log: @escaping (String) -> Void) throws {
@@ -280,7 +280,7 @@ final class BadgeStore {
         guard sqlite3_step(stmt) == SQLITE_DONE else {
             throw BadgeError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
-        log("toutes les pastilles effacées")
+        log(T("toutes les pastilles effacées"))
     }
 
     private func execBind1(_ db: OpaquePointer, sql: String, text: String) throws {

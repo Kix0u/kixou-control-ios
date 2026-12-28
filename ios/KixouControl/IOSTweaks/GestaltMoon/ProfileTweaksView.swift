@@ -93,11 +93,11 @@ final class GMProfileModel: ObservableObject {
             cloudHasBackup = ProfileStore.hasBackup(.cloudConfig)
             KixouHaptics.success()
             message = file.needsReboot
-                ? "\(changes.count) modification(s) écrite(s). UserSettings.plist n'est relu qu'après un redémarrage complet de l'appareil."
-                : "\(changes.count) modification(s) écrite(s). Un respring peut être nécessaire."
+                ? T("%@ modification(s) écrite(s). UserSettings.plist n'est relu qu'après un redémarrage complet de l'appareil.", String(describing: changes.count))
+                : T("%@ modification(s) écrite(s). Un respring peut être nécessaire.", String(describing: changes.count))
         case .failure(let error):
             KixouHaptics.error()
-            message = "Échec : \(error.localizedDescription)"
+            message = T("Échec : %@", String(describing: error.localizedDescription))
         }
     }
 
@@ -118,11 +118,11 @@ final class GMProfileModel: ObservableObject {
         switch result {
         case .success:
             KixouHaptics.success()
-            message = "\(file.rawValue) restauré depuis la sauvegarde."
+            message = T("%@ restauré depuis la sauvegarde.", String(describing: file.rawValue))
             await load(force: true)
         case .failure(let error):
             KixouHaptics.error()
-            message = "Échec : \(error.localizedDescription)"
+            message = T("Échec : %@", String(describing: error.localizedDescription))
         }
     }
 }
@@ -134,14 +134,14 @@ struct ProfileTweaksView: View {
     var body: some View {
         List {
             Section {
-                Text("Modifie les interrupteurs booléens des profils de configuration Apple : restrictions « allow* » dans UserSettings.plist et drapeaux de supervision dans CloudConfigurationDetails.plist. Les originaux sont sauvegardés avant la première écriture.")
+                Text(T("Modifie les interrupteurs booléens des profils de configuration Apple : restrictions « allow* » dans UserSettings.plist et drapeaux de supervision dans CloudConfigurationDetails.plist. Les originaux sont sauvegardés avant la première écriture."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -158,7 +158,7 @@ struct ProfileTweaksView: View {
 
             if !KITRuntime.isSupported() {
                 Section {
-                    KITNotice(text: "worse_query est corrigé sur cette version d'iOS : les écritures système ne fonctionneront pas.", tone: .red)
+                    KITNotice(text: T("worse_query est corrigé sur cette version d'iOS : les écritures système ne fonctionneront pas."), tone: .red)
                 }
             }
         }
@@ -184,7 +184,7 @@ struct ProfileTweaksView: View {
                     Label(GMText("Reload"), systemImage: "arrow.clockwise")
                 }
             } else if options.isEmpty {
-                EmptyStateRow(text: "Aucun interrupteur booléen dans \(file.rawValue).")
+                EmptyStateRow(text: T("Aucun interrupteur booléen dans %@.", String(describing: file.rawValue)))
             } else {
                 ForEach(file == .userSettings ? $model.userOptions : $model.cloudOptions) { $option in
                     Toggle(isOn: $option.value) {
@@ -199,7 +199,7 @@ struct ProfileTweaksView: View {
                     KixouHaptics.tap()
                     Task { await model.apply(file) }
                 } label: {
-                    Label("Appliquer", systemImage: "checkmark.circle.fill")
+                    Label(T("Appliquer"), systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -209,7 +209,7 @@ struct ProfileTweaksView: View {
                 Button {
                     Task { await model.restore(file) }
                 } label: {
-                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer l'original"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(model.busy || !hasBackup)
             }
@@ -218,13 +218,13 @@ struct ProfileTweaksView: View {
                 Text(file.title)
                 Spacer(minLength: 4)
                 if model.isDirty(file) {
-                    TechBadge(text: "MODIFIÉ", tone: .orange)
+                    TechBadge(text: T("MODIFIÉ"), tone: .orange)
                 } else {
-                    TechBadge(text: file.needsReboot ? "REDÉMARRAGE" : "RESPRING", tone: .neutral)
+                    TechBadge(text: file.needsReboot ? T("REDÉMARRAGE") : "RESPRING", tone: .neutral)
                 }
             }
         } footer: {
-            Text("\(file.subtitle) · \(file.rawValue) dans le groupe système configurationprofiles.\(file.needsReboot ? " UserSettings est relu après un redémarrage complet." : " CloudConfigurationDetails est relu par les services de configuration.")")
+            Text(T("%@ · %@ dans le groupe système configurationprofiles.%@", String(describing: file.subtitle), String(describing: file.rawValue), String(describing: file.needsReboot ? T(" UserSettings est relu après un redémarrage complet.") : T(" CloudConfigurationDetails est relu par les services de configuration."))))
         }
     }
 }

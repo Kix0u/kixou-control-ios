@@ -6,9 +6,10 @@
 import Foundation
 import Darwin
 
-/// Traduction française d'une chaîne GestaltMoon (clé d'origine).
+/// Texte GestaltMoon : la clé est le texte anglais d'origine ; en français on
+/// renvoie la traduction de GestaltMoonStrings.fr, en anglais la clé telle quelle.
 func GMText(_ key: String) -> String {
-    GestaltMoonStrings.fr[key] ?? key
+    KixouLanguageStore.shared.isEnglish ? key : (GestaltMoonStrings.fr[key] ?? key)
 }
 
 /// Applications installées (identifiant + nom) pour les badges et les conteneurs.
@@ -40,9 +41,9 @@ enum Hotd0g {
     static func autoDiscoverCarrier() {}
 
     static func grant(_ path: String) throws {
-        guard !path.isEmpty else { throw KITFailure("Chemin vide.") }
+        guard !path.isEmpty else { throw KITFailure(T("Chemin vide.")) }
         guard KITAccess.shared.grant(path) else {
-            throw KITFailure("Accès refusé : \(path)")
+            throw KITFailure(T("Accès refusé : %@", String(describing: path)))
         }
     }
 
@@ -56,7 +57,7 @@ enum Hotd0g {
         let url = URL(fileURLWithPath: path)
         try data.write(to: url)
         guard try Data(contentsOf: url) == data else {
-            throw KITFailure("Vérification d'écriture échouée : \((path as NSString).lastPathComponent)")
+            throw KITFailure(T("Vérification d'écriture échouée : %@", String(describing: (path as NSString).lastPathComponent)))
         }
     }
 
@@ -75,7 +76,7 @@ enum Hotd0g {
     static func setLocked(_ path: String, _ locked: Bool) throws {
         try grant((path as NSString).deletingLastPathComponent)
         guard chflags(path, locked ? immutableFlag : 0) == 0 else {
-            throw KITFailure("Impossible de \(locked ? "verrouiller" : "déverrouiller") \((path as NSString).lastPathComponent).")
+            throw KITFailure(T("Impossible de %@ %@.", String(describing: locked ? T("verrouiller") : T("déverrouiller")), String(describing: (path as NSString).lastPathComponent)))
         }
     }
 }

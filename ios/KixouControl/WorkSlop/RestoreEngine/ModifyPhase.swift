@@ -43,7 +43,7 @@ enum ModifyPhase {
             progress(RestoreProgress(phase: .modify, fraction: fraction, message: message))
         }
 
-        report(0.05, "Lecture du manifeste du payload…")
+        report(0.05, T("Lecture du manifeste du payload…"))
         let manifestData: Data
         do {
             manifestData = try Data(contentsOf: payloadManifest)
@@ -112,14 +112,14 @@ enum ModifyPhase {
                    "Modification \(index + 1)/\(entries.count)")
         }
 
-        report(0.65, "Injection dans la sauvegarde (format Apple)…")
+        report(0.65, T("Injection dans la sauvegarde (format Apple)…"))
         let injectResult = try BackupInjector.inject(backupRoot: backupRoot, files: targets)
         if isCancelled() { throw RestoreError.cancelled }
 
         // Verification gate (desktop: _verify_injected_files): the restore
         // is REFUSED unless every payload re-reads byte-identical and its
         // Manifest row (domain/relativePath/flags) is correct.
-        report(0.85, "Vérification des fichiers injectés…")
+        report(0.85, T("Vérification des fichiers injectés…"))
         let problems = BackupInjector.verify(backupRoot: backupRoot, files: targets)
         guard problems.isEmpty else {
             throw RestoreError.modifyFailed(
@@ -128,9 +128,9 @@ enum ModifyPhase {
         }
 
         for w in warnings { report(1.0, w) }
-        report(1.0, "Modification terminée : \(injectResult.injectedCount) fichier\(injectResult.injectedCount > 1 ? "s" : "") injecté\(injectResult.injectedCount > 1 ? "s" : "") " +
-               "(\(injectResult.dirRowsAdded) ligne\(injectResult.dirRowsAdded > 1 ? "s" : "") de dossier), " +
-               "\(nulled) remplacé\(nulled > 1 ? "s" : "") par un plist vide.")
+        report(1.0, T("Modification terminée : %@ fichier%@ injecté%@ ", String(describing: injectResult.injectedCount), String(describing: injectResult.injectedCount > 1 ? "s" : ""), String(describing: injectResult.injectedCount > 1 ? "s" : "")) +
+               T("(%@ ligne%@ de dossier), ", String(describing: injectResult.dirRowsAdded), String(describing: injectResult.dirRowsAdded > 1 ? "s" : "")) +
+               T("%@ remplacé%@ par un plist vide.", String(describing: nulled), String(describing: nulled > 1 ? "s" : "")))
         return Result(backupRoot: backupRoot,
                       injectedCount: injectResult.injectedCount,
                       nulledAsEmptyPlistCount: nulled,

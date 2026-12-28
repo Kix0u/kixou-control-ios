@@ -100,12 +100,12 @@ enum ResolutionStore {
         dict["canvas_width"] = width
         dict["canvas_height"] = height
         guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0) else {
-            throw ResolutionError.io("encodage du plist")
+            throw ResolutionError.io(T("encodage du plist"))
         }
         do { try data.write(to: plistURL) }
         catch { throw ResolutionError.io(error.localizedDescription) }
-        log(existed ? "plist résolution mis à jour → \(width)×\(height)"
-                    : "plist résolution créé → \(width)×\(height)")
+        log(existed ? T("plist résolution mis à jour → %@×%@", String(describing: width), String(describing: height))
+                    : T("plist résolution créé → %@×%@", String(describing: width), String(describing: height)))
 
         guard let check = try? Data(contentsOf: plistURL), check == data else {
             throw ResolutionError.verifyFailed
@@ -117,10 +117,10 @@ enum ResolutionStore {
         try fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
         if fm.fileExists(atPath: plistPath), let data = try? Data(contentsOf: plistURL), !data.isEmpty {
             try data.write(to: backupFile, options: .atomic)
-            log("plist résolution d'origine sauvegardé")
+            log(T("plist résolution d'origine sauvegardé"))
         } else {
             try Data().write(to: absentMarker, options: .atomic)
-            log("plist résolution noté absent à l'origine")
+            log(T("plist résolution noté absent à l'origine"))
         }
     }
 
@@ -129,10 +129,10 @@ enum ResolutionStore {
         try Hotd0g.grant(libraryRoot)
         if let data = try? Data(contentsOf: backupFile) {
             try data.write(to: plistURL)
-            log("plist résolution d'origine restauré")
+            log(T("plist résolution d'origine restauré"))
         } else if fm.fileExists(atPath: absentMarker.path) {
             if (try? fm.removeItem(atPath: plistPath)) == nil { try Hotd0g.remove(plistPath) }
-            log("plist résolution supprimé (absent à l'origine)")
+            log(T("plist résolution supprimé (absent à l'origine)"))
         } else {
             throw ResolutionError.io(GMText("No resolution backup is available."))
         }
@@ -145,7 +145,7 @@ enum ResolutionStore {
         if fm.fileExists(atPath: plistPath) {
             if (try? fm.removeItem(atPath: plistPath)) == nil { try Hotd0g.remove(plistPath) }
         }
-        log("plist résolution supprimé")
+        log(T("plist résolution supprimé"))
         if fm.fileExists(atPath: plistPath) {
             throw ResolutionError.io(GMText("could not delete the resolution plist"))
         }

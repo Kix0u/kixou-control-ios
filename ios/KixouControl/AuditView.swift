@@ -13,15 +13,15 @@ struct AuditView: View {
     var body: some View {
         List {
             Section {
-                Text("Chaque changement de profil, de limite ou de prise écrit une ligne : la source, l'ancienne valeur et la nouvelle.")
+                Text(T("Chaque changement de profil, de limite ou de prise écrit une ligne : la source, l'ancienne valeur et la nouvelle."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                 HStack(spacing: 8) {
-                    ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral,
+                    ActionButton(title: T("Actualiser"), icon: "arrow.clockwise", tone: .neutral,
                                  filled: false, compact: true) {
                         Task { await api.fetchAudit() }
                     }
-                    ActionButton(title: "Vider", icon: "trash", tone: .orange,
+                    ActionButton(title: T("Vider"), icon: "trash", tone: .orange,
                                  filled: false, compact: true) {
                         showClearConfirm = true
                     }
@@ -30,7 +30,7 @@ struct AuditView: View {
 
             Section {
                 if entries.isEmpty {
-                    EmptyStateRow(text: "Journal vide. Change de profil pour créer la première entrée.")
+                    EmptyStateRow(text: T("Journal vide. Change de profil pour créer la première entrée."))
                 } else {
                     ForEach(entries) { entry in
                         row(entry)
@@ -38,13 +38,13 @@ struct AuditView: View {
                 }
             } header: {
                 HStack {
-                    Text("Historique")
+                    Text(T("Historique"))
                     Spacer()
                     TechBadge(text: "\(entries.count)", tone: entries.isEmpty ? .neutral : .cyan)
                 }
             }
         }
-        .navigationTitle("Journal d'audit")
+        .navigationTitle(T("Journal d'audit"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await api.fetchAudit() }
         .task {
@@ -53,15 +53,15 @@ struct AuditView: View {
                 await api.fetchAudit()
             }
         }
-        .confirmationDialog("Vider le journal d'audit ?",
+        .confirmationDialog(T("Vider le journal d'audit ?"),
                             isPresented: $showClearConfirm,
                             titleVisibility: .visible) {
-            Button("Vider", role: .destructive) {
+            Button(T("Vider"), role: .destructive) {
                 Task { await api.clearAudit() }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("L'historique des changements de profil, de limites et de prise ne pourra pas être récupéré.")
+            Text(T("L'historique des changements de profil, de limites et de prise ne pourra pas être récupéré."))
         }
     }
 

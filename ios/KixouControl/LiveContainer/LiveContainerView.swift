@@ -31,7 +31,7 @@ struct LiveContainerView: View {
                     Image(systemName: "plus")
                 }
                 .disabled(store.busyMessage != nil)
-                .accessibilityLabel("Importer un IPA")
+                .accessibilityLabel(T("Importer un IPA"))
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.ipa]) { result in
@@ -87,14 +87,14 @@ struct LiveContainerView: View {
                 Button {
                     store.openBuiltInSideStore()
                 } label: {
-                    Label("Ouvrir SideStore", systemImage: "bag.fill")
+                    Label(T("Ouvrir SideStore"), systemImage: "bag.fill")
                 }
                 .disabled(store.busyMessage != nil)
                 BuiltInSideStoreAccountStatusRows()
             } header: {
-                Text("SideStore intégré")
+                Text(T("SideStore intégré"))
             } footer: {
-                Text("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous et le compte Apple coché dans Réglages › Compte lui sont fournis au lancement : il se connecte avec ce compte sans redemander l'identifiant (la double authentification Apple reste demandée). Si vous vous déconnectez ou choisissez un autre compte à la main dans SideStore, ce choix est respecté ; « Revenir au compte de Control Center » reprend alors le compte coché. Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le.")
+                Text(T("SideStore est inclus dans Control Center. Le certificat choisi ci-dessous et le compte Apple coché dans Réglages › Compte lui sont fournis au lancement : il se connecte avec ce compte sans redemander l'identifiant (la double authentification Apple reste demandée). Si vous vous déconnectez ou choisissez un autre compte à la main dans SideStore, ce choix est respecté ; « Revenir au compte de Control Center » reprend alors le compte coché. Pour revenir à Control Center, forcez sa fermeture puis rouvrez-le."))
             }
         }
     }
@@ -128,21 +128,21 @@ struct LiveContainerView: View {
             Button {
                 importingP12 = true
             } label: {
-                Label("Importer un certificat .p12 (sans profil)…", systemImage: "key.fill")
+                Label(T("Importer un certificat .p12 (sans profil)…"), systemImage: "key.fill")
             }
             .disabled(store.busyMessage != nil)
             Button {
                 importingCertificate = true
             } label: {
-                Label("Importer un certificat avec profil…", systemImage: "plus.circle")
+                Label(T("Importer un certificat avec profil…"), systemImage: "plus.circle")
             }
             .disabled(store.busyMessage != nil)
-            Button("Utiliser le certificat de signature") {
+            Button(T("Utiliser le certificat de signature")) {
                 store.applyControlCenterCertificate()
             }
             .disabled(store.busyMessage != nil)
             if LiveContainerStore.hasBuiltInSideStore {
-                Button("Utiliser le certificat de SideStore (intégré)") {
+                Button(T("Utiliser le certificat de SideStore (intégré)")) {
                     store.applyBuiltInSideStoreCertificate()
                 }
                 .disabled(store.busyMessage != nil)
@@ -157,9 +157,9 @@ struct LiveContainerView: View {
     /// Explique le rôle du certificat choisi pour les apps invitées et SideStore.
     private var certificateFooter: String {
         if LiveContainerStore.hasBuiltInSideStore {
-            return "Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées et le SideStore intégré s'en sert à son lancement. La sélection est enregistrée tout de suite pour les deux. « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt ci-dessus ; « Utiliser le certificat de SideStore (intégré) » reprend celui que SideStore a créé dans son Keychain."
+            return T("Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées et le SideStore intégré s'en sert à son lancement. La sélection est enregistrée tout de suite pour les deux. « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt ci-dessus ; « Utiliser le certificat de SideStore (intégré) » reprend celui que SideStore a créé dans son Keychain.")
         }
-        return "Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées. La sélection est enregistrée tout de suite pour LiveContainer ; « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt."
+        return T("Choisissez un certificat importé ou importez un .p12 seul, avec ou sans profil : il signe les apps invitées. La sélection est enregistrée tout de suite pour LiveContainer ; « Utiliser le certificat de signature » reprend le certificat coché dans Control Center › Certificats ou, s'il n'y en a pas, le .p12 déjà prêt.")
     }
 
     @ViewBuilder
@@ -170,18 +170,18 @@ struct LiveContainerView: View {
                 Image(systemName: "checkmark.seal.fill")
                     .foregroundStyle(KixouTheme.green)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Certificat prêt")
+                    Text(T("Certificat prêt"))
                         .font(.body)
                         .foregroundStyle(KixouTheme.text)
-                    Text("\(name) · équipe \(team)")
+                    Text(T("%@ · équipe %@", String(describing: name), String(describing: team)))
                         .font(.caption)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             }
         case .missing:
-            SideMessageCard(text: "Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importez un fichier .p12 seul ou un certificat avec son profil : il est enregistré tout de suite pour LiveContainer\(LiveContainerStore.hasBuiltInSideStore ? " et le SideStore intégré" : "").")
+            SideMessageCard(text: T("Aucun certificat de signature. Une app invitée ne peut être ni signée ni lancée sans certificat. Importez un fichier .p12 seul ou un certificat avec son profil : il est enregistré tout de suite pour LiveContainer%@.", String(describing: LiveContainerStore.hasBuiltInSideStore ? T(" et le SideStore intégré") : "")))
         case .mismatch(let team, let expected):
-            SideMessageCard(text: "Le certificat enregistré appartient à l'équipe \(team), pas à celle de Control Center (\(expected)).")
+            SideMessageCard(text: T("Le certificat enregistré appartient à l'équipe %@, pas à celle de Control Center (%@).", String(describing: team), String(describing: expected)))
         }
     }
 
@@ -189,7 +189,7 @@ struct LiveContainerView: View {
     private var appsSection: some View {
         Section {
             if store.apps.isEmpty {
-                Text("Aucune app invitée. Importez un fichier .ipa non chiffré pour le lancer sans l'installer.")
+                Text(T("Aucune app invitée. Importez un fichier .ipa non chiffré pour le lancer sans l'installer."))
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.secondary)
             } else {
@@ -204,14 +204,14 @@ struct LiveContainerView: View {
             Button {
                 importing = true
             } label: {
-                Label("Importer un IPA", systemImage: "square.and.arrow.down")
+                Label(T("Importer un IPA"), systemImage: "square.and.arrow.down")
             }
             .disabled(store.busyMessage != nil)
         } header: {
-            Text("Apps invitées")
+            Text(T("Apps invitées"))
         } footer: {
             if !store.apps.isEmpty {
-                Text("\(store.apps.count) app\(store.apps.count > 1 ? "s" : "") dans Fichiers › Control Center › Applications. Réimporter l'IPA d'une app déjà installée la met à jour sans effacer ses données.")
+                Text(T("%@ app%@ dans Fichiers › Control Center › Applications. Réimporter l'IPA d'une app déjà installée la met à jour sans effacer ses données.", String(describing: store.apps.count), String(describing: store.apps.count > 1 ? "s" : "")))
             }
         }
     }
@@ -219,10 +219,10 @@ struct LiveContainerView: View {
     @ViewBuilder
     private var helpSection: some View {
         Section {
-            Text("L'app invitée s'exécute à la place de Control Center, avec son propre stockage. Pour revenir à Control Center, forcez sa fermeture dans le sélecteur d'apps puis rouvrez-le.")
+            Text(T("L'app invitée s'exécute à la place de Control Center, avec son propre stockage. Pour revenir à Control Center, forcez sa fermeture dans le sélecteur d'apps puis rouvrez-le."))
                 .font(.subheadline)
                 .foregroundStyle(KixouTheme.secondary)
-            Text("Les apps invitées tournent sans JIT, signées avec le certificat enregistré. Les apps 32 bits, chiffrées ou achetées sur l'App Store ne sont pas prises en charge.")
+            Text(T("Les apps invitées tournent sans JIT, signées avec le certificat enregistré. Les apps 32 bits, chiffrées ou achetées sur l'App Store ne sont pas prises en charge."))
                 .font(.subheadline)
                 .foregroundStyle(KixouTheme.secondary)
         } header: {
@@ -250,18 +250,18 @@ struct LiveContainerAppDetailView: View {
                 headerSection(app)
                 if !app.isSupported {
                     Section {
-                        SideMessageCard(text: "Cette app a besoin de JIT ou d'un émulateur 32 bits. Control Center ne les gère pas : elle ne peut pas être lancée.")
+                        SideMessageCard(text: T("Cette app a besoin de JIT ou d'un émulateur 32 bits. Control Center ne les gère pas : elle ne peut pas être lancée."))
                     }
                 }
                 actionsSection(app)
                 dangerSection
             } else {
-                Text("Cette app n'est plus installée.")
+                Text(T("Cette app n'est plus installée."))
                     .foregroundStyle(KixouTheme.secondary)
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle(app?.name ?? "App invitée")
+        .navigationTitle(app?.name ?? T("App invitée"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay {
             if let message = store.busyMessage {
@@ -277,20 +277,20 @@ struct LiveContainerAppDetailView: View {
             store.refresh()
             _ = store.ensureCertificateReady()
         }
-        .confirmationDialog("Réinitialiser les données de cette app ?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Réinitialiser", role: .destructive) {
+        .confirmationDialog(T("Réinitialiser les données de cette app ?"), isPresented: $confirmReset, titleVisibility: .visible) {
+            Button(T("Réinitialiser"), role: .destructive) {
                 store.resetData(appID: appID)
             }
         } message: {
-            Text("Documents, réglages et caches de l'app sont effacés. L'app reste installée.")
+            Text(T("Documents, réglages et caches de l'app sont effacés. L'app reste installée."))
         }
-        .confirmationDialog("Supprimer cette app invitée ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Supprimer", role: .destructive) {
+        .confirmationDialog(T("Supprimer cette app invitée ?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(T("Supprimer"), role: .destructive) {
                 store.removeApp(appID: appID)
                 dismiss()
             }
         } message: {
-            Text("L'app et ses données sont supprimées de Control Center.")
+            Text(T("L'app et ses données sont supprimées de Control Center."))
         }
         .alert(store.alertTitle, isPresented: alertBinding) {
             Button("OK", role: .cancel) {}
@@ -318,8 +318,8 @@ struct LiveContainerAppDetailView: View {
                         .textSelection(.enabled)
                 }
             }
-            LabeledContent("Dernier lancement") {
-                Text(app.lastLaunched?.formatted(date: .abbreviated, time: .shortened) ?? "Jamais")
+            LabeledContent(T("Dernier lancement")) {
+                Text(app.lastLaunched?.formatted(date: .abbreviated, time: .shortened) ?? T("Jamais"))
             }
             LabeledContent("Conteneur") {
                 Text(app.dataUUID ?? "—")
@@ -337,19 +337,19 @@ struct LiveContainerAppDetailView: View {
             Button {
                 store.launch(appID: app.id)
             } label: {
-                Label("Lancer", systemImage: "play.fill")
+                Label(T("Lancer"), systemImage: "play.fill")
             }
             .disabled(!app.isSupported || store.busyMessage != nil || !store.certificateState.isReady)
             Button {
                 updating = true
             } label: {
-                Label("Mettre à jour avec un IPA…", systemImage: "arrow.triangle.2.circlepath")
+                Label(T("Mettre à jour avec un IPA…"), systemImage: "arrow.triangle.2.circlepath")
             }
             .disabled(store.busyMessage != nil || !store.certificateState.isReady)
             Button {
                 store.resignApp(appID: app.id)
             } label: {
-                Label("Ré-signer", systemImage: "signature")
+                Label(T("Ré-signer"), systemImage: "signature")
             }
             .disabled(store.busyMessage != nil || !store.certificateState.isReady)
         } header: {
@@ -361,29 +361,29 @@ struct LiveContainerAppDetailView: View {
 
     private var dangerSection: some View {
         Section {
-            Button("Réinitialiser les données", role: .destructive) {
+            Button(T("Réinitialiser les données"), role: .destructive) {
                 confirmReset = true
             }
             .disabled(store.busyMessage != nil)
-            Button("Supprimer l'app", role: .destructive) {
+            Button(T("Supprimer l'app"), role: .destructive) {
                 confirmDelete = true
             }
             .disabled(store.busyMessage != nil)
         } header: {
-            Text("Données et suppression")
+            Text(T("Données et suppression"))
         }
     }
 
     /// Explication des actions et de l'état du certificat.
     private var actionsHint: String {
-        let updateHint = "« Mettre à jour avec un IPA… » installe une nouvelle version de la même app (même identifiant) sans effacer ses données ni ses réglages ; l'ancienne version est remise en place si la mise à jour échoue."
+        let updateHint = T("« Mettre à jour avec un IPA… » installe une nouvelle version de la même app (même identifiant) sans effacer ses données ni ses réglages ; l'ancienne version est remise en place si la mise à jour échoue.")
         switch store.certificateState {
         case .ready:
-            return "L'app est signée avec le certificat enregistré quand sa signature n'est plus valide. " + updateHint
+            return T("L'app est signée avec le certificat enregistré quand sa signature n'est plus valide. ") + updateHint
         case .missing:
-            return "Enregistrez un certificat dans la section Certificat pour lancer, mettre à jour ou ré-signer une app."
+            return T("Enregistrez un certificat dans la section Certificat pour lancer, mettre à jour ou ré-signer une app.")
         case .mismatch(let team, let expected):
-            return "Le certificat enregistré (équipe \(team)) n'a pas la même équipe que Control Center (\(expected))."
+            return T("Le certificat enregistré (équipe %@) n'a pas la même équipe que Control Center (%@).", String(describing: team), String(describing: expected))
         }
     }
 }
@@ -423,7 +423,7 @@ struct LiveContainerAppRow: View {
                 Text(app.name)
                     .foregroundStyle(KixouTheme.text)
                     .lineLimit(1)
-                Text(app.isSupported ? "v\(app.version)" : "JIT ou 32 bits requis")
+                Text(app.isSupported ? "v\(app.version)" : T("JIT ou 32 bits requis"))
                     .font(.caption)
                     .foregroundStyle(app.isSupported ? KixouTheme.secondary : KixouTheme.orange)
                     .lineLimit(1)
@@ -443,11 +443,11 @@ struct BuiltInSideStoreAccountStatusRows: View {
     @ObservedObject private var accounts = AccountStore.shared
 
     var body: some View {
-        LabeledContent("Compte dans SideStore", value: status.current.email ?? "Aucun")
-        LabeledContent("Session Apple", value: status.current.hasSession ? "Connectée" : "Non connectée")
+        LabeledContent(T("Compte dans SideStore"), value: status.current.email ?? T("Aucun"))
+        LabeledContent(T("Session Apple"), value: status.current.hasSession ? T("Connectée") : T("Non connectée"))
         if let manual = status.snapshot.manual {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Choix manuel dans SideStore")
+                Text(T("Choix manuel dans SideStore"))
                     .foregroundStyle(KixouTheme.orange)
                 Text(manual.summary)
                     .font(.caption)
@@ -460,7 +460,7 @@ struct BuiltInSideStoreAccountStatusRows: View {
                 LiveContainerStore.shared.returnBuiltInSideStoreToControlCenterAccount()
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Revenir au compte de Control Center", systemImage: "arrow.uturn.backward")
+                    Label(T("Revenir au compte de Control Center"), systemImage: "arrow.uturn.backward")
                     if !accounts.activeAppleID.isEmpty {
                         Text(accounts.activeAppleID)
                             .font(.caption)
@@ -470,14 +470,14 @@ struct BuiltInSideStoreAccountStatusRows: View {
             }
             .disabled(accounts.active == nil || accounts.activePassword.isEmpty)
             if accounts.active == nil || accounts.activePassword.isEmpty {
-                Text("Ajoutez d'abord un compte Apple avec son mot de passe dans Réglages › Compte pour revenir à celui de Control Center.")
+                Text(T("Ajoutez d'abord un compte Apple avec son mot de passe dans Réglages › Compte pour revenir à celui de Control Center."))
                     .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
             }
         }
         if let handoff = status.snapshot.handoff {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dernier transfert")
+                Text(T("Dernier transfert"))
                     .foregroundStyle(KixouTheme.text)
                 Text(handoff.summary)
                     .font(.caption)
@@ -493,7 +493,7 @@ struct BuiltInSideStoreAccountStatusRows: View {
         // enregistré les jetons.
         if let signIn = status.snapshot.signIn, signIn.succeeded || !status.current.hasSession {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Connexion automatique : \(signIn.summary.lowercased())")
+                Text(T("Connexion automatique : %@", String(describing: signIn.summary.lowercased())))
                     .foregroundStyle(signIn.succeeded ? KixouTheme.green : KixouTheme.red)
                 if let message = signIn.message {
                     Text(message)

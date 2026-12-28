@@ -36,7 +36,7 @@ struct PowerView: View {
             watchdogSection
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Puissance")
+        .navigationTitle(T("Puissance"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -81,33 +81,33 @@ struct PowerView: View {
     // MARK: - Énergie & mesures
 
     private var energyLinksSection: some View {
-        Section("Énergie & mesures") {
+        Section(T("Énergie & mesures")) {
             NavigationLink {
                 EnergyView()
             } label: {
-                Label("Énergie", systemImage: "chart.bar.fill")
+                Label(T("Énergie"), systemImage: "chart.bar.fill")
             }
             NavigationLink {
                 PowerMeterView()
             } label: {
-                Label("Prise connectée", systemImage: "powerplug")
+                Label(T("Prise connectée"), systemImage: "powerplug")
             }
             NavigationLink {
                 TargetPowerView()
             } label: {
-                Label("Cible de puissance", systemImage: "target")
+                Label(T("Cible de puissance"), systemImage: "target")
             }
             NavigationLink {
                 AppEnergyView()
             } label: {
-                Label("Énergie par app", systemImage: "chart.bar.xaxis")
+                Label(T("Énergie par app"), systemImage: "chart.bar.xaxis")
             }
         }
     }
 
     private var profileLabel: String {
         switch api.profile {
-        case "SUPREME_ECO": return "SUPRÊME"
+        case "SUPREME_ECO": return T("SUPRÊME")
         case "ULTRA_ECO": return "ULTRA-ECO"
         case "LIGHT_ECO": return "LIGHT-ECO"
         default: return "STOCK"
@@ -118,56 +118,56 @@ struct PowerView: View {
 
     private var metricsSection: some View {
         Section {
-            MetricRow(label: "Profil actif", value: profileLabel, tone: .cyan)
-            MetricRow(label: "Puissance murale",
+            MetricRow(label: T("Profil actif"), value: profileLabel, tone: .cyan)
+            MetricRow(label: T("Puissance murale"),
                       value: Fmt.watts(power?.totalWallWatts, digits: 1))
             MetricRow(label: "CPU package",
                       value: Fmt.watts(power?.cpuPackageWatts, digits: 1))
-            MetricRow(label: "Vcore · température",
+            MetricRow(label: T("Vcore · température"),
                       value: "\(Fmt.number(cpu?.vcoreVolts, digits: 2)) V · \(Fmt.celsius(cpu?.packageTempC))")
             MetricRow(label: "GPU board",
                       value: Fmt.watts(power?.gpuBoardWatts, digits: 1))
-            MetricRow(label: "P-state · horloges",
+            MetricRow(label: T("P-state · horloges"),
                       value: "\(gpu?.pstate ?? "P8") · \(Fmt.int(gpu?.coreClockMhz))/\(Fmt.int(gpu?.memoryClockMhz)) MHz")
-            MetricRow(label: "Threads en veille",
+            MetricRow(label: T("Threads en veille"),
                       value: "\(cpu?.parkedThreadsCount ?? 22) / 24")
         } header: {
-            Text("Relevé")
+            Text(T("Relevé"))
         } footer: {
-            Text("Le profil actif se change dans Console.")
+            Text(T("Le profil actif se change dans Console."))
         }
     }
 
     // MARK: - Limites
 
     private var limitsSection: some View {
-        Section("Limites matérielles") {
+        Section(T("Limites matérielles")) {
             SliderRow(title: "Power limit GPU",
                       valueLabel: "\(Int(gpuWatts)) W",
                       value: $gpuWatts,
                       range: gpuMin...gpuMax,
                       step: 5,
                       tint: KixouTheme.accent)
-            SliderRow(title: "CPU max",
+            SliderRow(title: T("CPU max"),
                       valueLabel: "\(Int(cpuPercent)) %",
                       value: $cpuPercent,
                       range: 5...100,
                       step: 5,
                       tint: KixouTheme.accent)
             ToggleRow(title: "CPU Boost",
-                      subtitle: "Désactiver réduit les pics de consommation",
-                      badge: cpuBoost ? "Activé" : "Désactivé",
+                      subtitle: T("Désactiver réduit les pics de consommation"),
+                      badge: cpuBoost ? T("Activé") : T("Désactivé"),
                       badgeTone: cpuBoost ? .green : .neutral,
                       isOn: $cpuBoost)
             HStack(spacing: 10) {
-                ActionButton(title: "Appliquer", icon: "checkmark") {
+                ActionButton(title: T("Appliquer"), icon: "checkmark") {
                     Task {
                         await api.setGpuLimit(gpuWatts)
                         await api.setCpuLimit(percent: cpuPercent, boost: cpuBoost)
                         applyLimits()
                     }
                 }
-                ActionButton(title: "Réinitialiser", icon: "arrow.uturn.backward", filled: false) {
+                ActionButton(title: T("Réinitialiser"), icon: "arrow.uturn.backward", filled: false) {
                     Task {
                         await api.resetLimits()
                         applyLimits()
@@ -190,7 +190,7 @@ struct PowerView: View {
     }
 
     private var temperaturesSection: some View {
-        Section("Températures") {
+        Section(T("Températures")) {
             chart(series: [
                 ("CPU", api.cpuTempHistory, KixouTheme.accent),
                 ("GPU", api.gpuTempHistory, KixouTheme.accentSecondary),
@@ -200,7 +200,7 @@ struct PowerView: View {
     }
 
     private var hotspotSection: some View {
-        Section("Débit hotspot") {
+        Section(T("Débit hotspot")) {
             chart(series: [
                 ("Descendant", api.netRxHistory, KixouTheme.accent),
                 ("Montant", api.netTxHistory, KixouTheme.accentSecondary)
@@ -232,7 +232,7 @@ struct PowerView: View {
                     ForEach(series[index].1) { point in
                         LineMark(
                             x: .value("Temps", point.date),
-                            y: .value("Valeur", point.value)
+                            y: .value(T("Valeur"), point.value)
                         )
                         .foregroundStyle(series[index].2)
                         .lineStyle(StrokeStyle(lineWidth: index == 0 ? 1.8 : 1.2,
@@ -264,19 +264,19 @@ struct PowerView: View {
         let threads = displayThreads
         let parked = threads.filter { $0.isParked ?? true }.count
         return Section {
-            Text("CCD 0 — cœurs 0 à 5")
+            Text(T("CCD 0 — cœurs 0 à 5"))
                 .font(.caption)
                 .foregroundStyle(KixouTheme.secondary)
             threadGrid(Array(threads.prefix(12)))
-            Text("CCD 1 — cœurs 6 à 11")
+            Text(T("CCD 1 — cœurs 6 à 11"))
                 .font(.caption)
                 .foregroundStyle(KixouTheme.secondary)
                 .padding(.top, 4)
             threadGrid(Array(threads.dropFirst(12)))
         } header: {
-            Text("Matrice silicon")
+            Text(T("Matrice silicon"))
         } footer: {
-            Text("\(threads.count - parked) threads actifs · \(parked) en C6")
+            Text(T("%@ threads actifs · %@ en C6", String(describing: threads.count - parked), String(describing: parked)))
         }
     }
 
@@ -325,34 +325,34 @@ struct PowerView: View {
                     .foregroundStyle(level == "critical" ? KixouTheme.red : KixouTheme.orange)
             }
 
-            SliderRow(title: "Seuil d'alerte",
+            SliderRow(title: T("Seuil d'alerte"),
                       valueLabel: "\(Int(warnTemp)) / \(Int(warnTemp + 2)) °C",
                       value: $warnTemp, range: 55...85, step: 1, tint: KixouTheme.orange)
-            SliderRow(title: "Clamp critique",
+            SliderRow(title: T("Clamp critique"),
                       valueLabel: "\(Int(critTemp)) / \(Int(critTemp + 2)) °C",
                       value: $critTemp, range: 65...90, step: 1, tint: KixouTheme.orange)
-            SliderRow(title: "Arrêt d'urgence",
+            SliderRow(title: T("Arrêt d'urgence"),
                       valueLabel: "\(Int(shutdownTemp)) / \(Int(shutdownTemp - 2)) °C",
                       value: $shutdownTemp, range: 75...95, step: 1, tint: KixouTheme.red)
-            ToggleRow(title: "Auto-kill des tâches runaway",
-                      subtitle: "Plus de 80 % CPU pendant 30 s",
-                      badge: autoKill ? "Activé" : "Désactivé",
+            ToggleRow(title: T("Auto-kill des tâches runaway"),
+                      subtitle: T("Plus de 80 % CPU pendant 30 s"),
+                      badge: autoKill ? T("Activé") : T("Désactivé"),
                       badgeTone: autoKill ? .red : .neutral,
                       isOn: $autoKill, danger: true)
             HStack(spacing: 10) {
-                ActionButton(title: "Enregistrer", icon: "checkmark") {
+                ActionButton(title: T("Enregistrer"), icon: "checkmark") {
                     Task {
                         await api.saveWatchdog(warn: warnTemp, crit: critTemp, shutdown: shutdownTemp, autoKill: autoKill)
                         applyWatchdog()
                     }
                 }
-                ActionButton(title: "Vider le log", icon: "trash", filled: false) {
+                ActionButton(title: T("Vider le log"), icon: "trash", filled: false) {
                     Task { await api.clearWatchdogLog() }
                 }
             }
 
             if api.watchdog.recentEvents.isEmpty {
-                EmptyStateRow(text: "Aucun incident thermique détecté")
+                EmptyStateRow(text: T("Aucun incident thermique détecté"))
             } else {
                 ForEach(api.watchdog.recentEvents.prefix(8)) { event in
                     HStack(alignment: .top, spacing: 10) {
@@ -368,9 +368,9 @@ struct PowerView: View {
                 }
             }
         } header: {
-            Text("Protection thermique")
+            Text(T("Protection thermique"))
         } footer: {
-            Text(level == "critical" ? "Alerte critique" : (level == "warning" ? "Alerte" : "Surveillance active"))
+            Text(level == "critical" ? T("Alerte critique") : (level == "warning" ? T("Alerte") : T("Surveillance active")))
         }
     }
 }

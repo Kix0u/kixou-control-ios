@@ -19,7 +19,7 @@ struct KixouQRCodeView: View {
                 .background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         } else {
-            Text("QR indisponible")
+            Text(T("QR indisponible"))
                 .foregroundStyle(.secondary)
         }
     }

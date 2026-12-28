@@ -10,13 +10,13 @@ struct GestaltBackupsView: View {
 
     private func reasonLabel(_ reason: String) -> String {
         switch reason {
-        case "Initial backup": return "Sauvegarde initiale"
-        case "Manual backup": return "Sauvegarde manuelle"
-        case "Before applying": return "Avant application"
-        case "Before restoring": return "Avant restauration"
-        case "Before editing": return "Avant édition"
-        case "Verified import": return "Import vérifié"
-        case "Original values snapshot": return "Instantané des valeurs d'origine"
+        case "Initial backup": return T("Sauvegarde initiale")
+        case "Manual backup": return T("Sauvegarde manuelle")
+        case "Before applying": return T("Avant application")
+        case "Before restoring": return T("Avant restauration")
+        case "Before editing": return T("Avant édition")
+        case "Verified import": return T("Import vérifié")
+        case "Original values snapshot": return T("Instantané des valeurs d'origine")
         default: return reason
         }
     }
@@ -27,7 +27,7 @@ struct GestaltBackupsView: View {
             if gestalt.isLocalDocument { localHardwareSection }
             if gestalt.backups.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune sauvegarde pour le moment.")
+                    EmptyStateRow(text: T("Aucune sauvegarde pour le moment."))
                 }
             } else {
                 ForEach(gestalt.backups) { record in
@@ -35,82 +35,82 @@ struct GestaltBackupsView: View {
                 }
             }
         }
-        .navigationTitle("Sauvegardes")
+        .navigationTitle(T("Sauvegardes"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $exportItem) { item in
             ShareSheet(items: [item.url])
                 .presentationDetents([.medium, .large])
         }
         .kitAlert("MobileGestalt", message: $gestalt.message)
-        .alert("Restaurer cette sauvegarde ?", isPresented: Binding(
+        .alert(T("Restaurer cette sauvegarde ?"), isPresented: Binding(
             get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingRestore = nil }
-            Button("Restaurer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingRestore = nil }
+            Button(T("Restaurer"), role: .destructive) {
                 if let record = pendingRestore { Task { await gestalt.restore(record) } }
                 pendingRestore = nil
             }
         } message: {
-            Text("L'état actuel de l'appareil est sauvegardé d'abord, puis le plist est écrit et relu pour vérification. La disposition du cache doit correspondre.")
+            Text(T("L'état actuel de l'appareil est sauvegardé d'abord, puis le plist est écrit et relu pour vérification. La disposition du cache doit correspondre."))
         }
-        .alert("Supprimer cette sauvegarde ?", isPresented: Binding(
+        .alert(T("Supprimer cette sauvegarde ?"), isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingDelete = nil }
-            Button("Supprimer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingDelete = nil }
+            Button(T("Supprimer"), role: .destructive) {
                 if let record = pendingDelete { Task { await gestalt.deleteBackup(record) } }
                 pendingDelete = nil
             }
         } message: {
-            Text("La sauvegarde locale est supprimée définitivement. Aucun fichier de l'appareil n'est modifié.")
+            Text(T("La sauvegarde locale est supprimée définitivement. Aucun fichier de l'appareil n'est modifié."))
         }
-        .alert("Restaurer l'identité matérielle ?", isPresented: Binding(
+        .alert(T("Restaurer l'identité matérielle ?"), isPresented: Binding(
             get: { pendingHardware != nil }, set: { if !$0 { pendingHardware = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingHardware = nil }
-            Button("Restaurer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingHardware = nil }
+            Button(T("Restaurer"), role: .destructive) {
                 if let record = pendingHardware { Task { await gestalt.restoreHardwareIdentity(from: record) } }
                 pendingHardware = nil
             }
         } message: {
-            Text("Seuls le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde sont restaurés. Les réglages IA et région sont conservés. Redémarrez puis testez Face ID et la dictée.")
+            Text(T("Seuls le type de produit, la carte, le CPU et le numéro de modèle d'origine de cette sauvegarde sont restaurés. Les réglages IA et région sont conservés. Redémarrez puis testez Face ID et la dictée."))
         }
-        .alert("Restaurer l'identité matérielle depuis ce plist local ?", isPresented: $showLocalHardwareConfirm) {
-            Button("Annuler", role: .cancel) {}
-            Button("Restaurer", role: .destructive) {
+        .alert(T("Restaurer l'identité matérielle depuis ce plist local ?"), isPresented: $showLocalHardwareConfirm) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Restaurer"), role: .destructive) {
                 Task { await gestalt.restoreHardwareIdentityFromLocal() }
             }
         } message: {
-            Text("Le plist local doit contenir l'identité matérielle réelle de cet appareil (type de produit, carte, CPU, numéro de modèle). Seuls ces quatre champs sont réécrits ; IA, Siri et région sont conservés. Redémarrez ensuite.")
+            Text(T("Le plist local doit contenir l'identité matérielle réelle de cet appareil (type de produit, carte, CPU, numéro de modèle). Seuls ces quatre champs sont réécrits ; IA, Siri et région sont conservés. Redémarrez ensuite."))
         }
     }
 
     private var topSection: some View {
         Section {
-            Text("Chaque écriture crée une sauvegarde complète vérifiée dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations.")
+            Text(T("Chaque écriture crée une sauvegarde complète vérifiée dans Application Support/KixouTweaks/Backups. Les valeurs d'origine des champs modifiés sont aussi conservées séparément pour les restaurations."))
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await gestalt.backup() }
             } label: {
-                Label("Créer une sauvegarde", systemImage: "plus.circle")
+                Label(T("Créer une sauvegarde"), systemImage: "plus.circle")
             }
             .disabled(!gestalt.hasDocument || gestalt.isBusy)
             Button {
                 Task { await gestalt.reloadBackups() }
             } label: {
-                Label("Rafraîchir", systemImage: "arrow.clockwise")
+                Label(T("Rafraîchir"), systemImage: "arrow.clockwise")
             }
             if gestalt.changeCount > 0 {
-                KITNotice(text: "Des modifications sont en attente. Appliquez-les ou annulez-les avant de restaurer.", tone: .orange)
+                KITNotice(text: T("Des modifications sont en attente. Appliquez-les ou annulez-les avant de restaurer."), tone: .orange)
             }
             if !gestalt.hasDocument {
-                KITNotice(text: "Lisez d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil.", tone: .yellow, icon: "info.circle.fill")
+                KITNotice(text: T("Lisez d'abord le MobileGestalt de l'appareil dans Préréglages pour restaurer une sauvegarde sur l'appareil."), tone: .yellow, icon: "info.circle.fill")
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Sauvegardes MobileGestalt")
+                Text(T("Sauvegardes MobileGestalt"))
                 Text("\(gestalt.backups.count)")
                     .foregroundStyle(KixouTheme.secondary)
             }
@@ -122,19 +122,19 @@ struct GestaltBackupsView: View {
             Button {
                 showLocalHardwareConfirm = true
             } label: {
-                Label("Restaurer l'identité matérielle", systemImage: "arrow.uturn.backward")
+                Label(T("Restaurer l'identité matérielle"), systemImage: "arrow.uturn.backward")
             }
             .disabled(gestalt.changeCount > 0 || gestalt.isBusy || !gestalt.deviceAccessible)
         } header: {
-            Text("Identité matérielle (plist local)")
+            Text(T("Identité matérielle (plist local)"))
         }
     }
 
     private func backupSection(_ record: BackupRecord) -> some View {
         Section {
             KITInfoRow(label: "Date", value: KITFormat.date(record.date))
-            KITInfoRow(label: "Taille", value: KITFormat.bytes(record.byteCount))
-            KITInfoRow(label: "Intégrité", value: record.sha256 != nil ? "SHA-256 vérifiée" : "ancienne sauvegarde")
+            KITInfoRow(label: T("Taille"), value: KITFormat.bytes(record.byteCount))
+            KITInfoRow(label: T("Intégrité"), value: record.sha256 != nil ? T("SHA-256 vérifiée") : T("ancienne sauvegarde"))
             Text(record.filename)
                 .font(.system(.caption, design: .monospaced))
                 .foregroundStyle(KixouTheme.secondary)
@@ -142,14 +142,14 @@ struct GestaltBackupsView: View {
             Button {
                 pendingRestore = record
             } label: {
-                Label("Restaurer", systemImage: "arrow.uturn.backward")
+                Label(T("Restaurer"), systemImage: "arrow.uturn.backward")
             }
             .disabled(gestalt.changeCount > 0 || !gestalt.hasDocument || gestalt.isBusy
                       || (gestalt.sourceIsDevice && record.source != .device))
             Button {
                 Task { await gestalt.openBackup(record) }
             } label: {
-                Label("Ouvrir en local", systemImage: "doc")
+                Label(T("Ouvrir en local"), systemImage: "doc")
             }
             .disabled(gestalt.changeCount > 0 || gestalt.isBusy)
             Button {
@@ -157,23 +157,23 @@ struct GestaltBackupsView: View {
                     if let item = await gestalt.exportBackup(record) { exportItem = item }
                 }
             } label: {
-                Label("Exporter", systemImage: "square.and.arrow.up")
+                Label(T("Exporter"), systemImage: "square.and.arrow.up")
             }
             Button(role: .destructive) {
                 pendingDelete = record
             } label: {
-                Label("Supprimer", systemImage: "trash")
+                Label(T("Supprimer"), systemImage: "trash")
             }
             if record.source == .device && record.sha256 != nil {
                 Divider()
-                Text("Identité matérielle d'origine (4 champs).")
+                Text(T("Identité matérielle d'origine (4 champs)."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     pendingHardware = record
                 } label: {
-                    Label("Restaurer l'identité matérielle", systemImage: "cpu")
+                    Label(T("Restaurer l'identité matérielle"), systemImage: "cpu")
                 }
                 .disabled(gestalt.changeCount > 0 || !gestalt.sourceIsDevice || gestalt.isBusy)
             }
@@ -181,7 +181,7 @@ struct GestaltBackupsView: View {
             HStack(spacing: 6) {
                 Text(reasonLabel(record.reason))
                 Spacer(minLength: 4)
-                TechBadge(text: record.source == .device ? "APPAREIL" : "LOCAL",
+                TechBadge(text: record.source == .device ? T("APPAREIL") : "LOCAL",
                           tone: record.source == .device ? .green : .yellow)
             }
         }

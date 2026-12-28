@@ -18,19 +18,19 @@ struct ConfigTweaksView: View {
                 actionsSection
             }
             Section {
-                Text("Les réglages sont écrits dans SharedDeviceConfiguration.plist (LockScreenFootnote) et CloudConfigurationDetails.plist (IsSupervised, OrganizationName) du groupe système configurationprofiles.")
+                Text(T("Les réglages sont écrits dans SharedDeviceConfiguration.plist (LockScreenFootnote) et CloudConfigurationDetails.plist (IsSupervised, OrganizationName) du groupe système configurationprofiles."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .navigationTitle("Écran verrouillé et supervision")
+        .navigationTitle(T("Écran verrouillé et supervision"))
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
-        .kitAlert("Écran verrouillé et supervision", message: $config.message)
-        .alert("Réinitialiser la configuration ?", isPresented: $pendingReset) {
-            Button("Annuler", role: .cancel) {}
-            Button("Réinitialiser", role: .destructive) {
+        .kitAlert(T("Écran verrouillé et supervision"), message: $config.message)
+        .alert(T("Réinitialiser la configuration ?"), isPresented: $pendingReset) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Réinitialiser"), role: .destructive) {
                 Task {
                     await config.reset()
                     if config.shouldRespring && autoRespring {
@@ -40,7 +40,7 @@ struct ConfigTweaksView: View {
                 }
             }
         } message: {
-            Text("La note d'écran verrouillé est supprimée et l'appareil n'est plus supervisé (IsSupervised = false, OrganizationName retiré).")
+            Text(T("La note d'écran verrouillé est supprimée et l'appareil n'est plus supervisé (IsSupervised = false, OrganizationName retiré)."))
         }
         .task {
             if !config.loaded && !config.isBusy { await config.load() }
@@ -72,42 +72,42 @@ struct ConfigTweaksView: View {
                 }
                 .frame(height: 160)
                 TechBadge(text: config.supervised
-                          ? (config.organizationName.isEmpty ? "SUPERVISÉ" : "SUPERVISÉ · \(config.organizationName)")
-                          : "NON SUPERVISÉ",
+                          ? (config.organizationName.isEmpty ? T("SUPERVISÉ") : T("SUPERVISÉ · %@", String(describing: config.organizationName)))
+                          : T("NON SUPERVISÉ"),
                           tone: config.supervised ? .orange : .neutral)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         } header: {
-            Text("Aperçu écran verrouillé")
+            Text(T("Aperçu écran verrouillé"))
         }
     }
 
     private var accessSection: some View {
         Section {
-            Text(config.message ?? "Accès refusé au dossier ConfigurationProfiles.")
+            Text(config.message ?? T("Accès refusé au dossier ConfigurationProfiles."))
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await config.load() }
             } label: {
-                Label("Réessayer la lecture", systemImage: "arrow.clockwise")
+                Label(T("Réessayer la lecture"), systemImage: "arrow.clockwise")
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Accès refusé")
+                Text(T("Accès refusé"))
                 Spacer(minLength: 4)
-                TechBadge(text: "ERREUR", tone: .red)
+                TechBadge(text: T("ERREUR"), tone: .red)
             }
         }
     }
 
     private var formSection: some View {
         Section {
-            TextField("Ex. Votre nom ou un message court", text: $config.footnote)
+            TextField(T("Ex. Votre nom ou un message court"), text: $config.footnote)
             HStack {
-                Text("Une seule ligne, 256 caractères maximum.")
+                Text(T("Une seule ligne, 256 caractères maximum."))
                     .font(.caption)
                     .foregroundStyle(KixouTheme.secondary)
                 Spacer()
@@ -116,23 +116,23 @@ struct ConfigTweaksView: View {
                     .foregroundStyle(config.footnote.count > 256 ? KixouTheme.red : KixouTheme.secondary)
             }
             ToggleRow(
-                title: "Activer la supervision",
-                subtitle: "Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilisez pas cette option si l'appareil est déjà configuré MDM.",
-                badge: "PRUDENCE",
+                title: T("Activer la supervision"),
+                subtitle: T("Déclare l'appareil comme supervisé (IsSupervised = true) avec un nom d'organisation. N'utilisez pas cette option si l'appareil est déjà configuré MDM."),
+                badge: T("PRUDENCE"),
                 badgeTone: .red,
                 isOn: $config.supervised,
                 danger: true
             )
             if config.supervised {
-                KITNotice(text: "Un écran de configuration peut apparaître après le respring. Utilisez cette option à vos risques.", tone: .red, icon: "exclamationmark.octagon.fill")
-                TextField("Nom de l'organisation", text: $config.organizationName)
+                KITNotice(text: T("Un écran de configuration peut apparaître après le respring. Utilisez cette option à vos risques."), tone: .red, icon: "exclamationmark.octagon.fill")
+                TextField(T("Nom de l'organisation"), text: $config.organizationName)
             }
         } header: {
             HStack(spacing: 6) {
                 Text("Personnalisation")
                 if config.loaded {
                     Spacer(minLength: 4)
-                    TechBadge(text: "CHARGÉ", tone: .green)
+                    TechBadge(text: T("CHARGÉ"), tone: .green)
                 }
             }
         }
@@ -140,8 +140,8 @@ struct ConfigTweaksView: View {
 
     private var actionsSection: some View {
         Section {
-            ToggleRow(title: "Respring automatique après application",
-                      subtitle: "Ouvrez NeoSpring dès que l'écriture réussit.",
+            ToggleRow(title: T("Respring automatique après application"),
+                      subtitle: T("Ouvrez NeoSpring dès que l'écriture réussit."),
                       isOn: $autoRespring)
             Button {
                 KixouHaptics.tap()
@@ -153,7 +153,7 @@ struct ConfigTweaksView: View {
                     }
                 }
             } label: {
-                Label(config.isBusy ? "Traitement…" : "Appliquer la configuration", systemImage: "checkmark.circle.fill")
+                Label(config.isBusy ? T("Traitement…") : T("Appliquer la configuration"), systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -164,35 +164,35 @@ struct ConfigTweaksView: View {
                     config.shouldRespring = false
                     showRespring = true
                 } label: {
-                    Label("Respring maintenant", systemImage: "arrow.clockwise")
+                    Label(T("Respring maintenant"), systemImage: "arrow.clockwise")
                 }
             }
             Button {
                 Task { await config.load() }
             } label: {
-                Label("Relire", systemImage: "arrow.clockwise")
+                Label(T("Relire"), systemImage: "arrow.clockwise")
             }
             .disabled(config.isBusy)
             Button(role: .destructive) {
                 pendingReset = true
             } label: {
-                Label("Réinitialiser la configuration", systemImage: "arrow.uturn.backward")
+                Label(T("Réinitialiser la configuration"), systemImage: "arrow.uturn.backward")
             }
             .disabled(config.isBusy || !config.loaded)
             if config.isBusy {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Traitement…")
+                    Text(T("Traitement…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Appliquer")
+                Text(T("Appliquer"))
                 if config.shouldRespring {
                     Spacer(minLength: 4)
-                    TechBadge(text: "RESPRING CONSEILLÉ", tone: .orange)
+                    TechBadge(text: T("RESPRING CONSEILLÉ"), tone: .orange)
                 }
             }
         }

@@ -34,20 +34,20 @@ final class ConfigTweaksStore: ObservableObject {
             let fm = FileManager.default
             _ = KITAccess.shared.grant(profiles)
             guard KITAccess.shared.grant(profiles) || fm.isReadableFile(atPath: profiles) else {
-                return .failure(KITFailure("Accès refusé au dossier ConfigurationProfiles. Vérifiez la version d'iOS et la signature de l'App Group."))
+                return .failure(KITFailure(T("Accès refusé au dossier ConfigurationProfiles. Vérifiez la version d'iOS et la signature de l'App Group.")))
             }
             var footnote = ""
             var supervised = false
             var organization = ""
             if let data = fm.contents(atPath: shared) {
                 guard let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
-                    return .failure(KITFailure("Le fichier SharedDeviceConfiguration.plist est illisible."))
+                    return .failure(KITFailure(T("Le fichier SharedDeviceConfiguration.plist est illisible.")))
                 }
                 footnote = dict["LockScreenFootnote"] as? String ?? ""
             }
             if let data = fm.contents(atPath: cloud) {
                 guard let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
-                    return .failure(KITFailure("Le fichier CloudConfigurationDetails.plist est illisible."))
+                    return .failure(KITFailure(T("Le fichier CloudConfigurationDetails.plist est illisible.")))
                 }
                 supervised = dict["IsSupervised"] as? Bool ?? false
                 organization = dict["OrganizationName"] as? String ?? ""
@@ -61,12 +61,12 @@ final class ConfigTweaksStore: ObservableObject {
             organizationName = values.2
             accessDenied = false
             loaded = true
-            TweakLogStore.shared.log("[config] configuration lue (footnote=\(values.0.isEmpty ? "vide" : "définie"), supervision=\(values.1))")
+            TweakLogStore.shared.log(T("[config] configuration lue (footnote=%@, supervision=%@)", String(describing: values.0.isEmpty ? T("vide") : T("définie")), String(describing: values.1)))
         case .failure(let error):
             accessDenied = true
             loaded = false
             message = error.localizedDescription
-            TweakLogStore.shared.log("[config] lecture échouée : \(error.localizedDescription)")
+            TweakLogStore.shared.log(T("[config] lecture échouée : %@", String(describing: error.localizedDescription)))
         }
     }
 
@@ -74,7 +74,7 @@ final class ConfigTweaksStore: ObservableObject {
     func apply() async {
         guard !isBusy else { return }
         guard footnote.count <= 256, !footnote.contains(where: { $0.isNewline }) else {
-            message = "Utilisez une seule ligne de 256 caractères maximum pour la note d'écran verrouillé."
+            message = T("Utilisez une seule ligne de 256 caractères maximum pour la note d'écran verrouillé.")
             return
         }
         isBusy = true
@@ -89,7 +89,7 @@ final class ConfigTweaksStore: ObservableObject {
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
             guard KITAccess.shared.grant(profiles) || fm.isWritableFile(atPath: profiles) else {
-                return .failure(KITFailure("Accès refusé au dossier ConfigurationProfiles."))
+                return .failure(KITFailure(T("Accès refusé au dossier ConfigurationProfiles.")))
             }
             do {
                 // Footnote file (only created when a footnote is set or the file already exists).
@@ -98,7 +98,7 @@ final class ConfigTweaksStore: ObservableObject {
                     var footnoteDict: [String: Any] = [:]
                     if let data = fm.contents(atPath: shared) {
                         guard let existing = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
-                            throw KITFailure("Le fichier SharedDeviceConfiguration.plist est illisible.")
+                            throw KITFailure(T("Le fichier SharedDeviceConfiguration.plist est illisible."))
                         }
                         footnoteDict = existing
                     }
@@ -110,7 +110,7 @@ final class ConfigTweaksStore: ObservableObject {
                 var cloudDict: [String: Any] = [:]
                 if let data = fm.contents(atPath: cloud) {
                     guard let existing = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
-                        throw KITFailure("Le fichier CloudConfigurationDetails.plist est illisible.")
+                        throw KITFailure(T("Le fichier CloudConfigurationDetails.plist est illisible."))
                     }
                     cloudDict = existing
                 }
@@ -128,18 +128,18 @@ final class ConfigTweaksStore: ObservableObject {
                    (dict["IsSupervised"] as? Bool ?? false) == isSupervised {
                     return .success(true)
                 }
-                return .failure(KITFailure("La vérification après écriture a échoué."))
+                return .failure(KITFailure(T("La vérification après écriture a échoué.")))
             } catch { return .failure(error) }
         }.value
         switch result {
         case .success:
             KixouHaptics.success()
             shouldRespring = true
-            message = "Réglages de configuration appliqués. Si rien ne change, faites un respring ou redémarrez."
-            TweakLogStore.shared.log("[config] réglages appliqués (footnote=\(text.isEmpty ? "vide" : "définie"), supervision=\(isSupervised))")
+            message = T("Réglages de configuration appliqués. Si rien ne change, faites un respring ou redémarrez.")
+            TweakLogStore.shared.log(T("[config] réglages appliqués (footnote=%@, supervision=%@)", String(describing: text.isEmpty ? T("vide") : T("définie")), String(describing: isSupervised)))
         case .failure(let error):
-            message = "Échec de l'application : \(error.localizedDescription)"
-            TweakLogStore.shared.log("[config] échec : \(error.localizedDescription)")
+            message = T("Échec de l'application : %@", String(describing: error.localizedDescription))
+            TweakLogStore.shared.log(T("[config] échec : %@", String(describing: error.localizedDescription)))
         }
     }
 
@@ -155,7 +155,7 @@ final class ConfigTweaksStore: ObservableObject {
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
             guard KITAccess.shared.grant(profiles) || fm.isWritableFile(atPath: profiles) else {
-                return .failure(KITFailure("Accès refusé au dossier ConfigurationProfiles."))
+                return .failure(KITFailure(T("Accès refusé au dossier ConfigurationProfiles.")))
             }
             do {
                 if fm.fileExists(atPath: shared) {
@@ -164,7 +164,7 @@ final class ConfigTweaksStore: ObservableObject {
                 var cloudDict: [String: Any] = [:]
                 if let data = fm.contents(atPath: cloud) {
                     guard let existing = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else {
-                        throw KITFailure("Le fichier CloudConfigurationDetails.plist est illisible.")
+                        throw KITFailure(T("Le fichier CloudConfigurationDetails.plist est illisible."))
                     }
                     cloudDict = existing
                 }
@@ -181,10 +181,10 @@ final class ConfigTweaksStore: ObservableObject {
             supervised = false
             organizationName = ""
             shouldRespring = true
-            message = "Footnote supprimée et supervision désactivée. Un respring est recommandé."
-            TweakLogStore.shared.log("[config] réinitialisation effectuée")
+            message = T("Footnote supprimée et supervision désactivée. Un respring est recommandé.")
+            TweakLogStore.shared.log(T("[config] réinitialisation effectuée"))
         case .failure(let error):
-            message = "Échec de la réinitialisation : \(error.localizedDescription)"
+            message = T("Échec de la réinitialisation : %@", String(describing: error.localizedDescription))
         }
     }
 }

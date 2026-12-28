@@ -27,64 +27,64 @@ struct WorkSlopGroup: Identifiable, Hashable {
 }
 
 enum WorkSlopCatalog {
-    static let groups: [WorkSlopGroup] = [
+    static var groups: [WorkSlopGroup] { [
         WorkSlopGroup(
             id: "liquid-glass",
             title: "Liquid Glass",
             icon: "sparkles",
             catalogSection: "Liquid Glass",
-            blurb: "Effets de verre de l'interface : lisibilité, dock, widgets, réfraction.",
-            footer: "Restauration partielle sur iOS 26, sauvegarde complète → modifier → restaurer sur iOS 27 — le même découpage que le bureau."),
+            blurb: T("Effets de verre de l'interface : lisibilité, dock, widgets, réfraction."),
+            footer: T("Restauration partielle sur iOS 26, sauvegarde complète → modifier → restaurer sur iOS 27 — le même découpage que le bureau.")),
         WorkSlopGroup(
             id: "springboard",
             title: "SpringBoard",
             icon: "square.grid.2x2",
             catalogSection: "SpringBoard",
-            blurb: "Comportement du bureau : verrouillage, luminosité, alertes, parallaxe.",
-            footer: "Restauration partielle : seuls les fichiers choisis sont envoyés, sans effacement."),
+            blurb: T("Comportement du bureau : verrouillage, luminosité, alertes, parallaxe."),
+            footer: T("Restauration partielle : seuls les fichiers choisis sont envoyés, sans effacement.")),
         WorkSlopGroup(
             id: "daemons",
             title: "Daemons",
             icon: "gearshape.2",
             catalogSection: "Daemons",
-            blurb: "Services d'arrière-plan désactivables : télémétrie, OTA, analytique, synchronisation.",
-            footer: "Les bascules de daemons écrivent la même liste « disabled » que gère le bureau."),
+            blurb: T("Services d'arrière-plan désactivables : télémétrie, OTA, analytique, synchronisation."),
+            footer: T("Les bascules de daemons écrivent la même liste « disabled » que gère le bureau.")),
         WorkSlopGroup(
             id: "recommended",
-            title: "Recommandés",
+            title: T("Recommandés"),
             icon: "star",
             catalogSection: "Recommended",
-            blurb: "Le lot analytique « Recommandé » du bureau, en interrupteurs séparés.",
-            footer: "Lot du bureau : analyse, suivi et journalisation regroupés."),
+            blurb: T("Le lot analytique « Recommandé » du bureau, en interrupteurs séparés."),
+            footer: T("Lot du bureau : analyse, suivi et journalisation regroupés.")),
         WorkSlopGroup(
             id: "internal",
             title: "Apple Internal",
             icon: "hammer",
             catalogSection: "Internal Options",
-            blurb: "Options internes d'Apple : version dans la barre d'état, RTL/LTR, thermique, icônes cachées.",
-            footer: "Options internes : elles écrivent des clés de préférences documentées par le bureau."),
+            blurb: T("Options internes d'Apple : version dans la barre d'état, RTL/LTR, thermique, icônes cachées."),
+            footer: T("Options internes : elles écrivent des clés de préférences documentées par le bureau.")),
         WorkSlopGroup(
             id: "posterboard",
             title: "PosterBoard",
             icon: "rectangle.on.rectangle",
             catalogSection: "PosterBoard",
-            blurb: "Fonds d'écran et diaporamas : fichiers .tendies et modèles .batter.",
-            footer: "Jusqu'à 5 fichiers .tendies par application (limite du bureau)."),
+            blurb: T("Fonds d'écran et diaporamas : fichiers .tendies et modèles .batter."),
+            footer: T("Jusqu'à 5 fichiers .tendies par application (limite du bureau).")),
         WorkSlopGroup(
             id: "custom-icons",
-            title: "Icônes personnalisées",
+            title: T("Icônes personnalisées"),
             icon: "app.dashed",
             catalogSection: "Custom Icons",
-            blurb: "Tes propres icônes d'apps et la galerie iOS 18 (Light, Dark, Tinted).",
-            footer: "Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau."),
+            blurb: T("Tes propres icônes d'apps et la galerie iOS 18 (Light, Dark, Tinted)."),
+            footer: T("Les icônes préparées sont écrites comme web clips par le même payload que les thèmes d'icônes du bureau.")),
         WorkSlopGroup(
             id: "airflit",
             title: "AirFlit",
             icon: "creditcard",
             catalogSection: "",
-            blurb: "Thèmes de code d'accès (.passthm) et images de carte Wallet, méthode AirCard.",
-            footer: "iOS 18.0 – 27.2 bêta 2 uniquement : au-delà, Apple a corrigé la faille utilisée."),
-    ]
+            blurb: T("Thèmes de code d'accès (.passthm) et images de carte Wallet, méthode AirCard."),
+            footer: T("iOS 18.0 – 27.2 bêta 2 uniquement : au-delà, Apple a corrigé la faille utilisée.")),
+    ] }
 
     static func group(_ id: String) -> WorkSlopGroup {
         groups.first(where: { $0.id == id }) ?? groups[0]
@@ -106,27 +106,27 @@ enum WorkSlopCatalog {
 // MARK: - French wording helpers
 
 enum WorkSlopText {
-    static let lockedGate = "Verrouillé : importe le fichier d'appairage (.plist) et démarre le tunnel VPN (LocalDevVPN) pour activer et appliquer les tweaks."
+    static var lockedGate: String { T("Verrouillé : importe le fichier d'appairage (.plist) et démarre le tunnel VPN (LocalDevVPN) pour activer et appliquer les tweaks.") }
 
     static func routeLabel(_ feature: Feature) -> String {
         switch feature.route {
         case .fullBackup:
-            return "Sauvegarde complète → modifier → restaurer (méthode iOS 27)."
+            return T("Sauvegarde complète → modifier → restaurer (méthode iOS 27).")
         case .partialRestore:
             if feature.reachesIOS27 {
-                return "Restauration partielle — max iOS 26. Sur iOS 27, passe par sauvegarde complète → modifier → restaurer."
+                return T("Restauration partielle — max iOS 26. Sur iOS 27, passe par sauvegarde complète → modifier → restaurer.")
             }
-            return "Restauration partielle — max iOS 26."
+            return T("Restauration partielle — max iOS 26.")
         }
     }
 
     static func phaseLabel(_ phase: RestorePhaseID) -> String {
         switch phase {
-        case .backup: return "Sauvegarde complète"
-        case .payload: return "Envoi du payload"
+        case .backup: return T("Sauvegarde complète")
+        case .payload: return T("Envoi du payload")
         case .modify: return "Modification"
-        case .restore: return "Restauration complète"
-        case .restart: return "Redémarrage"
+        case .restore: return T("Restauration complète")
+        case .restart: return T("Redémarrage")
         }
     }
 
@@ -135,33 +135,33 @@ enum WorkSlopText {
     static func restoreError(_ error: RestoreError) -> String {
         switch error {
         case .alreadyInFlight:
-            return "Une application est déjà en cours. Attendez la fin ou annulez-la : deux exécutions ne se cumulent jamais."
+            return T("Une application est déjà en cours. Attendez la fin ou annulez-la : deux exécutions ne se cumulent jamais.")
         case .cancelled:
-            return "Exécution annulée."
+            return T("Exécution annulée.")
         case .versionUnknown:
-            return "Version iOS illisible : l'exécution est refusée plutôt que devinée."
+            return T("Version iOS illisible : l'exécution est refusée plutôt que devinée.")
         case .nothingStaged:
-            return "Aucun tweak préparé : prépare au moins un tweak avant d'appliquer."
+            return T("Aucun tweak préparé : prépare au moins un tweak avant d'appliquer.")
         case .osVersionNotSupported(let version, let build):
             let b = (build?.isEmpty == false) ? " (build \(build ?? ""))" : ""
-            return "Version non prise en charge : l'iPhone annonce iOS \(version)\(b), hors de la liste iOS 27.0 (bêtas 1–9, RC, stable) et 27.0.1. Rien n'a été appliqué."
+            return T("Version non prise en charge : l'iPhone annonce iOS %@%@, hors de la liste iOS 27.0 (bêtas 1–9, RC, stable) et 27.0.1. Rien n'a été appliqué.", String(describing: version), String(describing: b))
         case .versionOutsidePartialRange(let major):
-            return "La restauration partielle couvre iOS 16–26 ; l'iPhone annonce iOS \(major), qui passe par le moteur complet iOS 27."
+            return T("La restauration partielle couvre iOS 16–26 ; l'iPhone annonce iOS %@, qui passe par le moteur complet iOS 27.", String(describing: major))
         case .prerequisitesFailed(let checks):
             let bad = checks.filter { !$0.isOK }.map { $0.name }.joined(separator: ", ")
-            return "Contrôles préalables en échec : \(bad)."
+            return T("Contrôles préalables en échec : %@.", String(describing: bad))
         case .stalled(let phase):
-            return "Bloqué en phase « \(phaseLabel(phase)) » : aucun progrès depuis 10 minutes. Arrêt au lieu d'attendre indéfiniment."
+            return T("Bloqué en phase « %@ » : aucun progrès depuis 10 minutes. Arrêt au lieu d'attendre indéfiniment.", String(describing: phaseLabel(phase)))
         case .ioStalled(let phase, let operation, let seconds):
-            return "L'iPhone n'a plus signalé de progrès (\(operation)) pendant \(seconds) s en phase « \(phaseLabel(phase)) ». Transfert abandonné pour éviter un blocage."
+            return T("L'iPhone n'a plus signalé de progrès (%@) pendant %@ s en phase « %@ ». Transfert abandonné pour éviter un blocage.", String(describing: operation), String(describing: seconds), String(describing: phaseLabel(phase)))
         case .diskSpaceInsufficient(let needed, let available):
-            return "Espace libre insuffisant pour une sauvegarde complète : il faut \(needed) octets, il en reste \(available)."
+            return T("Espace libre insuffisant pour une sauvegarde complète : il faut %@ octets, il en reste %@.", String(describing: needed), String(describing: available))
         case .unimplemented(let what, let needed):
-            return "Non pris en charge ici : \(what). Élément manquant : \(needed)."
+            return T("Non pris en charge ici : %@. Élément manquant : %@.", String(describing: what), String(describing: needed))
         case .modifyFailed(let reason):
-            return "Échec de la phase Modification : \(reason)"
+            return T("Échec de la phase Modification : %@", String(describing: reason))
         case .phaseFailed(let phase, let message):
-            return "Échec de la phase « \(phaseLabel(phase)) » : \(message)"
+            return T("Échec de la phase « %@ » : %@", String(describing: phaseLabel(phase)), String(describing: message))
         }
     }
 
@@ -169,37 +169,37 @@ enum WorkSlopText {
     /// `PairingStore.format(of:)`), shown in the device section note.
     static func pairingDiagnosis(_ data: Data) -> String {
         guard let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) else {
-            return "Fichier refusé : ce n'est pas une liste de propriétés (plist). Exportez un nouveau fichier de pairage et réessayez."
+            return T("Fichier refusé : ce n'est pas une liste de propriétés (plist). Exportez un nouveau fichier de pairage et réessayez.")
         }
         guard let dict = obj as? [String: Any] else {
-            return "Fichier refusé : ce plist n'est pas un dictionnaire — un fichier d'appairage doit contenir des clés et des valeurs."
+            return T("Fichier refusé : ce plist n'est pas un dictionnaire — un fichier d'appairage doit contenir des clés et des valeurs.")
         }
         if dict.isEmpty {
-            return "Fichier refusé : le fichier de pairage est vide. Exportez-le de nouveau et réessayez."
+            return T("Fichier refusé : le fichier de pairage est vide. Exportez-le de nouveau et réessayez.")
         }
         let hasIdentifier = (dict["identifier"] as? String)?.isEmpty == false
         let hasHostID = (dict["HostID"] as? String)?.isEmpty == false
         if hasIdentifier {
-            return "Fichier refusé : il ressemble à un fichier RemotePairing, mais private_key ou public_key manque. Réexporte le fichier d'appairage."
+            return T("Fichier refusé : il ressemble à un fichier RemotePairing, mais private_key ou public_key manque. Réexporte le fichier d'appairage.")
         }
         if hasHostID {
-            return "Fichier refusé : il ressemble à un fichier d'appairage lockdown, mais il n'a aucun certificat ni clé. Réappaire l'appareil et exporte un nouveau fichier."
+            return T("Fichier refusé : il ressemble à un fichier d'appairage lockdown, mais il n'a aucun certificat ni clé. Réappaire l'appareil et exporte un nouveau fichier.")
         }
-        return "Fichier refusé : ce plist n'est pas un enregistrement d'appairage reconnu (fichier lockdown avec certificats, ou RemotePairing iOS 17+ avec identifier, private_key et public_key)."
+        return T("Fichier refusé : ce plist n'est pas un enregistrement d'appairage reconnu (fichier lockdown avec certificats, ou RemotePairing iOS 17+ avec identifier, private_key et public_key).")
     }
 
     static func variantTitle(_ variant: IconVariant) -> String {
         switch variant {
-        case .light: return "Galerie · Clair"
-        case .dark: return "Galerie · Sombre"
-        case .tinted: return "Galerie · Teinté"
-        case .tintedGreen: return "Teinté · Vert"
-        case .tintedYellow: return "Teinté · Jaune"
-        case .tintedBlue: return "Teinté · Bleu"
-        case .tintedWhite: return "Teinté · Blanc"
-        case .tintedGray: return "Teinté · Gris"
-        case .tintedBrown: return "Teinté · Marron"
-        case .tintedCream: return "Teinté · Crème"
+        case .light: return T("Galerie · Clair")
+        case .dark: return T("Galerie · Sombre")
+        case .tinted: return T("Galerie · Teinté")
+        case .tintedGreen: return T("Teinté · Vert")
+        case .tintedYellow: return T("Teinté · Jaune")
+        case .tintedBlue: return T("Teinté · Bleu")
+        case .tintedWhite: return T("Teinté · Blanc")
+        case .tintedGray: return T("Teinté · Gris")
+        case .tintedBrown: return T("Teinté · Marron")
+        case .tintedCream: return T("Teinté · Crème")
         }
     }
 }
@@ -269,9 +269,9 @@ struct WorkSlopFeatureRow: View {
         if let spec = PayloadSpecCatalog.all.first(where: { $0.featureID == feature.id }) {
             for w in spec.writes {
                 if let key = w.key {
-                    lines.append("Écrit \(key) dans \(w.filePath) (\(w.domain.rawValue)).")
+                    lines.append(T("Écrit %@ dans %@ (%@).", String(describing: key), String(describing: w.filePath), String(describing: w.domain.rawValue)))
                 } else if let target = w.fileTarget {
-                    lines.append("Cible : \(target) dans \(w.filePath) (\(w.domain.rawValue)).")
+                    lines.append(T("Cible : %@ dans %@ (%@).", String(describing: target), String(describing: w.filePath), String(describing: w.domain.rawValue)))
                 }
                 if let condition = w.condition {
                     lines.append(condition)
@@ -282,7 +282,7 @@ struct WorkSlopFeatureRow: View {
             }
         }
         lines.append("Route : \(WorkSlopText.routeLabel(feature))")
-        lines.append("Prise en charge : \(feature.window.label).")
+        lines.append(T("Prise en charge : %@.", String(describing: feature.window.label)))
         return lines.joined(separator: "\n\n")
     }
 
@@ -321,7 +321,7 @@ struct WorkSlopFeatureRow: View {
                     .font(.body)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Détails de \(feature.title)")
+            .accessibilityLabel(T("Détails de %@", String(describing: feature.title)))
         }
         .opacity(availability.isEnabled ? 1 : 0.55)
         .padding(.vertical, 2)
@@ -333,7 +333,7 @@ struct WorkSlopFeatureRow: View {
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
-                    Section("Ce qui est écrit") {
+                    Section(T("Ce qui est écrit")) {
                         Text(explanation)
                             .font(.footnote)
                             .foregroundStyle(KixouTheme.secondary)

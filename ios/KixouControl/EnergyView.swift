@@ -27,7 +27,7 @@ struct EnergyView: View {
             savingsSection
             reportSection
         }
-        .navigationTitle("Énergie")
+        .navigationTitle(T("Énergie"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ConnectionStatusButton() }
@@ -63,10 +63,10 @@ struct EnergyView: View {
             HStack(spacing: 16) {
                 ScoreRing(score: score, size: 92, tint: tone.color)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(score >= 60 ? "Très économe" : score >= 30 ? "Économie modérée" : "Proche du stock")
+                    Text(score >= 60 ? T("Très économe") : score >= 30 ? T("Économie modérée") : T("Proche du stock"))
                         .font(.headline)
                         .foregroundStyle(tone.color)
-                    Text("\(Fmt.number(api.savings?.savedW, digits: 0)) W économisés sur une base de \(Fmt.number(api.savings?.baselineW, digits: 0)) W.")
+                    Text(T("%@ W économisés sur une base de %@ W.", String(describing: Fmt.number(api.savings?.savedW, digits: 0)), String(describing: Fmt.number(api.savings?.baselineW, digits: 0))))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -74,20 +74,20 @@ struct EnergyView: View {
             }
             .padding(.vertical, 2)
         } header: {
-            Text("Score éco")
+            Text(T("Score éco"))
         } footer: {
-            Text("Le score compare la consommation instantanée au PC stock. Le détail des économies est plus bas.")
+            Text(T("Le score compare la consommation instantanée au PC stock. Le détail des économies est plus bas."))
         }
     }
 
     // MARK: - Source
 
     private var sourceSection: some View {
-        Section("Mesure") {
+        Section(T("Mesure")) {
             HStack(spacing: 8) {
                 MeasurementBadge(source: api.telemetry.power?.source,
                                  age: api.powerMeter.ageSeconds)
-                Text(api.telemetry.power?.isMeasured == true ? "Prise connectée" : "Estimation CPU + GPU + plateforme")
+                Text(api.telemetry.power?.isMeasured == true ? T("Prise connectée") : T("Estimation CPU + GPU + plateforme"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -100,17 +100,17 @@ struct EnergyView: View {
 
     private var historySection: some View {
         Section {
-            KixouSegmented(options: [("24 heures", 1), ("7 jours", 7)], selection: $days)
+            KixouSegmented(options: [(T("24 heures"), 1), (T("7 jours"), 7)], selection: $days)
                 .onChange(of: days) { _, value in
                     Task { await api.fetchEnergy(days: value) }
                 }
-            ActionButton(title: "Exporter le CSV (7 j)", icon: "square.and.arrow.up", filled: false) {
+            ActionButton(title: T("Exporter le CSV (7 j)"), icon: "square.and.arrow.up", filled: false) {
                 Task { await api.downloadEnergyCSV(days: 7) }
             }
         } header: {
-            Text("Historique")
+            Text(T("Historique"))
         } footer: {
-            Text("La période choisie s'applique au graphique de puissance moyenne ci-dessous.")
+            Text(T("La période choisie s'applique au graphique de puissance moyenne ci-dessous."))
         }
     }
 
@@ -119,10 +119,10 @@ struct EnergyView: View {
     private var chartSection: some View {
         Section {
             if series.isEmpty {
-                EmptyStateRow(text: "Pas encore de données. Le collecteur échantillonne toutes les 10 s.")
+                EmptyStateRow(text: T("Pas encore de données. Le collecteur échantillonne toutes les 10 s."))
             } else {
                 if let average = summary?.window?.avgW {
-                    Text("Moyenne \(Fmt.number(average, digits: 0)) W")
+                    Text(T("Moyenne %@ W", String(describing: Fmt.number(average, digits: 0))))
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
@@ -145,7 +145,7 @@ struct EnergyView: View {
                     }
 
                     if let average = summary?.window?.avgW {
-                        RuleMark(y: .value("Moyenne", average))
+                        RuleMark(y: .value(T("Moyenne"), average))
                             .foregroundStyle(Color(.separator))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     }
@@ -166,17 +166,17 @@ struct EnergyView: View {
                 .frame(height: 200)
             }
         } header: {
-            Text("Puissance moyenne")
+            Text(T("Puissance moyenne"))
         }
     }
 
     // MARK: - Totals
 
     private var totalsSection: some View {
-        Section("Aujourd'hui et 7 derniers jours") {
-            totalsRow(title: "Aujourd'hui", totals: summary?.today)
+        Section(T("Aujourd'hui et 7 derniers jours")) {
+            totalsRow(title: T("Aujourd'hui"), totals: summary?.today)
             Divider()
-            totalsRow(title: "7 derniers jours", totals: summary?.week)
+            totalsRow(title: T("7 derniers jours"), totals: summary?.week)
         }
     }
 
@@ -190,7 +190,7 @@ struct EnergyView: View {
                 .foregroundStyle(KixouTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text("Moy. \(Fmt.number(totals?.avgW, digits: 0)) W · Pic \(Fmt.number(totals?.peakW, digits: 0)) W")
+            Text(T("Moy. %@ W · Pic %@ W", String(describing: Fmt.number(totals?.avgW, digits: 0)), String(describing: Fmt.number(totals?.peakW, digits: 0))))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -201,13 +201,13 @@ struct EnergyView: View {
 
     private var tariffSection: some View {
         Section {
-            LabeledContent("Prix du kWh (€)") {
+            LabeledContent(T("Prix du kWh (€)")) {
                 TextField("0.2516", text: $tariffText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
             }
-            LabeledContent("Intensité carbone (gCO₂/kWh)") {
+            LabeledContent(T("Intensité carbone (gCO₂/kWh)")) {
                 TextField("56", text: $co2Text)
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
@@ -222,12 +222,12 @@ struct EnergyView: View {
                     co2Text = String(format: "%.0f", api.monthlyReport?.co2GPerKwh ?? co2)
                 }
             } label: {
-                Label("Enregistrer", systemImage: "checkmark")
+                Label(T("Enregistrer"), systemImage: "checkmark")
             }
         } header: {
-            Text("Tarif et CO₂")
+            Text(T("Tarif et CO₂"))
         } footer: {
-            Text("Le tarif convertit les kWh en euros sur les cartes de coût, dans le rapport et le CSV. 56 gCO₂/kWh est l'ordre de grandeur du réseau français.")
+            Text(T("Le tarif convertit les kWh en euros sur les cartes de coût, dans le rapport et le CSV. 56 gCO₂/kWh est l'ordre de grandeur du réseau français."))
         }
     }
 
@@ -237,19 +237,19 @@ struct EnergyView: View {
         let savings = api.savings
         let day = savings?.savedEurDay ?? 0
         return Section {
-            MetricRow(label: "Actuel", value: Fmt.watts(savings?.currentW, digits: 0))
-            MetricRow(label: "Par jour",
+            MetricRow(label: T("Actuel"), value: Fmt.watts(savings?.currentW, digits: 0))
+            MetricRow(label: T("Par jour"),
                       value: "\(Fmt.kwh(savings?.savedKwhDay, digits: 2)) · \(Fmt.eur(day, digits: 2))")
-            MetricRow(label: "Par mois",
+            MetricRow(label: T("Par mois"),
                       value: Fmt.eur(savings?.savedEurMonth, digits: 2), tone: .green)
-            MetricRow(label: "Projection an",
+            MetricRow(label: T("Projection an"),
                       value: Fmt.eur(day * 365, digits: 2), tone: .green)
-            MetricRow(label: "Cumul",
+            MetricRow(label: T("Cumul"),
                       value: "\(Fmt.number(savings?.lifetimeWhSaved, digits: 1)) Wh", tone: .green)
         } header: {
-            Text("Économies vs stock")
+            Text(T("Économies vs stock"))
         } footer: {
-            Text("Référence : PC stock 115 W. Projection annuelle linéaire au tarif actuel ; le cumul réel dépend des profils et du temps d'utilisation.")
+            Text(T("Référence : PC stock 115 W. Projection annuelle linéaire au tarif actuel ; le cumul réel dépend des profils et du temps d'utilisation."))
         }
     }
 
@@ -257,22 +257,22 @@ struct EnergyView: View {
 
     private var reportSection: some View {
         Section {
-            Text("Une page : kWh, coût, CO₂, barres journalières et puissance moyenne par profil.")
+            Text(T("Une page : kWh, coût, CO₂, barres journalières et puissance moyenne par profil."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             NavigationLink {
                 ReportView()
             } label: {
-                Label("Ouvrir le rapport mensuel", systemImage: "doc.text")
+                Label(T("Ouvrir le rapport mensuel"), systemImage: "doc.text")
             }
             Button {
                 Task { await api.downloadMonthlyReport() }
             } label: {
-                Label("Télécharger le PNG", systemImage: "square.and.arrow.up")
+                Label(T("Télécharger le PNG"), systemImage: "square.and.arrow.up")
             }
         } header: {
-            Text("Rapport mensuel")
+            Text(T("Rapport mensuel"))
         }
     }
 }

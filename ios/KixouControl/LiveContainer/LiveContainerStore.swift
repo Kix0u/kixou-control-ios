@@ -32,11 +32,11 @@ struct StandaloneP12ImportResult {
 
     /// Texte de confirmation affiché dans la feuille d'import.
     var summary: String {
-        var parts = ["\(name)\(team.isEmpty ? "" : " · équipe \(team)") : les apps invitées sont signées avec ce certificat."]
+        var parts = [T("%@%@ : les apps invitées sont signées avec ce certificat.", String(describing: name), String(describing: team.isEmpty ? "" : T(" · équipe %@", String(describing: team))))]
         if LiveContainerStore.hasBuiltInSideStore {
             parts.append(sideStoreStaged
-                ? "Le SideStore intégré l'utilisera à son prochain lancement."
-                : "Le certificat n'a pas pu être préparé pour le SideStore intégré : rouvre SideStore puis réessaie l'import.")
+                ? T("Le SideStore intégré l'utilisera à son prochain lancement.")
+                : T("Le certificat n'a pas pu être préparé pour le SideStore intégré : rouvre SideStore puis réessaie l'import."))
         }
         return parts.joined(separator: " ")
     }
@@ -116,10 +116,10 @@ final class LiveContainerStore: ObservableObject {
         apps = loadApps()
         refreshCertificate()
         if showBootError, let raw = BootErrorFile.take() {
-            presentAlert(title: "Lancement impossible", message: readable(raw))
+            presentAlert(title: T("Lancement impossible"), message: readable(raw))
         } else if showBootError, let error = defaults.string(forKey: "error"), !error.isEmpty {
             defaults.removeObject(forKey: "error")
-            presentAlert(title: "Lancement impossible", message: readable(error))
+            presentAlert(title: T("Lancement impossible"), message: readable(error))
         }
     }
 
@@ -173,8 +173,8 @@ final class LiveContainerStore: ObservableObject {
             let saved = defaults.string(forKey: Self.certificateNameKey)
             let name = saved.flatMap { $0.isEmpty ? nil : $0 }
                 ?? SigningIdentityStore.shared.selected?.info.certificate.name
-                ?? "Certificat importé"
-            certificateState = .ready(team: team.isEmpty ? "inconnue" : team, name: name)
+                ?? T("Certificat importé")
+            certificateState = .ready(team: team.isEmpty ? T("inconnue") : team, name: name)
         }
     }
 
@@ -202,7 +202,7 @@ final class LiveContainerStore: ObservableObject {
     @MainActor
     private func syncSelectedControlCenterCertificate() throws -> (name: String, team: String) {
         guard let identity = SigningIdentityStore.shared.selected else {
-            throw CertificateSyncFailure.unreadable("Aucun certificat sélectionné dans Control Center › Certificats.")
+            throw CertificateSyncFailure.unreadable(T("Aucun certificat sélectionné dans Control Center › Certificats."))
         }
         let files: SigningFiles
         let data: Data
@@ -213,11 +213,11 @@ final class LiveContainerStore: ObservableObject {
             throw CertificateSyncFailure.unreadable(error.localizedDescription)
         }
         guard let team = KixouLCCertificateTeamID(data, files.password), !team.isEmpty else {
-            throw CertificateSyncFailure.unreadable("Le certificat n'a pas d'identifiant d'équipe exploitable.")
+            throw CertificateSyncFailure.unreadable(T("Le certificat n'a pas d'identifiant d'équipe exploitable."))
         }
         if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
             certificateState = .mismatch(team: team, expected: expected)
-            throw CertificateSyncFailure.mismatch("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.")
+            throw CertificateSyncFailure.mismatch(T("Ce certificat appartient à l'équipe %@, alors que Control Center est signé par l'équipe %@. Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.", String(describing: team), String(describing: expected)))
         }
         let name = identity.info.certificate.name
         saveCertificate(data: data, password: files.password, name: name)
@@ -236,9 +236,9 @@ final class LiveContainerStore: ObservableObject {
             _ = try syncSelectedControlCenterCertificate()
             KixouHaptics.success()
         } catch CertificateSyncFailure.mismatch(let message) {
-            presentAlert(title: "Certificat incompatible", message: message)
+            presentAlert(title: T("Certificat incompatible"), message: message)
         } catch {
-            presentAlert(title: "Certificat illisible", message: error.localizedDescription)
+            presentAlert(title: T("Certificat illisible"), message: error.localizedDescription)
         }
     }
 
@@ -273,12 +273,12 @@ final class LiveContainerStore: ObservableObject {
             do {
                 let synced = try syncSelectedControlCenterCertificate()
                 KixouHaptics.success()
-                presentAlert(title: "Certificat enregistré",
-                             message: "\(synced.name) · équipe \(synced.team) — utilisé par LiveContainer\(Self.hasBuiltInSideStore ? " et le SideStore intégré" : "")")
+                presentAlert(title: T("Certificat enregistré"),
+                             message: T("%@ · équipe %@ — utilisé par LiveContainer%@", String(describing: synced.name), String(describing: synced.team), String(describing: Self.hasBuiltInSideStore ? T(" et le SideStore intégré") : "")))
             } catch CertificateSyncFailure.mismatch(let message) {
-                presentAlert(title: "Certificat incompatible", message: message)
+                presentAlert(title: T("Certificat incompatible"), message: message)
             } catch {
-                presentAlert(title: "Certificat illisible", message: error.localizedDescription)
+                presentAlert(title: T("Certificat illisible"), message: error.localizedDescription)
             }
             return
         }
@@ -287,26 +287,26 @@ final class LiveContainerStore: ObservableObject {
         case .ready(let team, let name):
             guard let data = LCUtils.certificateData(),
                   let password = LCSharedUtils.certificatePassword() else {
-                presentAlert(title: "Certificat illisible",
-                             message: "Le certificat enregistré pour LiveContainer n'a pas pu être relu. Réimportez le fichier .p12 dans la section Certificat.")
+                presentAlert(title: T("Certificat illisible"),
+                             message: T("Le certificat enregistré pour LiveContainer n'a pas pu être relu. Réimportez le fichier .p12 dans la section Certificat."))
                 return
             }
             saveCertificate(data: data, password: password, name: name)
             let staged = SideStoreCertificateSeeder.stage(p12: data, password: password)
             KixouHaptics.success()
-            var message = "\(name) · équipe \(team) : ce certificat a été importé directement dans LiveContainer (section Certificat), pas dans Control Center › Certificats. LiveContainer signe déjà avec lui."
+            var message = T("%@ · équipe %@ : ce certificat a été importé directement dans LiveContainer (section Certificat), pas dans Control Center › Certificats. LiveContainer signe déjà avec lui.", String(describing: name), String(describing: team))
             if Self.hasBuiltInSideStore {
                 message += staged
-                    ? " Le SideStore intégré l'utilisera à son prochain lancement."
-                    : " Impossible de le préparer pour le SideStore intégré : rouvre Control Center puis réessaie."
+                    ? T(" Le SideStore intégré l'utilisera à son prochain lancement.")
+                    : T(" Impossible de le préparer pour le SideStore intégré : rouvre Control Center puis réessaie.")
             }
-            presentAlert(title: "Certificat déjà prêt", message: message)
+            presentAlert(title: T("Certificat déjà prêt"), message: message)
         case .mismatch(let team, let expected):
-            presentAlert(title: "Certificat incompatible",
-                         message: "Le certificat enregistré appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.")
+            presentAlert(title: T("Certificat incompatible"),
+                         message: T("Le certificat enregistré appartient à l'équipe %@, alors que Control Center est signé par l'équipe %@. Choisissez un certificat de la même équipe ou réinstallez Control Center signé avec ce certificat.", String(describing: team), String(describing: expected)))
         case .missing:
-            presentAlert(title: "Aucun certificat",
-                         message: "Aucun certificat dans Control Center › Certificats ni dans LiveContainer. Importez un certificat (.p12 seul ou avec son profil), puis revenez ici.")
+            presentAlert(title: T("Aucun certificat"),
+                         message: T("Aucun certificat dans Control Center › Certificats ni dans LiveContainer. Importez un certificat (.p12 seul ou avec son profil), puis revenez ici."))
         }
     }
 
@@ -331,8 +331,8 @@ final class LiveContainerStore: ObservableObject {
     @MainActor
     func applyBuiltInSideStoreCertificate() {
         guard Self.hasBuiltInSideStore else {
-            presentAlert(title: "SideStore absent",
-                         message: "Cette version de Control Center n'inclut pas SideStore.")
+            presentAlert(title: T("SideStore absent"),
+                         message: T("Cette version de Control Center n'inclut pas SideStore."))
             return
         }
         guard let certificate = LiveContainerCertificate.builtInCertificate else {
@@ -345,29 +345,29 @@ final class LiveContainerStore: ObservableObject {
                let data = LCUtils.certificateData(),
                let password = LCSharedUtils.certificatePassword() {
                 let staged = SideStoreCertificateSeeder.stage(p12: data, password: password)
-                presentAlert(title: "Certificat déjà fourni au SideStore intégré",
-                             message: "Le SideStore intégré n'a pas encore créé son propre certificat dans le Keychain : il utilise \(name) · équipe \(team), le certificat prêt ci-dessus, qui lui est fourni à chaque lancement.\(staged ? "" : " Impossible de le préparer maintenant : rouvrez Control Center puis réessayez.") Ouvrez SideStore et connectez-vous avec votre identifiant Apple seulement si vous voulez qu'il crée le sien.")
+                presentAlert(title: T("Certificat déjà fourni au SideStore intégré"),
+                             message: T("Le SideStore intégré n'a pas encore créé son propre certificat dans le Keychain : il utilise %@ · équipe %@, le certificat prêt ci-dessus, qui lui est fourni à chaque lancement.%@ Ouvrez SideStore et connectez-vous avec votre identifiant Apple seulement si vous voulez qu'il crée le sien.", String(describing: name), String(describing: team), String(describing: staged ? "" : T(" Impossible de le préparer maintenant : rouvrez Control Center puis réessayez."))))
                 return
             }
-            presentAlert(title: "Aucun certificat SideStore",
-                         message: "Le SideStore intégré n'a pas encore de certificat dans le Keychain. Ouvrez SideStore, connectez-vous avec votre identifiant Apple pour qu'il crée le sien, puis revenez ici — ou importez un certificat .p12 dans la section Certificat.")
+            presentAlert(title: T("Aucun certificat SideStore"),
+                         message: T("Le SideStore intégré n'a pas encore de certificat dans le Keychain. Ouvrez SideStore, connectez-vous avec votre identifiant Apple pour qu'il crée le sien, puis revenez ici — ou importez un certificat .p12 dans la section Certificat."))
             return
         }
         guard let team = KixouLCCertificateTeamID(certificate.data, certificate.password), !team.isEmpty else {
-            presentAlert(title: "Certificat illisible",
-                         message: "Le certificat de SideStore n'a pas d'identifiant d'équipe exploitable.")
+            presentAlert(title: T("Certificat illisible"),
+                         message: T("Le certificat de SideStore n'a pas d'identifiant d'équipe exploitable."))
             return
         }
         if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, expected != team {
             certificateState = .mismatch(team: team, expected: expected)
-            presentAlert(title: "Certificat incompatible",
-                         message: "Le certificat de SideStore appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected).")
+            presentAlert(title: T("Certificat incompatible"),
+                         message: T("Le certificat de SideStore appartient à l'équipe %@, alors que Control Center est signé par l'équipe %@.", String(describing: team), String(describing: expected)))
             return
         }
         saveCertificate(data: certificate.data, password: certificate.password, name: "Certificat SideStore")
         KixouHaptics.success()
-        presentAlert(title: "Certificat SideStore enregistré",
-                     message: "SideStore et Control Center signent avec le même certificat · équipe \(team)")
+        presentAlert(title: T("Certificat SideStore enregistré"),
+                     message: T("SideStore et Control Center signent avec le même certificat · équipe %@", String(describing: team)))
     }
 
     // MARK: Import
@@ -379,16 +379,16 @@ final class LiveContainerStore: ObservableObject {
     @MainActor
     func importStandaloneP12(data: Data, password: String) throws -> StandaloneP12ImportResult {
         guard !data.isEmpty else {
-            throw LiveContainerMessage("Fichier .p12 vide ou illisible.")
+            throw LiveContainerMessage(T("Fichier .p12 vide ou illisible."))
         }
         var rawTeam: NSString?
         guard KixouLCInspectPKCS12(data, password, &rawTeam) else {
-            throw LiveContainerMessage("Mot de passe incorrect ou fichier .p12 illisible.")
+            throw LiveContainerMessage(T("Mot de passe incorrect ou fichier .p12 illisible."))
         }
         let team = (rawTeam as String?)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if let expected = LCSharedUtils.teamIdentifier(), !expected.isEmpty, !team.isEmpty, expected != team {
             certificateState = .mismatch(team: team, expected: expected)
-            throw LiveContainerMessage("Ce certificat appartient à l'équipe \(team), alors que Control Center est signé par l'équipe \(expected). Choisissez un certificat de la même équipe.")
+            throw LiveContainerMessage(T("Ce certificat appartient à l'équipe %@, alors que Control Center est signé par l'équipe %@. Choisissez un certificat de la même équipe.", String(describing: team), String(describing: expected)))
         }
         let name = team.isEmpty ? "Certificat .p12" : "Certificat .p12 (\(team))"
         saveCertificate(data: data, password: password, name: name)
@@ -411,12 +411,12 @@ final class LiveContainerStore: ObservableObject {
     @MainActor
     func install(from source: URL) async {
         guard ensureCertificateReady() else {
-            presentAlert(title: "Certificat requis",
-                         message: "Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées.")
+            presentAlert(title: T("Certificat requis"),
+                         message: T("Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées."))
             return
         }
         guard busyMessage == nil else { return }
-        busyMessage = "Lecture de l'IPA…"
+        busyMessage = T("Lecture de l'IPA…")
         let staging = fm.temporaryDirectory.appendingPathComponent("LCInstall-\(UUID().uuidString)", isDirectory: true)
         defer {
             try? fm.removeItem(at: staging)
@@ -431,7 +431,7 @@ final class LiveContainerStore: ObservableObject {
                 try await applyFreshInstall(ipa)
             }
         } catch {
-            presentAlert(title: "Import impossible", message: error.localizedDescription)
+            presentAlert(title: T("Import impossible"), message: error.localizedDescription)
         }
     }
 
@@ -444,18 +444,18 @@ final class LiveContainerStore: ObservableObject {
     @MainActor
     func update(appID: String, from source: URL) async {
         guard ensureCertificateReady() else {
-            presentAlert(title: "Certificat requis",
-                         message: "Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées.")
+            presentAlert(title: T("Certificat requis"),
+                         message: T("Enregistrez d'abord un certificat de signature (fichier .p12 seul ou certificat avec profil) : les apps invitées doivent être signées pour être lancées."))
             return
         }
         guard busyMessage == nil else { return }
         guard let previous = LCAppInfo(bundlePath: appURL(appID).path),
               let currentName = previous.displayName() else {
-            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
+            presentAlert(title: T("App introuvable"), message: T("Cette app n'est plus installée. Actualisez la liste."))
             return
         }
         let currentBundleID = previous.bundleIdentifier() ?? "Unknown"
-        busyMessage = "Lecture de l'IPA…"
+        busyMessage = T("Lecture de l'IPA…")
         let staging = fm.temporaryDirectory.appendingPathComponent("LCUpdate-\(UUID().uuidString)", isDirectory: true)
         defer {
             try? fm.removeItem(at: staging)
@@ -465,11 +465,11 @@ final class LiveContainerStore: ObservableObject {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
             let ipa = try await prepareIPA(from: source, staging: staging)
             guard ipa.bundleID == currentBundleID else {
-                throw LiveContainerMessage("Cet IPA n'est pas une mise à jour de \(currentName) : il contient « \(ipa.displayName) » (\(ipa.bundleID)) au lieu de l'app « \(currentBundleID) ». Choisissez l'IPA de la même app.")
+                throw LiveContainerMessage(T("Cet IPA n'est pas une mise à jour de %@ : il contient « %@ » (%@) au lieu de l'app « %@ ». Choisissez l'IPA de la même app.", String(describing: currentName), String(describing: ipa.displayName), String(describing: ipa.bundleID), String(describing: currentBundleID)))
             }
             try await applyUpdate(ipa, appID: appID, previous: previous, staging: staging)
         } catch {
-            presentAlert(title: "Mise à jour impossible", message: error.localizedDescription)
+            presentAlert(title: T("Mise à jour impossible"), message: error.localizedDescription)
         }
     }
 
@@ -494,22 +494,22 @@ final class LiveContainerStore: ObservableObject {
         do {
             try await Self.unzip(source, to: extract)
         } catch {
-            throw LiveContainerMessage("Lecture de l'IPA impossible : \(error.localizedDescription)")
+            throw LiveContainerMessage(T("Lecture de l'IPA impossible : %@", String(describing: error.localizedDescription)))
         }
         let payload = extract.appendingPathComponent("Payload", isDirectory: true)
         let payloadItems = (try? fm.contentsOfDirectory(at: payload, includingPropertiesForKeys: nil)) ?? []
         guard let bundleURL = payloadItems.first(where: { $0.pathExtension == "app" }) else {
-            throw LiveContainerMessage("Aucun dossier .app dans Payload. Choisissez un IPA non chiffré.")
+            throw LiveContainerMessage(T("Aucun dossier .app dans Payload. Choisissez un IPA non chiffré."))
         }
         guard let info = LCAppInfo(bundlePath: bundleURL.path),
               let bundleID = info.bundleIdentifier(), !bundleID.isEmpty, bundleID != "Unknown" else {
-            throw LiveContainerMessage("Info.plist illisible : cet IPA n'est pas une app iOS valide.")
+            throw LiveContainerMessage(T("Info.plist illisible : cet IPA n'est pas une app iOS valide."))
         }
         let displayName = info.displayName() ?? bundleID
         let plist = NSDictionary(contentsOf: bundleURL.appendingPathComponent("Info.plist"))
         guard let executableName = plist?.object(forKey: "CFBundleExecutable") as? String,
               fm.fileExists(atPath: bundleURL.appendingPathComponent(executableName).path) else {
-            throw LiveContainerMessage("Exécutable introuvable dans l'app : l'IPA est incomplet.")
+            throw LiveContainerMessage(T("Exécutable introuvable dans l'app : l'IPA est incomplet."))
         }
         return StagedIPA(bundleURL: bundleURL, bundleID: bundleID, displayName: displayName, executableName: executableName)
     }
@@ -524,30 +524,30 @@ final class LiveContainerStore: ObservableObject {
         }
         let container = UUID().uuidString
         makeContainer(folder: container, bundleID: ipa.bundleID)
-        busyMessage = "Installation de \(ipa.displayName)…"
+        busyMessage = T("Installation de %@…", String(describing: ipa.displayName))
         try fm.moveItem(at: ipa.bundleURL, to: destination)
         try? fm.setAttributes([.posixPermissions: 0o755],
                               ofItemAtPath: destination.appendingPathComponent(ipa.executableName).path)
         guard let installed = LCAppInfo(bundlePath: destination.path) else {
             try? fm.removeItem(at: destination)
             try? fm.removeItem(at: containerURL(container))
-            throw LiveContainerMessage("Impossible de relire l'app installée.")
+            throw LiveContainerMessage(T("Impossible de relire l'app installée."))
         }
         installed.relativeBundlePath = folder
         installed.spoofSDKVersion = true
         installed.installationDate = Date()
         installed.dataUUID = container
 
-        busyMessage = "Signature de \(ipa.displayName)…"
+        busyMessage = T("Signature de %@…", String(describing: ipa.displayName))
         let (success, error) = await patchAndSign(installed, force: false)
         guard success else {
             try? fm.removeItem(at: destination)
             try? fm.removeItem(at: containerURL(container))
-            throw LiveContainerMessage(readable(error ?? "La signature a échoué."))
+            throw LiveContainerMessage(readable(error ?? T("La signature a échoué.")))
         }
         apps = loadApps()
         KixouHaptics.success()
-        presentAlert(title: "App installée", message: "\(ipa.displayName) est prête. Ouvrez-la pour la lancer.")
+        presentAlert(title: T("App installée"), message: T("%@ est prête. Ouvrez-la pour la lancer.", String(describing: ipa.displayName)))
     }
 
     /// Remplace l'app `appID` par la version de `ipa` en gardant son conteneur
@@ -561,7 +561,7 @@ final class LiveContainerStore: ObservableObject {
         let backup = staging.appendingPathComponent("backup.app", isDirectory: true)
         try fm.moveItem(at: destination, to: backup)
         do {
-            busyMessage = "Mise à jour de \(ipa.displayName)…"
+            busyMessage = T("Mise à jour de %@…", String(describing: ipa.displayName))
             try fm.moveItem(at: ipa.bundleURL, to: destination)
             // Reprend les réglages LiveContainer de l'ancienne version sans
             // les données de patch de l'ancien binaire : la nouvelle version
@@ -574,21 +574,21 @@ final class LiveContainerStore: ObservableObject {
             }
             _ = (saved as NSDictionary).write(to: destination.appendingPathComponent("LCAppInfo.plist"), atomically: true)
             guard let installed = LCAppInfo(bundlePath: destination.path) else {
-                throw LiveContainerMessage("Impossible de relire l'app installée.")
+                throw LiveContainerMessage(T("Impossible de relire l'app installée."))
             }
             installed.relativeBundlePath = appID
             installed.spoofSDKVersion = true
             installed.dataUUID = container
-            busyMessage = "Signature de \(ipa.displayName)…"
+            busyMessage = T("Signature de %@…", String(describing: ipa.displayName))
             let (success, error) = await patchAndSign(installed, force: false)
             guard success else {
-                throw LiveContainerMessage(readable(error ?? "La signature a échoué."))
+                throw LiveContainerMessage(readable(error ?? T("La signature a échoué.")))
             }
             try? fm.removeItem(at: backup)
             apps = loadApps()
             KixouHaptics.success()
-            presentAlert(title: "App mise à jour",
-                         message: "\(ipa.displayName) passe de la version \(oldVersion) à la version \(installed.version() ?? "—"). Les données de l'app sont conservées.")
+            presentAlert(title: T("App mise à jour"),
+                         message: T("%@ passe de la version %@ à la version %@. Les données de l'app sont conservées.", String(describing: ipa.displayName), String(describing: oldVersion), String(describing: installed.version() ?? "—")))
         } catch {
             // Remet l'ancienne version en place : l'app et ses données restent
             // utilisables.
@@ -632,27 +632,27 @@ final class LiveContainerStore: ObservableObject {
     func launch(appID: String) {
         guard busyMessage == nil else { return }
         guard ensureCertificateReady() else {
-            presentAlert(title: "Certificat requis",
-                         message: "Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
+            presentAlert(title: T("Certificat requis"),
+                         message: T("Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil)."))
             return
         }
         guard let info = LCAppInfo(bundlePath: appURL(appID).path), let name = info.displayName() else {
-            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
+            presentAlert(title: T("App introuvable"), message: T("Cette app n'est plus installée. Actualisez la liste."))
             return
         }
         guard !info.is32bit, !info.isJITNeeded else {
-            presentAlert(title: "App non prise en charge",
-                         message: "Cette app a besoin de JIT ou d'un émulateur 32 bits. Control Center ne les gère pas.")
+            presentAlert(title: T("App non prise en charge"),
+                         message: T("Cette app a besoin de JIT ou d'un émulateur 32 bits. Control Center ne les gère pas."))
             return
         }
         ensureDirectories()
         let container = ensureContainer(for: info)
-        busyMessage = "Vérification de \(name)…"
+        busyMessage = T("Vérification de %@…", String(describing: name))
         Task { @MainActor in
             let (success, error) = await patchAndSign(info, force: false)
             guard success else {
                 busyMessage = nil
-                presentAlert(title: "Signature impossible", message: readable(error ?? "La signature a échoué."))
+                presentAlert(title: T("Signature impossible"), message: readable(error ?? T("La signature a échoué.")))
                 return
             }
             info.lastLaunched = Date()
@@ -660,13 +660,13 @@ final class LiveContainerStore: ObservableObject {
             defaults.set(selected, forKey: "selected")
             defaults.set(container, forKey: "selectedContainer")
             defaults.removeObject(forKey: "error")
-            busyMessage = "Ouverture de \(name)…"
+            busyMessage = T("Ouverture de %@…", String(describing: name))
             if !LCSharedUtils.launchToGuestApp(withClassicMode: 0) {
                 defaults.removeObject(forKey: "selected")
                 defaults.removeObject(forKey: "selectedContainer")
                 busyMessage = nil
-                presentAlert(title: "Lancement impossible",
-                             message: "iOS n'a pas voulu relancer Control Center sur l'app invitée.")
+                presentAlert(title: T("Lancement impossible"),
+                             message: T("iOS n'a pas voulu relancer Control Center sur l'app invitée."))
             }
         }
     }
@@ -677,8 +677,8 @@ final class LiveContainerStore: ObservableObject {
     func openBuiltInSideStore() {
         guard busyMessage == nil else { return }
         guard Self.hasBuiltInSideStore else {
-            presentAlert(title: "SideStore absent",
-                         message: "Cette version de Control Center n'inclut pas SideStore.")
+            presentAlert(title: T("SideStore absent"),
+                         message: T("Cette version de Control Center n'inclut pas SideStore."))
             return
         }
         // Le SideStore intégré reprend le certificat actif (certificat .p12
@@ -716,13 +716,13 @@ final class LiveContainerStore: ObservableObject {
         defaults.set("builtinSideStore", forKey: "selected")
         defaults.removeObject(forKey: "selectedContainer")
         defaults.removeObject(forKey: "error")
-        busyMessage = "Ouverture de SideStore…"
+        busyMessage = T("Ouverture de SideStore…")
         if !LCSharedUtils.launchToGuestApp(withClassicMode: 0) {
             defaults.removeObject(forKey: "selected")
             defaults.removeObject(forKey: "selectedContainer")
             busyMessage = nil
-            presentAlert(title: "Lancement impossible",
-                         message: "iOS n'a pas voulu relancer Control Center sur SideStore.")
+            presentAlert(title: T("Lancement impossible"),
+                         message: T("iOS n'a pas voulu relancer Control Center sur SideStore."))
         }
     }
 
@@ -748,7 +748,7 @@ final class LiveContainerStore: ObservableObject {
         case .unchanged:
             break
         case .noAccount:
-            Engine.shared.log("⚠️ Account: Control Center has no active Apple ID with a saved password, so nothing is handed to the built-in SideStore.")
+            Engine.shared.log(T("⚠️ Account: Control Center has no active Apple ID with a saved password, so nothing is handed to the built-in SideStore."))
         case let .keychainError(status):
             Engine.shared.log("⚠️ Account: couldn't hand Control Center's Apple ID to the built-in SideStore (Keychain error \(status)).")
         }
@@ -780,24 +780,24 @@ final class LiveContainerStore: ObservableObject {
     func resignApp(appID: String) {
         guard busyMessage == nil else { return }
         guard ensureCertificateReady() else {
-            presentAlert(title: "Certificat requis",
-                         message: "Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil).")
+            presentAlert(title: T("Certificat requis"),
+                         message: T("Enregistrez d'abord un certificat de signature dans la section Certificat (fichier .p12 seul ou certificat avec profil)."))
             return
         }
         guard let info = LCAppInfo(bundlePath: appURL(appID).path), let name = info.displayName() else {
-            presentAlert(title: "App introuvable", message: "Cette app n'est plus installée. Actualisez la liste.")
+            presentAlert(title: T("App introuvable"), message: T("Cette app n'est plus installée. Actualisez la liste."))
             return
         }
-        busyMessage = "Re-signature de \(name)…"
+        busyMessage = T("Re-signature de %@…", String(describing: name))
         Task { @MainActor in
             let (success, error) = await patchAndSign(info, force: true)
             busyMessage = nil
             apps = loadApps()
             if success {
                 KixouHaptics.success()
-                presentAlert(title: "App re-signée", message: "\(name) est signée avec le certificat enregistré.")
+                presentAlert(title: T("App re-signée"), message: T("%@ est signée avec le certificat enregistré.", String(describing: name)))
             } else {
-                presentAlert(title: "Signature impossible", message: readable(error ?? "La signature a échoué."))
+                presentAlert(title: T("Signature impossible"), message: readable(error ?? T("La signature a échoué.")))
             }
         }
     }
@@ -815,8 +815,8 @@ final class LiveContainerStore: ObservableObject {
         makeContainer(folder: folder, bundleID: info.bundleIdentifier() ?? "")
         info.dataUUID = folder
         apps = loadApps()
-        presentAlert(title: "Données réinitialisées",
-                     message: "L'app reste installée et repart avec un stockage vide.")
+        presentAlert(title: T("Données réinitialisées"),
+                     message: T("L'app reste installée et repart avec un stockage vide."))
     }
 
     /// Supprime l'app invitée et son conteneur de données.

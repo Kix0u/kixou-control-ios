@@ -20,7 +20,7 @@ actor AppSoundStore {
         self.storage = storage; self.device = device; self.resolver = resolver
         self.groupResolver = groupResolver; self.groupInventory = groupInventory
     }
-    private func access<T>(_ app: LaunchArtworkApp, group: String? = nil, _ body: (URL, AppSoundDirectory) throws -> T) throws -> T {
+    private func access<U>(_ app: LaunchArtworkApp, group: String? = nil, _ body: (URL, AppSoundDirectory) throws -> U) throws -> U {
         guard !device.isEmpty, LaunchArtworkDirectory.validIdentifier(app.id) else { throw AppSoundDirectory.changed }
         let folder = storage.appendingPathComponent(app.id, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -38,15 +38,15 @@ actor AppSoundStore {
             if let group { resolved = GXCustomizationAccess.applicationGroupContainers(for: app.id)[group] }
             else { resolved = GXCustomizationAccess.applicationContainer(for: app.id, hint: nil) }
             guard let path = resolved else {
-                throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.")
+                throw CustomizationFailure(T("Conteneur de l'app introuvable. Relisez la liste."))
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if group != nil || app.id != Bundle.main.bundleIdentifier {
                 lease = GXCustomizationAccess.acquirePath(path)
-                guard lease >= 0 else { throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.") }
+                guard lease >= 0 else { throw CustomizationFailure(T("Conteneur de l'app introuvable. Relisez la liste.")) }
             }
             #else
-            throw CustomizationFailure("Accès à l'appareil indisponible dans le simulateur.")
+            throw CustomizationFailure(T("Accès à l'appareil indisponible dans le simulateur."))
             #endif
         }
         defer {
@@ -104,7 +104,7 @@ actor AppSoundStore {
                                              targetSuffix: (selection.entry.path as NSString).pathExtension)
     }
     func prepareNamed(_ url: URL, name: String) throws -> Data {
-        guard Self.validNewName(name) else { throw CustomizationFailure("Saisissez le nom exact du son de notification, avec son extension.") }
+        guard Self.validNewName(name) else { throw CustomizationFailure(T("Saisissez le nom exact du son de notification, avec son extension.")) }
         let (data, suffix) = try readImport(url)
         return try AppSoundCodec.namedReplacement(data, suffix: suffix, targetSuffix: (name as NSString).pathExtension)
     }
@@ -132,21 +132,21 @@ actor AppSoundStore {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let suffix = url.pathExtension.lowercased()
-        guard AppSoundDirectory.importExtensions.contains(suffix) else { throw CustomizationFailure("Ce format audio n'est pas pris en charge.") }
+        guard AppSoundDirectory.importExtensions.contains(suffix) else { throw CustomizationFailure(T("Ce format audio n'est pas pris en charge.")) }
         let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
         guard info.isRegularFile == true, info.isSymbolicLink != true, (info.fileSize ?? Int.max) <= AppSoundDirectory.maximumFile else {
-            throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
+            throw CustomizationFailure(T("Choisissez un son de moins de 30 secondes et de moins de 32 Mo."))
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         let data = try handle.read(upToCount: AppSoundDirectory.maximumFile + 1) ?? Data()
         guard data.count <= AppSoundDirectory.maximumFile else {
-            throw CustomizationFailure("Choisissez un son de moins de 30 secondes et de moins de 32 Mo.")
+            throw CustomizationFailure(T("Choisissez un son de moins de 30 secondes et de moins de 32 Mo."))
         }
         return (data, suffix)
     }
     func createNamed(_ name: String, data: Data, app: LaunchArtworkApp) throws {
-        guard Self.validNewName(name) else { throw CustomizationFailure("Saisissez le nom exact du son de notification, avec son extension.") }
+        guard Self.validNewName(name) else { throw CustomizationFailure(T("Saisissez le nom exact du son de notification, avec son extension.")) }
         _ = try AppSoundCodec.inspect(data, extension: (name as NSString).pathExtension)
         try access(app) { _, directory in try directory.createNamedSound(name, app: app.id, data: data) }
         markLedger(app.id, path: "Library/Sounds/" + name, present: true)
@@ -157,7 +157,7 @@ actor AppSoundStore {
         let output = try AppSoundCodec.inspect(data, extension: suffix)
         let target = try AppSoundCodec.inspect(selection.current.data, extension: suffix)
         guard output.format == target.format, output.sampleRate == target.sampleRate, output.channels == target.channels else {
-            throw CustomizationFailure("Ce format audio n'est pas pris en charge.")
+            throw CustomizationFailure(T("Ce format audio n'est pas pris en charge."))
         }
         try access(app, group: selection.entry.group) { container, directory in
             let path = selection.entry.path, current = try directory.read(path)
@@ -182,7 +182,7 @@ actor AppSoundStore {
                 return
             }
             guard let saved else {
-                throw CustomizationFailure("Aucune sauvegarde d'origine trouvée pour ce son. L'app a peut-être remplacé le fichier après la dernière modification.")
+                throw CustomizationFailure(T("Aucune sauvegarde d'origine trouvée pour ce son. L'app a peut-être remplacé le fichier après la dernière modification."))
             }
             if saved.originallyAbsent { try directory.removeAddedSound(path, expected: current) }
             else if current.data != saved.data { try directory.replace(path, expected: current, data: saved.data, mode: saved.mode, protection: saved.protection) }

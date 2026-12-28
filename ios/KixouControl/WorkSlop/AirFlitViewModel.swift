@@ -38,7 +38,7 @@ final class AirFlitViewModel: ObservableObject {
             // Validate: must be a zip with PNG entries
             guard let archive = Archive(data: data, accessMode: .read) else {
                 resultOK = false
-                result = "Fichier .passthm invalide (pas une archive zip)."
+                result = T("Fichier .passthm invalide (pas une archive zip).")
                 return
             }
             var pngCount = 0
@@ -49,17 +49,17 @@ final class AirFlitViewModel: ObservableObject {
             }
             guard pngCount > 0 else {
                 resultOK = false
-                result = "Fichier .passthm invalide (aucune image PNG)."
+                result = T("Fichier .passthm invalide (aucune image PNG).")
                 return
             }
             try data.write(to: dest, options: .atomic)
             passthmURL = dest
             passthmFileCount = pngCount
             resultOK = true
-            result = "Thème .passthm chargé : \(pngCount) images de touches."
+            result = T("Thème .passthm chargé : %@ images de touches.", String(describing: pngCount))
         } catch {
             resultOK = false
-            result = "Impossible de charger le .passthm : \(error.localizedDescription)"
+            result = T("Impossible de charger le .passthm : %@", String(describing: error.localizedDescription))
         }
     }
 
@@ -68,7 +68,7 @@ final class AirFlitViewModel: ObservableObject {
         // AirCard method: .passthm file only. No single-image mode.
         guard let themeURL = passthmURL else {
             resultOK = false
-            result = "Importez d'abord un fichier de thème .passthm."
+            result = T("Importez d'abord un fichier de thème .passthm.")
             return
         }
         let themeCount = passthmFileCount
@@ -136,7 +136,7 @@ final class AirFlitViewModel: ObservableObject {
                 logLines.append(contentsOf: bgLog)
                 logLines.append("[AirFlit] Done.")
                 resultOK = true
-                result = "Thème de code appliqué. Verrouille l'iPhone pour le voir."
+                result = T("Thème de code appliqué. Verrouille l'iPhone pour le voir.")
                 running = false
             } catch {
                 let msg = error.localizedDescription
@@ -161,7 +161,7 @@ final class AirFlitViewModel: ObservableObject {
         guard cardID != ".", cardID != "..",
               cardID.unicodeScalars.allSatisfy({ allowedCardID.contains($0) }) else {
             resultOK = false
-            result = "Identifiant de carte invalide : lettres, chiffres, points, tirets et soulignés uniquement."
+            result = T("Identifiant de carte invalide : lettres, chiffres, points, tirets et soulignés uniquement.")
             return
         }
         // All UIImage work (resizing) happens here on the main actor.
@@ -170,7 +170,7 @@ final class AirFlitViewModel: ObservableObject {
         let skins = AirFlitImages.prepareCardSkins(from: image)
         guard !skins.isEmpty else {
             resultOK = false
-            result = "Impossible de générer les visuels de carte."
+            result = T("Impossible de générer les visuels de carte.")
             return
         }
         running = true
@@ -210,7 +210,7 @@ final class AirFlitViewModel: ObservableObject {
                 logLines.append(contentsOf: bgLog)
                 logLines.append("[AirFlit] Done.")
                 resultOK = true
-                result = "Visuel Wallet appliqué. Force la fermeture de l'app Wallet pour le voir."
+                result = T("Visuel Wallet appliqué. Force la fermeture de l'app Wallet pour le voir.")
                 running = false
             } catch {
                 let msg = error.localizedDescription

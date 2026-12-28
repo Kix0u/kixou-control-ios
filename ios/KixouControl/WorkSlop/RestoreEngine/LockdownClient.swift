@@ -551,7 +551,7 @@ actor LockdownClient {
         }
         let value = Unmanaged<AnyObject>.fromOpaque(rawValue).takeUnretainedValue()
         guard CFGetTypeID(value) == SecIdentityGetTypeID() else {
-            throw LockdownError.tlsFailed("SecPKCS12Import returned a non-identity value")
+            throw LockdownError.tlsFailed(T("SecPKCS12Import returned a non-identity value"))
         }
         return Unmanaged<SecIdentity>.fromOpaque(rawValue).takeUnretainedValue()
     }

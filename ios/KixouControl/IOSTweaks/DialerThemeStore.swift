@@ -38,7 +38,7 @@ enum KeypadID: String, CaseIterable, Identifiable {
         case .six: return "-6-M N O"
         case .seven: return "-7-P Q R S"
         case .eight: return "-8-T U V"
-        case .nine: return "-9-W X Y Z"
+        case .nine: return T("-9-W X Y Z")
         case .star: return "-*-"
         case .zero: return "-0-+"
         case .pound: return "-#-"
@@ -73,11 +73,11 @@ enum KPSize: Int, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .defSize: return "Taille d'origine"
-        case .small: return "Petit (150)"
-        case .medium: return "Moyen (205)"
-        case .large: return "Grand (225)"
-        case .custom: return "Personnalisé"
+        case .defSize: return T("Taille d'origine")
+        case .small: return T("Petit (150)")
+        case .medium: return T("Moyen (205)")
+        case .large: return T("Grand (225)")
+        case .custom: return T("Personnalisé")
         }
     }
 }
@@ -93,8 +93,8 @@ struct KeypadItem: Identifiable, Equatable {
 enum KPTweaks {
     static let minSize: CGFloat = 50
     static let maxSize: CGFloat = 2500
-    static let resetWarning = "Vous perdrez ce que vous êtes en train de modifier ainsi que les touches déjà définies dans l'app Téléphone."
-    static let applyHint = "Pour voir les changements, ouvrez l'app Téléphone et changez l'apparence jusqu'à ce que vos touches apparaissent. Vous pouvez aussi redémarrer l'appareil. Ne forcez pas la fermeture de l'app Téléphone !"
+    static var resetWarning: String { T("Vous perdrez ce que vous êtes en train de modifier ainsi que les touches déjà définies dans l'app Téléphone.") }
+    static var applyHint: String { T("Pour voir les changements, ouvrez l'app Téléphone et changez l'apparence jusqu'à ce que vos touches apparaissent. Vous pouvez aussi redémarrer l'appareil. Ne forcez pas la fermeture de l'app Téléphone !") }
 }
 
 extension UIImage {
@@ -162,10 +162,10 @@ final class DialerThemeStore: ObservableObject {
         containerReady = result.0
         regCode = result.1.isEmpty ? "other" : result.1
         if containerReady {
-            TweakLogStore.shared.log("[dialer] TelephonyUI-10 prêt, regcode \(regCode)")
+            TweakLogStore.shared.log(T("[dialer] TelephonyUI-10 prêt, regcode %@", String(describing: regCode)))
             loadCurrentKeypads(phoneContainerPath: phoneContainerPath)
         } else {
-            message = "Dossier TelephonyUI-10 introuvable dans le conteneur du Téléphone."
+            message = T("Dossier TelephonyUI-10 introuvable dans le conteneur du Téléphone.")
         }
     }
 
@@ -206,10 +206,10 @@ final class DialerThemeStore: ObservableObject {
         switch outcome {
         case .success(let images):
             for (id, data) in images { update(id, data: data, original: data) }
-            message = "Thème importé : \(images.count) touche\(images.count > 1 ? "s" : "") prête\(images.count > 1 ? "s" : ""). Appliquez pour écrire les images."
-            TweakLogStore.shared.log("[dialer] thème importé (\(images.count) touches, \(dark ? "sombre" : "clair"))")
+            message = T("Thème importé : %@ touche%@ prête%@. Appliquez pour écrire les images.", String(describing: images.count), String(describing: images.count > 1 ? "s" : ""), String(describing: images.count > 1 ? "s" : ""))
+            TweakLogStore.shared.log(T("[dialer] thème importé (%@ touches, %@)", String(describing: images.count), String(describing: dark ? "sombre" : "clair")))
         case .failure(let error):
-            message = "Import du thème impossible : \(error.localizedDescription)"
+            message = T("Import du thème impossible : %@", String(describing: error.localizedDescription))
         }
     }
 
@@ -219,7 +219,7 @@ final class DialerThemeStore: ObservableObject {
         defer { try? fm.removeItem(at: extracted) }
         try KITZip.extract(url, to: extracted)
         let topLevel = try fm.contentsOfDirectory(at: extracted, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
-        guard !topLevel.isEmpty else { throw KITFailure("archive vide") }
+        guard !topLevel.isEmpty else { throw KITFailure(T("archive vide")) }
         var folder = extracted
         if topLevel.count == 1 {
             var isDir: ObjCBool = false
@@ -259,7 +259,7 @@ final class DialerThemeStore: ObservableObject {
             found[id] = (data: data, rank: rank)
         }
         guard !found.isEmpty else {
-            throw KITFailure("aucune touche \(dark ? "sombre (white)" : "claire (mask)") trouvée dans l'archive")
+            throw KITFailure(T("aucune touche %@ trouvée dans l'archive", String(describing: dark ? T("sombre (white)") : T("claire (mask)"))))
         }
         return found.mapValues { $0.data }
     }
@@ -289,11 +289,11 @@ final class DialerThemeStore: ObservableObject {
     func apply(phoneContainerPath: String) async -> Bool {
         guard !isBusy else { return false }
         guard hasTheme else {
-            message = "Importez d'abord un thème ZIP."
+            message = T("Importez d'abord un thème ZIP.")
             return false
         }
         guard containerReady, !phoneContainerPath.isEmpty else {
-            message = "Conteneur du Téléphone introuvable. Lancez la recherche du conteneur puis réessayez."
+            message = T("Conteneur du Téléphone introuvable. Lancez la recherche du conteneur puis réessayez.")
             return false
         }
         isBusy = true
@@ -309,23 +309,23 @@ final class DialerThemeStore: ObservableObject {
         }
         let outcome: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
-            guard KITAccess.shared.grant(dir.path) else { return .failure(KITFailure("accès refusé à TelephonyUI-10")) }
+            guard KITAccess.shared.grant(dir.path) else { return .failure(KITFailure(T("accès refusé à TelephonyUI-10"))) }
             var failed = 0
             for (fileName, data) in payload {
                 do { try data.write(to: dir.appendingPathComponent(fileName)) }
                 catch { failed += 1 }
             }
-            if failed > 0 { return .failure(KITFailure("\(failed) fichier(s) non écrit(s)")) }
+            if failed > 0 { return .failure(KITFailure(T("%@ fichier(s) non écrit(s)", String(describing: failed)))) }
             return .success(payload.count)
         }.value
         switch outcome {
         case .success(let count):
-            message = "\(count) fichiers écrits. \(KPTweaks.applyHint)"
+            message = T("%@ fichiers écrits. %@", String(describing: count), String(describing: KPTweaks.applyHint))
             KixouHaptics.success()
-            TweakLogStore.shared.log("[dialer] \(count) fichiers clavier écrits")
+            TweakLogStore.shared.log(T("[dialer] %@ fichiers clavier écrits", String(describing: count)))
             return true
         case .failure(let error):
-            message = "Application impossible : \(error.localizedDescription)"
+            message = T("Application impossible : %@", String(describing: error.localizedDescription))
             return false
         }
     }
@@ -355,10 +355,10 @@ final class DialerThemeStore: ObservableObject {
         if ok {
             regCode = ""
             await prepare(phoneContainerPath: phoneContainerPath)
-            message = "Clavier réinitialisé. Ouvrez l'app Téléphone pour régénérer les touches d'origine."
+            message = T("Clavier réinitialisé. Ouvrez l'app Téléphone pour régénérer les touches d'origine.")
             return true
         } else {
-            message = "Réinitialisation impossible (accès refusé ou fichiers protégés)."
+            message = T("Réinitialisation impossible (accès refusé ou fichiers protégés).")
             return false
         }
     }

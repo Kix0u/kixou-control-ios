@@ -39,12 +39,12 @@ final class QRScannerController: UIViewController, AVCaptureMetadataOutputObject
                     if granted {
                         self.configure()
                     } else {
-                        self.onError?("Accès caméra refusé. Autorise-le dans Réglages > Control Center.")
+                        self.onError?(T("Accès caméra refusé. Autorise-le dans Réglages > Control Center."))
                     }
                 }
             }
         default:
-            onError?("Accès caméra refusé. Autorise-le dans Réglages > Control Center.")
+            onError?(T("Accès caméra refusé. Autorise-le dans Réglages > Control Center."))
         }
     }
 
@@ -62,14 +62,14 @@ final class QRScannerController: UIViewController, AVCaptureMetadataOutputObject
         guard let device = AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else {
-            onError?("Caméra indisponible sur cet appareil.")
+            onError?(T("Caméra indisponible sur cet appareil."))
             return
         }
         session.addInput(input)
 
         let output = AVCaptureMetadataOutput()
         guard session.canAddOutput(output) else {
-            onError?("Lecture des QR codes indisponible.")
+            onError?(T("Lecture des QR codes indisponible."))
             return
         }
         session.addOutput(output)
@@ -130,7 +130,7 @@ struct QRScannerSheet: View {
                             dismiss()
                             return true
                         }
-                        error = "QR non reconnu : utilise l'URL d'appairage affichée par le PC."
+                        error = T("QR non reconnu : utilise l'URL d'appairage affichée par le PC.")
                         return false
                     },
                     onError: { message in
@@ -139,7 +139,7 @@ struct QRScannerSheet: View {
                 )
                 .ignoresSafeArea()
 
-                Text(error ?? "Vise le QR code affiché par le PC (TUI ou terminal).")
+                Text(error ?? T("Vise le QR code affiché par le PC (TUI ou terminal)."))
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(error == nil ? KixouTheme.text : KixouTheme.orange)
@@ -150,11 +150,11 @@ struct QRScannerSheet: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
             }
-            .navigationTitle("Scanner le QR")
+            .navigationTitle(T("Scanner le QR"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
+                    Button(T("Fermer")) { dismiss() }
                 }
             }
         }
@@ -183,7 +183,7 @@ extension KixouAPI {
         useHTTPS = scheme == "https"
         apiToken = token
         applyServerSettings()
-        showToast("Appareil appairé", tone: .success)
+        showToast(T("Appareil appairé"), tone: .success)
         return true
     }
 }

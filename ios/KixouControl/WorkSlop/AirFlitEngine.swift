@@ -82,11 +82,11 @@ enum AirFlitEngine {
         var errorDescription: String? {
             switch self {
             case .ffiUnavailable:
-                return "Le moteur AirFlit (AirliftFFI) n'est pas inclus dans cette version de l'application."
+                return T("Le moteur AirFlit (AirliftFFI) n'est pas inclus dans cette version de l'application.")
             case .noPairingFile:
-                return "Aucun fichier de pairage pour AirFlit. Importez d'abord un fichier de pairage."
+                return T("Aucun fichier de pairage pour AirFlit. Importez d'abord un fichier de pairage.")
             case .writeFailed(let msg):
-                return "Échec de l'écriture AirFlit : \(msg)"
+                return T("Échec de l'écriture AirFlit : %@", String(describing: msg))
             }
         }
     }

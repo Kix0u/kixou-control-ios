@@ -26,7 +26,7 @@ enum KixouLiveActivity {
             let attributes = KixouActivityAttributes(kind: "shutdown")
             let state = KixouActivityAttributes.ContentState(
                 deadline: deadline,
-                label: "Arrêt programmé"
+                label: T("Arrêt programmé")
             )
             let content = ActivityContent(state: state, staleDate: deadline)
             _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)

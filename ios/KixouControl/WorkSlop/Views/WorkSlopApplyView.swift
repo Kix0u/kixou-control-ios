@@ -67,9 +67,9 @@ struct WorkSlopApplyView: View {
     private var routeText: String {
         let major = DeviceInfo.iosVersion.major
         if major >= 27 {
-            return "Cet iPhone tourne sur iOS \(major) : sauvegarde complète → payload → modification → restauration, puis redémarrage."
+            return T("Cet iPhone tourne sur iOS %@ : sauvegarde complète → payload → modification → restauration, puis redémarrage.", String(describing: major))
         }
-        return "Cet iPhone tourne sur iOS \(major) : restauration partielle (sparse), sans effacement."
+        return T("Cet iPhone tourne sur iOS %@ : restauration partielle (sparse), sans effacement.", String(describing: major))
     }
 
     var body: some View {
@@ -89,7 +89,7 @@ struct WorkSlopApplyView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Appliquer")
+        .navigationTitle(T("Appliquer"))
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showRestartSheet) {
             restartSheet
@@ -109,25 +109,25 @@ struct WorkSlopApplyView: View {
 
     private var preflightSection: some View {
         Section {
-            WorkSlopCheckRow(title: "Tweaks préparés",
+            WorkSlopCheckRow(title: T("Tweaks préparés"),
                              ok: !effectiveStaged.isEmpty,
                              detail: "\(effectiveStaged.count)")
-            WorkSlopCheckRow(title: "Fichier d'appairage",
+            WorkSlopCheckRow(title: T("Fichier d'appairage"),
                              ok: status.pairingImported,
                              detail: status.pairingImported ? "OK" : "Absent")
             WorkSlopCheckRow(title: "Tunnel VPN",
                              ok: status.vpnDetected,
-                             detail: status.vpnDetected ? "Détecté" : "Absent")
-            WorkSlopCheckRow(title: "Appareil",
+                             detail: status.vpnDetected ? T("Détecté") : "Absent")
+            WorkSlopCheckRow(title: T("Appareil"),
                              ok: true,
                              detail: "iOS \(DeviceInfoEx.fullVersion)",
                              info: true)
-            WorkSlopCheckRow(title: "Méthode",
+            WorkSlopCheckRow(title: T("Méthode"),
                              ok: true,
-                             detail: DeviceInfo.iosVersion.major >= 27 ? "Complète" : "Partielle",
+                             detail: DeviceInfo.iosVersion.major >= 27 ? T("Complète") : "Partielle",
                              info: true)
         } header: {
-            Text("Contrôles avant application · \(canStart ? "prêt" : "à compléter")")
+            Text(T("Contrôles avant application · %@", String(describing: canStart ? T("prêt") : T("à compléter"))))
         } footer: {
             Text(routeText)
         }
@@ -137,23 +137,23 @@ struct WorkSlopApplyView: View {
 
     private var attestSection: some View {
         Section {
-            ToggleRow(title: "Localiser mon iPhone désactivé",
-                      subtitle: "Désactivez Localiser (Réglages → [votre nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactivez-le après.",
+            ToggleRow(title: T("Localiser mon iPhone désactivé"),
+                      subtitle: T("Désactivez Localiser (Réglages → [votre nom] → Localiser → Localiser mon iPhone) avant d'appliquer, puis réactivez-le après."),
                       isOn: $findMyOff)
             if needsRiskAcceptance {
-                ToggleRow(title: "J'accepte le risque de bootloop",
-                          subtitle: "Sur iOS 27, appliquer des tweaks est expérimental : l'iPhone peut rester bloqué sur le logo Apple. Rien n'est écrit sans cette acceptation.",
+                ToggleRow(title: T("J'accepte le risque de bootloop"),
+                          subtitle: T("Sur iOS 27, appliquer des tweaks est expérimental : l'iPhone peut rester bloqué sur le logo Apple. Rien n'est écrit sans cette acceptation."),
                           isOn: $riskAccepted,
                           danger: true)
             }
-            SecureField("Mot de passe de sauvegarde (optionnel)", text: $backupPassword)
+            SecureField(T("Mot de passe de sauvegarde (optionnel)"), text: $backupPassword)
                 .font(.body.monospaced())
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         } header: {
             Text("Attestations")
         } footer: {
-            Text("Le mot de passe n'est jamais enregistré : il ne sert qu'à cette exécution, et seulement si la sauvegarde est chiffrée.")
+            Text(T("Le mot de passe n'est jamais enregistré : il ne sert qu'à cette exécution, et seulement si la sauvegarde est chiffrée."))
         }
         // Attestations and password are locked while a run is in flight:
         // the request already captured them, changes would be misleading.
@@ -168,7 +168,7 @@ struct WorkSlopApplyView: View {
             Button {
                 startApply()
             } label: {
-                Label(running ? "Application en cours…" : "Appliquer maintenant", systemImage: "play.fill")
+                Label(running ? T("Application en cours…") : T("Appliquer maintenant"), systemImage: "play.fill")
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
@@ -179,7 +179,7 @@ struct WorkSlopApplyView: View {
                 Button(role: .destructive) {
                     cancelApply()
                 } label: {
-                    Label(cancelling ? "Annulation…" : "Annuler", systemImage: "stop.fill")
+                    Label(cancelling ? T("Annulation…") : T("Annuler"), systemImage: "stop.fill")
                         .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .buttonStyle(.bordered)
@@ -189,12 +189,12 @@ struct WorkSlopApplyView: View {
             NavigationLink {
                 WorkSlopSetupGuideView()
             } label: {
-                Label("Guide de configuration", systemImage: "book.fill")
+                Label(T("Guide de configuration"), systemImage: "book.fill")
             }
         } header: {
-            Text("Exécution")
+            Text(T("Exécution"))
         } footer: {
-            Text("Annuler arrête réellement l'exécution : la tâche est annulée, les connexions à l'appareil sont fermées et rien ne continue en arrière-plan. Si tu annules pendant la restauration, relance Appliquer pour terminer les changements.")
+            Text(T("Annuler arrête réellement l'exécution : la tâche est annulée, les connexions à l'appareil sont fermées et rien ne continue en arrière-plan. Si tu annules pendant la restauration, relance Appliquer pour terminer les changements."))
         }
     }
 
@@ -215,29 +215,29 @@ struct WorkSlopApplyView: View {
     private func resultSection(_ r: ApplyResult) -> some View {
         switch r {
         case .succeeded:
-            Section("Résultat · terminé") {
+            Section(T("Résultat · terminé")) {
                 Text(successText)
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.green)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .failed(let message):
-            Section("Résultat · échec") {
+            Section(T("Résultat · échec")) {
                 Text(message)
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .cancelled(let phaseName):
-            Section("Résultat · annulé") {
-                Text("Annulé pendant « \(phaseName) » — avant toute écriture sur l'appareil. Rien n'a changé.")
+            Section(T("Résultat · annulé")) {
+                Text(T("Annulé pendant « %@ » — avant toute écriture sur l'appareil. Rien n'a changé.", String(describing: phaseName)))
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .cancelledDuringRestore(let phaseName):
-            Section("Résultat · annulé") {
-                Text("Annulé pendant « \(phaseName) » : la restauration ou le redémarrage était engagé, l'appareil peut déjà contenir des changements partiels. Après le retour de l'iPhone, relance Appliquer pour terminer.")
+            Section(T("Résultat · annulé")) {
+                Text(T("Annulé pendant « %@ » : la restauration ou le redémarrage était engagé, l'appareil peut déjà contenir des changements partiels. Après le retour de l'iPhone, relance Appliquer pour terminer.", String(describing: phaseName)))
                     .font(.subheadline)
                     .foregroundStyle(KixouTheme.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -254,13 +254,13 @@ struct WorkSlopApplyView: View {
 
     private var successText: String {
         if usesFullRoute {
-            return "Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et vos changements seront là au retour."
+            return T("Toutes les phases sont confirmées par l'appareil, redémarrage compris. L'iPhone redémarre tout seul : l'app se ferme et vos changements seront là au retour.")
         }
-        return "Toutes les phases sont confirmées par l'appareil. Redémarrez maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers."
+        return T("Toutes les phases sont confirmées par l'appareil. Redémarrez maintenant l'iPhone pour que SpringBoard charge les nouveaux fichiers.")
     }
 
     private var logSection: some View {
-        Section("Journal") {
+        Section(T("Journal")) {
             ForEach(Array(logLines.suffix(80).enumerated()), id: \.offset) { _, line in
                 Text(line)
                     .font(.caption.monospaced())
@@ -276,31 +276,31 @@ struct WorkSlopApplyView: View {
     private var restartSheet: some View {
         NavigationStack {
             List {
-                Section("Application terminée") {
+                Section(T("Application terminée")) {
                     Text(successText)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Section(usesFullRoute ? "Si l'iPhone ne revient pas" : "Comment redémarrer") {
+                Section(usesFullRoute ? T("Si l'iPhone ne revient pas") : T("Comment redémarrer")) {
                     if usesFullRoute {
-                        restartStep(1, "Appuyez brièvement sur Volume +")
-                        restartStep(2, "Appuyez brièvement sur Volume −")
-                        restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                        restartStep(4, "Rouvrez Control Center et vérifiez vos tweaks")
+                        restartStep(1, T("Appuyez brièvement sur Volume +"))
+                        restartStep(2, T("Appuyez brièvement sur Volume −"))
+                        restartStep(3, T("Maintiens le bouton latéral jusqu'au logo Apple"))
+                        restartStep(4, T("Rouvrez Control Center et vérifiez vos tweaks"))
                     } else {
-                        restartStep(1, "Ouvrez Réglages → Général → Éteindre")
-                        restartStep(2, "Glissez le curseur, attendez 10 secondes")
-                        restartStep(3, "Maintiens le bouton latéral jusqu'au logo Apple")
-                        restartStep(4, "Vérifiez que vos tweaks sont actifs")
+                        restartStep(1, T("Ouvrez Réglages → Général → Éteindre"))
+                        restartStep(2, T("Glissez le curseur, attendez 10 secondes"))
+                        restartStep(3, T("Maintiens le bouton latéral jusqu'au logo Apple"))
+                        restartStep(4, T("Vérifiez que vos tweaks sont actifs"))
                     }
                 }
                 Section {
-                    Text("Si un tweak n'a pas pris effet, relancez Appliquer : le moteur ne renvoie que le nécessaire.")
+                    Text(T("Si un tweak n'a pas pris effet, relancez Appliquer : le moteur ne renvoie que le nécessaire."))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             }
-            .navigationTitle("Redémarrer l'iPhone")
+            .navigationTitle(T("Redémarrer l'iPhone"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -330,7 +330,7 @@ struct WorkSlopApplyView: View {
     private func startApply() {
         guard canStart, !running else { return }
         guard let version = DeviceVersion(DeviceInfoEx.fullVersion) else {
-            result = .failed("Version iOS illisible — refus de deviner.")
+            result = .failed(T("Version iOS illisible — refus de deviner."))
             return
         }
         KixouHaptics.tap()
@@ -339,7 +339,7 @@ struct WorkSlopApplyView: View {
         result = nil
         progress = nil
         lastLoggedPercent = -1
-        logLines = ["[WorkSlop] Application lancée — iOS \(DeviceInfoEx.fullVersion) (\(DeviceInfoEx.buildNumber))"]
+        logLines = [T("[WorkSlop] Application lancée — iOS %@ (%@)", String(describing: DeviceInfoEx.fullVersion), String(describing: DeviceInfoEx.buildNumber))]
         let request = RestoreRequest(
             deviceVersion: version,
             stagedFeatureIDs: effectiveStaged,
@@ -363,7 +363,7 @@ struct WorkSlopApplyView: View {
                     self.applyTask = nil
                     self.running = false
                     self.cancelling = false
-                    self.logLines.append("[100%] Terminé — toutes les phases sont confirmées par l'appareil.")
+                    self.logLines.append(T("[100%] Terminé — toutes les phases sont confirmées par l'appareil."))
                     self.result = .succeeded
                     self.showRestartSheet = true
                     KixouHaptics.success()
@@ -414,20 +414,20 @@ struct WorkSlopApplyView: View {
         guard running, !cancelling else { return }
         cancelling = true
         KixouHaptics.warning()
-        logLines.append("[WorkSlop] Annulation demandée — arrêt de l'exécution et fermeture des connexions…")
+        logLines.append(T("[WorkSlop] Annulation demandée — arrêt de l'exécution et fermeture des connexions…"))
         applyTask?.cancel()
         Task { await RestoreEngine.shared.cancel() }
     }
 
     private func finishCancelled() {
-        let phaseName = progress.map { WorkSlopText.phaseLabel($0.phase) } ?? "démarrage"
+        let phaseName = progress.map { WorkSlopText.phaseLabel($0.phase) } ?? T("démarrage")
         // Restore and Restart both come after the device was already written:
         // the device may hold partial changes whatever happens next.
         let wasRestore = progress?.phase == .restore || progress?.phase == .restart
         applyTask = nil
         running = false
         cancelling = false
-        logLines.append("[WorkSlop] Annulé pendant « \(phaseName) » — connexions fermées, rien ne continue en arrière-plan.")
+        logLines.append(T("[WorkSlop] Annulé pendant « %@ » — connexions fermées, rien ne continue en arrière-plan.", String(describing: phaseName)))
         result = wasRestore ? .cancelledDuringRestore(phaseName: phaseName) : .cancelled(phaseName: phaseName)
     }
 }

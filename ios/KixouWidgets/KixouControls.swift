@@ -15,13 +15,13 @@ enum KixouControlError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notPaired:
-            return "Ouvre Control Center et appaire l'app (adresse + jeton)."
+            return T("Ouvre Control Center et appaire l'app (adresse + jeton).")
         case .badURL:
-            return "Adresse du PC invalide."
+            return T("Adresse du PC invalide.")
         case .invalidResponse:
-            return "Réponse du PC illisible."
+            return T("Réponse du PC illisible.")
         case .unauthorized:
-            return "Jeton d'accès invalide : ré-appaire l'app."
+            return T("Jeton d'accès invalide : ré-appaire l'app.")
         case .server(let message):
             return message
         }
@@ -86,8 +86,8 @@ enum KixouControlClient {
 // MARK: - Intents
 
 struct KixouLockControlIntent: AppIntent {
-    static var title: LocalizedStringResource = "Verrouiller le PC"
-    static var description = IntentDescription("Verrouille la session Windows du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Verrouille la session Windows du PC.")))
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/system/lock")
@@ -96,10 +96,10 @@ struct KixouLockControlIntent: AppIntent {
 }
 
 struct KixouNightModeControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource = "Mode nuit"
-    static var description = IntentDescription("Active ou coupe le mode nuit du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le mode nuit du PC.")))
 
-    @Parameter(title: "Activer")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Activer")))
     var value: Bool
 
     init() {}
@@ -112,8 +112,8 @@ struct KixouNightModeControlIntent: SetValueIntent {
 }
 
 struct KixouEcoControlIntent: AppIntent {
-    static var title: LocalizedStringResource = "Profil éco"
-    static var description = IntentDescription("Applique le profil ULTRA_ECO au PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Profil éco")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Applique le profil ULTRA_ECO au PC.")))
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/profile", body: ["profile": "ULTRA_ECO"])
@@ -135,10 +135,10 @@ struct KixouNightValueProvider: ControlValueProvider {
 // MARK: - Audio / RGB
 
 struct KixouAudioControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource = "Son du PC"
-    static var description = IntentDescription("Active ou coupe le son du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Son du PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le son du PC.")))
 
-    @Parameter(title: "Son activé")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Son activé")))
     var value: Bool
 
     init() {}
@@ -162,10 +162,10 @@ struct KixouAudioValueProvider: ControlValueProvider {
 }
 
 struct KixouRgbControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource = "RGB du PC"
-    static var description = IntentDescription("Active ou coupe le RGB du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("RGB du PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le RGB du PC.")))
 
-    @Parameter(title: "RGB activé")
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("RGB activé")))
     var value: Bool
 
     init() {}
@@ -193,11 +193,11 @@ struct KixouLockControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "KixouLockControl") {
             ControlWidgetButton(action: KixouLockControlIntent()) {
-                Label("Verrouiller", systemImage: "lock.fill")
+                Label(T("Verrouiller"), systemImage: "lock.fill")
             }
         }
-        .displayName("Verrouiller le PC")
-        .description("Verrouille la session Windows.")
+        .displayName(LocalizedStringResource(stringLiteral: T("Verrouiller le PC")))
+        .description(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows.")))
     }
 }
 
@@ -208,11 +208,11 @@ struct KixouNightModeControl: ControlWidget {
             provider: KixouNightValueProvider()
         ) { isOn in
             ControlWidgetToggle(isOn: isOn, action: KixouNightModeControlIntent()) {
-                Label("Mode nuit", systemImage: "moon.fill")
+                Label(T("Mode nuit"), systemImage: "moon.fill")
             }
         }
-        .displayName("Mode nuit")
-        .description("Active ou coupe le mode nuit du PC.")
+        .displayName(LocalizedStringResource(stringLiteral: T("Mode nuit")))
+        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC.")))
     }
 }
 
@@ -223,11 +223,11 @@ struct KixouAudioControl: ControlWidget {
             provider: KixouAudioValueProvider()
         ) { isOn in
             ControlWidgetToggle(isOn: isOn, action: KixouAudioControlIntent()) {
-                Label("Son du PC", systemImage: "speaker.wave.2.fill")
+                Label(T("Son du PC"), systemImage: "speaker.wave.2.fill")
             }
         }
-        .displayName("Son du PC")
-        .description("Active ou coupe le son du PC.")
+        .displayName(LocalizedStringResource(stringLiteral: T("Son du PC")))
+        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le son du PC.")))
     }
 }
 
@@ -238,11 +238,11 @@ struct KixouRgbControl: ControlWidget {
             provider: KixouRgbValueProvider()
         ) { isOn in
             ControlWidgetToggle(isOn: isOn, action: KixouRgbControlIntent()) {
-                Label("RGB du PC", systemImage: "lightspectrum.horizontal")
+                Label(T("RGB du PC"), systemImage: "lightspectrum.horizontal")
             }
         }
-        .displayName("RGB du PC")
-        .description("Active ou coupe le RGB du PC.")
+        .displayName(LocalizedStringResource(stringLiteral: T("RGB du PC")))
+        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le RGB du PC.")))
     }
 }
 
@@ -250,11 +250,11 @@ struct KixouEcoControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "KixouEcoControl") {
             ControlWidgetButton(action: KixouEcoControlIntent()) {
-                Label("Profil éco", systemImage: "leaf.fill")
+                Label(T("Profil éco"), systemImage: "leaf.fill")
             }
         }
-        .displayName("Profil éco")
-        .description("Applique le profil ULTRA_ECO au PC.")
+        .displayName(LocalizedStringResource(stringLiteral: T("Profil éco")))
+        .description(LocalizedStringResource(stringLiteral: T("Applique le profil ULTRA_ECO au PC.")))
     }
 }
 
@@ -264,10 +264,10 @@ struct KixouSceneControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "KixouSceneControl") {
             ControlWidgetButton(action: KixouSceneIntent(sceneID: "focus")) {
-                Label("Scène Focus", systemImage: "brain.head.profile")
+                Label(T("Scène Focus"), systemImage: "brain.head.profile")
             }
         }
-        .displayName("Scène Focus")
-        .description("Applique la scène Focus (profil LIGHT-ECO, RGB coupé).")
+        .displayName(LocalizedStringResource(stringLiteral: T("Scène Focus")))
+        .description(LocalizedStringResource(stringLiteral: T("Applique la scène Focus (profil LIGHT-ECO, RGB coupé).")))
     }
 }

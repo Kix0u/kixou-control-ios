@@ -26,10 +26,10 @@ struct PowerMeterStatus: Decodable {
 
     var stateLabel: String {
         switch (state ?? "disabled").lowercased() {
-        case "ok": return "Connectée"
-        case "waiting": return "En attente"
+        case "ok": return T("Connectée")
+        case "waiting": return T("En attente")
         case "offline": return "Injoignable"
-        default: return "Désactivée"
+        default: return T("Désactivée")
         }
     }
 
@@ -82,15 +82,15 @@ struct PowerTargetStatus: Decodable {
     /// Human explanation of why the regulator is idle, if it is.
     var blockedLabel: String? {
         switch (blockedBy ?? "").lowercased() {
-        case "night_mode": return "Mode nuit actif : la régulation laisse la main."
-        case "thermal_clamp": return "Protection thermique active : la régulation attend."
+        case "night_mode": return T("Mode nuit actif : la régulation laisse la main.")
+        case "thermal_clamp": return T("Protection thermique active : la régulation attend.")
         default: return nil
         }
     }
 
     var reasonLabel: String? {
         (reason ?? "").lowercased() == "no_measurement"
-            ? "Aucune mesure fraîche : branche une prise ou attends le prochain relevé."
+            ? T("Aucune mesure fraîche : branche une prise ou attends le prochain relevé.")
             : nil
     }
 }
@@ -146,9 +146,9 @@ struct MonthlyReportProfile: Decodable, Identifiable {
 
     var title: String {
         switch profile {
-        case "SUPREME_ECO": return "Suprême"
-        case "ULTRA_ECO": return "Ultra éco"
-        case "LIGHT_ECO": return "Light éco"
+        case "SUPREME_ECO": return T("Suprême")
+        case "ULTRA_ECO": return T("Ultra éco")
+        case "LIGHT_ECO": return T("Light éco")
         case "STOCK_GAMING", "STOCK": return "Stock"
         default: return profile
         }
@@ -213,7 +213,7 @@ enum KixouJSONValue: Decodable, Hashable {
             }
             return String(format: "%.2f", value)
         case .bool(let value):
-            return value ? "oui" : "non"
+            return value ? T("oui") : T("non")
         case .null:
             return "—"
         case .array(let values):
@@ -239,11 +239,11 @@ struct AuditEntry: Decodable, Identifiable {
     var sourceLabel: String {
         switch (source ?? "engine").lowercased() {
         case "dashboard": return "Dashboard"
-        case "regulator": return "Régulateur"
+        case "regulator": return T("Régulateur")
         case "tui": return "Terminal"
-        case "automation": return "Automatisation"
+        case "automation": return T("Automatisation")
         case "watchdog": return "Watchdog"
-        case "boot": return "Démarrage"
+        case "boot": return T("Démarrage")
         default: return "Moteur"
         }
     }

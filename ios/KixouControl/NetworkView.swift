@@ -34,7 +34,7 @@ struct NetworkView: View {
             speedSection
             toolsSection
         }
-        .navigationTitle("Réseau")
+        .navigationTitle(T("Réseau"))
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { ConnectionStatusButton() }
@@ -46,17 +46,17 @@ struct NetworkView: View {
                 await loadAll()
             }
         }
-        .confirmationDialog("Couper le hotspot ?",
+        .confirmationDialog(T("Couper le hotspot ?"),
                             isPresented: $showForceMode,
                             titleVisibility: .visible) {
-            Button("Forcer le mode LAN uniquement", role: .destructive) {
+            Button(T("Forcer le mode LAN uniquement"), role: .destructive) {
                 if let target = pendingMode {
                     Task { _ = await api.setNetworkMode(target, force: true) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("Vous êtes connecté via le hotspot Wi-Fi. Forcer ce mode coupera la liaison actuelle avec l'iPhone.")
+            Text(T("Vous êtes connecté via le hotspot Wi-Fi. Forcer ce mode coupera la liaison actuelle avec l'iPhone."))
         }
         .sheet(item: $hotspotShare) { info in
             HotspotShareSheet(info: info)
@@ -96,15 +96,15 @@ struct NetworkView: View {
 
     private var modeSection: some View {
         Section {
-            modeRow(title: "LAN et hotspot", subtitle: "Bbox et Wi-Fi 6",
+            modeRow(title: T("LAN et hotspot"), subtitle: T("Bbox et Wi-Fi 6"),
                     target: "LAN_HOTSPOT", active: mode != "LAN_ONLY")
-            modeRow(title: "LAN seulement", subtitle: "Radio hotspot coupée",
+            modeRow(title: T("LAN seulement"), subtitle: T("Radio hotspot coupée"),
                     target: "LAN_ONLY", active: mode == "LAN_ONLY")
-            MetricRow(label: "Catégorie réseau",
+            MetricRow(label: T("Catégorie réseau"),
                       value: category,
                       tone: category == "Private" ? .green : .orange)
             HStack(spacing: 8) {
-                ActionButton(title: "Privé", icon: "lock.shield",
+                ActionButton(title: T("Privé"), icon: "lock.shield",
                              filled: category == "Private", compact: true) {
                     Task { await api.setNetworkCategory(private: true) }
                 }
@@ -114,7 +114,7 @@ struct NetworkView: View {
                 }
             }
         } header: {
-            Text("Double réseau")
+            Text(T("Double réseau"))
         }
     }
 
@@ -145,7 +145,7 @@ struct NetworkView: View {
 
     private var wakeSection: some View {
         Section {
-            Picker("Profil au démarrage", selection: $api.bootProfile) {
+            Picker(T("Profil au démarrage"), selection: $api.bootProfile) {
                 ForEach(BootProfile.allCases) { choice in
                     Text(choice.title).tag(choice.rawValue)
                 }
@@ -155,7 +155,7 @@ struct NetworkView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Picker("Profil au réveil", selection: $api.wakeProfile) {
+            Picker(T("Profil au réveil"), selection: $api.wakeProfile) {
                 ForEach(WakeProfile.allCases) { choice in
                     Text(choice.title).tag(choice.rawValue)
                 }
@@ -180,16 +180,16 @@ struct NetworkView: View {
             endpointRow("MAC Ethernet", api.wolMac.isEmpty ? (api.networkEndpoints.mac ?? "--") : api.wolMac)
             endpointRow("Diffusion WOL", api.wolBroadcast)
 
-            ActionButton(title: "Réveiller le PC (éteint)", icon: "power", filled: true) {
+            ActionButton(title: T("Réveiller le PC (éteint)"), icon: "power", filled: true) {
                 Task { await api.wakePC() }
             }
             .disabled(!api.canWakePC || api.wakeInProgress)
 
-            ActionButton(title: "Ré-armer Wake-on-LAN", icon: "powerplug", filled: false) {
+            ActionButton(title: T("Ré-armer Wake-on-LAN"), icon: "powerplug", filled: false) {
                 Task { await api.enableWOL() }
             }
         } header: {
-            Text("Réveil à distance")
+            Text(T("Réveil à distance"))
         }
     }
 
@@ -207,12 +207,12 @@ struct NetworkView: View {
             Spacer(minLength: 4)
             Button {
                 UIPasteboard.general.string = value
-                api.showToast("Copié : \(value)", tone: .info)
+                api.showToast(T("Copié : %@", String(describing: value)), tone: .info)
             } label: {
                 Image(systemName: "doc.on.doc")
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Copier \(label)")
+            .accessibilityLabel(T("Copier %@", String(describing: label)))
         }
     }
 
@@ -229,27 +229,27 @@ struct NetworkView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                TechBadge(text: hotspotOnline ? "En ligne" : "Hors ligne",
+                TechBadge(text: hotspotOnline ? T("En ligne") : T("Hors ligne"),
                           tone: hotspotOnline ? .green : .red)
             }
             HStack(spacing: 8) {
-                ActionButton(title: "Démarrer", icon: "play", filled: !hotspotOnline, compact: true) {
+                ActionButton(title: T("Démarrer"), icon: "play", filled: !hotspotOnline, compact: true) {
                     Task { await api.hotspotAction("start") }
                 }
-                ActionButton(title: "Redémarrer", icon: "arrow.clockwise", filled: false, compact: true) {
+                ActionButton(title: T("Redémarrer"), icon: "arrow.clockwise", filled: false, compact: true) {
                     Task { await api.hotspotAction("restart") }
                 }
-                ActionButton(title: "Arrêter", icon: "stop", filled: false, compact: true) {
+                ActionButton(title: T("Arrêter"), icon: "stop", filled: false, compact: true) {
                     Task { await api.hotspotAction("stop") }
                 }
             }
             Button {
                 Task { hotspotShare = await api.fetchHotspotShare() }
             } label: {
-                Label("Partager le Wi-Fi", systemImage: "qrcode")
+                Label(T("Partager le Wi-Fi"), systemImage: "qrcode")
             }
-            ToggleRow(title: "Démarrage automatique",
-                      subtitle: "Lance le hotspot au boot de Windows",
+            ToggleRow(title: T("Démarrage automatique"),
+                      subtitle: T("Lance le hotspot au boot de Windows"),
                       isOn: $autoStart)
                 .onChange(of: autoStart) { _, value in
                     Task { await api.setHotspotAutostart(value) }
@@ -257,7 +257,7 @@ struct NetworkView: View {
         } header: {
             Text("Hotspot Wi-Fi 6")
         } footer: {
-            Text("Les appareils connectés et les actions Approuver / Bloquer sont dans Sécurité Wi-Fi ci-dessous. L'état du démarrage automatique n'est pas relu depuis le PC : le réglage est envoyé dès que vous le modifiez.")
+            Text(T("Les appareils connectés et les actions Approuver / Bloquer sont dans Sécurité Wi-Fi ci-dessous. L'état du démarrage automatique n'est pas relu depuis le PC : le réglage est envoyé dès que vous le modifiez."))
         }
     }
 
@@ -269,18 +269,18 @@ struct NetworkView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.body.monospaced())
-            SecureField("Mot de passe (vide pour conserver)", text: $passphrase)
+            SecureField(T("Mot de passe (vide pour conserver)"), text: $passphrase)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.body.monospaced())
-            Picker("Bande", selection: $band) {
+            Picker(T("Bande"), selection: $band) {
                 Text("5 GHz").tag("5ghz")
                 Text("2.4 GHz").tag("2.4ghz")
                 Text("Auto").tag("auto")
             }
             .pickerStyle(.segmented)
             HStack(spacing: 8) {
-                ActionButton(title: "Appliquer", icon: "checkmark", compact: true) {
+                ActionButton(title: T("Appliquer"), icon: "checkmark", compact: true) {
                     Task {
                         await api.configureHotspot(ssid: ssid, passphrase: passphrase, band: band)
                         passphrase = ""
@@ -293,19 +293,19 @@ struct NetworkView: View {
             if let bbox = api.generatedBbox {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("SSID Bbox généré")
+                        Text(T("SSID Bbox généré"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Spacer()
                         if let generated = bbox.ssid {
                             Button {
                                 UIPasteboard.general.string = generated
-                                api.showToast("SSID copié", tone: .info)
+                                api.showToast(T("SSID copié"), tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("Copier le SSID")
+                            .accessibilityLabel(T("Copier le SSID"))
                         }
                     }
                     Text(bbox.ssid ?? "—")
@@ -318,21 +318,21 @@ struct NetworkView: View {
                             Spacer()
                             Button {
                                 UIPasteboard.general.string = generatedPass
-                                api.showToast("Mot de passe copié", tone: .info)
+                                api.showToast(T("Mot de passe copié"), tone: .info)
                             } label: {
                                 Image(systemName: "doc.on.doc")
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("Copier le mot de passe")
+                            .accessibilityLabel(T("Copier le mot de passe"))
                         }
                     }
                 }
                 .padding(.vertical, 2)
             }
         } header: {
-            Text("Configuration du point d'accès")
+            Text(T("Configuration du point d'accès"))
         } footer: {
-            Text("Le SSID Bbox usurpé permet aux appareils déjà appairés de se reconnecter automatiquement.")
+            Text(T("Le SSID Bbox usurpé permet aux appareils déjà appairés de se reconnecter automatiquement."))
         }
     }
 
@@ -350,29 +350,29 @@ struct NetworkView: View {
             }
             HStack(spacing: 12) {
                 statTile("Actifs", "\(overview.clientCount ?? 0)")
-                statTile("Inconnus", "\(overview.unknownCount ?? 0)")
-                statTile("Bloqués", "\(overview.blockedCount ?? 0)")
+                statTile(T("Inconnus"), "\(overview.unknownCount ?? 0)")
+                statTile(T("Bloqués"), "\(overview.blockedCount ?? 0)")
             }
-            ToggleRow(title: "Whitelist MAC stricte",
-                      subtitle: "Bloque tout appareil non approuvé",
-                      badge: (overview.strictWhitelistMode ?? false) ? "Activée" : "Désactivée",
+            ToggleRow(title: T("Whitelist MAC stricte"),
+                      subtitle: T("Bloque tout appareil non approuvé"),
+                      badge: (overview.strictWhitelistMode ?? false) ? T("Activée") : T("Désactivée"),
                       badgeTone: (overview.strictWhitelistMode ?? false) ? .green : .neutral,
                       isOn: Binding(
                         get: { api.wifiSecurity.strictWhitelistMode ?? false },
                         set: { value in Task { await api.setStrictWhitelist(value) } }
                       ))
-            ActionButton(title: "Scanner le réseau (ARP)", icon: "antenna.radiowaves.left.and.right", filled: false) {
+            ActionButton(title: T("Scanner le réseau (ARP)"), icon: "antenna.radiowaves.left.and.right", filled: false) {
                 Task { await api.scanWifi() }
             }
             if overview.activeClients.isEmpty {
-                EmptyStateRow(text: "Aucun appareil détecté sur 192.168.137.0/24")
+                EmptyStateRow(text: T("Aucun appareil détecté sur 192.168.137.0/24"))
             } else {
                 ForEach(overview.activeClients) { client in
                     wifiRow(client)
                 }
             }
             if !knownOnly.isEmpty {
-                Text("Autres appareils connus")
+                Text(T("Autres appareils connus"))
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                 ForEach(knownOnly) { device in
@@ -380,7 +380,7 @@ struct NetworkView: View {
                         Circle()
                             .fill((device.status ?? "").uppercased() == "BLOCKED" ? KixouTheme.red : KixouTheme.green)
                             .frame(width: 7, height: 7)
-                        Text(device.name ?? device.mac ?? "Appareil")
+                        Text(device.name ?? device.mac ?? T("Appareil"))
                             .font(.body)
                             .lineLimit(1)
                         Spacer()
@@ -390,7 +390,7 @@ struct NetworkView: View {
                 }
             }
         } header: {
-            Text("Sécurité Wi-Fi · \((overview.hasIntruderAlert ?? false) ? "Intrusion" : "Sécurisé")")
+            Text(T("Sécurité Wi-Fi · %@", String(describing: (overview.hasIntruderAlert ?? false) ? "Intrusion" : T("Sécurisé"))))
         }
     }
 
@@ -400,7 +400,7 @@ struct NetworkView: View {
             Image(systemName: status == "BLOCKED" ? "xmark.circle" : "wifi")
                 .foregroundStyle(status == "BLOCKED" ? KixouTheme.red : KixouTheme.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(client.name ?? client.ip ?? "Appareil")
+                Text(client.name ?? client.ip ?? T("Appareil"))
                     .font(.body)
                 Text("\(client.ip ?? "--") · \(client.vendor ?? "Fabricant inconnu")")
                     .font(.caption.monospaced())
@@ -409,7 +409,7 @@ struct NetworkView: View {
             }
             Spacer(minLength: 4)
             if status == "BLOCKED" {
-                Button("Débloquer") {
+                Button(T("Débloquer")) {
                     Task { await api.unblockWifi(client) }
                 }
                 .buttonStyle(.bordered)
@@ -427,7 +427,7 @@ struct NetworkView: View {
                 .controlSize(.small)
                 .tint(KixouTheme.red)
             } else {
-                TechBadge(text: "Approuvé", tone: .green)
+                TechBadge(text: T("Approuvé"), tone: .green)
             }
         }
     }
@@ -452,7 +452,7 @@ struct NetworkView: View {
     private var whitelistSection: some View {
         Section {
             if api.whitelist.isEmpty {
-                EmptyStateRow(text: "Aucune adresse MAC autorisée")
+                EmptyStateRow(text: T("Aucune adresse MAC autorisée"))
             } else {
                 ForEach(api.whitelist, id: \.self) { mac in
                     HStack(spacing: 8) {
@@ -488,12 +488,12 @@ struct NetworkView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
-                .accessibilityLabel("Ajouter l'adresse")
+                .accessibilityLabel(T("Ajouter l'adresse"))
             }
         } header: {
-            Text("Adresses MAC autorisées · \(api.whitelist.count) adresse(s)")
+            Text(T("Adresses MAC autorisées · %@ adresse(s)", String(describing: api.whitelist.count)))
         } footer: {
-            Text("Utilisées par la whitelist MAC stricte de Sécurité Wi-Fi : un appareil non listé est bloqué.")
+            Text(T("Utilisées par la whitelist MAC stricte de Sécurité Wi-Fi : un appareil non listé est bloqué."))
         }
     }
 
@@ -508,27 +508,27 @@ struct NetworkView: View {
                 statTile("PC (Mbps)", Fmt.number(status.pcTotalMbps, digits: 1))
                 statTile("WAN (Mbps)", Fmt.number(status.totalWanMbps, digits: 1))
             }
-            Text("Débits en Mbps — le PC et le hotspot partagent la même liaison montante.")
+            Text(T("Débits en Mbps — le PC et le hotspot partagent la même liaison montante."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            ToggleRow(title: "Priorité hotspot",
-                      subtitle: "L'iPhone passe devant les téléchargements du PC",
+            ToggleRow(title: T("Priorité hotspot"),
+                      subtitle: T("L'iPhone passe devant les téléchargements du PC"),
                       isOn: Binding(
                         get: { api.qos.qosEnabled ?? false },
                         set: { value in Task { await api.setQosVip(value) } }
                       ))
             ToggleRow(title: "Pause Windows Update",
-                      subtitle: "Suspend les téléchargements lourds",
-                      badge: (status.wuPaused ?? status.updatesPaused ?? false) ? "En pause" : "Actif",
+                      subtitle: T("Suspend les téléchargements lourds"),
+                      badge: (status.wuPaused ?? status.updatesPaused ?? false) ? T("En pause") : T("Actif"),
                       badgeTone: (status.wuPaused ?? status.updatesPaused ?? false) ? .orange : .green,
                       isOn: Binding(
                         get: { api.qos.wuPaused ?? api.qos.updatesPaused ?? false },
                         set: { value in Task { await api.setPauseUpdates(value) } }
                       ))
-            Picker("Plafond arrière-plan", selection: Binding(get: { currentPreset }, set: { preset in
+            Picker(T("Plafond arrière-plan"), selection: Binding(get: { currentPreset }, set: { preset in
                 Task { await api.setQosCap(preset) }
             })) {
-                Text("Illimité").tag("uncapped")
+                Text(T("Illimité")).tag("uncapped")
                 Text("10 Mbps").tag("10mbps")
                 Text("5 Mbps").tag("5mbps")
                 Text("1 Mbps").tag("1mbps")
@@ -536,7 +536,7 @@ struct NetworkView: View {
             }
             .pickerStyle(.menu)
         } header: {
-            Text("QoS et priorité")
+            Text(T("QoS et priorité"))
         }
     }
 
@@ -544,11 +544,11 @@ struct NetworkView: View {
 
     private var speedSection: some View {
         Section {
-            Text("Mesure le débit réel du lien local (2 Mo). Le PC renvoie des octets aléatoires puis consomme l'envoi.")
+            Text(T("Mesure le débit réel du lien local (2 Mo). Le PC renvoie des octets aléatoires puis consomme l'envoi."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            ActionButton(title: api.isRefreshing ? "Mesure en cours…" : "Lancer le test",
+            ActionButton(title: api.isRefreshing ? T("Mesure en cours…") : T("Lancer le test"),
                          icon: "bolt.horizontal.circle.fill", tone: .cyan) {
                 Task { await api.runSpeedTest() }
             }
@@ -557,7 +557,7 @@ struct NetworkView: View {
                     speedFigure(label: "Descendant", value: result.downloadMbps, icon: "arrow.down")
                     speedFigure(label: "Montant", value: result.uploadMbps, icon: "arrow.up")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Latence")
+                        Text(T("Latence"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text("\(Int(result.latencyMs)) ms")
@@ -565,12 +565,12 @@ struct NetworkView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text("Dernier test : \(result.date.formatted(date: .omitted, time: .standard)) · \(result.payloadBytes / 1_000_000) Mo")
+                Text(T("Dernier test : %@ · %@ Mo", String(describing: result.date.formatted(date: .omitted, time: .standard)), String(describing: result.payloadBytes / 1_000_000)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         } header: {
-            Text("Test de débit iPhone ↔ PC")
+            Text(T("Test de débit iPhone ↔ PC"))
         }
     }
 
@@ -608,12 +608,12 @@ struct NetworkView: View {
                 .controlSize(.small)
             }
             if let ping = api.pingResult {
-                MetricRow(label: "Latence \(ping.target ?? pingTarget)",
-                          value: ping.ok == true ? "\(ping.latencyMs ?? 0) ms" : (ping.error ?? "Échec"),
+                MetricRow(label: T("Latence %@", String(describing: ping.target ?? pingTarget)),
+                          value: ping.ok == true ? "\(ping.latencyMs ?? 0) ms" : (ping.error ?? T("Échec")),
                           tone: ping.ok == true ? .green : .red)
             }
             if api.hotspotEvents.isEmpty {
-                EmptyStateRow(text: "Aucun événement hotspot récent")
+                EmptyStateRow(text: T("Aucun événement hotspot récent"))
             } else {
                 ForEach(api.hotspotEvents.prefix(12)) { event in
                     HStack(alignment: .top, spacing: 10) {
@@ -629,7 +629,7 @@ struct NetworkView: View {
                 }
             }
         } header: {
-            Text("Diagnostic réseau")
+            Text(T("Diagnostic réseau"))
         }
     }
 }

@@ -34,21 +34,21 @@ struct HotspotShareSheet: View {
                 Section {
                     shareRow(label: "SSID", value: info.ssid)
                     if !info.passphrase.isEmpty {
-                        shareRow(label: "Mot de passe", value: info.passphrase, secret: true)
+                        shareRow(label: T("Mot de passe"), value: info.passphrase, secret: true)
                     }
                     LabeledContent("Bande", value: info.band ?? "--")
-                    LabeledContent("Sécurité", value: info.security == "nopass" ? "Réseau ouvert" : "WPA2")
+                    LabeledContent(T("Sécurité"), value: info.security == "nopass" ? T("Réseau ouvert") : "WPA2")
                 } header: {
-                    Text("Réseau")
+                    Text(T("Réseau"))
                 } footer: {
-                    Text("Scannez ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans saisir le mot de passe.")
+                    Text(T("Scannez ce QR avec l'appareil photo de l'invité : iOS propose de rejoindre le réseau, sans saisir le mot de passe."))
                 }
             }
-            .navigationTitle("Partager le Wi-Fi")
+            .navigationTitle(T("Partager le Wi-Fi"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
+                    Button(T("Fermer")) { dismiss() }
                 }
             }
         }
@@ -75,7 +75,7 @@ struct HotspotShareSheet: View {
                 Image(systemName: copied == label ? "checkmark" : "doc.on.doc")
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Copier \(label)")
+            .accessibilityLabel(T("Copier %@", String(describing: label)))
         }
     }
 }
@@ -108,12 +108,12 @@ struct FileShareSheet: View {
                 }
 
                 Section {
-                    LabeledContent("Fichier") {
+                    LabeledContent(T("Fichier")) {
                         Text(link.filename)
                             .lineLimit(1)
                             .multilineTextAlignment(.trailing)
                     }
-                    LabeledContent("Valable jusqu'à") {
+                    LabeledContent(T("Valable jusqu'à")) {
                         Text(expiresText)
                             .foregroundStyle(KixouTheme.orange)
                     }
@@ -131,26 +131,26 @@ struct FileShareSheet: View {
                         copied = true
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     } label: {
-                        Label(copied ? "Copié" : "Copier le lien",
+                        Label(copied ? T("Copié") : T("Copier le lien"),
                               systemImage: copied ? "checkmark" : "doc.on.doc")
                     }
                 } header: {
-                    Text("Lien")
+                    Text(T("Lien"))
                 } footer: {
-                    Text("Toute personne sur le même réseau (LAN ou hotspot) peut télécharger le fichier avec ce lien, jusqu'à expiration. Il devient invalide si le jeton d'accès change.")
+                    Text(T("Toute personne sur le même réseau (LAN ou hotspot) peut télécharger le fichier avec ce lien, jusqu'à expiration. Il devient invalide si le jeton d'accès change."))
                 }
 
                 Section {
                     ShareLink(item: link.url) {
-                        Label("Partager", systemImage: "square.and.arrow.up")
+                        Label(T("Partager"), systemImage: "square.and.arrow.up")
                     }
                 }
             }
-            .navigationTitle("Partager le fichier")
+            .navigationTitle(T("Partager le fichier"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
+                    Button(T("Fermer")) { dismiss() }
                 }
             }
         }

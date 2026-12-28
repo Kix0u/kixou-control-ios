@@ -20,12 +20,12 @@ struct LeanView: View {
                     Spacer(minLength: 8)
                     Button(role: .destructive) {
                         if code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            api.showToast("L'éditeur est vide", tone: .warning)
+                            api.showToast(T("L'éditeur est vide"), tone: .warning)
                         } else {
                             showClearConfirm = true
                         }
                     } label: {
-                        Label("Vider", systemImage: "trash")
+                        Label(T("Vider"), systemImage: "trash")
                     }
                 }
 
@@ -42,7 +42,7 @@ struct LeanView: View {
                 HStack(spacing: 8) {
                     runButton
                     if api.leanRunning || status.isBusy {
-                        ActionButton(title: "Arrêter", icon: "stop.fill",
+                        ActionButton(title: T("Arrêter"), icon: "stop.fill",
                                      tone: .orange, filled: false) {
                             KixouHaptics.tap()
                             Task { await api.stopLean() }
@@ -51,7 +51,7 @@ struct LeanView: View {
                 }
             } header: {
                 HStack {
-                    Text("Éditeur Lean")
+                    Text(T("Éditeur Lean"))
                     Spacer()
                     TechBadge(text: statusBadge, tone: statusTone)
                 }
@@ -60,7 +60,7 @@ struct LeanView: View {
                     Text(statusHint)
                         .foregroundStyle(status.isAvailable && api.leanStatusError == nil
                             ? Color.secondary : KixouTheme.orange)
-                    Text("Délai maximal : 20 s.")
+                    Text(T("Délai maximal : 20 s."))
                 }
             }
 
@@ -68,7 +68,7 @@ struct LeanView: View {
                 resultContent
             } header: {
                 HStack {
-                    Text("Résultat")
+                    Text(T("Résultat"))
                     Spacer()
                     TechBadge(text: resultBadge, tone: resultTone)
                 }
@@ -95,17 +95,17 @@ struct LeanView: View {
                 await api.fetchLeanStatus()
             }
         }
-        .confirmationDialog("Effacer l'éditeur ?",
+        .confirmationDialog(T("Effacer l'éditeur ?"),
                             isPresented: $showClearConfirm,
                             titleVisibility: .visible) {
-            Button("Effacer", role: .destructive) {
+            Button(T("Effacer"), role: .destructive) {
                 code = ""
                 api.leanRunError = nil
                 KixouHaptics.warning()
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("Le code actuel sera remplacé par un éditeur vide.")
+            Text(T("Le code actuel sera remplacé par un éditeur vide."))
         }
     }
 
@@ -118,7 +118,7 @@ struct LeanView: View {
                     code = example.code
                     api.leanRunError = nil
                     KixouHaptics.tap()
-                    api.showToast("Exemple chargé : \(example.title)", tone: .success)
+                    api.showToast(T("Exemple chargé : %@", String(describing: example.title)), tone: .success)
                 }
             }
         } label: {
@@ -139,7 +139,7 @@ struct LeanView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .accessibilityLabel("Insérer \(symbol.label)")
+                    .accessibilityLabel(T("Insérer %@", String(describing: symbol.label)))
                 }
             }
             .padding(.vertical, 2)
@@ -148,7 +148,7 @@ struct LeanView: View {
 
     private var runButton: some View {
         let available = status.isAvailable && !status.isBusy && !api.leanRunning && api.leanStatusError == nil
-        return ActionButton(title: api.leanRunning ? "Exécution…" : "Exécuter",
+        return ActionButton(title: api.leanRunning ? T("Exécution…") : T("Exécuter"),
                             icon: api.leanRunning ? nil : "play.fill",
                             tone: .cyan) {
             KixouHaptics.tap()
@@ -159,12 +159,12 @@ struct LeanView: View {
     }
 
     private var statusBadge: String {
-        if api.leanStatusError != nil { return "PC INJOIGNABLE" }
+        if api.leanStatusError != nil { return T("PC INJOIGNABLE") }
         if status.isAvailable {
             let version = (status.version ?? "").trimmingCharacters(in: .whitespaces)
             return version.isEmpty ? "LEAN 4" : "LEAN \(version)"
         }
-        return "INDISPONIBLE"
+        return T("INDISPONIBLE")
     }
 
     private var statusTone: KixouTone {
@@ -174,15 +174,15 @@ struct LeanView: View {
 
     private var statusHint: String {
         if let error = api.leanStatusError {
-            return "Impossible de joindre le PC : \(error)"
+            return T("Impossible de joindre le PC : %@", String(describing: error))
         }
         if status.isAvailable {
             if status.isBusy && !api.leanRunning {
-                return "Un calcul Lean est déjà en cours sur le PC. Tu peux l'arrêter ou attendre la fin."
+                return T("Un calcul Lean est déjà en cours sur le PC. Tu peux l'arrêter ou attendre la fin.")
             }
-            return "Le code s'exécute sur le PC ; l'iPhone n'envoie que le texte."
+            return T("Le code s'exécute sur le PC ; l'iPhone n'envoie que le texte.")
         }
-        return status.installHint ?? "Lean 4 n'est pas détecté sur le PC."
+        return status.installHint ?? T("Lean 4 n'est pas détecté sur le PC.")
     }
 
     private func insert(_ symbol: LeanSymbol) {
@@ -197,7 +197,7 @@ struct LeanView: View {
         if api.leanRunning {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Exécution de Main.lean…")
+                Text(T("Exécution de Main.lean…"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -215,27 +215,27 @@ struct LeanView: View {
             if !text.isEmpty {
                 Button {
                     UIPasteboard.general.string = text
-                    api.showToast("Sortie copiée", tone: .info)
+                    api.showToast(T("Sortie copiée"), tone: .info)
                 } label: {
-                    Label("Copier la sortie", systemImage: "doc.on.doc")
+                    Label(T("Copier la sortie"), systemImage: "doc.on.doc")
                 }
             }
         } else {
-            EmptyStateRow(text: "Ton code Lean s'affichera ici.")
+            EmptyStateRow(text: T("Ton code Lean s'affichera ici."))
         }
     }
 
     private var resultBadge: String {
-        if api.leanRunning { return "EN COURS" }
-        if api.leanRunError != nil { return "ERREUR" }
-        guard let result = api.leanResult else { return "PRÊT" }
+        if api.leanRunning { return T("EN COURS") }
+        if api.leanRunError != nil { return T("ERREUR") }
+        guard let result = api.leanResult else { return T("PRÊT") }
         switch result.effectiveStatus {
         case "ok": return "OK"
-        case "timeout": return "DÉLAI"
-        case "stopped": return "ARRÊTÉ"
-        case "unavailable": return "INDISPONIBLE"
-        case "busy": return "OCCUPÉ"
-        default: return "ERREUR"
+        case "timeout": return T("DÉLAI")
+        case "stopped": return T("ARRÊTÉ")
+        case "unavailable": return T("INDISPONIBLE")
+        case "busy": return T("OCCUPÉ")
+        default: return T("ERREUR")
         }
     }
 
@@ -269,8 +269,8 @@ struct LeanView: View {
     private func displayText(_ result: LeanRunResult) -> String {
         let output = (result.output ?? "").trimmingCharacters(in: .newlines)
         if !output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return output }
-        if result.effectiveStatus == "ok" { return "✓ Code vérifié, aucune sortie." }
-        return result.message ?? result.error ?? "Aucune sortie."
+        if result.effectiveStatus == "ok" { return T("✓ Code vérifié, aucune sortie.") }
+        return result.message ?? result.error ?? T("Aucune sortie.")
     }
 
     private func outputTone(_ result: LeanRunResult) -> Color {
@@ -299,9 +299,9 @@ struct LeanView: View {
             parts.append("\(errors) erreur\(errors > 1 ? "s" : "")")
         }
         if result.mode == "run" {
-            parts.append("main exécuté")
+            parts.append(T("main exécuté"))
         } else if result.mode == "check" {
-            parts.append("vérification")
+            parts.append(T("vérification"))
         }
         return parts.joined(separator: " · ")
     }

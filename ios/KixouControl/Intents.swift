@@ -55,7 +55,7 @@ struct KixouIntentClient {
     private func validate(data: Data, response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
         if http.statusCode == 401 {
-            throw APIError.server("Jeton d'accès requis : ouvre Control Center pour appairer l'app.")
+            throw APIError.server(T("Jeton d'accès requis : ouvre Control Center pour appairer l'app."))
         }
         guard (200..<300).contains(http.statusCode) else {
             var message = "HTTP \(http.statusCode)"
@@ -71,8 +71,8 @@ struct KixouIntentClient {
 // MARK: - Intents
 
 struct PCStatusIntent: AppIntent {
-    static var title: LocalizedStringResource = "État du PC"
-    static var description = IntentDescription("Lit le processeur, les températures et la consommation du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("État du PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Lit le processeur, les températures et la consommation du PC.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -97,41 +97,41 @@ struct PCStatusIntent: AppIntent {
         if let watts = snapshot.power?.totalWallWatts {
             parts.append(String(format: "%.0f W", watts))
         }
-        let text = parts.isEmpty ? "Le PC est en ligne." : parts.joined(separator: " · ")
+        let text = parts.isEmpty ? T("Le PC est en ligne.") : parts.joined(separator: " · ")
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 }
 
 struct LockSessionIntent: AppIntent {
-    static var title: LocalizedStringResource = "Verrouiller le PC"
-    static var description = IntentDescription("Verrouille la session Windows du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Verrouille la session Windows du PC.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await KixouIntentClient().post("/api/system/lock")
-        return .result(dialog: "Session verrouillée.")
+        return .result(dialog: IntentDialog(stringLiteral: T("Session verrouillée.")))
     }
 }
 
 struct ShutdownPCIntent: AppIntent {
-    static var title: LocalizedStringResource = "Éteindre le PC"
-    static var description = IntentDescription("Éteint le PC après confirmation.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Éteindre le PC")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Éteint le PC après confirmation.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await requestConfirmation(actionName: .turnOff,
-                                     dialog: "Éteindre le PC maintenant ?")
+                                     dialog: IntentDialog(stringLiteral: T("Éteindre le PC maintenant ?")))
         try await KixouIntentClient().post("/api/system/shutdown", body: ["timer_seconds": 0])
-        return .result(dialog: "Arrêt du PC lancé.")
+        return .result(dialog: IntentDialog(stringLiteral: T("Arrêt du PC lancé.")))
     }
 }
 
 struct NightModeIntent: AppIntent {
-    static var title: LocalizedStringResource = "Mode nuit"
-    static var description = IntentDescription("Active ou coupe le mode nuit du PC.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le mode nuit du PC.")))
     static var openAppWhenRun: Bool = false
 
-    @Parameter(title: "Activer", default: true)
+    @Parameter(title: LocalizedStringResource(stringLiteral: T("Activer")), default: true)
     var enabled: Bool
 
     init() {}
@@ -142,7 +142,7 @@ struct NightModeIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await KixouIntentClient().post("/api/night/toggle", body: ["enabled": enabled])
-        return .result(dialog: IntentDialog(stringLiteral: enabled ? "Mode nuit activé." : "Mode nuit désactivé."))
+        return .result(dialog: IntentDialog(stringLiteral: enabled ? T("Mode nuit activé.") : T("Mode nuit désactivé.")))
     }
 }
 

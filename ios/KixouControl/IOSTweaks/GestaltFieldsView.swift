@@ -37,31 +37,31 @@ struct GestaltFieldsView: View {
         List {
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist.")
+                    EmptyStateRow(text: T("Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist."))
                 }
             } else {
                 Section {
-                    Text("Modifiez les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil.")
+                    Text(T("Modifiez les champs typés du MobileGestalt de l'appareil ou d'un fichier local. Les champs d'identité (UDID, numéro de série, puce) sont protégés côté appareil."))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         editing = FieldEditorTarget(key: nil, kind: .string, text: "", originalValue: nil)
                     } label: {
-                        Label("Ajouter un champ", systemImage: "plus.circle")
+                        Label(T("Ajouter un champ"), systemImage: "plus.circle")
                     }
                 } header: {
-                    Text("Champs CacheExtra (\(gestalt.working?.extra.count ?? 0) clés)")
+                    Text(T("Champs CacheExtra (%@ clés)", String(describing: gestalt.working?.extra.count ?? 0)))
                 } footer: {
                     if gestalt.changeCount > 0 {
-                        Text("\(gestalt.changeCount) modification(s) en attente. Appliquez depuis les préréglages ou l'écran Modifications.")
+                        Text(T("%@ modification(s) en attente. Appliquez depuis les préréglages ou l'écran Modifications.", String(describing: gestalt.changeCount)))
                     } else if allKeys.count > 400 {
-                        Text("Affichage limité aux 400 premiers champs (\(allKeys.count) au total). Précise la recherche.")
+                        Text(T("Affichage limité aux 400 premiers champs (%@ au total). Précise la recherche.", String(describing: allKeys.count)))
                     }
                 }
                 if allKeys.isEmpty {
                     Section {
-                        EmptyStateRow(text: "Aucun champ ne correspond à cette recherche.")
+                        EmptyStateRow(text: T("Aucun champ ne correspond à cette recherche."))
                     }
                 } else {
                     Section {
@@ -72,7 +72,7 @@ struct GestaltFieldsView: View {
                 }
             }
         }
-        .searchable(text: $query, prompt: "Rechercher une clé ou une valeur")
+        .searchable(text: $query, prompt: Text(T("Rechercher une clé ou une valeur")))
         .navigationTitle("MG Control")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { target in
@@ -81,17 +81,17 @@ struct GestaltFieldsView: View {
             }
         }
         .kitAlert("MobileGestalt", message: $gestalt.message)
-        .alert("Supprimer ce champ ?", isPresented: Binding(
+        .alert(T("Supprimer ce champ ?"), isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
         )) {
-            Button("Annuler", role: .cancel) { pendingDelete = nil }
-            Button("Supprimer", role: .destructive) {
+            Button(T("Annuler"), role: .cancel) { pendingDelete = nil }
+            Button(T("Supprimer"), role: .destructive) {
                 if let key = pendingDelete { gestalt.removeField(key) }
                 pendingDelete = nil
             }
         } message: {
-            Text(pendingDelete.map { "Le champ \($0) sera retiré de CacheExtra. La suppression est appliquée au document de travail et reste annulable avant écriture." } ?? "")
+            Text(pendingDelete.map { T("Le champ %@ sera retiré de CacheExtra. La suppression est appliquée au document de travail et reste annulable avant écriture.", String(describing: $0)) } ?? "")
         }
     }
 
@@ -132,7 +132,7 @@ struct GestaltFieldsView: View {
                     .font(.footnote.weight(.semibold))
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Supprimer le champ \(key)")
+            .accessibilityLabel(T("Supprimer le champ %@", String(describing: key)))
         }
     }
 }
@@ -156,22 +156,22 @@ struct FieldEditorSheet: View {
 
     private var kindHint: String {
         switch kind {
-        case .string: return "Texte libre."
-        case .integer: return "Nombre entier, par exemple 1 ou 42 (64 bits signé ou non signé)."
-        case .real: return "Nombre décimal fini, par exemple 3.14."
-        case .boolean: return "true / false (1 / 0 acceptés)."
-        case .date: return "Date ISO 8601, par exemple 2026-11-09T12:00:00Z."
-        case .data: return "Données encodées en Base64."
-        case .array: return "Fragment XML plist d'un tableau : <array>…</array>."
-        case .dictionary: return "Fragment XML plist d'un dictionnaire : <dict>…</dict>."
+        case .string: return T("Texte libre.")
+        case .integer: return T("Nombre entier, par exemple 1 ou 42 (64 bits signé ou non signé).")
+        case .real: return T("Nombre décimal fini, par exemple 3.14.")
+        case .boolean: return T("true / false (1 / 0 acceptés).")
+        case .date: return T("Date ISO 8601, par exemple 2026-11-09T12:00:00Z.")
+        case .data: return T("Données encodées en Base64.")
+        case .array: return T("Fragment XML plist d'un tableau : <array>…</array>.")
+        case .dictionary: return T("Fragment XML plist d'un dictionnaire : <dict>…</dict>.")
         }
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Clé") {
-                    TextField("Clé CacheExtra", text: $key)
+                Section(T("Clé")) {
+                    TextField(T("Clé CacheExtra"), text: $key)
                         .font(.system(.body, design: .monospaced))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -188,7 +188,7 @@ struct FieldEditorSheet: View {
                         .font(.system(.body, design: .monospaced))
                         .frame(minHeight: 160)
                 } header: {
-                    Text("Valeur")
+                    Text(T("Valeur"))
                 } footer: {
                     Text(kindHint)
                 }
@@ -203,22 +203,22 @@ struct FieldEditorSheet: View {
                     Button {
                         save()
                     } label: {
-                        Label("Enregistrer dans le document", systemImage: "checkmark.circle.fill")
+                        Label(T("Enregistrer dans le document"), systemImage: "checkmark.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(KixouTheme.green)
                 } footer: {
                     if target.key != nil {
-                        Text("Renommer la clé remplace l'ancienne clé dans CacheExtra. Une valeur inchangée garde son type et sa précision d'origine.")
+                        Text(T("Renommer la clé remplace l'ancienne clé dans CacheExtra. Une valeur inchangée garde son type et sa précision d'origine."))
                     }
                 }
             }
-            .navigationTitle(target.key == nil ? "Nouveau champ" : "Modifier le champ")
+            .navigationTitle(target.key == nil ? T("Nouveau champ") : T("Modifier le champ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Annuler") { dismiss() }
+                    Button(T("Annuler")) { dismiss() }
                 }
             }
         }

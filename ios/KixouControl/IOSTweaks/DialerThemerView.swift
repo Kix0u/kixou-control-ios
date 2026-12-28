@@ -21,7 +21,7 @@ struct DialerThemerView: View {
             optionsSection
             applySection
             Section {
-                Text("Les images sont écrites dans Library/Caches/TelephonyUI-10 du conteneur du Téléphone, pour les six variantes par touche (mask, white, hi, bold). Ouvrez ensuite l'app Téléphone et changez l'apparence pour que les touches apparaissent. Ne forcez pas la fermeture de l'app Téléphone.")
+                Text(T("Les images sont écrites dans Library/Caches/TelephonyUI-10 du conteneur du Téléphone, pour les six variantes par touche (mask, white, hi, bold). Ouvrez ensuite l'app Téléphone et changez l'apparence pour que les touches apparaissent. Ne forcez pas la fermeture de l'app Téléphone."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -35,25 +35,25 @@ struct DialerThemerView: View {
             }
         }
         .kitAlert("Dialer Themer", message: $dialer.message)
-        .alert("Thème appliqué", isPresented: $showAppliedAlert) {
-            Button("Plus tard", role: .cancel) {}
-            Button("Ouvrir Téléphone") { openPhone() }
+        .alert(T("Thème appliqué"), isPresented: $showAppliedAlert) {
+            Button(T("Plus tard"), role: .cancel) {}
+            Button(T("Ouvrir Téléphone")) { openPhone() }
         } message: {
             Text(KPTweaks.applyHint)
         }
-        .alert("Réinitialiser le clavier ?", isPresented: $pendingReset) {
-            Button("Annuler", role: .cancel) {}
-            Button("Réinitialiser", role: .destructive) {
+        .alert(T("Réinitialiser le clavier ?"), isPresented: $pendingReset) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Réinitialiser"), role: .destructive) {
                 Task { await dialer.resetKeypad(phoneContainerPath: locator.phoneContainerPath) }
             }
         } message: {
-            Text("\(KPTweaks.resetWarning) Tous les fichiers de TelephonyUI-10 seront supprimés : iOS régénérera les touches d'origine.")
+            Text(T("%@ Tous les fichiers de TelephonyUI-10 seront supprimés : iOS régénérera les touches d'origine.", String(describing: KPTweaks.resetWarning)))
         }
-        .alert("Vider la sélection ?", isPresented: $pendingClear) {
-            Button("Annuler", role: .cancel) {}
-            Button("Vider", role: .destructive) { dialer.clearStaged() }
+        .alert(T("Vider la sélection ?"), isPresented: $pendingClear) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Vider"), role: .destructive) { dialer.clearStaged() }
         } message: {
-            Text("Les images importées et les tailles personnalisées sont oubliées. Rien n'est écrit sur l'appareil.")
+            Text(T("Les images importées et les tailles personnalisées sont oubliées. Rien n'est écrit sur l'appareil."))
         }
         .task {
             if !locator.phoneContainerPath.isEmpty {
@@ -78,27 +78,27 @@ struct DialerThemerView: View {
                     }
                 }
             } label: {
-                Label("Rechercher le conteneur", systemImage: "magnifyingglass")
+                Label(T("Rechercher le conteneur"), systemImage: "magnifyingglass")
             }
             .disabled(locator.isFetching || dialer.isBusy)
             Button {
                 openPhone()
             } label: {
-                Label("Ouvrir Téléphone", systemImage: "arrow.up.right.square")
+                Label(T("Ouvrir Téléphone"), systemImage: "arrow.up.right.square")
             }
             if locator.isFetching {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Recherche…")
+                    Text(T("Recherche…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Conteneur Téléphone")
+                Text(T("Conteneur Téléphone"))
                 Spacer(minLength: 4)
-                TechBadge(text: dialer.containerReady ? "PRÊT" : "INTROUVABLE",
+                TechBadge(text: dialer.containerReady ? T("PRÊT") : T("INTROUVABLE"),
                           tone: dialer.containerReady ? .green : .red)
             }
         }
@@ -133,7 +133,7 @@ struct DialerThemerView: View {
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Aperçu du clavier")
+                Text(T("Aperçu du clavier"))
                 Spacer(minLength: 4)
                 TechBadge(text: dialer.hasTheme ? "\(dialer.themedCount) / 12" : "ORIGINE",
                           tone: dialer.hasTheme ? .green : .neutral)
@@ -146,10 +146,10 @@ struct DialerThemerView: View {
             Button {
                 showImporter = true
             } label: {
-                Label("Importer un thème ZIP", systemImage: "square.and.arrow.down")
+                Label(T("Importer un thème ZIP"), systemImage: "square.and.arrow.down")
             }
             .disabled(dialer.isBusy)
-            Picker("Taille", selection: $dialer.chosenSize) {
+            Picker(T("Taille"), selection: $dialer.chosenSize) {
                 ForEach(KPSize.allCases) { size in
                     Text(size.label).tag(size)
                 }
@@ -157,12 +157,12 @@ struct DialerThemerView: View {
             .onChange(of: dialer.chosenSize) { _, _ in dialer.updateSize() }
             if dialer.chosenSize == .custom {
                 HStack(spacing: 10) {
-                    TextField("Largeur (px)", text: Binding(
+                    TextField(T("Largeur (px)"), text: Binding(
                         get: { String(dialer.customWidth) },
                         set: { dialer.customWidth = Int($0.filter(\.isNumber)) ?? 0 }
                     ))
                     .keyboardType(.numberPad)
-                    TextField("Hauteur (px)", text: Binding(
+                    TextField(T("Hauteur (px)"), text: Binding(
                         get: { String(dialer.customHeight) },
                         set: { dialer.customHeight = Int($0.filter(\.isNumber)) ?? 0 }
                     ))
@@ -171,26 +171,26 @@ struct DialerThemerView: View {
                 Button {
                     dialer.updateSize()
                 } label: {
-                    Label("Appliquer la taille", systemImage: "arrow.up.left.and.arrow.down.right")
+                    Label(T("Appliquer la taille"), systemImage: "arrow.up.left.and.arrow.down.right")
                 }
                 .disabled(!dialer.hasTheme)
             }
         } header: {
-            Text("Thème et taille")
+            Text(T("Thème et taille"))
         } footer: {
-            Text("Les images sont redimensionnées depuis leur taille d'origine (50 à 2500 px), jamais à partir d'une image déjà redimensionnée.")
+            Text(T("Les images sont redimensionnées depuis leur taille d'origine (50 à 2500 px), jamais à partir d'une image déjà redimensionnée."))
         }
     }
 
     private var applySection: some View {
-        Section("Appliquer") {
+        Section(T("Appliquer")) {
             if !dialer.hasTheme {
-                Text("Importez d'abord un thème ZIP contenant les images de touches (mask = clair, white = sombre). Les touches sans image importée gardent leur apparence actuelle.")
+                Text(T("Importez d'abord un thème ZIP contenant les images de touches (mask = clair, white = sombre). Les touches sans image importée gardent leur apparence actuelle."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Seules les touches préparées sont écrites dans TelephonyUI-10 ; les autres ne sont pas modifiées.")
+                Text(T("Seules les touches préparées sont écrites dans TelephonyUI-10 ; les autres ne sont pas modifiées."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
             }
@@ -201,7 +201,7 @@ struct DialerThemerView: View {
                     if ok { showAppliedAlert = true }
                 }
             } label: {
-                Label("Appliquer sur le Téléphone", systemImage: "checkmark.circle.fill")
+                Label(T("Appliquer sur le Téléphone"), systemImage: "checkmark.circle.fill")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -210,22 +210,22 @@ struct DialerThemerView: View {
             Button {
                 pendingClear = true
             } label: {
-                Label("Vider la sélection", systemImage: "xmark")
+                Label(T("Vider la sélection"), systemImage: "xmark")
             }
             .disabled(!dialer.hasTheme || dialer.isBusy)
             Button(role: .destructive) {
                 pendingReset = true
             } label: {
-                Label("Réinitialiser le clavier", systemImage: "trash")
+                Label(T("Réinitialiser le clavier"), systemImage: "trash")
             }
             .disabled(!dialer.containerReady || dialer.isBusy)
             if !dialer.containerReady {
-                KITNotice(text: "Recherche le conteneur du Téléphone avant d'appliquer ou de réinitialiser.", tone: .yellow, icon: "info.circle.fill")
+                KITNotice(text: T("Recherche le conteneur du Téléphone avant d'appliquer ou de réinitialiser."), tone: .yellow, icon: "info.circle.fill")
             }
             if dialer.isBusy {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Traitement…")
+                    Text(T("Traitement…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }

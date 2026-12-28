@@ -49,7 +49,7 @@ actor LaunchArtworkStore {
         return []
         #endif
     }
-    private func access<T>(_ app: LaunchArtworkApp, _ operation: (URL, LaunchArtworkDirectory) throws -> T) throws -> T {
+    private func access<U>(_ app: LaunchArtworkApp, _ operation: (URL, LaunchArtworkDirectory) throws -> U) throws -> U {
         guard !device.isEmpty, LaunchArtworkDirectory.validIdentifier(app.id) else { throw changed }
         let folder = storage.appendingPathComponent(app.id, isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -63,15 +63,15 @@ actor LaunchArtworkStore {
         else {
             #if os(iOS) && !targetEnvironment(simulator)
             guard let path = GXCustomizationAccess.launchContainer(for: app.id) else {
-                throw CustomizationFailure("Conteneur de l'app introuvable. Relisez la liste.")
+                throw CustomizationFailure(T("Conteneur de l'app introuvable. Relisez la liste."))
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if app.id != Bundle.main.bundleIdentifier {
                 handle = GXCustomizationAccess.acquirePath(path)
-                guard handle >= 0 else { throw CustomizationFailure("Ces réglages système ne sont pas accessibles sur cet appareil.") }
+                guard handle >= 0 else { throw CustomizationFailure(T("Ces réglages système ne sont pas accessibles sur cet appareil.")) }
             }
             #else
-            throw CustomizationFailure("Accès à l'appareil indisponible dans le simulateur.")
+            throw CustomizationFailure(T("Accès à l'appareil indisponible dans le simulateur."))
             #endif
         }
         defer {
@@ -159,14 +159,14 @@ actor LaunchArtworkStore {
             for name in try directory.names() {
                 if let file = try directory.read(name), let png = LaunchArtworkImages.export(file.data) { return png }
             }
-            throw CustomizationFailure("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.")
+            throw CustomizationFailure(T("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez."))
         }
     }
     func apply(_ photo: Data, to app: LaunchArtworkApp) throws -> Int {
         try access(app) { container, directory in
             try migrateLegacy(app, container: container, directory: directory)
             let names = try directory.names()
-            guard !names.isEmpty else { throw CustomizationFailure("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.") }
+            guard !names.isEmpty else { throw CustomizationFailure(T("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.")) }
             var before: [String: LaunchArtworkDirectory.File] = [:], replacements: [String: Data] = [:]
             var total = 0, encodedTotal = 0
             for name in names {
@@ -177,7 +177,7 @@ actor LaunchArtworkStore {
                 let png = try LaunchArtworkImages.render(photo, width: size.width, height: size.height)
                 encodedTotal += png.count
                 guard png.count <= LaunchArtworkDirectory.maximumFile, encodedTotal <= 64 * 1024 * 1024 else {
-                    throw CustomizationFailure("Cette image est inutilisable. Choisissez une autre image.")
+                    throw CustomizationFailure(T("Cette image est inutilisable. Choisissez une autre image."))
                 }
                 before[name] = file; replacements[name] = png
             }
@@ -223,11 +223,11 @@ actor LaunchArtworkStore {
                                           protection: before[name]!.protection, mode: before[name]!.mode)
                 } catch { recovered = false }
             }
-            if !recovered { throw CustomizationFailure("Certains fichiers n'ont pas pu être restaurés. La sauvegarde a été conservée.") }
+            if !recovered { throw CustomizationFailure(T("Certains fichiers n'ont pas pu être restaurés. La sauvegarde a été conservée.")) }
             throw error
         }
     }
-    private var changed: CustomizationFailure { CustomizationFailure("Les fichiers ont changé. Relisez avant d'appliquer.") }
+    private var changed: CustomizationFailure { CustomizationFailure(T("Les fichiers ont changé. Relisez avant d'appliquer.")) }
     private func log(_ message: String) {
         TweakLogStore.shared.log(message)
     }

@@ -33,7 +33,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
 
         var title: String {
             switch self {
-            case .box: return "PC sur la Box"
+            case .box: return T("PC sur la Box")
             case .hotspot: return "Hotspot PC"
             case .mdns: return "kixou.local"
             case .bonjour: return "Bonjour"
@@ -83,7 +83,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         let token = generation
         services = []
         isSearching = true
-        progress = "Recherche du PC…"
+        progress = T("Recherche du PC…")
         startBonjour()
         startBeacon()
         scanTask = Task { [weak self] in
@@ -115,8 +115,8 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         // closes: late resolutions are still merged after the sweep.
         isSearching = false
         progress = services.isEmpty
-            ? "Aucun PC trouvé. Vérifiez qu'il est allumé et sur le même réseau."
-            : "\(services.count) adresse(s) trouvée(s)."
+            ? T("Aucun PC trouvé. Vérifiez qu'il est allumé et sur le même réseau.")
+            : T("%@ adresse(s) trouvée(s).", String(describing: services.count))
     }
 
     // MARK: - Bonjour
@@ -229,7 +229,7 @@ final class KixouDiscovery: NSObject, ObservableObject, NetServiceBrowserDelegat
         guard !subnets.isEmpty else { return }
         await MainActor.run { [weak self] in
             guard let self else { return }
-            self.progress = "Balayage de \(subnets.map { $0.prefix + ".x" }.joined(separator: ", "))…"
+            self.progress = T("Balayage de %@…", String(describing: subnets.map { $0.prefix + ".x" }.joined(separator: ", ")))
         }
         for subnet in subnets {
             guard !Task.isCancelled else { return }

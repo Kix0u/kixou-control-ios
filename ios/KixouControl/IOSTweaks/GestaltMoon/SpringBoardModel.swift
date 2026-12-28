@@ -99,7 +99,7 @@ final class SpringBoardModel: ObservableObject {
         textValues = texts
         baselineText = texts
         loaded = true
-        TweakLogStore.shared.log("[gm-prefs] \(snapshot.count) interrupteurs lus dans les plists système")
+        TweakLogStore.shared.log(T("[gm-prefs] %@ interrupteurs lus dans les plists système", String(describing: snapshot.count)))
     }
 
     func apply(domains: Set<PlistDomain>) async {

@@ -38,24 +38,24 @@ struct ResolutionView: View {
     var body: some View {
         List {
             Section {
-                KITInfoRow(label: "Résolution actuelle", value: currentText)
-                KITInfoRow(label: "Résolution native", value: nativeText)
-                Text("L'écriture se fait dans com.apple.iokit.IOMobileGraphicsFamily.plist (canvas_width, canvas_height). Le plist d'origine est sauvegardé avant la première modification.")
+                KITInfoRow(label: T("Résolution actuelle"), value: currentText)
+                KITInfoRow(label: T("Résolution native"), value: nativeText)
+                Text(T("L'écriture se fait dans com.apple.iokit.IOMobileGraphicsFamily.plist (canvas_width, canvas_height). Le plist d'origine est sauvegardé avant la première modification."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
-                Text("Affichage")
+                Text(T("Affichage"))
             }
 
             Section {
-                Picker("Résolution", selection: $selection) {
-                    Text("Choisir…").tag("")
+                Picker(T("Résolution"), selection: $selection) {
+                    Text(T("Choisir…")).tag("")
                     ForEach(presets) { preset in
                         Text("\(preset.width) × \(preset.height)\(preset.names.isEmpty ? "" : " · \(preset.names)")")
                             .tag(preset.id)
                     }
-                    Text("Personnalisée").tag("custom")
+                    Text(T("Personnalisée")).tag("custom")
                 }
                 if selection == "custom" {
                     HStack {
@@ -69,26 +69,26 @@ struct ResolutionView: View {
                             .font(.subheadline.monospacedDigit())
                     }
                 } else if let preset = chosen, !preset.names.isEmpty {
-                    Text("Appareils d'origine : \(preset.names)")
+                    Text(T("Appareils d'origine : %@", String(describing: preset.names)))
                         .font(.caption)
                         .foregroundStyle(KixouTheme.secondary)
                 }
                 if !targetValid && (selection != "" ) {
-                    Text("Entrez une largeur et une hauteur entre 320×480 et 4096×4096.")
+                    Text(T("Entrez une largeur et une hauteur entre 320×480 et 4096×4096."))
                         .font(.caption)
                         .foregroundStyle(KixouTheme.orange)
                 }
             } header: {
-                Text("Choisir")
+                Text(T("Choisir"))
             } footer: {
-                Text("Une résolution trop élevée peut rendre l'écran illisible. En cas de problème, redémarrez en mode sans échec ou restaurez l'original.")
+                Text(T("Une résolution trop élevée peut rendre l'écran illisible. En cas de problème, redémarrez en mode sans échec ou restaurez l'original."))
             }
 
             Section {
                 Button {
                     apply()
                 } label: {
-                    Label(busy ? "Application…" : "Appliquer la résolution", systemImage: "checkmark.circle.fill")
+                    Label(busy ? T("Application…") : T("Appliquer la résolution"), systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -98,38 +98,38 @@ struct ResolutionView: View {
                 Button {
                     restore()
                 } label: {
-                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer l'original"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(busy || !hasBackup || !KITRuntime.isSupported())
 
                 Button(role: .destructive) {
                     confirmReset = true
                 } label: {
-                    Label("Revenir à la résolution native", systemImage: "trash")
+                    Label(T("Revenir à la résolution native"), systemImage: "trash")
                 }
                 .disabled(busy || !KITRuntime.isSupported())
 
                 if busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
                 if !KITRuntime.isSupported() {
-                    KITNotice(text: "worse_query est corrigé sur cette version d'iOS : les écritures système ne fonctionneront pas.", tone: .red)
+                    KITNotice(text: T("worse_query est corrigé sur cette version d'iOS : les écritures système ne fonctionneront pas."), tone: .red)
                 }
             } header: {
                 HStack(spacing: 6) {
-                    Text("Appliquer")
+                    Text(T("Appliquer"))
                     Spacer(minLength: 4)
                     if hasBackup {
-                        TechBadge(text: "SAUVEGARDE", tone: .green)
+                        TechBadge(text: T("SAUVEGARDE"), tone: .green)
                     }
                 }
             } footer: {
-                Text("Un respring ou un redémarrage complet est nécessaire pour appliquer la nouvelle résolution.")
+                Text(T("Un respring ou un redémarrage complet est nécessaire pour appliquer la nouvelle résolution."))
             }
 
             if hasBackup {
@@ -146,11 +146,11 @@ struct ResolutionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
         .kitAlert(GMText("Change Resolution"), message: $message)
-        .alert("Revenir à la résolution native ?", isPresented: $confirmReset) {
-            Button("Annuler", role: .cancel) {}
-            Button("Supprimer", role: .destructive) { resetNative() }
+        .alert(T("Revenir à la résolution native ?"), isPresented: $confirmReset) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Supprimer"), role: .destructive) { resetNative() }
         } message: {
-            Text("Le plist de résolution est supprimé et la sauvegarde est effacée. iOS revient à la résolution native de l'appareil.")
+            Text(T("Le plist de résolution est supprimé et la sauvegarde est effacée. iOS revient à la résolution native de l'appareil."))
         }
         .onAppear {
             if nativeText == "—" {
@@ -165,7 +165,7 @@ struct ResolutionView: View {
         if let current = ResolutionStore.currentOverride() {
             currentText = "\(current.width) × \(current.height)"
         } else {
-            currentText = "Native (aucune surcharge)"
+            currentText = T("Native (aucune surcharge)")
         }
         hasBackup = ResolutionStore.hasBackup
     }
@@ -188,10 +188,10 @@ struct ResolutionView: View {
             switch result {
             case .success:
                 KixouHaptics.success()
-                message = "Résolution \(target.width) × \(target.height) écrite et vérifiée. Faites un respring ou redémarrez l'appareil pour l'appliquer."
+                message = T("Résolution %@ × %@ écrite et vérifiée. Faites un respring ou redémarrez l'appareil pour l'appliquer.", String(describing: target.width), String(describing: target.height))
             case .failure(let error):
                 KixouHaptics.error()
-                message = "Échec : \(error.localizedDescription)"
+                message = T("Échec : %@", String(describing: error.localizedDescription))
             }
             refresh()
         }
@@ -213,10 +213,10 @@ struct ResolutionView: View {
             switch result {
             case .success:
                 KixouHaptics.success()
-                message = "Résolution d'origine restaurée. Faites un respring ou redémarrez l'appareil."
+                message = T("Résolution d'origine restaurée. Faites un respring ou redémarrez l'appareil.")
             case .failure(let error):
                 KixouHaptics.error()
-                message = "Échec : \(error.localizedDescription)"
+                message = T("Échec : %@", String(describing: error.localizedDescription))
             }
             refresh()
         }
@@ -238,10 +238,10 @@ struct ResolutionView: View {
             switch result {
             case .success:
                 KixouHaptics.success()
-                message = "Surcharge supprimée. Faites un respring ou redémarrez l'appareil."
+                message = T("Surcharge supprimée. Faites un respring ou redémarrez l'appareil.")
             case .failure(let error):
                 KixouHaptics.error()
-                message = "Échec : \(error.localizedDescription)"
+                message = T("Échec : %@", String(describing: error.localizedDescription))
             }
             refresh()
         }

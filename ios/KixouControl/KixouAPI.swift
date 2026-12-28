@@ -12,10 +12,10 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .badURL: return "URL invalide"
-        case .invalidResponse: return "Réponse invalide du serveur"
+        case .badURL: return T("URL invalide")
+        case .invalidResponse: return T("Réponse invalide du serveur")
         case .server(let message): return message
-        case .decoding(let message): return "Décodage impossible : \(message)"
+        case .decoding(let message): return T("Décodage impossible : %@", String(describing: message))
         }
     }
 }
@@ -33,21 +33,21 @@ enum WakeProfile: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .keep: return "Ne rien changer"
+        case .keep: return T("Ne rien changer")
         case .stock: return "Stock"
-        case .lightEco: return "Light éco"
-        case .ultraEco: return "Ultra éco"
-        case .supremeEco: return "Suprême éco"
+        case .lightEco: return T("Light éco")
+        case .ultraEco: return T("Ultra éco")
+        case .supremeEco: return T("Suprême éco")
         }
     }
 
     var detail: String {
         switch self {
-        case .keep: return "Le PC garde le profil restauré au démarrage."
-        case .stock: return "Tous les cœurs et le GPU à pleine puissance."
-        case .lightEco: return "Quelques threads parqués, GPU en stock."
-        case .ultraEco: return "Threads parqués, GPU P8 et réseau bridé."
-        case .supremeEco: return "1,2 GHz, 25 % de throttle, Bluetooth/webcam/RGB coupés."
+        case .keep: return T("Le PC garde le profil restauré au démarrage.")
+        case .stock: return T("Tous les cœurs et le GPU à pleine puissance.")
+        case .lightEco: return T("Quelques threads parqués, GPU en stock.")
+        case .ultraEco: return T("Threads parqués, GPU P8 et réseau bridé.")
+        case .supremeEco: return T("1,2 GHz, 25 % de throttle, Bluetooth/webcam/RGB coupés.")
         }
     }
 }
@@ -65,18 +65,18 @@ enum BootProfile: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .stock: return "Stock"
-        case .lightEco: return "Light éco"
-        case .ultraEco: return "Ultra éco"
-        case .supremeEco: return "Suprême éco"
+        case .lightEco: return T("Light éco")
+        case .ultraEco: return T("Ultra éco")
+        case .supremeEco: return T("Suprême éco")
         }
     }
 
     var detail: String {
         switch self {
-        case .stock: return "Chaque démarrage repart en stock, tous les cœurs disponibles."
-        case .lightEco: return "Quelques threads parqués au démarrage, GPU en stock."
-        case .ultraEco: return "Démarrage bridé : threads parqués, GPU P8 et réseau réduit."
-        case .supremeEco: return "Démarrage minimal : 1,2 GHz, throttle 25 %, périphériques coupés."
+        case .stock: return T("Chaque démarrage repart en stock, tous les cœurs disponibles.")
+        case .lightEco: return T("Quelques threads parqués au démarrage, GPU en stock.")
+        case .ultraEco: return T("Démarrage bridé : threads parqués, GPU P8 et réseau réduit.")
+        case .supremeEco: return T("Démarrage minimal : 1,2 GHz, throttle 25 %, périphériques coupés.")
         }
     }
 }
@@ -198,7 +198,7 @@ final class KixouAPI: ObservableObject {
     @Published var apps: [RemoteAppItem] = []
     @Published var processes: [ProcessItem] = []
     @Published var processSummary: ProcessUsageSummary?
-    @Published var terminalOutput = "Kixou PowerShell prêt.\n"
+    @Published var terminalOutput = T("Kixou PowerShell prêt.\n")
     @Published var terminalCwd = "C:\\Users\\valki>"
 
     @Published var dropzoneFiles: [DropzoneFile] = []
@@ -462,7 +462,7 @@ final class KixouAPI: ObservableObject {
     func confirmSensitive(_ reason: String) async -> Bool {
         guard requireBiometrics else { return true }
         let allowed = await KixouBiometrics.authenticate(reason: reason)
-        if !allowed { showToast("Action annulée", tone: .warning) }
+        if !allowed { showToast(T("Action annulée"), tone: .warning) }
         return allowed
     }
 
@@ -543,7 +543,7 @@ final class KixouAPI: ObservableObject {
         activeProfileID = id
         UserDefaults.standard.set(id, forKey: "kixou_active_profile")
         persistServerProfiles()
-        showToast("Serveur « \(clean) » enregistré", tone: .success)
+        showToast(T("Serveur « %@ » enregistré", String(describing: clean)), tone: .success)
     }
 
     func activateServerProfile(_ profile: ServerProfile) {
@@ -574,7 +574,7 @@ final class KixouAPI: ObservableObject {
         do {
             let response: Response = try await post("/api/auth/rotate", [:])
             apiToken = response.token
-            showToast("Nouveau jeton généré — ré-appaire les autres clients", tone: .success)
+            showToast(T("Nouveau jeton généré — ré-appaire les autres clients"), tone: .success)
             return true
         } catch {
             fail(error)
@@ -643,7 +643,7 @@ final class KixouAPI: ObservableObject {
                     // The token is missing or stale: wait for the user to pair
                     // instead of hammering the server (which rate-limits).
                     authRequired = true
-                    lastError = "Jeton d'accès requis"
+                    lastError = T("Jeton d'accès requis")
                     KixouPcLiveActivity.sync(pcLiveState)
                 }
                 scheduleSocketReconnect()
@@ -799,7 +799,7 @@ final class KixouAPI: ObservableObject {
         let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
         queuedActions.append(QueuedAction(path: path, body: data, label: label))
         persistQueue()
-        showToast("Hors ligne : action mise en attente", tone: .warning)
+        showToast(T("Hors ligne : action mise en attente"), tone: .warning)
     }
 
     /// Replays queued actions once the PC answers again. Server-side rejections
@@ -828,7 +828,7 @@ final class KixouAPI: ObservableObject {
         queuedActions = remaining
         persistQueue()
         if replayed > 0 {
-            showToast("\(replayed) action(s) en attente appliquée(s)", tone: .success)
+            showToast(T("%@ action(s) en attente appliquée(s)", String(describing: replayed)), tone: .success)
         }
     }
 
@@ -851,21 +851,21 @@ final class KixouAPI: ObservableObject {
             let auth: AuthStatus? = try? await get("/api/auth/status")
             if authRequired {
                 isConnected = false
-                lastError = "Jeton d'accès requis"
-                showToast("Jeton d'accès requis dans les réglages", tone: .warning)
+                lastError = T("Jeton d'accès requis")
+                showToast(T("Jeton d'accès requis dans les réglages"), tone: .warning)
                 return false
             }
             if let auth, auth.paired == false {
                 isConnected = false
                 authRequired = true
-                lastError = "Jeton d'accès requis"
-                showToast("Jeton d'accès requis dans les réglages", tone: .warning)
+                lastError = T("Jeton d'accès requis")
+                showToast(T("Jeton d'accès requis dans les réglages"), tone: .warning)
                 return false
             }
             authRequired = false
             if isConnected {
                 await flushQueuedActions()
-                showToast("Connecté à Kixou Control Center", tone: .success)
+                showToast(T("Connecté à Kixou Control Center"), tone: .success)
             }
             return isConnected
         } catch {
@@ -950,9 +950,9 @@ final class KixouAPI: ObservableObject {
 
     private func notifyWatchdog(_ alert: WatchdogAlert?) {
         guard let alert, let level = alert.level?.lowercased(), level != "normal" else { return }
-        let message = alert.message ?? "Température CPU/GPU élevée."
+        let message = alert.message ?? T("Température CPU/GPU élevée.")
         KixouNotifications.shared.alert(
-            title: level == "critical" ? "Alerte thermique critique" : "Alerte thermique",
+            title: level == "critical" ? T("Alerte thermique critique") : T("Alerte thermique"),
             body: message,
             identifier: "watchdog-\(level)-\(message)",
             category: "thermal",
@@ -962,7 +962,7 @@ final class KixouAPI: ObservableObject {
 
     // MARK: - Power profiles & limits
     func setProfile(_ profile: String) async {
-        guard await postAction("/api/profile", ["profile": profile], success: "Profil \(profile.replacingOccurrences(of: "_", with: "-")) appliqué") else { return }
+        guard await postAction("/api/profile", ["profile": profile], success: T("Profil %@ appliqué", String(describing: profile.replacingOccurrences(of: "_", with: "-")))) else { return }
         await fetchTelemetry()
         await fetchBootstrap()
     }
@@ -972,29 +972,29 @@ final class KixouAPI: ObservableObject {
     }
 
     func setGpuLimit(_ watts: Double) async {
-        guard await postAction("/api/limits/gpu", ["watts": watts], success: "Plafond GPU : \(Int(watts)) W") else { return }
+        guard await postAction("/api/limits/gpu", ["watts": watts], success: T("Plafond GPU : %@ W", String(describing: Int(watts)))) else { return }
         await fetchLimits()
     }
 
     func setCpuLimit(percent: Double, boost: Bool) async {
-        guard await postAction("/api/limits/cpu", ["max_percent": percent, "boost": boost], success: "Limites CPU appliquées") else { return }
+        guard await postAction("/api/limits/cpu", ["max_percent": percent, "boost": boost], success: T("Limites CPU appliquées")) else { return }
         await fetchLimits()
     }
 
     func resetLimits() async {
-        guard await postAction("/api/limits/reset", [:], success: "Limites réinitialisées") else { return }
+        guard await postAction("/api/limits/reset", [:], success: T("Limites réinitialisées")) else { return }
         await fetchLimits()
     }
 
     // MARK: - Display
     func setScreen(on: Bool) async {
         await postAction(on ? "/api/display/screen-on" : "/api/display/screen-off", [:],
-                         success: on ? "Écrans réveillés" : "Écrans éteints")
+                         success: on ? T("Écrans réveillés") : T("Écrans éteints"))
     }
 
     func setHardLock(_ enabled: Bool) async {
         await postAction("/api/display/hard-lock", ["enabled": enabled],
-                         success: enabled ? "Hard-lock écrans activé" : "Hard-lock désactivé")
+                         success: enabled ? T("Hard-lock écrans activé") : T("Hard-lock désactivé"))
         await fetchBootstrap()
     }
 
@@ -1004,7 +1004,7 @@ final class KixouAPI: ObservableObject {
 
     func setRefreshRate60(_ enabled: Bool) async {
         await postAction("/api/display/refresh-rate", ["enabled": enabled],
-                         success: enabled ? "Affichage 60 Hz éco" : "Fréquence native restaurée")
+                         success: enabled ? T("Affichage 60 Hz éco") : T("Fréquence native restaurée"))
         await fetchBootstrap()
     }
 
@@ -1023,17 +1023,17 @@ final class KixouAPI: ObservableObject {
             .replacingOccurrences(of: "#", with: "")
             .uppercased()
         guard clean.count == 6 else {
-            showToast("Couleur RGB invalide (#RRGGBB)", tone: .warning)
+            showToast(T("Couleur RGB invalide (#RRGGBB)"), tone: .warning)
             return
         }
         guard await postAction("/api/peripherals/rgb-color", ["color": clean],
-                               success: "RGB réglé sur #\(clean)") else { return }
+                               success: T("RGB réglé sur #%@", String(describing: clean))) else { return }
         await fetchBootstrap()
     }
     func setPowerButtonLock(_ locked: Bool) async { await postAction("/api/peripherals/power-button-lock", ["enabled": locked]); await fetchBootstrap() }
     func setPowerButtonAction(_ action: String) async {
         await postAction("/api/peripherals/power-button-action", ["action": action],
-                         success: "Bouton power : \(action)")
+                         success: T("Bouton power : %@", String(describing: action)))
         await fetchBootstrap()
     }
     func setChassisLed(_ off: Bool) async { await postAction("/api/peripherals/chassis-led", ["enabled": off]); await fetchBootstrap() }
@@ -1054,7 +1054,7 @@ final class KixouAPI: ObservableObject {
 
     func toggleNightMode(_ enabled: Bool) async {
         guard await postAction("/api/night/toggle", ["enabled": enabled],
-                               success: enabled ? "Mode nuit activé" : "Mode nuit désactivé") else { return }
+                               success: enabled ? T("Mode nuit activé") : T("Mode nuit désactivé")) else { return }
         ControlCenter.shared.reloadControls(ofKind: "KixouNightModeControl")
         await fetchNight()
         await fetchTelemetry()
@@ -1066,7 +1066,7 @@ final class KixouAPI: ObservableObject {
             "start_time": start,
             "end_time": end,
             "restore_mode": restore
-        ], success: "Horaire nuit enregistré") else { return }
+        ], success: T("Horaire nuit enregistré")) else { return }
         await fetchNight()
     }
 
@@ -1085,12 +1085,12 @@ final class KixouAPI: ObservableObject {
             "shutdown_gpu_c": shutdown - 2,
             "auto_kill_runaway": autoKill
         ]
-        guard await postAction("/api/watchdog/config", body, success: "Seuils watchdog enregistrés") else { return }
+        guard await postAction("/api/watchdog/config", body, success: T("Seuils watchdog enregistrés")) else { return }
         await fetchWatchdog()
     }
 
     func clearWatchdogLog() async {
-        guard await postAction("/api/watchdog/clear-log", [:], success: "Journal watchdog vidé") else { return }
+        guard await postAction("/api/watchdog/clear-log", [:], success: T("Journal watchdog vidé")) else { return }
         await fetchWatchdog()
     }
 
@@ -1107,7 +1107,7 @@ final class KixouAPI: ObservableObject {
             "idle": ["enabled": idleEnabled, "minutes": idleMinutes],
             "empty_hotspot": ["enabled": emptyEnabled, "minutes": emptyMinutes, "screen_off": true]
         ]
-        guard await postAction("/api/automation/rules", body, success: "Règles automatiques enregistrées") else { return }
+        guard await postAction("/api/automation/rules", body, success: T("Règles automatiques enregistrées")) else { return }
         await fetchAutomation()
     }
 
@@ -1124,7 +1124,7 @@ final class KixouAPI: ObservableObject {
     func configureHotspot(ssid: String, passphrase: String, band: String) async {
         guard await postAction("/api/hotspot/config", [
             "ssid": ssid, "passphrase": passphrase, "band": band
-        ], success: "Configuration hotspot appliquée") else { return }
+        ], success: T("Configuration hotspot appliquée")) else { return }
         await fetchHotspotInfo()
     }
 
@@ -1133,9 +1133,9 @@ final class KixouAPI: ObservableObject {
             let result: BboxResult = try await post("/api/hotspot/generate-bbox", ["ssid": "Bbox-XXXXXXXX", "band": band])
             generatedBbox = result
             if let ssid = result.ssid {
-                showToast("SSID Bbox généré : \(ssid)", tone: .success)
+                showToast(T("SSID Bbox généré : %@", String(describing: ssid)), tone: .success)
             } else {
-                showToast("SSID Bbox généré", tone: .success)
+                showToast(T("SSID Bbox généré"), tone: .success)
             }
             await fetchHotspotInfo()
         } catch { fail(error) }
@@ -1158,7 +1158,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func saveWhitelist(_ macs: [String]) async {
-        guard await postAction("/api/network/hotspot/whitelist", ["whitelist": macs], success: "Liste blanche enregistrée") else { return }
+        guard await postAction("/api/network/hotspot/whitelist", ["whitelist": macs], success: T("Liste blanche enregistrée")) else { return }
         whitelist = macs
     }
 
@@ -1182,12 +1182,12 @@ final class KixouAPI: ObservableObject {
             let result = try? decoder.decode(NetworkModeResult.self, from: data)
             if status >= 300 {
                 if let result {
-                    showToast(result.message ?? "Basculement refusé", tone: .warning)
+                    showToast(result.message ?? T("Basculement refusé"), tone: .warning)
                     return result
                 }
                 throw APIError.server("HTTP \(status)")
             }
-            showToast(mode.uppercased().contains("ONLY") ? "Mode LAN uniquement" : "Mode LAN + Hotspot", tone: .success)
+            showToast(mode.uppercased().contains("ONLY") ? T("Mode LAN uniquement") : T("Mode LAN + Hotspot"), tone: .success)
             await fetchNetworkEndpoints()
             return result
         } catch {
@@ -1197,12 +1197,12 @@ final class KixouAPI: ObservableObject {
     }
 
     func setNetworkCategory(private enabled: Bool) async {
-        guard await postAction("/api/network/category", ["category": enabled ? "Private" : "Public"], success: "Profil réseau mis à jour") else { return }
+        guard await postAction("/api/network/category", ["category": enabled ? "Private" : "Public"], success: T("Profil réseau mis à jour")) else { return }
         await fetchNetworkEndpoints()
     }
 
     func enableWOL() async {
-        guard await postAction("/api/network/wol", [:], success: "Wake-on-LAN ré-armé") else { return }
+        guard await postAction("/api/network/wol", [:], success: T("Wake-on-LAN ré-armé")) else { return }
         await fetchNetworkEndpoints()
     }
 
@@ -1210,7 +1210,7 @@ final class KixouAPI: ObservableObject {
     /// then applies the chosen power profile as soon as the server answers.
     func wakePC() async {
         guard let mac = KixouWakeOnLAN.normalize(wolMac) else {
-            showToast("MAC inconnue : connecte-toi une fois au PC allumé.", tone: .warning)
+            showToast(T("MAC inconnue : connecte-toi une fois au PC allumé."), tone: .warning)
             return
         }
         let broadcast = wolBroadcast.isEmpty ? KixouWakeOnLAN.defaultBroadcast : wolBroadcast
@@ -1221,21 +1221,21 @@ final class KixouAPI: ObservableObject {
             KixouWakeOnLAN.send(mac: mac, broadcast: broadcast)
         }.value
         guard sent else {
-            showToast("Envoi impossible : vérifie que l'iPhone est sur le Wi-Fi de la maison.", tone: .error)
+            showToast(T("Envoi impossible : vérifie que l'iPhone est sur le Wi-Fi de la maison."), tone: .error)
             return
         }
 
         let choice = wakeProfileChoice
         guard choice != .keep else {
-            showToast("Réveil envoyé à \(mac) via \(broadcast).", tone: .success)
+            showToast(T("Réveil envoyé à %@ via %@.", String(describing: mac), String(describing: broadcast)), tone: .success)
             return
         }
 
-        showToast("Réveil envoyé — \(choice.title) dès que le PC répond.", tone: .success)
+        showToast(T("Réveil envoyé — %@ dès que le PC répond.", String(describing: choice.title)), tone: .success)
         wakeGeneration += 1
         let token = wakeGeneration
         wakeInProgress = true
-        wakeProgress = "Réveil du PC…"
+        wakeProgress = T("Réveil du PC…")
         beginWakeBackgroundTask()
         wakeTask = Task { [weak self] in
             await self?.waitForWakeAndApply(choice, token: token)
@@ -1266,7 +1266,7 @@ final class KixouAPI: ObservableObject {
         }
 
         while !Task.isCancelled, Date() < deadline {
-            wakeProgress = "Réveil du PC… \(Int(Date().timeIntervalSince(started))) s"
+            wakeProgress = T("Réveil du PC… %@ s", String(describing: Int(Date().timeIntervalSince(started))))
             for host in candidates {
                 guard !Task.isCancelled else { return }
                 guard await silentHealthCheck(host: host, port: port) else { continue }
@@ -1277,7 +1277,7 @@ final class KixouAPI: ObservableObject {
                 }
                 isConnected = true
                 lastError = nil
-                showToast("PC réveillé · application de \(choice.title)", tone: .success)
+                showToast(T("PC réveillé · application de %@", String(describing: choice.title)), tone: .success)
                 await setProfile(choice.rawValue)
                 await fetchNetworkEndpoints()
                 return
@@ -1286,7 +1286,7 @@ final class KixouAPI: ObservableObject {
         }
 
         guard !Task.isCancelled else { return }
-        showToast("Le PC n'a pas répondu en 3 min. Vérifiez WOL et le réseau.", tone: .warning)
+        showToast(T("Le PC n'a pas répondu en 3 min. Vérifiez WOL et le réseau."), tone: .warning)
     }
 
     /// Mirrors the picker on the PC so a choice survives the app being killed
@@ -1364,7 +1364,7 @@ final class KixouAPI: ObservableObject {
         guard let encoded = target.addingPercentEncoding(withAllowedCharacters: allowed) else { return }
         if let value: PingResult = try? await get("/api/network/ping?target=\(encoded)") {
             pingResult = value
-            showToast(value.ok == true ? "Ping : \(value.latencyMs ?? 0) ms" : "Ping échoué",
+            showToast(value.ok == true ? "Ping : \(value.latencyMs ?? 0) ms" : T("Ping échoué"),
                       tone: value.ok == true ? .success : .error)
         }
     }
@@ -1384,7 +1384,7 @@ final class KixouAPI: ObservableObject {
             let downloadStart = Date()
             let (downloadData, downloadResponse) = try await URLSession.shared.data(for: authorizedRequest(downloadURL))
             guard let http = downloadResponse as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                throw APIError.server("Téléchargement de test refusé")
+                throw APIError.server(T("Téléchargement de test refusé"))
             }
             let downloadSeconds = max(Date().timeIntervalSince(downloadStart), 0.001)
             let downloadMbps = Double(downloadData.count) * 8 / downloadSeconds / 1_000_000
@@ -1396,7 +1396,7 @@ final class KixouAPI: ObservableObject {
             let uploadStart = Date()
             let (_, uploadResponse) = try await URLSession.shared.upload(for: uploadRequest, from: payload)
             guard let upHTTP = uploadResponse as? HTTPURLResponse, (200..<300).contains(upHTTP.statusCode) else {
-                throw APIError.server("Envoi de test refusé")
+                throw APIError.server(T("Envoi de test refusé"))
             }
             let uploadSeconds = max(Date().timeIntervalSince(uploadStart), 0.001)
             let uploadMbps = Double(payload.count) * 8 / uploadSeconds / 1_000_000
@@ -1405,7 +1405,7 @@ final class KixouAPI: ObservableObject {
                                         uploadMbps: uploadMbps,
                                         latencyMs: latency,
                                         payloadBytes: payloadBytes)
-            showToast(String(format: "Débit : %.1f ↓ · %.1f ↑ Mbps", downloadMbps, uploadMbps),
+            showToast(String(format: T("Débit : %.1f ↓ · %.1f ↑ Mbps"), downloadMbps, uploadMbps),
                       tone: .success)
         } catch {
             fail(error)
@@ -1423,7 +1423,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func setQosCap(_ preset: String) async {
-        guard await postAction("/api/qos/throttle", ["preset": preset], success: "Plafond arrière-plan : \(preset)") else { return }
+        guard await postAction("/api/qos/throttle", ["preset": preset], success: T("Plafond arrière-plan : %@", String(describing: preset))) else { return }
         await fetchQos()
     }
 
@@ -1437,9 +1437,9 @@ final class KixouAPI: ObservableObject {
         if let value: WifiSecurityOverview = try? await get("/api/wifi/security") {
             wifiSecurity = value
             if value.hasIntruderAlert == true {
-                let body = value.alertMessage ?? "Un appareil inconnu tente de se connecter au hotspot."
+                let body = value.alertMessage ?? T("Un appareil inconnu tente de se connecter au hotspot.")
                 KixouNotifications.shared.alert(
-                    title: "Intrusion Wi-Fi détectée",
+                    title: T("Intrusion Wi-Fi détectée"),
                     body: body,
                     identifier: "intruder-\(body)",
                     category: "intruder",
@@ -1450,30 +1450,30 @@ final class KixouAPI: ObservableObject {
     }
 
     func scanWifi() async {
-        guard await postAction("/api/wifi/scan", [:], success: "Scan ARP terminé") else { return }
+        guard await postAction("/api/wifi/scan", [:], success: T("Scan ARP terminé")) else { return }
         await fetchWifiSecurity()
     }
 
     func trustWifi(_ client: WifiClient) async {
         guard let mac = client.mac else { return }
-        guard await postAction("/api/wifi/trust", ["mac": mac, "name": client.name ?? ""], success: "Appareil approuvé") else { return }
+        guard await postAction("/api/wifi/trust", ["mac": mac, "name": client.name ?? ""], success: T("Appareil approuvé")) else { return }
         await fetchWifiSecurity()
     }
 
     func blockWifi(_ client: WifiClient) async {
         guard let mac = client.mac else { return }
-        guard await postAction("/api/wifi/block", ["mac": mac, "ip": client.ip ?? ""], success: "Appareil bloqué") else { return }
+        guard await postAction("/api/wifi/block", ["mac": mac, "ip": client.ip ?? ""], success: T("Appareil bloqué")) else { return }
         await fetchWifiSecurity()
     }
 
     func unblockWifi(_ client: WifiClient) async {
         guard let mac = client.mac else { return }
-        guard await postAction("/api/wifi/unblock", ["mac": mac], success: "Appareil débloqué") else { return }
+        guard await postAction("/api/wifi/unblock", ["mac": mac], success: T("Appareil débloqué")) else { return }
         await fetchWifiSecurity()
     }
 
     func setStrictWhitelist(_ enabled: Bool) async {
-        guard await postAction("/api/wifi/strict-mode", ["enabled": enabled], success: enabled ? "Whitelist stricte activée" : "Whitelist stricte désactivée") else { return }
+        guard await postAction("/api/wifi/strict-mode", ["enabled": enabled], success: enabled ? T("Whitelist stricte activée") : T("Whitelist stricte désactivée")) else { return }
         await fetchWifiSecurity()
     }
 
@@ -1493,7 +1493,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func peekScreen() async {
-        await postAction("/api/screen/peek", [:], success: "Aperçu 3 s")
+        await postAction("/api/screen/peek", [:], success: T("Aperçu 3 s"))
         await fetchScreenFrame(quality: "low", peek: true)
     }
 
@@ -1507,7 +1507,7 @@ final class KixouAPI: ObservableObject {
 
     func applyScene(_ scene: KixouScene) async {
         guard await postAction("/api/scenes/\(scene.id)/apply", [:],
-                               success: "Scène « \(scene.name) » appliquée") else { return }
+                               success: T("Scène « %@ » appliquée", String(describing: scene.name))) else { return }
         await fetchBootstrap()
         await fetchScenes()
     }
@@ -1530,7 +1530,7 @@ final class KixouAPI: ObservableObject {
         do {
             let response: SceneMutationResponse = try await post("/api/scenes", body)
             if !response.scenes.isEmpty { scenes = response.scenes }
-            showToast(id == nil ? "Scène créée" : "Scène enregistrée", tone: .success)
+            showToast(id == nil ? T("Scène créée") : T("Scène enregistrée"), tone: .success)
             return true
         } catch {
             fail(error)
@@ -1542,7 +1542,7 @@ final class KixouAPI: ObservableObject {
         do {
             _ = try await request("/api/scenes/\(scene.id)", method: "DELETE")
             scenes.removeAll { $0.id == scene.id }
-            showToast("Scène supprimée", tone: .info)
+            showToast(T("Scène supprimée"), tone: .info)
         } catch {
             fail(error)
         }
@@ -1562,7 +1562,7 @@ final class KixouAPI: ObservableObject {
         scenes = ordered
         guard await postAction("/api/scenes/reorder",
                                ["ids": ordered.map(\.id)],
-                               success: "Ordre des scènes enregistré") else { return }
+                               success: T("Ordre des scènes enregistré")) else { return }
         await fetchScenes()
     }
 
@@ -1603,11 +1603,11 @@ final class KixouAPI: ObservableObject {
             granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         }
         guard granted else {
-            showToast("Notifications refusées dans Réglages iOS", tone: .warning)
+            showToast(T("Notifications refusées dans Réglages iOS"), tone: .warning)
             return
         }
         UIApplication.shared.registerForRemoteNotifications()
-        showToast("Notifications activées", tone: .success)
+        showToast(T("Notifications activées"), tone: .success)
     }
 
     func registerPushToken(_ token: String) async {
@@ -1623,7 +1623,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func sendPushTest() async {
-        await postAction("/api/push/apns/test", [:], success: "Notification test envoyée")
+        await postAction("/api/push/apns/test", [:], success: T("Notification test envoyée"))
     }
 
     private var pushEnvironment: String {
@@ -1661,7 +1661,7 @@ final class KixouAPI: ObservableObject {
         screenFrameTimes.removeAll()
         screenLastFrameAt = Date()
         guard let url = screenStreamURL else {
-            screenStreamError = "Adresse du PC invalide."
+            screenStreamError = T("Adresse du PC invalide.")
             return
         }
         let configuration = URLSessionConfiguration.default
@@ -1752,7 +1752,7 @@ final class KixouAPI: ObservableObject {
                     // Wrong/missing token: stop hammering the server and let
                     // the pairing screen ask for a fresh token.
                     authRequired = true
-                    screenStreamError = "Jeton d'accès requis pour le flux écran."
+                    screenStreamError = T("Jeton d'accès requis pour le flux écran.")
                     startScreenFallback()
                     return
                 }
@@ -1761,10 +1761,10 @@ final class KixouAPI: ObservableObject {
                 // instead of hammering it, and say why.
                 let delay: UInt64
                 if httpStatus == 403 || httpStatus == 404 {
-                    screenStreamError = "Flux écran indisponible : redémarrez le serveur Kixou."
+                    screenStreamError = T("Flux écran indisponible : redémarrez le serveur Kixou.")
                     delay = 5_000_000_000
                 } else {
-                    screenStreamError = "Flux interrompu, reconnexion…"
+                    screenStreamError = T("Flux interrompu, reconnexion…")
                     delay = 1_500_000_000
                 }
                 // The WebSocket may be blocked by the router, a VPN or a
@@ -1805,7 +1805,7 @@ final class KixouAPI: ObservableObject {
         guard screenFallbackTask == nil else { return }
         screenFallbackActive = true
         if screenStreamError == nil {
-            screenStreamError = "Flux direct indisponible, capture HTTP utilisée."
+            screenStreamError = T("Flux direct indisponible, capture HTTP utilisée.")
         }
         let fps = max(1, min(2, screenStreamConfig.fps))
         screenFallbackTask = Task { [weak self] in
@@ -1824,7 +1824,7 @@ final class KixouAPI: ObservableObject {
         screenFallbackActive = false
         screenFallbackTask?.cancel()
         screenFallbackTask = nil
-        if screenStreamError == "Flux direct indisponible, capture HTTP utilisée." {
+        if screenStreamError == T("Flux direct indisponible, capture HTTP utilisée.") {
             screenStreamError = nil
         }
     }
@@ -1871,14 +1871,14 @@ final class KixouAPI: ObservableObject {
             lastQualityAdaptation = now
             stableHighFPS = 0
             configureScreenStream(monitor: screenStreamConfig.monitor, quality: "low", fps: 8)
-            showToast("Qualité vidéo réduite pour suivre le réseau", tone: .warning)
+            showToast(T("Qualité vidéo réduite pour suivre le réseau"), tone: .warning)
         } else if screenStreamFPS > 9, current == "low" {
             stableHighFPS += 1
             if stableHighFPS >= 2 {
                 lastQualityAdaptation = now
                 stableHighFPS = 0
                 configureScreenStream(monitor: screenStreamConfig.monitor, quality: "medium", fps: 8)
-                showToast("Qualité vidéo restaurée", tone: .success)
+                showToast(T("Qualité vidéo restaurée"), tone: .success)
             }
         } else {
             stableHighFPS = 0
@@ -1897,7 +1897,7 @@ final class KixouAPI: ObservableObject {
 
     func sendScreenText(_ text: String) async {
         guard !text.isEmpty else { return }
-        await postAction("/api/screen/text", ["text": text], success: "Texte envoyé")
+        await postAction("/api/screen/text", ["text": text], success: T("Texte envoyé"))
     }
 
     func moveMouse(dx: Double, dy: Double) async {
@@ -1922,22 +1922,22 @@ final class KixouAPI: ObservableObject {
     }
 
     func launchApp(_ id: String) async {
-        guard await postAction("/api/apps/launch/\(id)", [:], success: "Application lancée") else { return }
+        guard await postAction("/api/apps/launch/\(id)", [:], success: T("Application lancée")) else { return }
         await fetchApps()
     }
 
     func killApp(_ id: String) async {
-        guard await postAction("/api/apps/kill/\(id)", [:], success: "Application fermée") else { return }
+        guard await postAction("/api/apps/kill/\(id)", [:], success: T("Application fermée")) else { return }
         await fetchApps()
     }
 
     func addCustomApp(name: String, path: String) async {
-        guard await postAction("/api/apps/custom", ["name": name, "launch_path": path], success: "Application ajoutée") else { return }
+        guard await postAction("/api/apps/custom", ["name": name, "launch_path": path], success: T("Application ajoutée")) else { return }
         await fetchApps()
     }
 
     func deleteCustomApp(_ id: String) async {
-        guard await postAction("/api/apps/custom/delete/\(id)", [:], success: "Application supprimée") else { return }
+        guard await postAction("/api/apps/custom/delete/\(id)", [:], success: T("Application supprimée")) else { return }
         await fetchApps()
     }
 
@@ -1949,7 +1949,7 @@ final class KixouAPI: ObservableObject {
         terminalOutput += "\n> \(trimmed)\n"
         do {
             let result: TerminalResult = try await post("/api/terminal/exec", ["command": trimmed])
-            terminalOutput += cleanTerminalOutput(result.output ?? "(aucune sortie)") + "\n"
+            terminalOutput += cleanTerminalOutput(result.output ?? T("(aucune sortie)")) + "\n"
             if let cwd = result.cwd { terminalCwd = "\(cwd)>" }
         } catch {
             terminalOutput += "[erreur] \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)\n"
@@ -1986,10 +1986,10 @@ final class KixouAPI: ObservableObject {
         guard !clean.isEmpty else { return }
         if let index = terminalFavorites.firstIndex(of: clean) {
             terminalFavorites.remove(at: index)
-            showToast("Favori retiré", tone: .info)
+            showToast(T("Favori retiré"), tone: .info)
         } else {
             terminalFavorites.insert(clean, at: 0)
-            showToast("Commande ajoutée aux favoris", tone: .success)
+            showToast(T("Commande ajoutée aux favoris"), tone: .success)
         }
         UserDefaults.standard.set(terminalFavorites, forKey: "kixou_terminal_favorites")
     }
@@ -2000,11 +2000,11 @@ final class KixouAPI: ObservableObject {
     }
 
     func killTerminal() async {
-        await postAction("/api/terminal/kill", [:], success: "Commande interrompue")
+        await postAction("/api/terminal/kill", [:], success: T("Commande interrompue"))
     }
 
     func clearTerminal() {
-        terminalOutput = "Kixou PowerShell prêt.\n"
+        terminalOutput = T("Kixou PowerShell prêt.\n")
     }
 
     // MARK: - Dropzone
@@ -2017,28 +2017,28 @@ final class KixouAPI: ObservableObject {
 
     func deleteDropzoneFile(_ name: String) async {
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
-        guard await postAction("/api/dropzone/delete/\(encoded)", [:], success: "Fichier supprimé") else { return }
+        guard await postAction("/api/dropzone/delete/\(encoded)", [:], success: T("Fichier supprimé")) else { return }
         await fetchDropzone()
     }
 
     func openDropzoneFile(_ name: String) async {
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
-        await postAction("/api/dropzone/open-file/\(encoded)", [:], success: "Ouverture sur le PC")
+        await postAction("/api/dropzone/open-file/\(encoded)", [:], success: T("Ouverture sur le PC"))
     }
 
     func openDropzoneFolder() async {
-        await postAction("/api/dropzone/open-folder", [:], success: "Dossier ouvert sur le PC")
+        await postAction("/api/dropzone/open-folder", [:], success: T("Dossier ouvert sur le PC"))
     }
 
     func renameDropzoneFile(_ name: String, to newName: String) async -> Bool {
         let clean = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, !clean.contains("/"), !clean.contains("\\") else {
-            showToast("Nom de fichier invalide", tone: .warning)
+            showToast(T("Nom de fichier invalide"), tone: .warning)
             return false
         }
         guard await postAction("/api/dropzone/rename",
                                ["filename": name, "new_name": clean],
-                               success: "Fichier renommé") else { return false }
+                               success: T("Fichier renommé")) else { return false }
         await fetchDropzone()
         return true
     }
@@ -2046,7 +2046,7 @@ final class KixouAPI: ObservableObject {
     func executeDropzoneFile(_ name: String) async {
         guard let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return }
         guard await postAction("/api/dropzone/execute/\(encoded)", [:],
-                               success: "Exécution lancée sur le PC") else { return }
+                               success: T("Exécution lancée sur le PC")) else { return }
         await fetchDropzone()
     }
 
@@ -2079,7 +2079,7 @@ final class KixouAPI: ObservableObject {
             let value: HotspotShare = try await get("/api/hotspot/share")
             if value.available == false {
                 let reason = value.reason ?? ""
-                showToast(reason.isEmpty ? "Mot de passe du hotspot indisponible" : reason, tone: .error)
+                showToast(reason.isEmpty ? T("Mot de passe du hotspot indisponible") : reason, tone: .error)
                 return nil
             }
             return value
@@ -2096,7 +2096,7 @@ final class KixouAPI: ObservableObject {
                                          body: ["filename": name, "ttl_seconds": ttl])
             let share = try decoder.decode(DropzoneShare.self, from: data)
             guard let url = URL(string: baseURL + share.path) else {
-                showToast("Lien de partage invalide", tone: .error)
+                showToast(T("Lien de partage invalide"), tone: .error)
                 return nil
             }
             return FileShareLink(filename: share.filename,
@@ -2112,7 +2112,7 @@ final class KixouAPI: ObservableObject {
         let accessing = fileURL.startAccessingSecurityScopedResource()
         defer { if accessing { fileURL.stopAccessingSecurityScopedResource() } }
         guard let fileData = try? Data(contentsOf: fileURL) else {
-            showToast("Lecture du fichier impossible", tone: .error)
+            showToast(T("Lecture du fichier impossible"), tone: .error)
             return
         }
         let boundary = "Boundary-\(UUID().uuidString)"
@@ -2146,7 +2146,7 @@ final class KixouAPI: ObservableObject {
             }
             _ = data
             uploadProgress = 1
-            showToast("Envoyé : \(fileURL.lastPathComponent)", tone: .success)
+            showToast(T("Envoyé : %@", String(describing: fileURL.lastPathComponent)), tone: .success)
             await fetchDropzone()
         } catch {
             fail(error)
@@ -2170,12 +2170,12 @@ final class KixouAPI: ObservableObject {
     func fetchClipboard() async {
         if let value: ClipboardResponse = try? await get("/api/clipboard") {
             clipboardText = value.text ?? ""
-            showToast("Presse-papiers PC lu", tone: .success)
+            showToast(T("Presse-papiers PC lu"), tone: .success)
         }
     }
 
     func pushClipboard(_ text: String) async {
-        guard await postAction("/api/clipboard", ["text": text], success: "Texte copié dans Windows") else { return }
+        guard await postAction("/api/clipboard", ["text": text], success: T("Texte copié dans Windows")) else { return }
     }
 
     // MARK: - Energy
@@ -2226,14 +2226,14 @@ final class KixouAPI: ObservableObject {
         let cleanDiscord = discord.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanToken.isEmpty { body["telegram_token"] = cleanToken }
         if !cleanDiscord.isEmpty { body["discord_webhook"] = cleanDiscord }
-        guard await postAction("/api/alerts/config", body, success: "Alertes enregistrées") else { return }
+        guard await postAction("/api/alerts/config", body, success: T("Alertes enregistrées")) else { return }
         await fetchAlerts()
     }
 
     func testAlerts() async {
         guard let result: SimpleStatus = try? await post("/api/alerts/test", [:]) else { return }
         let sent = ["ok", "sent"].contains((result.status ?? "").lowercased())
-        showToast(sent ? "Alerte de test envoyée" : "Aucun canal configuré",
+        showToast(sent ? T("Alerte de test envoyée") : T("Aucun canal configuré"),
                   tone: sent ? .success : .warning)
     }
 
@@ -2243,7 +2243,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func generateHTTPS() async {
-        guard await postAction("/api/https/generate", [:], success: "Certificat généré") else { return }
+        guard await postAction("/api/https/generate", [:], success: T("Certificat généré")) else { return }
         await fetchHttpsStatus()
     }
 
@@ -2263,14 +2263,14 @@ final class KixouAPI: ObservableObject {
             let report: DiagnosticsReport = try await get("/api/diagnostics/run")
             diagnostics = report
             let verdict = report.verdict ?? "PASSED"
-            showToast("Diagnostics : \(verdict)", tone: verdict == "PASSED" ? .success : verdict == "WARNING" ? .warning : .error)
+            showToast(T("Diagnostics : %@", String(describing: verdict)), tone: verdict == "PASSED" ? .success : verdict == "WARNING" ? .warning : .error)
         } catch { fail(error) }
     }
 
     func runRestoreDryRun() async {
         if let value: DryRunResult = try? await get("/api/system/restore-dryrun") {
             dryRun = value
-            showToast(value.ok == true ? "Restauration d'urgence prête" : "Vérification incomplète",
+            showToast(value.ok == true ? T("Restauration d'urgence prête") : T("Vérification incomplète"),
                       tone: value.ok == true ? .success : .warning)
         }
     }
@@ -2286,7 +2286,7 @@ final class KixouAPI: ObservableObject {
                 let target = FileManager.default.temporaryDirectory.appendingPathComponent("kixou-backup.json")
                 try pretty.write(to: target, options: .atomic)
                 shareURL = target
-                showToast("Configuration exportée", tone: .success)
+                showToast(T("Configuration exportée"), tone: .success)
             }
         } catch { fail(error) }
     }
@@ -2294,10 +2294,10 @@ final class KixouAPI: ObservableObject {
     func importConfig(jsonString: String) async {
         guard let data = jsonString.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            showToast("JSON invalide", tone: .error)
+            showToast(T("JSON invalide"), tone: .error)
             return
         }
-        guard await postAction("/api/config/import", object, success: "Configuration importée") else { return }
+        guard await postAction("/api/config/import", object, success: T("Configuration importée")) else { return }
         await bootstrapAll()
     }
 
@@ -2310,32 +2310,32 @@ final class KixouAPI: ObservableObject {
     }
 
     func killProcess(pid: Int) async {
-        guard await confirmSensitive("Confirmer l'arrêt du processus \(pid)") else { return }
-        guard await postAction("/api/processes/kill", ["pid": pid], success: "Processus \(pid) terminé") else { return }
+        guard await confirmSensitive(T("Confirmer l'arrêt du processus %@", String(describing: pid))) else { return }
+        guard await postAction("/api/processes/kill", ["pid": pid], success: T("Processus %@ terminé", String(describing: pid))) else { return }
         await fetchProcesses()
     }
 
     func shedBloat() async {
-        guard await postAction("/api/processes/shed-bloat", [:], success: "Bloatware réduit") else { return }
+        guard await postAction("/api/processes/shed-bloat", [:], success: T("Bloatware réduit")) else { return }
         await fetchProcesses()
     }
 
     func restoreBloat() async {
-        guard await postAction("/api/processes/restore-bloat", [:], success: "Services restaurés") else { return }
+        guard await postAction("/api/processes/restore-bloat", [:], success: T("Services restaurés")) else { return }
         await fetchProcesses()
     }
 
     // MARK: - System power
     func emergencyShutdown() async {
-        guard await confirmSensitive("Confirmer l'arrêt d'urgence du PC") else { return }
+        guard await confirmSensitive(T("Confirmer l'arrêt d'urgence du PC")) else { return }
         _ = await postAction("/api/system/emergency-shutdown", [:])
         KixouLiveActivity.endShutdown()
     }
 
     func shutdown(timer: Int) async {
-        guard await confirmSensitive("Confirmer l'arrêt du PC") else { return }
+        guard await confirmSensitive(T("Confirmer l'arrêt du PC")) else { return }
         let ok = await postAction("/api/system/shutdown", ["timer_seconds": timer],
-                                  success: timer > 0 ? "Arrêt programmé dans \(timer / 60) min" : "Arrêt lancé")
+                                  success: timer > 0 ? T("Arrêt programmé dans %@ min", String(describing: timer / 60)) : T("Arrêt lancé"))
         guard ok else { return }
         if timer > 0 {
             KixouLiveActivity.startShutdown(deadline: Date().addingTimeInterval(TimeInterval(timer)))
@@ -2345,29 +2345,29 @@ final class KixouAPI: ObservableObject {
     }
 
     func cancelShutdown() async {
-        let ok = await postAction("/api/system/shutdown-cancel", [:], success: "Arrêt annulé")
+        let ok = await postAction("/api/system/shutdown-cancel", [:], success: T("Arrêt annulé"))
         if ok { KixouLiveActivity.endShutdown() }
     }
 
     func reboot(mode: String) async {
-        guard await confirmSensitive("Confirmer le redémarrage du PC") else { return }
-        let ok = await postAction("/api/system/reboot", ["mode": mode], success: "Redémarrage lancé")
+        guard await confirmSensitive(T("Confirmer le redémarrage du PC")) else { return }
+        let ok = await postAction("/api/system/reboot", ["mode": mode], success: T("Redémarrage lancé"))
         if ok { KixouLiveActivity.endShutdown() }
     }
 
     func sleep() async {
-        guard await confirmSensitive("Confirmer la mise en veille") else { return }
-        await postAction("/api/system/sleep", [:], success: "Mise en veille…")
+        guard await confirmSensitive(T("Confirmer la mise en veille")) else { return }
+        await postAction("/api/system/sleep", [:], success: T("Mise en veille…"))
     }
 
     func hibernate() async {
-        guard await confirmSensitive("Confirmer l'hibernation") else { return }
-        await postAction("/api/system/hibernate", [:], success: "Hibernation…")
+        guard await confirmSensitive(T("Confirmer l'hibernation")) else { return }
+        await postAction("/api/system/hibernate", [:], success: T("Hibernation…"))
     }
 
     func lockSession() async {
-        guard await confirmSensitive("Confirmer le verrouillage de la session") else { return }
-        await postAction("/api/system/lock", [:], success: "Session verrouillée")
+        guard await confirmSensitive(T("Confirmer le verrouillage de la session")) else { return }
+        await postAction("/api/system/lock", [:], success: T("Session verrouillée"))
     }
 
     // MARK: - Local power meter
@@ -2395,7 +2395,7 @@ final class KixouAPI: ObservableObject {
         do {
             let value: PowerMeterStatus = try await post("/api/power/meter", body)
             powerMeter = value
-            showToast(value.configured == true ? "Prise enregistrée" : "Prise désactivée", tone: .success)
+            showToast(value.configured == true ? T("Prise enregistrée") : T("Prise désactivée"), tone: .success)
         } catch {
             fail(error)
         }
@@ -2405,10 +2405,10 @@ final class KixouAPI: ObservableObject {
         do {
             let result: PowerMeterTestResult = try await post("/api/power/meter/test", [:])
             if result.ok == true {
-                showToast("Mesure reçue : \(Fmt.watts(result.watts, digits: 1))", tone: .success)
+                showToast(T("Mesure reçue : %@", String(describing: Fmt.watts(result.watts, digits: 1))), tone: .success)
                 KixouHaptics.success()
             } else {
-                showToast(result.error ?? "Aucune mesure reçue", tone: .warning)
+                showToast(result.error ?? T("Aucune mesure reçue"), tone: .warning)
                 KixouHaptics.warning()
             }
             await fetchPowerMeter()
@@ -2426,7 +2426,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func resetAppEnergy() async {
-        guard await postAction("/api/energy/apps/reset", [:], success: "Compteur remis à zéro",
+        guard await postAction("/api/energy/apps/reset", [:], success: T("Compteur remis à zéro"),
                                queueable: false) else { return }
         await fetchAppEnergy()
     }
@@ -2448,7 +2448,7 @@ final class KixouAPI: ObservableObject {
         do {
             let value: PowerTargetStatus = try await post("/api/power/target", body)
             powerTarget = value
-            showToast(enabled ? "Régulation activée" : "Régulation désactivée", tone: .success)
+            showToast(enabled ? T("Régulation activée") : T("Régulation désactivée"), tone: .success)
         } catch {
             fail(error)
         }
@@ -2480,7 +2480,7 @@ final class KixouAPI: ObservableObject {
             "tariff_eur_kwh": tariff,
             "co2_g_per_kwh": co2GPerKwh
         ]
-        guard await postAction("/api/energy/config", body, success: "Tarif et CO₂ enregistrés") else { return }
+        guard await postAction("/api/energy/config", body, success: T("Tarif et CO₂ enregistrés")) else { return }
         await fetchMonthlyReport(days: monthlyReport?.days ?? 30)
         await fetchEnergy(days: energySummary?.days ?? 1)
     }
@@ -2502,11 +2502,11 @@ final class KixouAPI: ObservableObject {
         guard !leanRunning else { return }
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            showToast("Écris du code Lean d'abord", tone: .warning)
+            showToast(T("Écris du code Lean d'abord"), tone: .warning)
             return
         }
         guard leanStatus.isAvailable else {
-            showToast("Lean n'est pas disponible sur le PC", tone: .error)
+            showToast(T("Lean n'est pas disponible sur le PC"), tone: .error)
             return
         }
         leanRunning = true
@@ -2521,16 +2521,16 @@ final class KixouAPI: ObservableObject {
             switch result.effectiveStatus {
             case "ok":
                 if let warnings = result.warningCount, warnings > 0 {
-                    showToast(result.message ?? "Code exécuté avec avertissement", tone: .warning)
+                    showToast(result.message ?? T("Code exécuté avec avertissement"), tone: .warning)
                 } else {
-                    showToast("Code Lean exécuté", tone: .success)
+                    showToast(T("Code Lean exécuté"), tone: .success)
                 }
             case "stopped":
                 break
             case "timeout", "busy":
-                showToast(result.message ?? "Exécution interrompue", tone: .warning)
+                showToast(result.message ?? T("Exécution interrompue"), tone: .warning)
             default:
-                showToast(result.message ?? result.error ?? "Le code Lean contient une erreur",
+                showToast(result.message ?? result.error ?? T("Le code Lean contient une erreur"),
                           tone: .error)
             }
         } catch {
@@ -2546,7 +2546,7 @@ final class KixouAPI: ObservableObject {
         do {
             let result: LeanStopResult = try await post("/api/lean/stop", [:])
             if result.stopped == true {
-                showToast("Exécution arrêtée", tone: .warning)
+                showToast(T("Exécution arrêtée"), tone: .warning)
             }
             await fetchLeanStatus()
         } catch {
@@ -2566,7 +2566,7 @@ final class KixouAPI: ObservableObject {
     }
 
     func clearAudit() async {
-        guard await postAction("/api/audit/clear", [:], success: "Journal vidé", queueable: false) else { return }
+        guard await postAction("/api/audit/clear", [:], success: T("Journal vidé"), queueable: false) else { return }
         auditEntries = []
     }
 }

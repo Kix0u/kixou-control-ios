@@ -73,13 +73,13 @@ struct LeanSymbol: Identifiable {
 }
 
 enum LeanCatalog {
-    static let examples: [LeanExample] = [
+    static var examples: [LeanExample] { [
         LeanExample(
             id: "decouverte",
-            title: "Découverte — #eval",
+            title: T("Découverte — #eval"),
             code: [
-                "-- Bienvenue dans Lean 4 !",
-                "#eval \"Bonjour depuis Lean !\"",
+                T("-- Bienvenue dans Lean 4 !"),
+                #eval \"Bonjour depuis Lean !\",
                 "#eval 2 + 2 * 10",
                 "#eval IO.println \"Salut depuis #eval !\"",
                 ""
@@ -87,7 +87,7 @@ enum LeanCatalog {
         ),
         LeanExample(
             id: "fonctions",
-            title: "Fonctions & listes",
+            title: T("Fonctions & listes"),
             code: [
                 "def factorielle : Nat → Nat",
                 "  | 0 => 1",
@@ -101,7 +101,7 @@ enum LeanCatalog {
         ),
         LeanExample(
             id: "preuves",
-            title: "Preuves avec simp",
+            title: T("Preuves avec simp"),
             code: [
                 "theorem deux_plus_deux : 2 + 2 = 4 := by",
                 "  rfl",
@@ -116,7 +116,7 @@ enum LeanCatalog {
         ),
         LeanExample(
             id: "induction",
-            title: "Preuve par induction",
+            title: T("Preuve par induction"),
             code: [
                 "theorem add_zero' (n : Nat) : n + 0 = n := by",
                 "  induction n with",
@@ -128,7 +128,7 @@ enum LeanCatalog {
         ),
         LeanExample(
             id: "programme",
-            title: "Programme avec main",
+            title: T("Programme avec main"),
             code: [
                 "def main : IO Unit := do",
                 "  IO.println \"Bonjour depuis Lean 4 !\"",
@@ -139,15 +139,15 @@ enum LeanCatalog {
         ),
         LeanExample(
             id: "sorry",
-            title: "Théorème à compléter (sorry)",
+            title: T("Théorème à compléter (sorry)"),
             code: [
-                "-- Lean accepte ce théorème, mais signale le `sorry`.",
+                T("-- Lean accepte ce théorème, mais signale le `sorry`."),
                 "theorem a_prouver (n : Nat) : n + 0 = n := by",
                 "  sorry",
                 ""
             ].joined(separator: "\n")
         )
-    ]
+    ] }
 
     static let symbols: [LeanSymbol] = [
         LeanSymbol(label: "∀", insert: "∀ "),

@@ -8,7 +8,13 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 60).
+Version courante : **4.4** (build 61).
+
+**Langue** : français par défaut ; la section *Langue* de Réglages › Connexion
+au PC (Français / English) bascule toute l'interface en anglais immédiatement,
+sans redémarrage (`KixouLocalization.swift`, `Resources/EnglishStrings.json`,
+helper `T()`, `GMText` pour GestaltMoon) ; le widget lit le même choix via
+l'App Group.
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.

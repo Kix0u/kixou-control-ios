@@ -15,7 +15,7 @@ struct WorkSlopPosterBoardView: View {
         List {
             Section {
                 if files.isEmpty {
-                    Text("Rien d'importé. PosterBoard ne reçoit rien tant qu'aucun .tendies n'est ici.")
+                    Text(T("Rien d'importé. PosterBoard ne reçoit rien tant qu'aucun .tendies n'est ici."))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 } else {
@@ -27,17 +27,17 @@ struct WorkSlopPosterBoardView: View {
                     importKind = "Tendies"
                     importing = true
                 } label: {
-                    Label("Importer un .tendies", systemImage: "square.and.arrow.down")
+                    Label(T("Importer un .tendies"), systemImage: "square.and.arrow.down")
                 }
             } header: {
                 Text("PosterBoard (.tendies) · \(files.count)")
             } footer: {
-                Text("Jusqu'à 5 fichiers par application (limite du bureau).")
+                Text(T("Jusqu'à 5 fichiers par application (limite du bureau)."))
             }
 
             Section {
                 if templateFiles.isEmpty {
-                    Text("Rien d'importé.")
+                    Text(T("Rien d'importé."))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 } else {
@@ -49,12 +49,12 @@ struct WorkSlopPosterBoardView: View {
                     importKind = "Templates"
                     importing = true
                 } label: {
-                    Label("Importer un .batter", systemImage: "square.and.arrow.down")
+                    Label(T("Importer un .batter"), systemImage: "square.and.arrow.down")
                 }
             } header: {
-                Text("Modèles (.batter) · \(templateFiles.count)")
+                Text(T("Modèles (.batter) · %@", String(describing: templateFiles.count)))
             } footer: {
-                Text("Les paquets de modèles (.batter) gèrent le contenu PosterBoard livré. Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile.")
+                Text(T("Les paquets de modèles (.batter) gèrent le contenu PosterBoard livré. Le côté base de données / Configurations existe sur le bureau et n'est pas proposé sur mobile."))
             }
 
             if let note {
@@ -66,7 +66,7 @@ struct WorkSlopPosterBoardView: View {
                 }
             }
         }
-        .navigationTitle("Fichiers PosterBoard")
+        .navigationTitle(T("Fichiers PosterBoard"))
         .navigationBarTitleDisplayMode(.large)
         .fileImporter(isPresented: $importing,
                       allowedContentTypes: [importKind == "Tendies" ? .tendiesFile : .batterFile],
@@ -84,11 +84,11 @@ struct WorkSlopPosterBoardView: View {
                 }
                 reload()
                 note = imported > 0
-                    ? "\(imported) fichier(s) .\(ext) importé(s). Prêt(s) pour la prochaine application."
-                    : "Rien importé : ce bouton accepte seulement les .\(ext)."
+                    ? T("%@ fichier(s) .%@ importé(s). Prêt(s) pour la prochaine application.", String(describing: imported), String(describing: ext))
+                    : T("Rien importé : ce bouton accepte seulement les .%@.", String(describing: ext))
                 if imported > 0 { KixouHaptics.success() } else { KixouHaptics.warning() }
             case .failure:
-                note = "Import annulé."
+                note = T("Import annulé.")
             }
         }
     }
@@ -115,7 +115,7 @@ struct WorkSlopPosterBoardView: View {
                 reload()
                 KixouHaptics.warning()
             } label: {
-                Label("Supprimer", systemImage: "trash")
+                Label(T("Supprimer"), systemImage: "trash")
             }
         }
     }

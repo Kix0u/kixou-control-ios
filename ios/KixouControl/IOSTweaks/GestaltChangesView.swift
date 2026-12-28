@@ -17,19 +17,19 @@ struct GestaltChangesView: View {
         List {
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist.")
+                    EmptyStateRow(text: T("Aucun document chargé. Ouvrez les préréglages pour lire l'appareil ou importer un plist."))
                 }
             } else if gestalt.changeCount == 0 {
                 Section {
-                    EmptyStateRow(text: "Aucune modification en attente. Les changements apparaîtront ici avant application.")
+                    EmptyStateRow(text: T("Aucune modification en attente. Les changements apparaîtront ici avant application."))
                 }
             } else {
-                Section("Résumé") {
-                    KITInfoRow(label: "Source", value: gestalt.sourceIsDevice ? "appareil" : "fichier local")
-                    KITInfoRow(label: "Nom du modèle", value: gestalt.displayedName)
+                Section(T("Résumé")) {
+                    KITInfoRow(label: "Source", value: gestalt.sourceIsDevice ? T("appareil") : T("fichier local"))
+                    KITInfoRow(label: T("Nom du modèle"), value: gestalt.displayedName)
                 }
                 if !gestalt.changeKeys.isEmpty {
-                    Section("Champs CacheExtra (\(gestalt.changeKeys.count))") {
+                    Section(T("Champs CacheExtra (%@)", String(describing: gestalt.changeKeys.count))) {
                         ForEach(gestalt.changeKeys, id: \.self) { key in
                             changeRow(key: key)
                         }
@@ -42,7 +42,7 @@ struct GestaltChangesView: View {
                                 Text(change.name)
                                     .font(.system(.subheadline, design: .monospaced))
                                     .foregroundStyle(KixouTheme.text)
-                                Text("Décalage 0x\(String(change.offset, radix: 16, uppercase: true)) · \(change.before ? "true" : "false") → \(change.after ? "true" : "false")")
+                                Text(T("Décalage 0x%@ · %@ → %@", String(describing: String(change.offset, radix: 16, uppercase: true)), String(describing: change.before ? "true" : "false"), String(describing: change.after ? "true" : "false")))
                                     .font(.system(.footnote, design: .monospaced))
                                     .foregroundStyle(KixouTheme.secondary)
                             }
@@ -50,7 +50,7 @@ struct GestaltChangesView: View {
                     }
                 }
                 Section {
-                    Text("Sauvegarde automatique avant écriture, puis relecture et comparaison du plist.")
+                    Text(T("Sauvegarde automatique avant écriture, puis relecture et comparaison du plist."))
                         .font(.footnote)
                         .foregroundStyle(KixouTheme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -58,7 +58,7 @@ struct GestaltChangesView: View {
                         KixouHaptics.tap()
                         Task { await gestalt.apply() }
                     } label: {
-                        Label(gestalt.sourceIsDevice ? "Appliquer sur l'appareil" : "Enregistrer le fichier local",
+                        Label(gestalt.sourceIsDevice ? T("Appliquer sur l'appareil") : T("Enregistrer le fichier local"),
                               systemImage: "checkmark.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
@@ -68,21 +68,21 @@ struct GestaltChangesView: View {
                     Button(role: .destructive) {
                         showClearConfirm = true
                     } label: {
-                        Label("Annuler les modifications", systemImage: "arrow.uturn.backward")
+                        Label(T("Annuler les modifications"), systemImage: "arrow.uturn.backward")
                     }
                 } header: {
-                    Text("Appliquer")
+                    Text(T("Appliquer"))
                 }
             }
         }
         .navigationTitle("Modifications")
         .navigationBarTitleDisplayMode(.inline)
         .kitAlert("MobileGestalt", message: $gestalt.message)
-        .alert("Annuler les modifications ?", isPresented: $showClearConfirm) {
-            Button("Non", role: .cancel) {}
-            Button("Annuler les modifications", role: .destructive) { gestalt.clearStaged() }
+        .alert(T("Annuler les modifications ?"), isPresented: $showClearConfirm) {
+            Button(T("Non"), role: .cancel) {}
+            Button(T("Annuler les modifications"), role: .destructive) { gestalt.clearStaged() }
         } message: {
-            Text("Toutes les modifications en attente seront perdues.")
+            Text(T("Toutes les modifications en attente seront perdues."))
         }
     }
 
@@ -95,7 +95,7 @@ struct GestaltChangesView: View {
                 .foregroundStyle(KixouTheme.text)
                 .textSelection(.enabled)
             HStack(alignment: .top, spacing: 8) {
-                Text("AVANT")
+                Text(T("AVANT"))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(KixouTheme.secondary)
                     .frame(width: 46, alignment: .leading)
@@ -105,7 +105,7 @@ struct GestaltChangesView: View {
                     .lineLimit(3)
             }
             HStack(alignment: .top, spacing: 8) {
-                Text("APRÈS")
+                Text(T("APRÈS"))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(KixouTheme.green)
                     .frame(width: 46, alignment: .leading)

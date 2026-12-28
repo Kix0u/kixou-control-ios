@@ -21,7 +21,7 @@ struct PowerMeterView: View {
             configSection
             referenceSection
         }
-        .navigationTitle("Prise connectée")
+        .navigationTitle(T("Prise connectée"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
@@ -63,8 +63,8 @@ struct PowerMeterView: View {
                 MeasurementBadge(source: meter.isLive ? "meter" : "estimate",
                                  age: meter.ageSeconds)
             }
-            MetricRow(label: "Tension", value: meter.voltage.map { "\(Fmt.number($0, digits: 0)) V" } ?? "—")
-            MetricRow(label: "Compteur de la prise",
+            MetricRow(label: T("Tension"), value: meter.voltage.map { "\(Fmt.number($0, digits: 0)) V" } ?? "—")
+            MetricRow(label: T("Compteur de la prise"),
                       value: meter.totalKwh.map { "\(Fmt.number($0, digits: 2)) kWh" } ?? "—")
             MetricRow(label: "Type", value: meter.driverLabel)
 
@@ -75,12 +75,12 @@ struct PowerMeterView: View {
             }
         } header: {
             HStack {
-                Text("Mesure murale")
+                Text(T("Mesure murale"))
                 Spacer()
                 TechBadge(text: meter.stateLabel, tone: meter.tone)
             }
         } footer: {
-            Text("Une valeur fraîche remplace l'estimation dans le dashboard, l'historique, les économies et la régulation de puissance.")
+            Text(T("Une valeur fraîche remplace l'estimation dans le dashboard, l'historique, les économies et la régulation de puissance."))
         }
     }
 
@@ -88,37 +88,37 @@ struct PowerMeterView: View {
 
     private var configSection: some View {
         Section {
-            Picker("Prise", selection: $driver) {
+            Picker(T("Prise"), selection: $driver) {
                 Text("Tasmota").tag("tasmota")
                 Text("Shelly").tag("shelly")
             }
             .pickerStyle(.segmented)
 
-            TextField("192.168.1.50 ou prise.local", text: $host)
+            TextField(T("192.168.1.50 ou prise.local"), text: $host)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .font(.body.monospaced())
-            TextField("Utilisateur (facultatif)", text: $username)
+            TextField(T("Utilisateur (facultatif)"), text: $username)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            SecureField(meter.hasPassword == true ? "Conservé — laisser vide" : "Mot de passe de la prise",
+            SecureField(meter.hasPassword == true ? T("Conservé — laisser vide") : T("Mot de passe de la prise"),
                         text: $password)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
 
-            Toggle("Activer la prise", isOn: $enabled)
+            Toggle(T("Activer la prise"), isOn: $enabled)
                 .tint(KixouTheme.green)
 
             HStack(spacing: 8) {
-                ActionButton(title: saving ? "Enregistrement…" : "Enregistrer",
+                ActionButton(title: saving ? T("Enregistrement…") : T("Enregistrer"),
                              icon: "checkmark",
                              tone: .cyan, compact: true) {
                     Task { await save() }
                 }
                 .disabled(saving)
 
-                ActionButton(title: testing ? "Test…" : "Tester",
+                ActionButton(title: testing ? T("Test…") : T("Tester"),
                              icon: "bolt",
                              tone: .neutral,
                              filled: false, compact: true) {
@@ -129,7 +129,7 @@ struct PowerMeterView: View {
         } header: {
             Text("Configuration")
         } footer: {
-            Text("Lecture toutes les 5 s sur le réseau local, sans cloud. Tasmota : commande Status 8. Shelly : API RPC du firmware gen2, avec repli sur /status (gen1).")
+            Text(T("Lecture toutes les 5 s sur le réseau local, sans cloud. Tasmota : commande Status 8. Shelly : API RPC du firmware gen2, avec repli sur /status (gen1)."))
         }
     }
 
@@ -155,12 +155,12 @@ struct PowerMeterView: View {
 
     private var referenceSection: some View {
         Section {
-            Text("Sans prise, la puissance murale est calculée : puissance CPU + puissance GPU + 12 à 20 W de plateforme. L'estimation suffit pour comparer deux profils, pas pour annoncer une consommation exacte.")
+            Text(T("Sans prise, la puissance murale est calculée : puissance CPU + puissance GPU + 12 à 20 W de plateforme. L'estimation suffit pour comparer deux profils, pas pour annoncer une consommation exacte."))
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
-            MetricRow(label: "Baseline stock comparée", value: "115 W")
+            MetricRow(label: T("Baseline stock comparée"), value: "115 W")
         } header: {
-            Text("Pourquoi une prise")
+            Text(T("Pourquoi une prise"))
         }
     }
 }

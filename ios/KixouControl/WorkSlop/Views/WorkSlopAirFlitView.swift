@@ -25,13 +25,13 @@ struct WorkSlopAirFlitView: View {
             if !vm.iosOK || !vm.hasPairingFile {
                 Section {
                     if !vm.iosOK {
-                        Label("AirFlit demande iOS 18.0 – 27.2 bêta 2. Cet appareil tourne sur \(DeviceInfoEx.versionWithBuild).",
+                        Label(T("AirFlit demande iOS 18.0 – 27.2 bêta 2. Cet appareil tourne sur %@.", String(describing: DeviceInfoEx.versionWithBuild)),
                               systemImage: "exclamationmark.triangle")
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.orange)
                     }
                     if !vm.hasPairingFile {
-                        Label("Importez d'abord un fichier de pairage depuis l'onglet Tweaks.",
+                        Label(T("Importez d'abord un fichier de pairage depuis l'onglet Tweaks."),
                               systemImage: "key")
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.orange)
@@ -43,7 +43,7 @@ struct WorkSlopAirFlitView: View {
 
             Section {
                 if vm.passthmURL != nil {
-                    Label("Thème .passthm chargé : \(vm.passthmFileCount) images de touches.",
+                    Label(T("Thème .passthm chargé : %@ images de touches.", String(describing: vm.passthmFileCount)),
                           systemImage: "checkmark.circle.fill")
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.green)
@@ -52,24 +52,24 @@ struct WorkSlopAirFlitView: View {
                     KixouHaptics.tap()
                     showPassthmImporter = true
                 } label: {
-                    Label(vm.passthmURL == nil ? "Importer un thème .passthm" : "Changer de thème .passthm",
+                    Label(vm.passthmURL == nil ? T("Importer un thème .passthm") : T("Changer de thème .passthm"),
                           systemImage: "doc.zipper")
                 }
                 Button {
                     KixouHaptics.tap()
                     vm.applyPasscodeTheme()
                 } label: {
-                    Label("Appliquer le thème", systemImage: "lock.fill")
+                    Label(T("Appliquer le thème"), systemImage: "lock.fill")
                 }
                 .disabled(passcodeDisabled)
             } header: {
-                Text("Thème de code d'accès")
+                Text(T("Thème de code d'accès"))
             } footer: {
-                Text("Écrit dans le cache du clavier TelephonyUI. Verrouille l'iPhone pour voir le nouveau clavier — sans redémarrage.")
+                Text(T("Écrit dans le cache du clavier TelephonyUI. Verrouille l'iPhone pour voir le nouveau clavier — sans redémarrage."))
             }
 
             Section {
-                TextField("Identifiant de la carte", text: $vm.walletCardID)
+                TextField(T("Identifiant de la carte"), text: $vm.walletCardID)
                     .font(.body.monospaced())
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -85,20 +85,20 @@ struct WorkSlopAirFlitView: View {
                     }
                 }
                 PhotosPicker(selection: $walletItem, matching: .images) {
-                    Label(vm.walletImage == nil ? "Choisir une image de carte" : "Changer l'image",
+                    Label(vm.walletImage == nil ? T("Choisir une image de carte") : T("Changer l'image"),
                           systemImage: "photo")
                 }
                 Button {
                     KixouHaptics.tap()
                     vm.applyWalletSkin()
                 } label: {
-                    Label("Appliquer l'image Wallet", systemImage: "creditcard.fill")
+                    Label(T("Appliquer l'image Wallet"), systemImage: "creditcard.fill")
                 }
                 .disabled(walletDisabled)
             } header: {
-                Text("Image de carte Wallet")
+                Text(T("Image de carte Wallet"))
             } footer: {
-                Text("Écrit l'image dans le dossier .pkpass de la carte et invalide son cache. Force la fermeture de Wallet pour voir le changement — sans redémarrage.")
+                Text(T("Écrit l'image dans le dossier .pkpass de la carte et invalide son cache. Force la fermeture de Wallet pour voir le changement — sans redémarrage."))
             }
 
             if vm.running {
@@ -113,7 +113,7 @@ struct WorkSlopAirFlitView: View {
             }
 
             if let result = vm.result {
-                Section("Résultat") {
+                Section(T("Résultat")) {
                     Text(result)
                         .font(.subheadline)
                         .foregroundStyle(vm.resultOK ? KixouTheme.green : KixouTheme.red)
@@ -122,7 +122,7 @@ struct WorkSlopAirFlitView: View {
             }
 
             if !vm.logLines.isEmpty {
-                Section("Journal") {
+                Section(T("Journal")) {
                     ForEach(Array(vm.logLines.suffix(60).enumerated()), id: \.offset) { _, line in
                         Text(line)
                             .font(.caption.monospaced())

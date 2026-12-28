@@ -44,7 +44,7 @@ struct SystemView: View {
             httpsSection
             configSection
         }
-        .navigationTitle("Système")
+        .navigationTitle(T("Système"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
@@ -56,24 +56,24 @@ struct SystemView: View {
         .confirmationDialog(rebootTitle,
                             isPresented: $showRebootConfirm,
                             titleVisibility: .visible) {
-            Button("Redémarrer", role: .destructive) {
+            Button(T("Redémarrer"), role: .destructive) {
                 if let mode = rebootMode {
                     Task { await api.reboot(mode: mode) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("Le PC va redémarrer immédiatement. Le hotspot et le serveur seront relancés selon le mode choisi.")
+            Text(T("Le PC va redémarrer immédiatement. Le hotspot et le serveur seront relancés selon le mode choisi."))
         }
-        .confirmationDialog("Éteindre le PC maintenant ?",
+        .confirmationDialog(T("Éteindre le PC maintenant ?"),
                             isPresented: $showEmergencyConfirm,
                             titleVisibility: .visible) {
-            Button("Éteindre immédiatement", role: .destructive) {
+            Button(T("Éteindre immédiatement"), role: .destructive) {
                 Task { await api.emergencyShutdown() }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("shutdown /s /f /t 0 — aucune sauvegarde, aucune confirmation côté PC.")
+            Text(T("shutdown /s /f /t 0 — aucune sauvegarde, aucune confirmation côté PC."))
         }
         .sheet(isPresented: $showImport) {
             importSheet
@@ -85,7 +85,7 @@ struct SystemView: View {
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }
             guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                api.showToast("Lecture du fichier impossible", tone: .error)
+                api.showToast(T("Lecture du fichier impossible"), tone: .error)
                 return
             }
             Task { await api.importConfig(jsonString: text) }
@@ -126,7 +126,7 @@ struct SystemView: View {
     }
 
     private var rebootTitle: String {
-        "Redémarrer le PC en profil stock ?"
+        T("Redémarrer le PC en profil stock ?")
     }
 
     // MARK: - Reboot
@@ -141,16 +141,16 @@ struct SystemView: View {
                     Image(systemName: "restart.circle")
                         .foregroundStyle(KixouTheme.accent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Redémarrer maintenant")
+                        Text(T("Redémarrer maintenant"))
                             .foregroundStyle(KixouTheme.text)
-                        Text("Chaque boot repart en STOCK, service actif")
+                        Text(T("Chaque boot repart en STOCK, service actif"))
                             .font(.caption)
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
             }
         } header: {
-            sectionHeader("Redémarrage", badge: "STOCK", tone: .cyan)
+            sectionHeader(T("Redémarrage"), badge: "STOCK", tone: .cyan)
         }
     }
 
@@ -159,23 +159,23 @@ struct SystemView: View {
     private var sessionSection: some View {
         Section {
             HStack(spacing: 8) {
-                ActionButton(title: "Veille", icon: "moon.zzz.fill", tone: .cyan, filled: false, compact: true) {
+                ActionButton(title: T("Veille"), icon: "moon.zzz.fill", tone: .cyan, filled: false, compact: true) {
                     Task { await api.sleep() }
                 }
                 ActionButton(title: "Hiberner", icon: "snowflake", tone: .purple, filled: false, compact: true) {
                     Task { await api.hibernate() }
                 }
-                ActionButton(title: "Verrouiller", icon: "lock.fill", tone: .green, filled: false, compact: true) {
+                ActionButton(title: T("Verrouiller"), icon: "lock.fill", tone: .green, filled: false, compact: true) {
                     Task { await api.lockSession() }
                 }
             }
             Button(role: .destructive) {
                 showEmergencyConfirm = true
             } label: {
-                Label("Arrêt d'urgence", systemImage: "power.circle")
+                Label(T("Arrêt d'urgence"), systemImage: "power.circle")
             }
         } header: {
-            sectionHeader("Session Windows", badge: "POWER", tone: .purple)
+            sectionHeader(T("Session Windows"), badge: "POWER", tone: .purple)
         }
     }
 
@@ -183,21 +183,21 @@ struct SystemView: View {
 
     private var shutdownSection: some View {
         Section {
-            Picker("Délai", selection: $shutdownMinutes) {
+            Picker(T("Délai"), selection: $shutdownMinutes) {
                 ForEach(shutdownChoices, id: \.self) { minutes in
-                    Text(minutes == 0 ? "Immédiat" : "\(minutes) min").tag(minutes)
+                    Text(minutes == 0 ? T("Immédiat") : T("%@ min", String(describing: minutes))).tag(minutes)
                 }
             }
             HStack(spacing: 8) {
-                ActionButton(title: "Programmer l'arrêt", icon: "power", tone: .red, compact: true) {
+                ActionButton(title: T("Programmer l'arrêt"), icon: "power", tone: .red, compact: true) {
                     Task { await api.shutdown(timer: shutdownMinutes * 60) }
                 }
-                ActionButton(title: "Annuler", icon: "xmark.circle", tone: .neutral, filled: false, compact: true) {
+                ActionButton(title: T("Annuler"), icon: "xmark.circle", tone: .neutral, filled: false, compact: true) {
                     Task { await api.cancelShutdown() }
                 }
             }
         } header: {
-            sectionHeader("Arrêt programmé", badge: "TIMER", tone: .orange)
+            sectionHeader(T("Arrêt programmé"), badge: "TIMER", tone: .orange)
         }
     }
 
@@ -209,7 +209,7 @@ struct SystemView: View {
         let tone: KixouTone = verdict == "PASSED" ? .green : verdict == "WARNING" ? .orange : verdict == "FAILED" ? .red : .neutral
         return Section {
             HStack(spacing: 10) {
-                ActionButton(title: "Lancer les tests", icon: "play.circle.fill", tone: .cyan, filled: false, compact: true) {
+                ActionButton(title: T("Lancer les tests"), icon: "play.circle.fill", tone: .cyan, filled: false, compact: true) {
                     Task { await api.runDiagnostics() }
                 }
                 if let time = report?.formattedTime {
@@ -221,7 +221,7 @@ struct SystemView: View {
 
             if let report {
                 MetricRow(label: "Administrateur",
-                          value: (report.isAdmin ?? false) ? "Oui" : "Non",
+                          value: (report.isAdmin ?? false) ? T("Oui") : T("Non"),
                           tone: (report.isAdmin ?? false) ? .green : .orange)
 
                 ForEach(report.suites.keys.sorted(), id: \.self) { key in
@@ -257,10 +257,10 @@ struct SystemView: View {
                     }
                 }
             } else {
-                EmptyStateRow(text: "Lancez les tests pour vérifier CPU, GPU, périphériques, boot et réseau.")
+                EmptyStateRow(text: T("Lancez les tests pour vérifier CPU, GPU, périphériques, boot et réseau."))
             }
         } header: {
-            sectionHeader("Diagnostics système", badge: verdict, tone: tone)
+            sectionHeader(T("Diagnostics système"), badge: verdict, tone: tone)
         }
     }
 
@@ -278,7 +278,7 @@ struct SystemView: View {
     private var restoreSection: some View {
         let ok = api.dryRun?.ok ?? false
         return Section {
-            ActionButton(title: "Vérifier les scripts de secours", icon: "checkmark.shield.fill",
+            ActionButton(title: T("Vérifier les scripts de secours"), icon: "checkmark.shield.fill",
                          tone: .green, filled: false, compact: true) {
                 Task { await api.runRestoreDryRun() }
             }
@@ -301,7 +301,7 @@ struct SystemView: View {
                 }
             }
         } header: {
-            sectionHeader("Restauration d'urgence", badge: ok ? "READY" : "CHECK", tone: ok ? .green : .neutral)
+            sectionHeader(T("Restauration d'urgence"), badge: ok ? "READY" : "CHECK", tone: ok ? .green : .neutral)
         }
     }
 
@@ -309,35 +309,35 @@ struct SystemView: View {
 
     private var alertsSection: some View {
         Section {
-            Toggle("Alertes actives", isOn: $alertsEnabled)
+            Toggle(T("Alertes actives"), isOn: $alertsEnabled)
                 .tint(KixouTheme.green)
 
-            SecureField("Token Telegram (vide pour conserver)", text: $telegramToken)
+            SecureField(T("Token Telegram (vide pour conserver)"), text: $telegramToken)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             TextField("Chat ID Telegram", text: $telegramChat)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.numberPad)
-            SecureField("Webhook Discord (vide pour conserver)", text: $discordWebhook)
+            SecureField(T("Webhook Discord (vide pour conserver)"), text: $discordWebhook)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             TextField("Topic ntfy", text: $ntfyTopic)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            TextField("Serveur ntfy", text: $ntfyServer)
+            TextField(T("Serveur ntfy"), text: $ntfyServer)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
 
-            Toggle("Alerte thermique", isOn: $eventThermal)
-            Toggle("Intrusion Wi-Fi", isOn: $eventIntruder)
-            Toggle("Hotspot coupé", isOn: $eventHotspot)
-            Toggle("Nouveau client", isOn: $eventClientJoin)
-            Toggle("Notification de boot", isOn: $eventBoot)
+            Toggle(T("Alerte thermique"), isOn: $eventThermal)
+            Toggle(T("Intrusion Wi-Fi"), isOn: $eventIntruder)
+            Toggle(T("Hotspot coupé"), isOn: $eventHotspot)
+            Toggle(T("Nouveau client"), isOn: $eventClientJoin)
+            Toggle(T("Notification de boot"), isOn: $eventBoot)
 
             HStack(spacing: 8) {
-                ActionButton(title: "Enregistrer", icon: "checkmark.circle.fill", tone: .cyan, compact: true) {
+                ActionButton(title: T("Enregistrer"), icon: "checkmark.circle.fill", tone: .cyan, compact: true) {
                     Task {
                         await api.saveAlerts(
                             enabled: alertsEnabled,
@@ -359,20 +359,20 @@ struct SystemView: View {
                         syncAlerts()
                     }
                 }
-                ActionButton(title: "Tester alertes", icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: T("Tester alertes"), icon: "paperplane.fill", tone: .purple, filled: false, compact: true) {
                     Task { await api.testAlerts() }
                 }
             }
 
             if let push = api.alertsConfig?.push {
-                MetricRow(label: "Abonnements Web Push",
+                MetricRow(label: T("Abonnements Web Push"),
                           value: "\(push.subscriptions ?? 0)",
                           tone: .purple)
             }
         } header: {
-            sectionHeader("Alertes & notifications")
+            sectionHeader(T("Alertes & notifications"))
         } footer: {
-            Text("Les jetons saisis ne sont jamais relus : laisse le champ vide pour conserver la valeur enregistrée.")
+            Text(T("Les jetons saisis ne sont jamais relus : laisse le champ vide pour conserver la valeur enregistrée."))
         }
     }
 
@@ -381,14 +381,14 @@ struct SystemView: View {
     private var pushSection: some View {
         let status = api.apnsStatus
         return Section {
-            MetricRow(label: "Serveur APNs",
-                      value: status.configured ? (status.environment ?? "—") : "Clés absentes",
+            MetricRow(label: T("Serveur APNs"),
+                      value: status.configured ? (status.environment ?? "—") : T("Clés absentes"),
                       tone: status.configured ? .green : .orange,
                       monospaced: true)
             if let topic = status.topic, !topic.isEmpty {
                 MetricRow(label: "Bundle", value: topic, tone: .neutral, monospaced: true)
             }
-            MetricRow(label: "Appareils enregistrés",
+            MetricRow(label: T("Appareils enregistrés"),
                       value: "\(status.deviceCount)",
                       tone: status.deviceCount > 0 ? .green : .neutral)
 
@@ -408,7 +408,7 @@ struct SystemView: View {
             }
 
             HStack(spacing: 8) {
-                ActionButton(title: "Activer", icon: "bell.badge.fill", tone: .cyan, compact: true) {
+                ActionButton(title: T("Activer"), icon: "bell.badge.fill", tone: .cyan, compact: true) {
                     Task {
                         await api.enablePushNotifications()
                         await api.fetchPushStatus()
@@ -425,8 +425,8 @@ struct SystemView: View {
             sectionHeader("Notifications APNs")
         } footer: {
             Text(status.configured
-                 ? "Les alertes du PC arrivent même quand l'app est en arrière-plan."
-                 : "Ajoutez les variables KIXOU_APNS_* côté PC pour activer les notifications distantes.")
+                 ? T("Les alertes du PC arrivent même quand l'app est en arrière-plan.")
+                 : T("Ajoutez les variables KIXOU_APNS_* côté PC pour activer les notifications distantes."))
         }
     }
 
@@ -455,17 +455,17 @@ struct SystemView: View {
                     .foregroundStyle(KixouTheme.orange)
             }
             HStack(spacing: 8) {
-                ActionButton(title: "Générer le certificat", icon: "key.fill", tone: .cyan, filled: false, compact: true) {
+                ActionButton(title: T("Générer le certificat"), icon: "key.fill", tone: .cyan, filled: false, compact: true) {
                     Task { await api.generateHTTPS() }
                 }
-                ActionButton(title: "Télécharger la CA", icon: "arrow.down.circle", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: T("Télécharger la CA"), icon: "arrow.down.circle", tone: .purple, filled: false, compact: true) {
                     Task { await api.downloadCA() }
                 }
             }
         } header: {
-            sectionHeader("HTTPS serveur", badge: enabled ? "TLS" : "HTTP", tone: enabled ? .green : .orange)
+            sectionHeader(T("HTTPS serveur"), badge: enabled ? "TLS" : "HTTP", tone: enabled ? .green : .orange)
         } footer: {
-            Text("Certificat et CA du serveur PC. Côté app, active « Connexion HTTPS » dans Connexion au PC.")
+            Text(T("Certificat et CA du serveur PC. Côté app, active « Connexion HTTPS » dans Connexion au PC."))
         }
     }
 
@@ -474,28 +474,28 @@ struct SystemView: View {
     private var configSection: some View {
         Section {
             HStack(spacing: 8) {
-                ActionButton(title: "Exporter", icon: "square.and.arrow.up", tone: .cyan, compact: true) {
+                ActionButton(title: T("Exporter"), icon: "square.and.arrow.up", tone: .cyan, compact: true) {
                     Task { await api.exportConfig() }
                 }
-                ActionButton(title: "Coller JSON", icon: "square.and.arrow.down", tone: .purple, filled: false, compact: true) {
+                ActionButton(title: T("Coller JSON"), icon: "square.and.arrow.down", tone: .purple, filled: false, compact: true) {
                     importText = ""
                     showImport = true
                 }
-                ActionButton(title: "Importer JSON", icon: "doc.badge.plus", tone: .neutral, filled: false, compact: true) {
+                ActionButton(title: T("Importer JSON"), icon: "doc.badge.plus", tone: .neutral, filled: false, compact: true) {
                     showConfigImporter = true
                 }
             }
         } header: {
-            sectionHeader("Sauvegarde de configuration", badge: "JSON", tone: .purple)
+            sectionHeader(T("Sauvegarde de configuration"), badge: "JSON", tone: .purple)
         } footer: {
-            Text("L'export contient tous les réglages persistants : scènes, profils de démarrage/réveil, limites, automatisations, alertes et appareils connus. Les jetons d'alerte sont inclus : garde le fichier privé.")
+            Text(T("L'export contient tous les réglages persistants : scènes, profils de démarrage/réveil, limites, automatisations, alertes et appareils connus. Les jetons d'alerte sont inclus : garde le fichier privé."))
         }
     }
 
     private var importSheet: some View {
         NavigationStack {
             Form {
-                Section("Export JSON Kixou") {
+                Section(T("Export JSON Kixou")) {
                     TextEditor(text: $importText)
                         .font(.system(.footnote, design: .monospaced))
                         .frame(minHeight: 180)
@@ -504,23 +504,23 @@ struct SystemView: View {
                     Button {
                         if let text = UIPasteboard.general.string { importText = text }
                     } label: {
-                        Label("Coller", systemImage: "doc.on.clipboard")
+                        Label(T("Coller"), systemImage: "doc.on.clipboard")
                     }
                     Button {
                         let text = importText
                         showImport = false
                         Task { await api.importConfig(jsonString: text) }
                     } label: {
-                        Label("Importer le JSON", systemImage: "checkmark.circle.fill")
+                        Label(T("Importer le JSON"), systemImage: "checkmark.circle.fill")
                     }
                     .disabled(importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .navigationTitle("Coller un export JSON")
+            .navigationTitle(T("Coller un export JSON"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { showImport = false }
+                    Button(T("Fermer")) { showImport = false }
                 }
             }
         }

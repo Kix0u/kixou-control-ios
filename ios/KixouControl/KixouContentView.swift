@@ -28,6 +28,9 @@ struct KixouContentView: View {
     @StateObject private var workSlopSelection = SelectionStore()
     @StateObject private var workSlopStatus = StatusStore()
     @StateObject private var workSlopIconStage = IconStage()
+    /// Langue de l'interface : observable ici pour reconstruire toute l'UI au
+    /// changement (chaque texte passe par T()).
+    @StateObject private var language = KixouLanguageStore.shared
 
     var body: some View {
         // Five tabs only (Console, Apps, Puissance, Tweaks, Autre): iPhone
@@ -68,6 +71,7 @@ struct KixouContentView: View {
             }
             .tint(KixouTheme.accent)
         }
+        .id(language.language)
         .animation(.snappy, value: api.authRequired)
         .animation(.snappy, value: api.isConnected)
         .animation(.snappy, value: hiddenAuthBanner)
@@ -136,12 +140,12 @@ struct KixouContentView: View {
             // keep trying TLS on it if the user had switched to HTTPS.
             api.useHTTPS = false
             api.applyServerSettings()
-            api.showToast("PC détecté sur le réseau : \(best.host)", tone: .success)
+            api.showToast(T("PC détecté sur le réseau : %@", String(describing: best.host)), tone: .success)
             autoDiscovery.stop()
             Task { _ = await api.testConnection() }
         }
         .kixouShareSheet()
-        .alert("Lancement impossible", isPresented: Binding(
+        .alert(T("Lancement impossible"), isPresented: Binding(
             get: { bootError != nil },
             set: { if !$0 { bootError = nil } }
         )) {
@@ -241,7 +245,7 @@ struct ConnectionStatusButton: View {
                 Image(systemName: "gearshape")
             }
         }
-        .accessibilityLabel("Connexion au PC et réglages")
+        .accessibilityLabel(T("Connexion au PC et réglages"))
         .sheet(isPresented: $showSettings) {
             ConnectionSettingsView()
                 .environmentObject(api)
@@ -263,7 +267,7 @@ struct OfflineBanner: View {
                 Image(systemName: "wifi.exclamationmark")
                     .foregroundStyle(KixouTheme.orange)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("PC injoignable")
+                    Text(T("PC injoignable"))
                         .font(.subheadline.weight(.semibold))
                     Text(message)
                         .font(.caption)
@@ -276,7 +280,7 @@ struct OfflineBanner: View {
                         KixouHaptics.tap()
                         Task { await api.wakePC() }
                     } label: {
-                        Label("Réveiller", systemImage: "power")
+                        Label(T("Réveiller"), systemImage: "power")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -294,7 +298,7 @@ struct OfflineBanner: View {
                     if retrying {
                         ProgressView().controlSize(.small)
                     } else {
-                        Text("Réessayer")
+                        Text(T("Réessayer"))
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -311,7 +315,7 @@ struct OfflineBanner: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Masquer le bandeau")
+                .accessibilityLabel(T("Masquer le bandeau"))
             }
 
             if api.pendingActionCount > 0 {
@@ -319,7 +323,7 @@ struct OfflineBanner: View {
                     Image(systemName: "tray.and.arrow.up")
                         .font(.caption)
                         .foregroundStyle(KixouTheme.orange)
-                    Text("\(api.pendingActionCount) action(s) en attente — rejouées dès que le PC répond.")
+                    Text(T("%@ action(s) en attente — rejouées dès que le PC répond.", String(describing: api.pendingActionCount)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -334,10 +338,10 @@ struct OfflineBanner: View {
 
             if api.canWakePC {
                 HStack(spacing: 8) {
-                    Text("Au réveil")
+                    Text(T("Au réveil"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Picker("Profil au réveil", selection: $api.wakeProfile) {
+                    Picker(T("Profil au réveil"), selection: $api.wakeProfile) {
                         ForEach(WakeProfile.allCases) { choice in
                             Text(choice.title).tag(choice.rawValue)
                         }
@@ -372,9 +376,9 @@ struct AuthBanner: View {
             Image(systemName: "lock.fill")
                 .foregroundStyle(KixouTheme.accent)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Jeton d'accès requis")
+                Text(T("Jeton d'accès requis"))
                     .font(.subheadline.weight(.semibold))
-                Text("Collez le jeton affiché sur le PC pour déverrouiller l'app.")
+                Text(T("Collez le jeton affiché sur le PC pour déverrouiller l'app."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -394,7 +398,7 @@ struct AuthBanner: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Masquer le bandeau")
+            .accessibilityLabel(T("Masquer le bandeau"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -414,6 +418,7 @@ struct ConnectionSettingsView: View {
     @State private var showRotateConfirm = false
     @State private var rotating = false
     @StateObject private var discovery = KixouDiscovery()
+    @StateObject private var language = KixouLanguageStore.shared
 
     private let presets: [(String, String, String)] = [
         ("Hotspot PC", "192.168.137.1", "8080"),
@@ -428,30 +433,43 @@ struct ConnectionSettingsView: View {
         if minutes >= 60 {
             let hours = minutes / 60
             let rest = minutes % 60
-            return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+            return rest == 0 ? "\(hours) h" : T("%@ h %@ min", String(describing: hours), String(describing: rest))
         }
-        return "\(minutes) min"
+        return T("%@ min", String(describing: minutes))
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Adresse IP ou nom", text: $api.serverHost)
+                    Picker(T("Langue"), selection: $language.language) {
+                        ForEach(KixouLanguage.allCases) { lang in
+                            Text(lang.label).tag(lang)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text(T("Langue"))
+                } footer: {
+                    Text(T("Le changement s'applique immédiatement à toute l'interface."))
+                }
+
+                Section {
+                    TextField(T("Adresse IP ou nom"), text: $api.serverHost)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                     TextField("Port", text: $api.serverPort)
                         .keyboardType(.numberPad)
-                    Toggle("Connexion HTTPS", isOn: $api.useHTTPS)
+                    Toggle(T("Connexion HTTPS"), isOn: $api.useHTTPS)
                 } header: {
-                    Text("Serveur Kixou")
+                    Text(T("Serveur Kixou"))
                 } footer: {
-                    Text("Côté app : adresse, port et HTTPS du PC. Le certificat HTTPS du serveur se génère dans Outils PC › Système.")
+                    Text(T("Côté app : adresse, port et HTTPS du PC. Le certificat HTTPS du serveur se génère dans Outils PC › Système."))
                 }
 
-                Section("Sécurité") {
-                    SecureField("Jeton d'accès", text: $api.apiToken)
+                Section(T("Sécurité")) {
+                    SecureField(T("Jeton d'accès"), text: $api.apiToken)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit { api.applyServerSettings() }
@@ -461,19 +479,19 @@ struct ConnectionSettingsView: View {
                             api.applyServerSettings()
                         }
                     } label: {
-                        Label("Coller le jeton", systemImage: "doc.on.clipboard")
+                        Label(T("Coller le jeton"), systemImage: "doc.on.clipboard")
                     }
                     HStack {
-                        Toggle("Face ID pour les actions critiques", isOn: $api.requireBiometrics)
+                        Toggle(T("Face ID pour les actions critiques"), isOn: $api.requireBiometrics)
                             .disabled(!KixouBiometrics.isAvailable)
                         if api.authRequired {
-                            Text("Requis")
+                            Text(T("Requis"))
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(KixouTheme.orange)
                         }
                     }
                     if !api.useHTTPS {
-                        Label("Trafic non chiffré : active HTTPS pour protéger le jeton sur le Wi-Fi.",
+                        Label(T("Trafic non chiffré : active HTTPS pour protéger le jeton sur le Wi-Fi."),
                               systemImage: "exclamationmark.triangle")
                             .font(.caption)
                             .foregroundStyle(KixouTheme.orange)
@@ -481,9 +499,9 @@ struct ConnectionSettingsView: View {
                     Button {
                         scanning = true
                     } label: {
-                        Label("Scanner le QR de pairage", systemImage: "qrcode.viewfinder")
+                        Label(T("Scanner le QR de pairage"), systemImage: "qrcode.viewfinder")
                     }
-                    Text("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS.")
+                    Text(T("Le jeton est affiché au démarrage du PC et stocké dans auth_token.txt. Il est conservé dans le trousseau iOS."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Button(role: .destructive) {
@@ -491,7 +509,7 @@ struct ConnectionSettingsView: View {
                     } label: {
                         HStack {
                             if rotating { ProgressView().controlSize(.small) }
-                            Label(rotating ? "Rotation…" : "Révoquer et régénérer le jeton",
+                            Label(rotating ? T("Rotation…") : T("Révoquer et régénérer le jeton"),
                                   systemImage: "key.radiowaves.forward")
                         }
                     }
@@ -499,11 +517,11 @@ struct ConnectionSettingsView: View {
                 }
 
                 Section {
-                    Toggle("Réapparition automatique du bandeau", isOn: $api.offlineBannerReappears)
+                    Toggle(T("Réapparition automatique du bandeau"), isOn: $api.offlineBannerReappears)
                     if api.offlineBannerReappears {
                         Stepper(value: $api.offlineBannerReappearMinutes, in: 1...240) {
                             HStack {
-                                Text("Délai avant réapparition")
+                                Text(T("Délai avant réapparition"))
                                 Spacer()
                                 Text(offlineBannerDelayText)
                                     .foregroundStyle(.secondary)
@@ -511,14 +529,14 @@ struct ConnectionSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Bandeau « PC injoignable »")
+                    Text(T("Bandeau « PC injoignable »"))
                 } footer: {
-                    Text("Après avoir touché × sur le bandeau « PC injoignable », il reste masqué pendant ce délai tant que le PC ne répond pas, puis revient de lui-même. Désactivez la réapparition pour qu'il ne revienne qu'après une reconnexion au PC (ou au prochain lancement de l'app).")
+                    Text(T("Après avoir touché × sur le bandeau « PC injoignable », il reste masqué pendant ce délai tant que le PC ne répond pas, puis revient de lui-même. Désactivez la réapparition pour qu'il ne revienne qu'après une reconnexion au PC (ou au prochain lancement de l'app)."))
                 }
 
-                Section("Serveurs enregistrés") {
+                Section(T("Serveurs enregistrés")) {
                     if api.serverProfiles.isEmpty {
-                        Text("Aucun profil. Enregistrez l'adresse actuelle pour basculer entre le hotspot, la Box et un PC distant.")
+                        Text(T("Aucun profil. Enregistrez l'adresse actuelle pour basculer entre le hotspot, la Box et un PC distant."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -551,9 +569,9 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     HStack(spacing: 8) {
-                        TextField("Nom du profil (ex. Hotspot)", text: $profileName)
+                        TextField(T("Nom du profil (ex. Hotspot)"), text: $profileName)
                             .textInputAutocapitalization(.words)
-                        Button("Enregistrer") {
+                        Button(T("Enregistrer")) {
                             api.saveCurrentServerProfile(named: profileName)
                             profileName = ""
                         }
@@ -567,7 +585,7 @@ struct ConnectionSettingsView: View {
                     } label: {
                         HStack {
                             if discovery.isSearching { ProgressView().controlSize(.small) }
-                            Text(discovery.isSearching ? "Recherche sur la Box et le hotspot…" : "Rechercher le PC (Box + Hotspot)")
+                            Text(discovery.isSearching ? T("Recherche sur la Box et le hotspot…") : T("Rechercher le PC (Box + Hotspot)"))
                         }
                     }
                     .disabled(discovery.isSearching)
@@ -582,7 +600,7 @@ struct ConnectionSettingsView: View {
                             api.serverPort = String(service.port)
                             api.useHTTPS = false
                             discovery.stop()
-                            api.showToast("Serveur détecté : \(service.host)", tone: .success)
+                            api.showToast(T("Serveur détecté : %@", String(describing: service.host)), tone: .success)
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -599,14 +617,14 @@ struct ConnectionSettingsView: View {
                         }
                     }
                     if discovery.services.isEmpty && !discovery.isSearching {
-                        Text("Aucun PC trouvé pour l'instant.")
+                        Text(T("Aucun PC trouvé pour l'instant."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("Découverte automatique")
+                    Text(T("Découverte automatique"))
                 } footer: {
-                    Text("La recherche couvre le réseau de la Box et le hotspot du PC (Bonjour, balayage IP et balise UDP), même si le routeur bloque le multicast. Elle se lance aussi automatiquement au démarrage si le PC enregistré ne répond pas.")
+                    Text(T("La recherche couvre le réseau de la Box et le hotspot du PC (Bonjour, balayage IP et balise UDP), même si le routeur bloque le multicast. Elle se lance aussi automatiquement au démarrage si le PC enregistré ne répond pas."))
                         .font(.caption)
                 }
 
@@ -627,12 +645,12 @@ struct ConnectionSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Adresses rapides")
+                    Text(T("Adresses rapides"))
                 } footer: {
-                    Text("Connectez l'iPhone au hotspot Wi-Fi du PC, puis utilisez 192.168.137.1:8080. Sur le réseau Bbox, utilisez l'IP LAN du PC ou kixou.local:8080.")
+                    Text(T("Connectez l'iPhone au hotspot Wi-Fi du PC, puis utilisez 192.168.137.1:8080. Sur le réseau Bbox, utilisez l'IP LAN du PC ou kixou.local:8080."))
                 }
 
-                Section("Accès rapide") {
+                Section(T("Accès rapide")) {
                     HStack {
                         Spacer()
                         KixouQRCodeView(payload: api.baseURL)
@@ -640,11 +658,11 @@ struct ConnectionSettingsView: View {
                     }
                     Button {
                         UIPasteboard.general.string = api.baseURL
-                        api.showToast("URL copiée", tone: .info)
+                        api.showToast(T("URL copiée"), tone: .info)
                     } label: {
                         HStack {
                             Image(systemName: "doc.on.doc")
-                            Text("Copier l'URL")
+                            Text(T("Copier l'URL"))
                             Spacer()
                             Text(api.baseURL)
                                 .font(.caption.monospaced())
@@ -654,10 +672,10 @@ struct ConnectionSettingsView: View {
                     }
                 }
 
-                Section("État") {
+                Section(T("État")) {
                     HStack {
                         KixouStatusDot(active: api.isConnected)
-                        Text(api.isConnected ? "Connecté" : "Hors ligne")
+                        Text(api.isConnected ? T("Connecté") : T("Hors ligne"))
                         Spacer()
                     }
                     HStack {
@@ -682,7 +700,7 @@ struct ConnectionSettingsView: View {
                     } label: {
                         HStack {
                             if testing { ProgressView().controlSize(.small) }
-                            Text(testing ? "Test en cours…" : "Tester la connexion")
+                            Text(testing ? T("Test en cours…") : T("Tester la connexion"))
                         }
                     }
                     .disabled(testing)
@@ -691,14 +709,14 @@ struct ConnectionSettingsView: View {
                     } label: {
                         HStack {
                             if api.isRefreshing { ProgressView().controlSize(.small) }
-                            Text(api.isRefreshing ? "Reconnexion…" : "Reconnecter le flux")
+                            Text(api.isRefreshing ? T("Reconnexion…") : T("Reconnecter le flux"))
                         }
                     }
                     .disabled(api.isRefreshing)
                 }
 
             }
-            .navigationTitle("Connexion au PC")
+            .navigationTitle(T("Connexion au PC"))
             .navigationBarTitleDisplayMode(.inline)
             .onDisappear {
                 discovery.stop()
@@ -708,19 +726,19 @@ struct ConnectionSettingsView: View {
             .sheet(isPresented: $scanning) {
                 QRScannerSheet().environmentObject(api)
             }
-            .confirmationDialog("Régénérer le jeton d'accès ?",
+            .confirmationDialog(T("Régénérer le jeton d'accès ?"),
                                 isPresented: $showRotateConfirm,
                                 titleVisibility: .visible) {
-                Button("Révoquer tous les clients", role: .destructive) {
+                Button(T("Révoquer tous les clients"), role: .destructive) {
                     rotating = true
                     Task {
                         _ = await api.rotateAccessToken()
                         rotating = false
                     }
                 }
-                Button("Annuler", role: .cancel) {}
+                Button(T("Annuler"), role: .cancel) {}
             } message: {
-                Text("Le jeton actuel sera immédiatement invalide. L'app le remplacera par le nouveau ; les autres clients et les liens de partage signés devront être mis à jour.")
+                Text(T("Le jeton actuel sera immédiatement invalide. L'app le remplacera par le nouveau ; les autres clients et les liens de partage signés devront être mis à jour."))
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

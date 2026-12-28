@@ -35,15 +35,15 @@ struct HomeView: View {
                 await loadAll()
             }
         }
-        .confirmationDialog("Éteindre le PC instantanément ?",
+        .confirmationDialog(T("Éteindre le PC instantanément ?"),
                             isPresented: $showEmergency,
                             titleVisibility: .visible) {
-            Button("Éteindre maintenant", role: .destructive) {
+            Button(T("Éteindre maintenant"), role: .destructive) {
                 Task { await api.emergencyShutdown() }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(T("Annuler"), role: .cancel) {}
         } message: {
-            Text("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement.")
+            Text(T("shutdown /s /f /t 0 — le serveur et le hotspot s'arrêteront immédiatement."))
         }
         .sheet(isPresented: $showSceneEditor) {
             SceneEditorView(existing: editingScene, prefill: prefillScene)
@@ -61,10 +61,10 @@ struct HomeView: View {
 
     private var profileTitle: String {
         switch api.profile {
-        case "SUPREME_ECO": return "Profil SUPRÊME · 1,2 GHz · 25 %"
-        case "ULTRA_ECO": return "Profil ULTRA-ECO · 22 threads en C6"
-        case "LIGHT_ECO": return "Profil LIGHT-ECO · 6 threads actifs"
-        default: return "Profil STOCK · gaming complet"
+        case "SUPREME_ECO": return T("Profil SUPRÊME · 1,2 GHz · 25 %")
+        case "ULTRA_ECO": return T("Profil ULTRA-ECO · 22 threads en C6")
+        case "LIGHT_ECO": return T("Profil LIGHT-ECO · 6 threads actifs")
+        default: return T("Profil STOCK · gaming complet")
         }
     }
 
@@ -78,22 +78,22 @@ struct HomeView: View {
                     Task { await api.setProfile(profile) }
                 }
                 HStack(spacing: 8) {
-                    StatusPill(text: api.isConnected ? "PC en ligne" : "PC hors ligne",
+                    StatusPill(text: api.isConnected ? T("PC en ligne") : T("PC hors ligne"),
                                active: api.isConnected)
                     MeasurementBadge(source: power?.source)
                     Spacer(minLength: 4)
                     if api.isNightActive {
-                        TechBadge(text: "NUIT", tone: .purple)
+                        TechBadge(text: T("NUIT"), tone: .purple)
                     }
                 }
                 HStack(spacing: 10) {
-                    ActionButton(title: api.isNightActive ? "Quitter la nuit" : "Mode nuit",
+                    ActionButton(title: api.isNightActive ? T("Quitter la nuit") : T("Mode nuit"),
                                  icon: api.isNightActive ? "sun.max.fill" : "moon.stars.fill",
                                  filled: false) {
                         KixouHaptics.tap()
                         Task { await api.toggleNightMode(!api.isNightActive) }
                     }
-                    ActionButton(title: "Arrêt", icon: "power", tone: .red, filled: false) {
+                    ActionButton(title: T("Arrêt"), icon: "power", tone: .red, filled: false) {
                         KixouHaptics.warning()
                         showEmergency = true
                     }
@@ -101,7 +101,7 @@ struct HomeView: View {
             }
             .padding(.vertical, 6)
         } footer: {
-            Text("\(profileTitle) · Réglages complets et horaire du mode nuit dans Outils PC.")
+            Text(T("%@ · Réglages complets et horaire du mode nuit dans Outils PC.", String(describing: profileTitle)))
         }
     }
 
@@ -110,13 +110,13 @@ struct HomeView: View {
     private var liveActivitySection: some View {
         Section {
             Toggle(isOn: $api.liveActivityOn) {
-                Label("PC en direct (Dynamic Island)", systemImage: "rectangle.topthird.inset.filled")
+                Label(T("PC en direct (Dynamic Island)"), systemImage: "rectangle.topthird.inset.filled")
             }
             .tint(KixouTheme.accent)
         } header: {
             Text("Live Activity")
         } footer: {
-            Text("CPU, GPU, RAM, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock, Son, Écran et Verrouiller. Hors ligne : bouton Réessayer. L'arrêt programmé s'annule aussi depuis l'îlot.")
+            Text(T("CPU, GPU, RAM, température et consommation dans la Dynamic Island et sur l'écran verrouillé, avec Mode nuit, Éco/Stock, Son, Écran et Verrouiller. Hors ligne : bouton Réessayer. L'arrêt programmé s'annule aussi depuis l'îlot."))
         }
     }
 
@@ -125,7 +125,7 @@ struct HomeView: View {
     private var scenesSection: some View {
         Section {
             if api.scenes.isEmpty {
-                EmptyStateRow(text: "Aucune scène configurée.")
+                EmptyStateRow(text: T("Aucune scène configurée."))
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -145,12 +145,12 @@ struct HomeView: View {
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             }
             HStack(spacing: 10) {
-                MiniButton(title: "Nouvelle", icon: "plus") {
+                MiniButton(title: T("Nouvelle"), icon: "plus") {
                     editingScene = nil
                     prefillScene = false
                     showSceneEditor = true
                 }
-                MiniButton(title: "État actuel", icon: "camera") {
+                MiniButton(title: T("État actuel"), icon: "camera") {
                     editingScene = nil
                     prefillScene = true
                     showSceneEditor = true
@@ -158,9 +158,9 @@ struct HomeView: View {
                 Spacer(minLength: 0)
             }
         } header: {
-            Text("Scènes")
+            Text(T("Scènes"))
         } footer: {
-            Text("Raccourcis manuels à un toucher. Le mode nuit a son propre écran avec horaire dans Outils PC.")
+            Text(T("Raccourcis manuels à un toucher. Le mode nuit a son propre écran avec horaire dans Outils PC."))
         }
     }
 }

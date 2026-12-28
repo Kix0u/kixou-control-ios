@@ -70,7 +70,7 @@ enum ContainerOriginals {
               !name.contains("/"), !name.contains("\0") else { throw changed }
         if let existing = try read(in: directory, name: name, app: app, kind: kind, path: path, limit: limit) {
             guard !originallyAbsent || existing.originallyAbsent else { throw changed }
-            guard existing.matches(current) else { throw CustomizationFailure("L'app a remplacé ce fichier. Sa sauvegarde existante a été conservée.") }
+            guard existing.matches(current) else { throw CustomizationFailure(T("L'app a remplacé ce fichier. Sa sauvegarde existante a été conservée.")) }
             // Update only the xattr, never the original audio/image bytes.
             let fd = openat(directory, name + ".bak", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
             guard fd >= 0 else { throw error() }
@@ -119,6 +119,6 @@ enum ContainerOriginals {
         let bytes = try PropertyListEncoder().encode(meta)
         guard bytes.withUnsafeBytes({ fsetxattr(fd, attribute, $0.baseAddress, $0.count, 0, 0) }) == 0 else { throw error() }
     }
-    private static var changed: CustomizationFailure { CustomizationFailure("La sauvegarde d'origine est invalide ou appartient à un autre fichier. Elle a été conservée.") }
+    private static var changed: CustomizationFailure { CustomizationFailure(T("La sauvegarde d'origine est invalide ou appartient à un autre fichier. Elle a été conservée.")) }
     private static func error() -> NSError { NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
 }

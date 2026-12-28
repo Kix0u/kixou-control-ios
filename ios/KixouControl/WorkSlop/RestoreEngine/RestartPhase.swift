@@ -25,20 +25,20 @@ enum RestartPhase {
         transport: DeviceTransport,
         progress: @Sendable (RestoreProgress) -> Void
     ) async throws -> Result {
-        progress(RestoreProgress(phase: .restart, fraction: 0.10, message: "Redémarrage de l'iPhone…"))
+        progress(RestoreProgress(phase: .restart, fraction: 0.10, message: T("Redémarrage de l'iPhone…")))
         do {
             try await transport.rebootDevice()
         } catch let error as RestoreError {
             // Only the missing-transport case degrades to manual.
             // Anything else is a real failure and propagates.
             guard case .unimplemented = error else { throw error }
-            progress(RestoreProgress(phase: .restart, fraction: 0.50, message: "Programmation du rappel de redémarrage…"))
+            progress(RestoreProgress(phase: .restart, fraction: 0.50, message: T("Programmation du rappel de redémarrage…")))
             let scheduled = await scheduleRestartNotification()
             progress(RestoreProgress(
                 phase: .restart,
                 fraction: 1.0,
-                message: scheduled ? "Rappel de redémarrage programmé — redémarrez votre iPhone."
-                                   : "Impossible de programmer le rappel (notifications refusées) — redémarrez votre iPhone manuellement."
+                message: scheduled ? T("Rappel de redémarrage programmé — redémarrez votre iPhone.")
+                                   : T("Impossible de programmer le rappel (notifications refusées) — redémarrez votre iPhone manuellement.")
             ))
             return .manualRestartNotified(notificationScheduled: scheduled)
         }
@@ -53,8 +53,8 @@ enum RestartPhase {
         progress(RestoreProgress(
             phase: .restart,
             fraction: 1.0,
-            message: "Commande de redémarrage envoyée — l'app se ferme pendant le redémarrage. " +
-                     "Rouvrez WorkSlop une fois l'iPhone rallumé ; la sauvegarde complète est conservée sur cet appareil."
+            message: T("Commande de redémarrage envoyée — l'app se ferme pendant le redémarrage. ") +
+                     T("Rouvrez WorkSlop une fois l'iPhone rallumé ; la sauvegarde complète est conservée sur cet appareil.")
         ))
         return .deviceRebooted(bootVerified: false)
     }
@@ -73,8 +73,8 @@ enum RestartPhase {
         }
 
         let content = UNMutableNotificationContent()
-        content.title = "Redémarrez votre iPhone"
-        content.body = "WorkSlop a terminé d'appliquer les tweaks. Redémarrez maintenant pour que les changements prennent effet."
+        content.title = T("Redémarrez votre iPhone")
+        content.body = T("WorkSlop a terminé d'appliquer les tweaks. Redémarrez maintenant pour que les changements prennent effet.")
         content.sound = .default
         let request = UNNotificationRequest(
             identifier: "workslop-restart-reminder",

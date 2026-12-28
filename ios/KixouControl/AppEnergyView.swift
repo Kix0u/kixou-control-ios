@@ -14,18 +14,18 @@ struct AppEnergyView: View {
     var body: some View {
         List {
             Section {
-                MetricRow(label: "Total CPU + GPU",
+                MetricRow(label: T("Total CPU + GPU"),
                           value: "\(Fmt.number(report?.totalWh, digits: 1)) Wh",
                           tone: .green)
                 MetricRow(label: "Applications",
                           value: "\(rows.count)",
                           monospaced: true)
-                MetricRow(label: "Échantillons",
+                MetricRow(label: T("Échantillons"),
                           value: "\(report?.samples ?? 0)",
                           monospaced: true)
             } header: {
                 HStack {
-                    Text("Aujourd'hui")
+                    Text(T("Aujourd'hui"))
                     Spacer()
                     if !analysedLabel.isEmpty {
                         Text(analysedLabel)
@@ -37,19 +37,19 @@ struct AppEnergyView: View {
 
             Section {
                 if rows.isEmpty {
-                    EmptyStateRow(text: "Pas encore de mesure. Le collecteur échantillonne toutes les 10 s quand le PC tourne.")
+                    EmptyStateRow(text: T("Pas encore de mesure. Le collecteur échantillonne toutes les 10 s quand le PC tourne."))
                 } else {
                     ForEach(rows) { row in
                         rowView(row)
                     }
                 }
                 HStack(spacing: 8) {
-                    ActionButton(title: "Actualiser", icon: "arrow.clockwise", tone: .neutral,
+                    ActionButton(title: T("Actualiser"), icon: "arrow.clockwise", tone: .neutral,
                                  filled: false, compact: true) {
                         Task { await loadAll() }
                     }
                     .disabled(reloading)
-                    ActionButton(title: "Remettre à zéro", icon: "arrow.counterclockwise", tone: .orange,
+                    ActionButton(title: T("Remettre à zéro"), icon: "arrow.counterclockwise", tone: .orange,
                                  filled: false, compact: true) {
                         Task { await api.resetAppEnergy() }
                     }
@@ -61,10 +61,10 @@ struct AppEnergyView: View {
                     TechBadge(text: "Wh", tone: .green)
                 }
             } footer: {
-                Text("Répartition : part CPU et part GPU de chaque application, sommées en watt-heures. Les services système sans usage CPU n'apparaissent pas.")
+                Text(T("Répartition : part CPU et part GPU de chaque application, sommées en watt-heures. Les services système sans usage CPU n'apparaissent pas."))
             }
         }
-        .navigationTitle("Énergie par app")
+        .navigationTitle(T("Énergie par app"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadAll() }
         .task {
@@ -83,7 +83,7 @@ struct AppEnergyView: View {
 
     private var analysedLabel: String {
         guard let hours = report.flatMap({ $0.windowHours }) else { return "" }
-        return "\(Fmt.number(hours, digits: 1)) h analysées"
+        return T("%@ h analysées", String(describing: Fmt.number(hours, digits: 1)))
     }
 
     private func rowView(_ row: AppEnergyRow) -> some View {

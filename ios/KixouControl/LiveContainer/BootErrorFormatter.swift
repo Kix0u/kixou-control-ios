@@ -6,15 +6,15 @@ import Foundation
 enum BootErrorFormatter {
     static func readable(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "L'app invitée n'a pas pu démarrer." }
+        guard !trimmed.isEmpty else { return T("L'app invitée n'a pas pu démarrer.") }
 
         switch trimmed {
         case "lc.signer.noCertificateFoundErr":
-            return "Certificat de signature manquant. Touchez « Utiliser le certificat de signature » puis relancez l'app."
+            return T("Certificat de signature manquant. Touchez « Utiliser le certificat de signature » puis relancez l'app.")
         case "lc.signer.latestCertificateInvalidErr":
-            return "La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer »."
+            return T("La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer ».")
         case "The app you tried to install is encrypted. Please provide decrypted app.":
-            return "Cette app est chiffrée (achat App Store). Utilisez un IPA déchiffré."
+            return T("Cette app est chiffrée (achat App Store). Utilisez un IPA déchiffré.")
         default:
             break
         }
@@ -43,7 +43,7 @@ enum BootErrorFormatter {
         text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard !text.isEmpty else { return "L'app invitée n'a pas pu démarrer." }
+        guard !text.isEmpty else { return T("L'app invitée n'a pas pu démarrer.") }
 
         // Kixou Control: built-in SideStore boot errors are already written in
         // French by LCBootstrap (for example a dlopen failure that mentions
@@ -58,14 +58,14 @@ enum BootErrorFormatter {
 
         let lower = text.lowercased()
         if text == "dlopen: an unknown error occurred" {
-            return "L'app invitée n'a pas pu être chargée. Réimportez l'IPA ou touchez « Ré-signer », puis relancez-la."
+            return T("L'app invitée n'a pas pu être chargée. Réimportez l'IPA ou touchez « Ré-signer », puis relancez-la.")
         }
         if lower.contains("library not loaded") || lower.contains("symbol not found")
             || lower.contains("image not found") || text.lowercased().hasPrefix("dlopen(") {
-            return "L'app invitée n'a pas pu démarrer : une bibliothèque ou un symbole est introuvable. Réimportez l'IPA ou touchez « Ré-signer »."
+            return T("L'app invitée n'a pas pu démarrer : une bibliothèque ou un symbole est introuvable. Réimportez l'IPA ou touchez « Ré-signer ».")
         }
         if lower.contains("code signature") && (lower.contains("invalid") || lower.contains("not valid")) {
-            return "La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer »."
+            return T("La signature de l'app n'a pas été acceptée par iOS. Vérifiez le certificat puis touchez « Ré-signer ».")
         }
 
         return truncated(text)
@@ -73,15 +73,15 @@ enum BootErrorFormatter {
 
     /// Message for an uncaught-exception summary, or nil for anything else.
     private static func exceptionMessage(_ text: String) -> String? {
-        let prefix = "L'app invitée s'est arrêtée au lancement : "
+        let prefix = T("L'app invitée s'est arrêtée au lancement : ")
         if text.range(of: "Terminating app due to uncaught exception", options: .caseInsensitive) != nil {
             if let reasonStart = text.range(of: "reason: '") {
                 let rest = text[reasonStart.upperBound...]
                 let reason = rest.split(separator: "'", maxSplits: 1).first.map(String.init) ?? String(rest)
                 let clean = reason.trimmingCharacters(in: .whitespacesAndNewlines)
-                return clean.isEmpty ? "L'app invitée s'est arrêtée au lancement." : prefix + clean
+                return clean.isEmpty ? T("L'app invitée s'est arrêtée au lancement.") : prefix + clean
             }
-            return "L'app invitée s'est arrêtée au lancement."
+            return T("L'app invitée s'est arrêtée au lancement.")
         }
         guard let colon = text.firstIndex(of: ":") else { return nil }
         let head = String(text[..<colon]).trimmingCharacters(in: .whitespaces)

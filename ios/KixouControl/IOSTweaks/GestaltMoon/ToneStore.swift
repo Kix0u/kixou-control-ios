@@ -123,7 +123,7 @@ final class ToneStore {
                 continue // absent (tonalité optionnelle ou non fournie)
             }
             try data.write(to: dest, options: .atomic)
-            log("sauvegardé \(spec.name)")
+            log(T("sauvegardé %@", String(describing: spec.name)))
         }
     }
 
@@ -146,7 +146,7 @@ final class ToneStore {
                 throw ToneStoreError.io(GMText("verification failed: ") + spec.name)
             }
             silencedCount += 1
-            log("silencié \(spec.name)")
+            log(T("silencié %@", String(describing: spec.name)))
         }
         if silencedCount == 0 {
             throw ToneStoreError.io(GMText("No modifiable disclosure tone files were found."))
@@ -178,7 +178,7 @@ final class ToneStore {
             guard try readToneFile(spec.systemPath) == data else {
                 throw ToneStoreError.io(GMText("verification failed: ") + spec.name)
             }
-            log("restauré \(spec.name)")
+            log(T("restauré %@", String(describing: spec.name)))
         }
         // D'anciennes versions ont pu ne sauvegarder que quelques originaux :
         // ils restent récupérables, mais on le signale.
@@ -243,19 +243,19 @@ final class ToneModel: ObservableObject {
     }
 
     func silence() async {
-        await run("Silenciation…",
+        await run(T("Silenciation…"),
                   { log in try ToneStore.shared.silence(log: log) },
                   success: GMText("The recording tones are now silent."))
     }
 
     func restore() async {
-        await run("Restauration…",
+        await run(T("Restauration…"),
                   { log in try ToneStore.shared.restore(log: log) },
                   success: GMText("The original recording tones were restored."))
     }
 
     func setLocked(_ value: Bool) async {
-        await run(value ? "Verrouillage…" : "Déverrouillage…",
+        await run(value ? T("Verrouillage…") : T("Déverrouillage…"),
                   { log in try ToneStore.shared.setLocked(value, log: log) },
                   success: value ? GMText("Tone files locked.") : GMText("Tone files unlocked."))
     }

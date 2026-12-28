@@ -517,7 +517,7 @@ struct BackupInjector {
             else {
                 throw RestoreError.phaseFailed(
                     phase: .modify,
-                    message: "Manifest.db : blob MBFile illisible (\\(count) octets) lors de la recherche du plus grand inode — refus d'injecter pour ne pas réutiliser un inode existant.")
+                    message: T("Manifest.db : blob MBFile illisible (\\(count) octets) lors de la recherche du plus grand inode — refus d'injecter pour ne pas réutiliser un inode existant."))
             }
             if let ino = info["InodeNumber"] as? NSNumber {
                 maxIno = max(maxIno, ino.int64Value)

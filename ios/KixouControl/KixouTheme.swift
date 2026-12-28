@@ -221,13 +221,13 @@ struct PowerDial: View {
             ProgressView(value: ratio)
                 .tint(tint)
                 .frame(maxWidth: 220)
-            Text(savingPct.map { "\($0) % sous le stock" } ?? "en attente du relevé")
+            Text(savingPct.map { T("%@ %% sous le stock", String(describing: $0)) } ?? T("en attente du relevé"))
                 .font(.footnote)
                 .foregroundStyle(KixouTheme.secondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Consommation murale")
+        .accessibilityLabel(T("Consommation murale"))
         .accessibilityValue(Text(Fmt.watts(watts, digits: 1)))
     }
 }
@@ -243,7 +243,7 @@ struct ProfileRail: View {
     }
 
     private let options: [Option] = [
-        Option(id: "SUPREME_ECO", title: "SUPRÊME"),
+        Option(id: "SUPREME_ECO", title: T("SUPRÊME")),
         Option(id: "ULTRA_ECO", title: "ULTRA"),
         Option(id: "LIGHT_ECO", title: "LIGHT"),
         Option(id: "STOCK_GAMING", title: "STOCK")
@@ -255,7 +255,7 @@ struct ProfileRail: View {
     }
 
     var body: some View {
-        Picker("Profil", selection: Binding(get: { selected }, set: { value in
+        Picker(T("Profil"), selection: Binding(get: { selected }, set: { value in
             KixouHaptics.tap()
             withAnimation { onSelect(value) }
         })) {
@@ -265,7 +265,7 @@ struct ProfileRail: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .accessibilityLabel("Profil")
+        .accessibilityLabel(T("Profil"))
     }
 }
 
@@ -300,8 +300,8 @@ struct ScoreRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Score éco")
-        .accessibilityValue(Text("\(score) sur 100"))
+        .accessibilityLabel(T("Score éco"))
+        .accessibilityValue(Text(T("%@ sur 100", String(describing: score))))
     }
 }
 
@@ -498,7 +498,7 @@ struct MeasurementBadge: View {
             Circle()
                 .fill(tint)
                 .frame(width: 5, height: 5)
-            Text(measured ? "MESURÉ" : "ESTIMÉ")
+            Text(measured ? T("MESURÉ") : T("ESTIMÉ"))
                 .font(.caption2.weight(.semibold))
             if measured, let age, age >= 0 {
                 Text("\(Int(age)) s")
@@ -508,7 +508,7 @@ struct MeasurementBadge: View {
         }
         .foregroundStyle(tint == KixouTheme.secondary ? KixouTheme.secondary : tint)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(measured ? "Puissance mesurée par la prise" : "Puissance estimée")
+        .accessibilityLabel(measured ? T("Puissance mesurée par la prise") : T("Puissance estimée"))
     }
 }
 
@@ -534,7 +534,7 @@ struct LadderRail: View {
 
     private func title(_ id: String) -> String {
         switch id {
-        case "SUPREME_ECO": return "SUPRÊME"
+        case "SUPREME_ECO": return T("SUPRÊME")
         case "ULTRA_ECO": return "ULTRA"
         case "LIGHT_ECO": return "LIGHT"
         default: return "STOCK"
@@ -556,7 +556,7 @@ struct LadderRail: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Profil \(rung + 1) sur \(ladder.count)")
+        .accessibilityLabel(T("Profil %@ sur %@", String(describing: rung + 1), String(describing: ladder.count)))
     }
 }
 

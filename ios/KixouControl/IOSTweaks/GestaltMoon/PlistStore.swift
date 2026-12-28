@@ -150,7 +150,7 @@ final class PlistStore {
         guard UserDefaults.standard.bool(forKey: Self.reassertDefaultsKey) else { return false }
         reinforce(domain, changes: changes, log: log)
         let didRevert = systemReverted(domain, changes: changes)
-        if didRevert { log("⚠ \(domain.fileName) : le système a remis les anciennes valeurs") }
+        if didRevert { log(T("⚠ %@ : le système a remis les anciennes valeurs", String(describing: domain.fileName))) }
         return didRevert
     }
 
@@ -181,11 +181,11 @@ final class PlistStore {
             do {
                 try writeFileFallback(domain, changes: changes, captureOriginals: false, log: { _ in })
             } catch {
-                log("réaffirmation \(round) échouée : \(error.localizedDescription)")
+                log(T("réaffirmation %@ échouée : %@", String(describing: round), String(describing: error.localizedDescription)))
                 break
             }
         }
-        log("réaffirmé \(changes.count) clé(s) dans \(domain.fileName) sur plusieurs tours")
+        log(T("réaffirmé %@ clé(s) dans %@ sur plusieurs tours", String(describing: changes.count), String(describing: domain.fileName)))
     }
 
     private func writeFileFallback(_ domain: PlistDomain, changes: [String: Any?],
@@ -193,7 +193,7 @@ final class PlistStore {
         do {
             try Hotd0g.grant("/private/var/mobile/Library")
         } catch {
-            throw PlistStoreError.io("accès Library refusé : \(error.localizedDescription)")
+            throw PlistStoreError.io(T("accès Library refusé : %@", String(describing: error.localizedDescription)))
         }
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
         let url = URL(fileURLWithPath: path)
@@ -210,17 +210,17 @@ final class PlistStore {
             }
         }
         guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0) else {
-            throw PlistStoreError.io("encodage impossible de \(domain.fileName)")
+            throw PlistStoreError.io(T("encodage impossible de %@", String(describing: domain.fileName)))
         }
         do {
             try data.write(to: url)
         } catch {
-            throw PlistStoreError.io("\(domain.fileName) non inscriptible : \(error.localizedDescription)")
+            throw PlistStoreError.io(T("%@ non inscriptible : %@", String(describing: domain.fileName), String(describing: error.localizedDescription)))
         }
         guard try Data(contentsOf: url) == data else {
-            throw PlistStoreError.io("vérification échouée : \(domain.fileName)")
+            throw PlistStoreError.io(T("vérification échouée : %@", String(describing: domain.fileName)))
         }
-        log("\(changes.count) clé(s) écrite(s) dans \(domain.fileName) — redémarrage requis")
+        log(T("%@ clé(s) écrite(s) dans %@ — redémarrage requis", String(describing: changes.count), String(describing: domain.fileName)))
     }
 
     // MARK: - Restauration
@@ -249,11 +249,11 @@ final class PlistStore {
     // MARK: - Diagnostics
 
     func diagnostics() -> String {
-        var lines: [String] = ["accès : \(accessMethod)"]
+        var lines: [String] = [T("accès : %@", String(describing: accessMethod))]
         for domain in PlistDomain.allCases {
             let saved = (try? originals(domain)) ?? [:]
             let recorded = Set(recordedKeys(domain)).union(saved.keys).sorted()
-            lines.append("\(domain.rawValue) : écrites=\(recorded.count)")
+            lines.append(T("%@ : écrites=%@", String(describing: domain.rawValue), String(describing: recorded.count)))
             var sample: [String] = []
             for key in recorded.prefix(6) {
                 if let v = value(forKey: key, domain: domain) { sample.append("\(key)=\(v)") }

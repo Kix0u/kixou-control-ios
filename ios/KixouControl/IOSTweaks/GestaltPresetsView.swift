@@ -20,18 +20,18 @@ struct GestaltPresetsView: View {
             documentSection
             if !gestalt.hasDocument {
                 Section {
-                    EmptyStateRow(text: "Aucun MobileGestalt chargé. Touchez « Lire l'appareil » ou « Importer » pour commencer.")
+                    EmptyStateRow(text: T("Aucun MobileGestalt chargé. Touchez « Lire l'appareil » ou « Importer » pour commencer."))
                     Button {
                         showRespring = true
                     } label: {
-                        Label("Respring (NeoSpring)", systemImage: "arrow.clockwise")
+                        Label(T("Respring (NeoSpring)"), systemImage: "arrow.clockwise")
                     }
                 }
             } else {
                 Section {
-                    Picker("Catégorie", selection: $category) {
+                    Picker(T("Catégorie"), selection: $category) {
                         ForEach(CapabilityCategory.allCases, id: \.self) { value in
-                            Text(value.rawValue).tag(value)
+                            Text(value.title).tag(value)
                         }
                     }
                 }
@@ -45,7 +45,7 @@ struct GestaltPresetsView: View {
                 applySection
             }
         }
-        .navigationTitle("Préréglages")
+        .navigationTitle(T("Préréglages"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
@@ -58,19 +58,19 @@ struct GestaltPresetsView: View {
         }
         .fullScreenCover(isPresented: $showRespring) { NeoSpringView() }
         .kitAlert("MobileGestalt", message: $gestalt.message)
-        .alert("Confirmer Internal Build", isPresented: $pendingBuildConfirm) {
-            Button("Annuler", role: .cancel) {}
-            Button("Activer", role: .destructive) {
+        .alert(T("Confirmer Internal Build"), isPresented: $pendingBuildConfirm) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Activer"), role: .destructive) {
                 gestalt.choices["storage"] = .enable
             }
         } message: {
-            Text("Internal Build modifie l'indicateur de tout le système, pas seulement les informations de stockage. Certains services peuvent changer de comportement. Vous pourrez restaurer la valeur d'origine enregistrée.")
+            Text(T("Internal Build modifie l'indicateur de tout le système, pas seulement les informations de stockage. Certains services peuvent changer de comportement. Vous pourrez restaurer la valeur d'origine enregistrée."))
         }
-        .alert("Annuler les modifications ?", isPresented: $showClearConfirm) {
-            Button("Non", role: .cancel) {}
-            Button("Annuler les modifications", role: .destructive) { gestalt.clearStaged() }
+        .alert(T("Annuler les modifications ?"), isPresented: $showClearConfirm) {
+            Button(T("Non"), role: .cancel) {}
+            Button(T("Annuler les modifications"), role: .destructive) { gestalt.clearStaged() }
         } message: {
-            Text("Toutes les modifications en attente seront perdues. Le document revient à son état chargé.")
+            Text(T("Toutes les modifications en attente seront perdues. Le document revient à son état chargé."))
         }
         .task {
             if !gestalt.hasDocument { await gestalt.connect() }
@@ -81,43 +81,43 @@ struct GestaltPresetsView: View {
 
     private var documentSection: some View {
         Section {
-            KITInfoRow(label: "Nom affiché", value: gestalt.displayedName)
+            KITInfoRow(label: T("Nom affiché"), value: gestalt.displayedName)
             KITInfoRow(label: "Source",
                        value: gestalt.sourceIsDevice
-                        ? "MobileGestalt de l'appareil"
-                        : (gestalt.isLocalDocument ? (gestalt.snapshot?.name ?? "fichier local") : "—"))
-            KITInfoRow(label: "État", value: gestalt.status)
+                        ? T("MobileGestalt de l'appareil")
+                        : (gestalt.isLocalDocument ? (gestalt.snapshot?.name ?? T("fichier local")) : "—"))
+            KITInfoRow(label: T("État"), value: gestalt.status)
             Button {
                 Task { await gestalt.connect() }
             } label: {
-                Label("Lire l'appareil", systemImage: "arrow.down.circle")
+                Label(T("Lire l'appareil"), systemImage: "arrow.down.circle")
             }
             .disabled(gestalt.isBusy)
             Button {
                 showImporter = true
             } label: {
-                Label("Importer un plist", systemImage: "square.and.arrow.down")
+                Label(T("Importer un plist"), systemImage: "square.and.arrow.down")
             }
             Button {
                 if let item = gestalt.exportDocument() { exportItem = item }
             } label: {
-                Label("Exporter le plist", systemImage: "square.and.arrow.up")
+                Label(T("Exporter le plist"), systemImage: "square.and.arrow.up")
             }
             .disabled(!gestalt.hasDocument)
             if gestalt.isLocalDocument {
-                KITNotice(text: "Fichier local : les modifications restent dans l'app. « Écrire sur l'appareil » n'accepte qu'un plist de cet appareil avec la même disposition de cache.",
+                KITNotice(text: T("Fichier local : les modifications restent dans l'app. « Écrire sur l'appareil » n'accepte qu'un plist de cet appareil avec la même disposition de cache."),
                           tone: .yellow, icon: "info.circle.fill")
                 Button {
                     Task { await gestalt.restoreLocalToDevice() }
                 } label: {
-                    Label("Écrire sur l'appareil", systemImage: "arrow.up.to.line")
+                    Label(T("Écrire sur l'appareil"), systemImage: "arrow.up.to.line")
                 }
                 .disabled(!gestalt.canRestoreLocalToDevice)
             }
             if gestalt.isBusy {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Traitement…")
+                    Text(T("Traitement…"))
                         .font(.subheadline)
                         .foregroundStyle(KixouTheme.secondary)
                 }
@@ -139,7 +139,7 @@ struct GestaltPresetsView: View {
     }
 
     private func choiceTitle(_ capability: Capability, _ option: PresetChoice) -> String {
-        if capability.id == "siriOnDevice" && option == .disable { return "Restaurer l'original" }
+        if capability.id == "siriOnDevice" && option == .disable { return T("Restaurer l'original") }
         return option.title
     }
 
@@ -155,14 +155,14 @@ struct GestaltPresetsView: View {
                 .foregroundStyle(KixouTheme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if capability.availableChoices.count <= 3 {
-                Picker("Choix", selection: binding) {
+                Picker(T("Choix"), selection: binding) {
                     ForEach(capability.availableChoices) { option in
                         Text(choiceTitle(capability, option)).tag(option)
                     }
                 }
                 .pickerStyle(.segmented)
             } else {
-                Picker("Choix", selection: binding) {
+                Picker(T("Choix"), selection: binding) {
                     ForEach(capability.availableChoices) { option in
                         Text(choiceTitle(capability, option)).tag(option)
                     }
@@ -173,14 +173,14 @@ struct GestaltPresetsView: View {
                 Button {
                     Task { await gestalt.restoreCapability(capability) }
                 } label: {
-                    Label("Restaurer", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer"), systemImage: "arrow.uturn.backward")
                 }
             }
         } header: {
             HStack(spacing: 6) {
                 Text(capability.title)
                 if capability.caution {
-                    Text("PRUDENCE")
+                    Text(T("PRUDENCE"))
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(KixouTheme.red)
                 }
@@ -194,13 +194,13 @@ struct GestaltPresetsView: View {
 
     private var dynamicIslandLayoutSection: some View {
         Section {
-            Picker("Mise en page", selection: $gestalt.subtype) {
-                Text("Conserver").tag(0)
+            Picker(T("Mise en page"), selection: $gestalt.subtype) {
+                Text(T("Conserver")).tag(0)
                 Text("iPhone 14 Pro · 2556").tag(2556)
-                Text("iPhone 14 Pro Max · 2796").tag(2796)
+                Text(T("iPhone 14 Pro Max · 2796")).tag(2796)
                 Text("iPhone Air · 2736").tag(2736)
                 Text("iPhone 16 Pro · 2622").tag(2622)
-                Text("iPhone 16 Pro Max · 2868").tag(2868)
+                Text(T("iPhone 16 Pro Max · 2868")).tag(2868)
             }
             .pickerStyle(.menu)
             .onChange(of: gestalt.subtype) { _, value in
@@ -211,13 +211,13 @@ struct GestaltPresetsView: View {
             }
         } header: {
             HStack(spacing: 6) {
-                Text("Mise en page Dynamic Island")
-                Text("PRUDENCE")
+                Text(T("Mise en page Dynamic Island"))
+                Text(T("PRUDENCE"))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(KixouTheme.red)
             }
         } footer: {
-            Text("Changer la mise en page active aussi la capacité Dynamic Island. La valeur est écrite dans ArtworkDeviceSubType.")
+            Text(T("Changer la mise en page active aussi la capacité Dynamic Island. La valeur est écrite dans ArtworkDeviceSubType."))
         }
         .disabled(gestalt.artworkEditingError != nil)
     }
@@ -225,12 +225,12 @@ struct GestaltPresetsView: View {
     // MARK: - Device name
 
     private var deviceNameSection: some View {
-        Section("Nom de l'appareil") {
-            ToggleRow(title: "Changer le nom du modèle",
-                      subtitle: "Modifie le nom affiché dans les réglages et les informations de l'appareil.",
+        Section(T("Nom de l'appareil")) {
+            ToggleRow(title: T("Changer le nom du modèle"),
+                      subtitle: T("Modifie le nom affiché dans les réglages et les informations de l'appareil."),
                       isOn: $gestalt.changesName)
             if gestalt.changesName {
-                TextField("Nom du modèle", text: $gestalt.modelName)
+                TextField(T("Nom du modèle"), text: $gestalt.modelName)
             }
         }
     }
@@ -239,21 +239,21 @@ struct GestaltPresetsView: View {
 
     private var regionSection: some View {
         Section {
-            Picker("Région", selection: $gestalt.regionID) {
+            Picker(T("Région"), selection: $gestalt.regionID) {
                 ForEach(RegionPreset.all.map {
-                    NamedOption(id: $0.id, title: $0.id == "keep" ? "Conserver" : "\($0.title) — \($0.code) (\($0.info))")
+                    NamedOption(id: $0.id, title: $0.id == "keep" ? T("Conserver") : "\($0.title) — \($0.code) (\($0.info))")
                 }) { option in
                     Text(option.title).tag(option.id)
                 }
             }
-            Picker("Région de vente", selection: $gestalt.regionCodeID) {
+            Picker(T("Région de vente"), selection: $gestalt.regionCodeID) {
                 ForEach(RegionPreset.all.map {
-                    NamedOption(id: $0.id, title: $0.id == "keep" ? "Conserver" : "\($0.title) — \($0.info)")
+                    NamedOption(id: $0.id, title: $0.id == "keep" ? T("Conserver") : "\($0.title) — \($0.info)")
                 }) { option in
                     Text(option.title).tag(option.id)
                 }
             }
-            Picker("Numéro de modèle", selection: $gestalt.modelID) {
+            Picker(T("Numéro de modèle"), selection: $gestalt.modelID) {
                 ForEach(ModelPreset.all.map { NamedOption(id: $0.id, title: $0.title) }) { option in
                     Text(option.title).tag(option.id)
                 }
@@ -262,13 +262,13 @@ struct GestaltPresetsView: View {
                 Button {
                     Task { await gestalt.restoreCapability(ModelPreset.restoration) }
                 } label: {
-                    Label("Restaurer le numéro de modèle", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer le numéro de modèle"), systemImage: "arrow.uturn.backward")
                 }
             }
         } header: {
-            Text("Région et numéro de modèle")
+            Text(T("Région et numéro de modèle"))
         } footer: {
-            Text("La région modifie regionCode, regionInfo et l'ancien champ région. Le numéro de modèle modifie ModelNumber.")
+            Text(T("La région modifie regionCode, regionInfo et l'ancien champ région. Le numéro de modèle modifie ModelNumber."))
         }
     }
 
@@ -282,7 +282,7 @@ struct GestaltPresetsView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Picker("Options de cache",
+            Picker(T("Options de cache"),
                    selection: Binding(get: { gestalt.cacheOptionChoice }, set: { gestalt.stageCacheOption($0) })) {
                 ForEach(CacheOptionChoice.allCases) { choice in
                     Text(choice.title).tag(choice)
@@ -293,13 +293,13 @@ struct GestaltPresetsView: View {
                 Button {
                     Task { await gestalt.restoreCacheOption() }
                 } label: {
-                    Label("Restaurer les options d'origine", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer les options d'origine"), systemImage: "arrow.uturn.backward")
                 }
             }
         } header: {
-            Text("Réseau et cache")
+            Text(T("Réseau et cache"))
         } footer: {
-            Text("Green-tea, not-green-tea et WAPI sont stockés dans CacheData, à des décalages propres à la disposition du cache de l'appareil. Les autres octets du cache ne sont pas modifiés.")
+            Text(T("Green-tea, not-green-tea et WAPI sont stockés dans CacheData, à des décalages propres à la disposition du cache de l'appareil. Les autres octets du cache ne sont pas modifiés."))
         }
     }
 
@@ -308,12 +308,12 @@ struct GestaltPresetsView: View {
     private var applySection: some View {
         Section {
             if gestalt.changeCount == 0 {
-                Text("Aucune modification en attente. Choisissez un préréglage, une région ou éditez un champ dans MG Control.")
+                Text(T("Aucune modification en attente. Choisissez un préréglage, une région ou éditez un champ dans MG Control."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Une sauvegarde complète est créée avant l'écriture. Le plist est relu et comparé après écriture ; en cas d'échec, l'ancien fichier est restauré.")
+                Text(T("Une sauvegarde complète est créée avant l'écriture. Le plist est relu et comparé après écriture ; en cas d'échec, l'ancien fichier est restauré."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -321,7 +321,7 @@ struct GestaltPresetsView: View {
                     KixouHaptics.tap()
                     Task { await gestalt.apply() }
                 } label: {
-                    Label(gestalt.sourceIsDevice ? "Appliquer sur l'appareil" : "Enregistrer le fichier local",
+                    Label(gestalt.sourceIsDevice ? T("Appliquer sur l'appareil") : T("Enregistrer le fichier local"),
                           systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
@@ -331,19 +331,19 @@ struct GestaltPresetsView: View {
                 Button(role: .destructive) {
                     showClearConfirm = true
                 } label: {
-                    Label("Annuler les modifications", systemImage: "arrow.uturn.backward")
+                    Label(T("Annuler les modifications"), systemImage: "arrow.uturn.backward")
                 }
             }
             if gestalt.needsRespring {
-                KITNotice(text: "Un respring ou un redémarrage est nécessaire pour voir les changements.", tone: .orange)
+                KITNotice(text: T("Un respring ou un redémarrage est nécessaire pour voir les changements."), tone: .orange)
             }
             Button {
                 showRespring = true
             } label: {
-                Label(gestalt.needsRespring ? "Respring maintenant" : "Respring (NeoSpring)", systemImage: "arrow.clockwise")
+                Label(gestalt.needsRespring ? T("Respring maintenant") : T("Respring (NeoSpring)"), systemImage: "arrow.clockwise")
             }
         } header: {
-            Text(gestalt.changeCount > 0 ? "Appliquer (\(gestalt.changeCount) modif.)" : "Appliquer")
+            Text(gestalt.changeCount > 0 ? T("Appliquer (%@ modif.)", String(describing: gestalt.changeCount)) : T("Appliquer"))
         }
     }
 }

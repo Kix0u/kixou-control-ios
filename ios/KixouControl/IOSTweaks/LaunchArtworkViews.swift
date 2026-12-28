@@ -98,7 +98,7 @@ final class LaunchArtworkModel: ObservableObject {
         defer { busy = false }
         do {
             guard let data = try await item.loadTransferable(type: Data.self), data.count <= LaunchArtworkImages.maximumPhoto else {
-                throw CustomizationFailure("Cette image est inutilisable. Choisissez une autre image.")
+                throw CustomizationFailure(T("Cette image est inutilisable. Choisissez une autre image."))
             }
             let width = state.width
             let height = state.height
@@ -129,7 +129,7 @@ final class LaunchArtworkModel: ObservableObject {
                 authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
             }
             guard authorization == .authorized || authorization == .limited else {
-                throw CustomizationFailure("Autorisez KixouControl à ajouter des photos dans Réglages, puis réessayez.")
+                throw CustomizationFailure(T("Autorisez KixouControl à ajouter des photos dans Réglages, puis réessayez."))
             }
             try await PHPhotoLibrary.shared().performChanges {
                 let request = PHAssetCreationRequest.forAsset()
@@ -137,7 +137,7 @@ final class LaunchArtworkModel: ObservableObject {
                 options.originalFilename = "\(app.id.prefix(120))-launch.png"
                 request.addResource(with: .photo, data: png, options: options)
             }
-            message = "L'image de lancement a été enregistrée dans Photos."
+            message = T("L'image de lancement a été enregistrée dans Photos.")
         } catch {
             message = error.localizedDescription
         }
@@ -152,7 +152,7 @@ final class LaunchArtworkModel: ObservableObject {
             self.draft = nil
             state = try await store.state(app)
             preview = state?.preview
-            message = "Image de lancement enregistrée. Fermez puis rouvrez l'app pour la voir."
+            message = T("Image de lancement enregistrée. Fermez puis rouvrez l'app pour la voir.")
         } catch {
             message = error.localizedDescription
         }
@@ -167,7 +167,7 @@ final class LaunchArtworkModel: ObservableObject {
             draft = nil
             state = try await store.state(app)
             preview = state?.preview
-            message = "Image d'origine restaurée. Les images de lancement régénérées par iOS n'ont pas été modifiées."
+            message = T("Image d'origine restaurée. Les images de lancement régénérées par iOS n'ont pas été modifiées.")
         } catch {
             message = error.localizedDescription
         }
@@ -188,7 +188,7 @@ struct LaunchArtworkView: View {
     var body: some View {
         List {
             Section {
-                Text("Remplace l'image affichée brièvement au lancement d'une app (SplashBoard). Choisissez une photo : elle est recadrée aux dimensions de chaque image de lancement de l'app.")
+                Text(T("Remplace l'image affichée brièvement au lancement d'une app (SplashBoard). Choisissez une photo : elle est recadrée aux dimensions de chaque image de lancement de l'app."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -197,14 +197,14 @@ struct LaunchArtworkView: View {
                 Section {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Lecture des apps…")
+                        Text(T("Lecture des apps…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
                 }
             } else if filtered.isEmpty {
                 Section {
-                    EmptyStateRow(text: "Aucune image de lancement lisible. Ouvrez l'app une fois, fermez-la, puis relisez.")
+                    EmptyStateRow(text: T("Aucune image de lancement lisible. Ouvrez l'app une fois, fermez-la, puis relisez."))
                 }
             } else {
                 Section("Applications (\(filtered.count))") {
@@ -218,21 +218,21 @@ struct LaunchArtworkView: View {
                 }
             }
             Section {
-                Text("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées.")
+                Text(T("Seules les apps dont les images de lancement sont lisibles apparaissent. iOS peut régénérer ces images. Les originaux sont sauvegardés à côté des fichiers (.bak) et seules les images modifiées par KixouControl sont restaurées."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .searchable(text: $search, prompt: "Rechercher une app")
-        .navigationTitle("Images de lancement")
+        .searchable(text: $search, prompt: Text(T("Rechercher une app")))
+        .navigationTitle(T("Images de lancement"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     catalog.refresh(force: true)
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(T("Relire"), systemImage: "arrow.clockwise")
                 }
                 .disabled(catalog.scanning)
             }
@@ -276,7 +276,7 @@ private struct LaunchArtworkEditorView: View {
                             Image(systemName: "photo")
                                 .font(.title2)
                                 .foregroundStyle(KixouTheme.secondary)
-                            Text("Aucun aperçu")
+                            Text(T("Aucun aperçu"))
                                 .font(.footnote)
                                 .foregroundStyle(KixouTheme.secondary)
                         }
@@ -287,27 +287,27 @@ private struct LaunchArtworkEditorView: View {
                 .frame(height: previewHeight + 16)
             } header: {
                 HStack(spacing: 6) {
-                    Text("Aperçu")
+                    Text(T("Aperçu"))
                     if model.draft != nil {
                         Spacer(minLength: 4)
-                        TechBadge(text: "NOUVELLE IMAGE", tone: .purple)
+                        TechBadge(text: T("NOUVELLE IMAGE"), tone: .purple)
                     }
                 }
             }
-            Section("Images de lancement") {
+            Section(T("Images de lancement")) {
                 KITInfoRow(label: "App", value: app.name)
-                KITInfoRow(label: "Identifiant", value: app.id)
+                KITInfoRow(label: T("Identifiant"), value: app.id)
                 KITInfoRow(label: "Images", value: model.state == nil ? "—" : "\(model.state?.count ?? 0)")
-                KITInfoRow(label: "Restauration", value: (model.state?.canRestore ?? false) ? "disponible" : "aucune image modifiée")
+                KITInfoRow(label: T("Restauration"), value: (model.state?.canRestore ?? false) ? T("disponible") : T("aucune image modifiée"))
                 if model.state?.count == 0 {
-                    KITNotice(text: "Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez.", tone: .yellow, icon: "info.circle.fill")
+                    KITNotice(text: T("Aucune image de lancement trouvée. Ouvrez l'app une fois, fermez-la, puis relisez."), tone: .yellow, icon: "info.circle.fill")
                 }
             }
             Section("Actions") {
                 if model.busy {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text("Traitement…")
+                        Text(T("Traitement…"))
                             .font(.subheadline)
                             .foregroundStyle(KixouTheme.secondary)
                     }
@@ -315,22 +315,22 @@ private struct LaunchArtworkEditorView: View {
                 Button {
                     showsPhotos = true
                 } label: {
-                    Label("Choisir une photo", systemImage: "photo.on.rectangle")
+                    Label(T("Choisir une photo"), systemImage: "photo.on.rectangle")
                 }
                 .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
                 Button {
                     Task { await model.saveCurrent(app) }
                 } label: {
-                    Label("Enregistrer dans Photos", systemImage: "square.and.arrow.down")
+                    Label(T("Enregistrer dans Photos"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(model.state == nil || (model.state?.count ?? 0) == 0 || model.busy)
                 if model.draft != nil {
-                    KITNotice(text: "Nouvelle image prête. Appliquez-la pour remplacer les images de lancement de l'app.", tone: .purple, icon: "photo.badge.checkmark")
+                    KITNotice(text: T("Nouvelle image prête. Appliquez-la pour remplacer les images de lancement de l'app."), tone: .purple, icon: "photo.badge.checkmark")
                     Button {
                         KixouHaptics.tap()
                         asksApply = true
                     } label: {
-                        Label("Appliquer l'image", systemImage: "checkmark.circle.fill")
+                        Label(T("Appliquer l'image"), systemImage: "checkmark.circle.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
@@ -346,18 +346,18 @@ private struct LaunchArtworkEditorView: View {
                 Button {
                     asksRestore = true
                 } label: {
-                    Label("Restaurer l'original", systemImage: "arrow.uturn.backward")
+                    Label(T("Restaurer l'original"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(model.state?.canRestore != true || model.busy)
                 Button {
                     Task { await model.load(app) }
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(T("Relire"), systemImage: "arrow.clockwise")
                 }
                 .disabled(model.busy)
             }
             Section {
-                Text("L'image est affichée brièvement pendant l'ouverture de l'app. Fermez l'app ciblée avant d'appliquer.")
+                Text(T("L'image est affichée brièvement pendant l'ouverture de l'app. Fermez l'app ciblée avant d'appliquer."))
                     .font(.footnote)
                     .foregroundStyle(KixouTheme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -371,18 +371,18 @@ private struct LaunchArtworkEditorView: View {
             selectedPhoto = nil
             Task { await model.choose(item) }
         }
-        .kitAlert("Images de lancement", message: $model.message)
-        .alert("Appliquer cette image ?", isPresented: $asksApply) {
-            Button("Annuler", role: .cancel) {}
-            Button("Appliquer") { Task { await model.apply(app) } }
+        .kitAlert(T("Images de lancement"), message: $model.message)
+        .alert(T("Appliquer cette image ?"), isPresented: $asksApply) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Appliquer")) { Task { await model.apply(app) } }
         } message: {
-            Text("L'image remplace toutes les images de lancement de \(app.name). Les originaux sont sauvegardés.")
+            Text(T("L'image remplace toutes les images de lancement de %@. Les originaux sont sauvegardés.", String(describing: app.name)))
         }
-        .alert("Restaurer l'original ?", isPresented: $asksRestore) {
-            Button("Annuler", role: .cancel) {}
-            Button("Restaurer") { Task { await model.restore(app) } }
+        .alert(T("Restaurer l'original ?"), isPresented: $asksRestore) {
+            Button(T("Annuler"), role: .cancel) {}
+            Button(T("Restaurer")) { Task { await model.restore(app) } }
         } message: {
-            Text("Seules les images de lancement modifiées par KixouControl seront restaurées.")
+            Text(T("Seules les images de lancement modifiées par KixouControl seront restaurées."))
         }
         .task { await model.load(app) }
     }

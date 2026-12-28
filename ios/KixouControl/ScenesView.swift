@@ -45,7 +45,7 @@ struct SceneChip: View {
             Button {
                 onEdit(scene)
             } label: {
-                Label("Modifier", systemImage: "slider.horizontal.3")
+                Label(T("Modifier"), systemImage: "slider.horizontal.3")
             }
             Button {
                 Task { await api.duplicateScene(scene) }
@@ -56,13 +56,13 @@ struct SceneChip: View {
                 Button {
                     move(from: index, by: -1)
                 } label: {
-                    Label("Déplacer à gauche", systemImage: "arrow.left")
+                    Label(T("Déplacer à gauche"), systemImage: "arrow.left")
                 }
                 .disabled(index == 0)
                 Button {
                     move(from: index, by: 1)
                 } label: {
-                    Label("Déplacer à droite", systemImage: "arrow.right")
+                    Label(T("Déplacer à droite"), systemImage: "arrow.right")
                 }
                 .disabled(index >= api.scenes.count - 1)
             }
@@ -70,7 +70,7 @@ struct SceneChip: View {
                 Button(role: .destructive) {
                     onDelete(scene)
                 } label: {
-                    Label("Supprimer", systemImage: "trash")
+                    Label(T("Supprimer"), systemImage: "trash")
                 }
             }
         }
@@ -120,11 +120,11 @@ struct SceneEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Identité") {
-                    TextField("Nom de la scène", text: $name)
+                Section(T("Identité")) {
+                    TextField(T("Nom de la scène"), text: $name)
                         .textInputAutocapitalization(.words)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Icône")
+                        Text(T("Icône"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
@@ -148,7 +148,7 @@ struct SceneEditorView: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Couleur")
+                        Text(T("Couleur"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         HStack(spacing: 10) {
@@ -175,10 +175,10 @@ struct SceneEditorView: View {
                     }
                 }
 
-                Section("Profil") {
-                    Picker("Profil de puissance", selection: $actions.profile) {
-                        Text("Ne pas toucher").tag(String?.none)
-                        Text("SUPRÊME").tag(String?.some("SUPREME_ECO"))
+                Section(T("Profil")) {
+                    Picker(T("Profil de puissance"), selection: $actions.profile) {
+                        Text(T("Ne pas toucher")).tag(String?.none)
+                        Text(T("SUPRÊME")).tag(String?.some("SUPREME_ECO"))
                         Text("ULTRA-ECO").tag(String?.some("ULTRA_ECO"))
                         Text("LIGHT-ECO").tag(String?.some("LIGHT_ECO"))
                         Text("STOCK").tag(String?.some("STOCK_GAMING"))
@@ -186,17 +186,17 @@ struct SceneEditorView: View {
                 }
 
                 Section {
-                    triState("Mode nuit", value: $actions.nightMode)
+                    triState(T("Mode nuit"), value: $actions.nightMode)
                 } header: {
-                    Text("Action mode nuit")
+                    Text(T("Action mode nuit"))
                 } footer: {
-                    Text("S'applique au lancement de la scène. Pour régler le mode nuit ou son horaire quotidien : Outils PC › Mode nuit.")
+                    Text(T("S'applique au lancement de la scène. Pour régler le mode nuit ou son horaire quotidien : Outils PC › Mode nuit."))
                 }
 
-                Section("Écran et son") {
-                    triState("Écran allumé", value: $actions.screenOn)
+                Section(T("Écran et son")) {
+                    triState(T("Écran allumé"), value: $actions.screenOn)
                     if actions.brightness != nil {
-                        SliderRow(title: "Luminosité",
+                        SliderRow(title: T("Luminosité"),
                                   valueLabel: "\(actions.brightness ?? 0) %",
                                   value: Binding(
                                     get: { Double(actions.brightness ?? 50) },
@@ -204,10 +204,10 @@ struct SceneEditorView: View {
                                   ),
                                   range: 0...100, step: 5)
                     } else {
-                        addButton("Définir la luminosité") { actions.brightness = 60 }
+                        addButton(T("Définir la luminosité")) { actions.brightness = 60 }
                     }
                     if actions.volume != nil {
-                        SliderRow(title: "Volume",
+                        SliderRow(title: T("Volume"),
                                   valueLabel: "\(actions.volume ?? 0) %",
                                   value: Binding(
                                     get: { Double(actions.volume ?? 50) },
@@ -215,41 +215,41 @@ struct SceneEditorView: View {
                                   ),
                                   range: 0...100, step: 5)
                     } else {
-                        addButton("Définir le volume") { actions.volume = 50 }
+                        addButton(T("Définir le volume")) { actions.volume = 50 }
                     }
-                    triState("Couper le son", value: $actions.audioMute)
+                    triState(T("Couper le son"), value: $actions.audioMute)
                 }
 
-                Section("Périphériques") {
-                    triState("RGB éteint", value: $actions.rgbBlackout)
-                    triState("LED châssis éteinte", value: $actions.chassisLedOff)
-                    triState("Bouton power verrouillé", value: $actions.powerButtonLock)
-                    triState("Bluetooth coupé", value: $actions.bluetoothOff)
-                    triState("Webcam coupée", value: $actions.webcamOff)
+                Section(T("Périphériques")) {
+                    triState(T("RGB éteint"), value: $actions.rgbBlackout)
+                    triState(T("LED châssis éteinte"), value: $actions.chassisLedOff)
+                    triState(T("Bouton power verrouillé"), value: $actions.powerButtonLock)
+                    triState(T("Bluetooth coupé"), value: $actions.bluetoothOff)
+                    triState(T("Webcam coupée"), value: $actions.webcamOff)
                 }
 
-                Section("Réseau (QoS)") {
-                    Picker("Plafond de débit", selection: $actions.qosCap) {
-                        Text("Ne pas toucher").tag(String?.none)
-                        Text("Sans plafond").tag(String?.some("uncapped"))
+                Section(T("Réseau (QoS)")) {
+                    Picker(T("Plafond de débit"), selection: $actions.qosCap) {
+                        Text(T("Ne pas toucher")).tag(String?.none)
+                        Text(T("Sans plafond")).tag(String?.some("uncapped"))
                         Text("10 Mbps").tag(String?.some("10mbps"))
                         Text("5 Mbps").tag(String?.some("5mbps"))
                         Text("1 Mbps").tag(String?.some("1mbps"))
                         Text("100 kbps").tag(String?.some("100kbps"))
                     }
-                    triState("Priorité QoS", value: $actions.qosVip)
-                    triState("Suspendre les MAJ Windows", value: $actions.pauseUpdates)
+                    triState(T("Priorité QoS"), value: $actions.qosVip)
+                    triState(T("Suspendre les MAJ Windows"), value: $actions.pauseUpdates)
                 }
             }
             .tint(KixouTheme.accent)
-            .navigationTitle(existing == nil ? "Nouvelle scène" : "Modifier la scène")
+            .navigationTitle(existing == nil ? T("Nouvelle scène") : T("Modifier la scène"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(T("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "…" : "Enregistrer") { save() }
+                    Button(saving ? "…" : T("Enregistrer")) { save() }
                         .disabled(saving || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -295,9 +295,9 @@ struct SceneEditorView: View {
                 .font(.body)
             Spacer()
             Picker(title, selection: value) {
-                Text("Ignorer").tag(Bool?.none)
-                Text("Oui").tag(Bool?.some(true))
-                Text("Non").tag(Bool?.some(false))
+                Text(T("Ignorer")).tag(Bool?.none)
+                Text(T("Oui")).tag(Bool?.some(true))
+                Text(T("Non")).tag(Bool?.some(false))
             }
             .pickerStyle(.segmented)
             .frame(width: 190)

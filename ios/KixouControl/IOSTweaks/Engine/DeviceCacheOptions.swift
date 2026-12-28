@@ -7,9 +7,9 @@ enum CacheOptionChoice: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .keep: "Conserver"
-        case .enable: "Activer"
-        case .restoreOriginal: "Désactiver (original)"
+        case .keep: T("Conserver")
+        case .enable: T("Activer")
+        case .restoreOriginal: T("Désactiver (original)")
         }
     }
 }
@@ -139,9 +139,9 @@ enum WAPIChoice: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .keep: "Conserver"
-        case .disable: "Désactiver WAPI"
-        case .restoreOriginal: "Restaurer l'original"
+        case .keep: T("Conserver")
+        case .disable: T("Désactiver WAPI")
+        case .restoreOriginal: T("Restaurer l'original")
         }
     }
 }

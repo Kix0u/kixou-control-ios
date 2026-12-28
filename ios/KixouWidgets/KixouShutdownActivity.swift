@@ -14,7 +14,7 @@ struct KixouShutdownActivity: Widget {
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("Arrêt", systemImage: "power")
+                    Label(T("Arrêt"), systemImage: "power")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(KixouWidgetTint.orange)
                 }
@@ -27,13 +27,13 @@ struct KixouShutdownActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
                         if let error = state.cancelError {
-                            Text("Annulation impossible : \(error)")
+                            Text(T("Annulation impossible : %@", String(describing: error)))
                                 .font(.system(size: 11, weight: .medium, design: .rounded))
                                 .foregroundStyle(KixouWidgetTint.red)
                                 .multilineTextAlignment(.center)
                                 .lineLimit(2)
                         } else {
-                            Text("Le PC va s'éteindre à \(shutdownClock(state.deadline)).")
+                            Text(T("Le PC va s'éteindre à %@.", String(describing: shutdownClock(state.deadline))))
                                 .font(.system(size: 11, weight: .medium, design: .rounded))
                                 .foregroundStyle(.secondary)
                         }
@@ -64,8 +64,8 @@ struct KixouShutdownActivity: Widget {
 /// Exécuté par le bouton « Annuler » de la Live Activity : annule l'arrêt
 /// côté PC puis referme l'activité. En cas d'échec, l'îlot affiche l'erreur.
 struct KixouShutdownCancelIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "Annuler l'arrêt"
-    static var description = IntentDescription("Annule l'arrêt programmé du PC depuis la Dynamic Island.")
+    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Annuler l'arrêt")) }
+    static var description = IntentDescription(LocalizedStringKey(T("Annule l'arrêt programmé du PC depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         do {
@@ -104,12 +104,12 @@ private struct ShutdownLockScreenCard: View {
                     .font(.system(size: 24, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(KixouWidgetTint.orange)
                 if let error = state.cancelError {
-                    Text("Annulation impossible : \(error)")
+                    Text(T("Annulation impossible : %@", String(describing: error)))
                         .font(.caption2)
                         .foregroundStyle(KixouWidgetTint.red)
                         .lineLimit(2)
                 } else {
-                    Text("Extinction à \(shutdownClock(state.deadline))")
+                    Text(T("Extinction à %@", String(describing: shutdownClock(state.deadline))))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -131,7 +131,7 @@ private struct ShutdownLockScreenCard: View {
 private struct ShutdownCancelButton: View {
     var body: some View {
         Button(intent: KixouShutdownCancelIntent()) {
-            Label("Annuler", systemImage: "xmark")
+            Label(T("Annuler"), systemImage: "xmark")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(.black.opacity(0.85))
                 .lineLimit(1)
@@ -140,7 +140,7 @@ private struct ShutdownCancelButton: View {
                 .background(Capsule().fill(KixouWidgetTint.orange))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Annuler l'arrêt programmé")
+        .accessibilityLabel(T("Annuler l'arrêt programmé"))
     }
 }
 
