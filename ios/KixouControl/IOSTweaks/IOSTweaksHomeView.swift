@@ -9,6 +9,8 @@ enum TweakRoute: Hashable {
     case poster, videos, launchImages, appAudio, dialer, config, files, intelligence
     // WorkSlop
     case apply, group(String), icons, airFlit, guide, about
+    // GestaltMoon
+    case hiddenPrefs, hiddenTool(String), badges, resolution, restrictions, callTones, xGlass
 }
 
 /// Hub fusionné « Tweaks » en liste native : appareil et accès (pairing,
@@ -55,6 +57,7 @@ struct IOSTweaksHomeView: View {
             deviceAccessSection
             mobileGestaltSection
             themingSection
+            gestaltMoonSection
             applySection
             tweaksSection
             containersSection
@@ -175,6 +178,19 @@ struct IOSTweaksHomeView: View {
         case .airFlit: WorkSlopAirFlitView()
         case .guide: WorkSlopSetupGuideView()
         case .about: WorkSlopAboutView()
+        // GestaltMoon
+        case .hiddenPrefs: HiddenPrefsHomeView()
+        case .hiddenTool(let raw):
+            if let tool = HiddenPrefsTool(rawValue: raw) {
+                SpringBoardTweaksView(tool: tool)
+            } else {
+                EmptyStateRow(text: "Outil inconnu.")
+            }
+        case .badges: BadgesView()
+        case .resolution: ResolutionView()
+        case .restrictions: ProfileTweaksView()
+        case .callTones: CallTonesView()
+        case .xGlass: XGlassView()
         }
     }
 
@@ -376,6 +392,43 @@ struct IOSTweaksHomeView: View {
                 KixouLinkRow(title: "Respring",
                              subtitle: "Redémarrez SpringBoard (NeoSpring) pour voir les changements.",
                              icon: "arrow.clockwise", tone: .orange)
+            }
+        }
+    }
+
+    // MARK: - GestaltMoon
+
+    private var gestaltMoonSection: some View {
+        Section("GestaltMoon") {
+            NavigationLink(value: TweakRoute.hiddenPrefs) {
+                KixouLinkRow(title: "Préférences cachées",
+                             subtitle: "SpringBoard, appareil photo, expérimental, Liquid Glass, mises à jour logicielles.",
+                             icon: "eye.slash", tone: .purple)
+            }
+            NavigationLink(value: TweakRoute.badges) {
+                KixouLinkRow(title: "Pastilles d'app",
+                             subtitle: "Définit ou efface la pastille de chaque app (base FrontBoard).",
+                             icon: "app.badge.fill", tone: .red)
+            }
+            NavigationLink(value: TweakRoute.resolution) {
+                KixouLinkRow(title: "Résolution d'écran",
+                             subtitle: "Préréglages Displays.json ou largeur × hauteur personnalisée.",
+                             icon: "rectangle.and.arrow.up.right.and.arrow.down.left", tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.restrictions) {
+                KixouLinkRow(title: "Restrictions et supervision",
+                             subtitle: "Interrupteurs allow* des profils de configuration (UserSettings, supervision).",
+                             icon: "lock.doc", tone: .orange)
+            }
+            NavigationLink(value: TweakRoute.callTones) {
+                KixouLinkRow(title: "Tonalités d'appel",
+                             subtitle: "Silencie les tonalités d'enregistrement d'appel, sauvegarde, verrouille.",
+                             icon: "phone.badge.waveform", tone: .green)
+            }
+            NavigationLink(value: TweakRoute.xGlass) {
+                KixouLinkRow(title: "Liquid Glass de X",
+                             subtitle: "Active le redesign Liquid Glass de X (Twitter), sans injection.",
+                             icon: "bird", tone: .cyan)
             }
         }
     }

@@ -295,8 +295,10 @@ l'écran d'accueil.
 Le module **Tweaks iOS** vit uniquement dans l'app iOS native (dossier
 `ios/KixouControl/IOSTweaks/`, onglet **Tweaks** ou annuaire Autre). Depuis la
 version **4.1**, l'onglet Tweaks est le hub unique qui fusionne WorkSlop,
-Erosion et GestaltX. Le dashboard web et le backend Python n'exposent plus aucun tweak
-Windows.
+Erosion et GestaltX ; depuis le build 60, il porte aussi **GestaltMoon**
+(préférences cachées, pastilles d'app, résolution d'écran, restrictions et
+supervision, tonalités d'appel, Liquid Glass de X). Le dashboard web et le
+backend Python n'exposent plus aucun tweak Windows.
 
 - **MobileGestalt** : lecture du cache système via `worse_query` et l'App Group
   signé, préréglages Affichage (Dynamic Island, Always-On, HDR, PWM, Liquid
@@ -343,13 +345,20 @@ Windows.
   Siri).
 - **Journal et respring** : journal MobileGestalt et journal général
   (`worse_query`, modules), respring NeoSpring.
+- **GestaltMoon** (build 60) : préférences cachées SpringBoard / Appareil
+  photo / Expérimental / Liquid Glass / Mises à jour logicielles, pastilles
+  d'app (FrontBoard SQLite), résolution d'écran (`Displays.json` + valeur
+  personnalisée), restrictions et supervision (`UserSettings.plist`,
+  `CloudConfigurationDetails.plist`), tonalités d'appel silencieuses
+  (AirBeep) avec verrouillage, et Liquid Glass de X (Twitter) sans injection.
 
 Compatibilité : `worse_query` fonctionne sur iOS 27.0 à 27.2.x et 27.3 bêta 1
 (build `24C5037i`) ; iOS 26 garde un support partiel (wallpapers, Dialer,
-configuration, fichiers). Le moteur est repris de **GestaltX** (huamidev) et
-**Erosion** (lunginspector), sous licence GNU GPL v3 ; les notices et textes de
-licence sont dans `ios/KixouControl/IOSTweaks/ThirdPartyNotices.txt` et
-`ios/KixouControl/IOSTweaks/Licenses/`.
+configuration, fichiers). Le moteur est repris de **GestaltX** (huamidev),
+**Erosion** (lunginspector) et **GestaltMoon** (eliyaabouei-cloud, avec les
+tonalités AirBeep de LinkPass888), sous licence GNU GPL v3 ; les notices et
+textes de licence sont dans `ios/KixouControl/IOSTweaks/ThirdPartyNotices.txt`
+et `ios/KixouControl/IOSTweaks/Licenses/`.
 
 ---
 

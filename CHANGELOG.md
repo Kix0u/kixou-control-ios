@@ -4,6 +4,58 @@ Toutes les évolutions notables du Control Center. Format inspiré de
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; le projet n'a pas
 encore de version numérotée, les sections sont datées.
 
+## 2026-12-28
+
+### Fusion de GestaltMoon dans Tweaks iOS (4.4, build 60)
+
+- **Nouvelle section « GestaltMoon »** dans le hub Tweaks
+  (`IOSTweaks/IOSTweaksHomeView.swift` : routes `hiddenPrefs`, `hiddenTool`,
+  `badges`, `resolution`, `restrictions`, `callTones`, `xGlass`) qui porte les
+  fonctions de l'app GestaltMoon (eliyaabouei-cloud, GPL-3.0) sur l'accès
+  `worse_query` de Kixou, avec ses libellés français (`GestaltMoonStrings.fr`,
+  helper `GMText`) et des sauvegardes dans
+  `Application Support/KixouTweaks/GestaltMoon/` :
+  - **Préférences cachées** (`HiddenPrefsHomeView`, `SpringBoardTweaksView`,
+    `SpringBoardModel`, `PlistStore`, `SpringBoardCatalog`,
+    `SpringBoardProfiles`, `SoftwareUpdateCatalog`) : cinq outils (Réglages
+    système, Appareil photo, Expérimental, Liquid Glass, Mises à jour
+    logicielles) avec interrupteurs, curseurs, champs texte et tri-état,
+    instantané par clé avant écriture, restauration, relecture, diagnostics et
+    option « Réappliquer les réglages » (`kixou_gm_reassert_writes`) qui
+    réécrit plusieurs fois et signale si iOS remet les anciennes valeurs.
+  - **Pastilles d'app** (`BadgesView`, `BadgeStore`, `BadgeModel`) : lit et
+    écrit `SBApplicationBadgeKey` dans `FrontBoard/applicationState.db`
+    (SQLite) — définir ou vider la pastille par app, tout effacer, sauvegarde
+    de la base avant écriture, respring proposé.
+  - **Résolution d'écran** (`ResolutionView`, `ResolutionStore`) : préréglages
+    `Resources/Displays.json` (26 résolutions) ou valeur personnalisée,
+    écriture vérifiée de `canvas_width` / `canvas_height` dans
+    `com.apple.iokit.IOMobileGraphicsFamily.plist`, sauvegarde de l'original,
+    restauration et retour à la résolution native.
+  - **Restrictions et supervision** (`ProfileTweaksView`, `ProfileStore`,
+    `GMProfileModel`) : interrupteurs booléens `restrictedBool` de
+    `UserSettings.plist` et drapeaux de `CloudConfigurationDetails.plist`,
+    sauvegarde et restauration des originaux.
+  - **Tonalités d'appel** (`CallTonesView`, `ToneStore`, `ToneModel`) : remplace
+    les tonalités d'avertissement d'enregistrement d'appel par les silences
+    `Resources/SilentTones/` (AirBeep), sauvegarde, restauration et
+    verrouillage par drapeau immuable.
+  - **Liquid Glass de X** (`XGlassView`, `GlassStore`, `TwitterGlass`) : active
+    ou coupe le redesign Liquid Glass de X (Twitter) par l'archive
+    `TFSFeatureSwitches` et le drapeau `T1LiquidGlassRedesignPersistedGate` du
+    conteneur de l'app, avec vérification et retour arrière automatique,
+    aucune injection ni re-signature.
+  - Non repris : barre d'état, icônes CarPlay, préréglages de l'écran
+    d'accueil, nettoyeur, actions système (déjà couverts ou dépendants de
+    modules absents).
+- **Licences et notices** : `ThirdPartyNotices.txt` (section GestaltMoon,
+  tonalités AirBeep) et `Licenses/GestaltMoon-GPL-3.0.txt`.
+- **Non vérifié sur iPhone** (la CI ne fait que compiler) : écriture réelle
+  des plists système, lecture/écriture SQLite des pastilles, changement de
+  résolution, silenciation / verrouillage des tonalités, interrupteur X et
+  comportement après respring ou redémarrage.
+- **Version** : app + widget + Live Activity **4.4** (build 60).
+
 ## 2026-12-22
 
 ### Bandeau « PC injoignable » : délai de réapparition réglable et option pour le désactiver (4.4, build 59)

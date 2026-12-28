@@ -55,6 +55,29 @@ file. Full license texts are in the Licenses folder.
 4. ZIPFoundation — Copyright (c) 2017-2025 Thomas Zoechling
    https://github.com/weichsel/ZIPFoundation — MIT (already used by WorkSlop).
 
+5. GestaltMoon — Copyright (C) 2026 eliyaabouei-cloud (XS Max Hype)
+   https://github.com/eliyaabouei-cloud/GestaltMoon — GNU GPL v3
+   Files reused or adapted (IOSTweaks/GestaltMoon/):
+   - PlistStore.swift, SpringBoardCatalog.swift (SpringBoard.swift),
+     SpringBoardProfiles.swift, SoftwareUpdateCatalog.swift,
+     SpringBoardModel.swift, SpringBoardTweaksView.swift (preference
+     switches, restored from the upstream engine commit c70c14b)
+   - BadgeStore.swift, BadgesView.swift (FrontBoard badge editing)
+   - ResolutionStore.swift, ResolutionView.swift, Resources/Displays.json
+   - ProfileStore.swift, ProfileTweaksView.swift (configuration profiles)
+   - ToneStore.swift, CallTonesView.swift, Resources/SilentTones/ — approach
+     and silent tone assets from LinkPass888/AirBeep (GPL-3.0), which credits
+     YiHoooong/AirliftSilence
+   - TwitterGlass.swift (Glass/TwitterGlass.swift), GlassStore.swift, XGlassView.swift
+   - GestaltMoonStrings.swift (French strings from fr.lproj/Localizable.strings)
+   - GestaltMoonSupport.swift (Hotd0g shim on top of worse_query, GMApps, GMText)
+   Adapted for KixouControl: access through KITAccess/worse_query instead of
+   hotd0g's carrier/siriactionsd transport, backups under
+   Application Support/KixouTweaks/GestaltMoon, app names from the
+   LaunchServices inventory (GXCustomizationAccess), native Aurora list
+   screens, status bar / CarPlay / Home presets / cleaner / system actions not
+   included. Full license text: Licenses/GestaltMoon-GPL-3.0.txt
+
 Changes made for KixouControl:
 - French messages and labels, Aurora UI built with the existing Kixou Theme.
 - App Group default changed to group.com.kixou.control.
@@ -72,4 +95,5 @@ Changes made for KixouControl:
   console / notification-sound capture are not included.
 
 This module is distributed under the GNU GPL v3. See the repository's GNU GPL
-v3 license text in Licenses/GestaltX-GPL-3.0.txt and Erosion-GPL-3.0.txt.
+v3 license text in Licenses/GestaltX-GPL-3.0.txt, Erosion-GPL-3.0.txt,
+Pocket-Poster-GPL-3.0.txt and GestaltMoon-GPL-3.0.txt.

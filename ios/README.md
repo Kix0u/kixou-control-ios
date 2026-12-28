@@ -8,7 +8,7 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 59).
+Version courante : **4.4** (build 60).
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
@@ -36,12 +36,14 @@ natives. `KixouRouter` garde l'onglet actif pour les raccourcis internes.
   limites matérielles (curseurs et interrupteurs natifs), trois graphes
   `Charts`, matrice silicon et protection thermique.
 - **Tweaks** (`IOSTweaksHomeView`) : module unique fusionnant **WorkSlop**,
-  **Erosion** et **GestaltX** en sections natives — Appareil & accès (pairing
-  `.plist`, tunnel VPN, rafraîchir, respring), MobileGestalt (Préréglages,
-  Modifications, MG Control, Sauvegardes, Journal), Thèmes & système
-  (PosterBoard, wallpapers vidéo, images de lancement, audio des apps, Dialer
-  Themer, configuration, fichiers système), Appliquer (tweaks préparés +
-  icônes), Tweaks iPhone (huit groupes WorkSlop), Conteneurs et Aide.
+  **Erosion**, **GestaltX** et **GestaltMoon** en sections natives — Appareil &
+  accès (pairing `.plist`, tunnel VPN, rafraîchir, respring), MobileGestalt
+  (Préréglages, Modifications, MG Control, Sauvegardes, Journal), Thèmes &
+  système (PosterBoard, wallpapers vidéo, images de lancement, audio des apps,
+  Dialer Themer, configuration, fichiers système), GestaltMoon (préférences
+  cachées, pastilles d'app, résolution d'écran, restrictions et supervision,
+  tonalités d'appel, Liquid Glass de X), Appliquer (tweaks préparés + icônes),
+  Tweaks iPhone (huit groupes WorkSlop), Conteneurs et Aide.
 - **Autre** (`AutreView`) : annuaire universel en sections avec recherche
   `.searchable` — toutes les catégories, tous les onglets et tous les écrans
   (Pilotage, Tweaks, Outils, Mesures & énergie, Système & application),
@@ -189,6 +191,54 @@ route `/api/tweaks*` n'existe plus.
   privé `com.apple.private.assets.accessible-asset-types` pour les trois types
   `UAF.FM.*` : inerte sur iOS stock, honoré seulement si la méthode de
   signature le conserve (TrollStore, jailbreak, profil qui l'accorde).
+- **GestaltMoon (build 60)** (`IOSTweaks/GestaltMoon/`) : fonctions de
+  l'app GestaltMoon (eliyaabouei-cloud, GPL-3.0) portées sur l'accès
+  `worse_query` de Kixou, avec libellés français d'origine
+  (`GestaltMoonStrings.fr`, helper `GMText`) et sauvegardes dans
+  `Application Support/KixouTweaks/GestaltMoon/` :
+  - **Préférences cachées** (`HiddenPrefsHomeView`, `SpringBoardTweaksView`,
+    `SpringBoardModel`, `PlistStore`, `SpringBoardCatalog`,
+    `SpringBoardProfiles`, `SoftwareUpdateCatalog`) : cinq outils — Réglages
+    système, Appareil photo, Expérimental (profils de diagnostic Apple),
+    Liquid Glass et Mises à jour logicielles (`com.apple.softwareupdateservicesd`) —
+    interrupteurs, curseurs, champs texte et tri-état ; instantané par clé
+    avant la première écriture, restauration, relecture, diagnostics, option
+    « Réappliquer les réglages » (`kixou_gm_reassert_writes`) qui réécrit
+    plusieurs fois et prévient si le système remet les anciennes valeurs.
+  - **Pastilles d'app** (`BadgesView`, `BadgeStore`, `BadgeModel`) : lecture et
+    écriture de `SBApplicationBadgeKey` dans
+    `FrontBoard/applicationState.db` (SQLite), recherche, définition ou
+    effacement par app, tout effacer, sauvegarde de la base avant écriture,
+    respring proposé.
+  - **Résolution d'écran** (`ResolutionView`, `ResolutionStore`) : préréglages
+    `Resources/Displays.json` (26 résolutions d'iPhone/iPad), valeur
+    personnalisée 320×480 à 4096×4096, écriture vérifiée de `canvas_width` /
+    `canvas_height` dans `com.apple.iokit.IOMobileGraphicsFamily.plist`,
+    sauvegarde de l'original (ou marqueur d'absence), restauration et retour à
+    la résolution native.
+  - **Restrictions et supervision** (`ProfileTweaksView`, `ProfileStore`,
+    `GMProfileModel`) : interrupteurs booléens `restrictedBool` de
+    `UserSettings.plist` et drapeaux de `CloudConfigurationDetails.plist` dans
+    le groupe système `configurationprofiles`, écriture limitée aux clés
+    modifiées, sauvegarde des originaux, restauration.
+  - **Tonalités d'appel** (`CallTonesView`, `ToneStore`, `ToneModel`) : remplace
+    `StartDisclosureWithTone.m4a`, `StartDisclosure.caf` et `StopDisclosure.caf`
+    (`CallServices/Greetings/default`) par les silences `Resources/SilentTones/`
+    (AirBeep), sauvegarde des originaux, restauration, verrouillage par
+    drapeau immuable (`chflags`).
+  - **Liquid Glass de X** (`XGlassView`, `GlassStore`, `TwitterGlass`) : active
+    ou coupe le redesign Liquid Glass de X (Twitter) en modifiant l'archive
+    `TFSFeatureSwitches` et le drapeau `T1LiquidGlassRedesignPersistedGate`
+    dans le conteneur de l'app (via `GXCustomizationAccess`, bail
+    `worse_query` tenu pendant l'opération), vérification après écriture et
+    retour arrière automatique, aucune injection ni re-signature.
+  - Non repris de GestaltMoon : barre d'état, icônes CarPlay, préréglages de
+    l'écran d'accueil, nettoyeur, actions système, notes Wallet / code / Dialer
+    (déjà couverts par AirFlit, PosterBoard, Dialer Themer et Erosion).
+  - **Non vérifié sur iPhone** (la CI ne fait que compiler) : écriture réelle
+    des plists, lecture/écriture SQLite des pastilles, changement de résolution,
+    tonalités, verrouillage, interrupteur X et effets après respring ou
+    redémarrage.
 - **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
   `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
   `GXEntitlementsReader`, `GXDeviceIdentity`, `GXCustomizationAccess`,
@@ -210,9 +260,11 @@ route `/api/tweaks*` n'existe plus.
   `IOSTweaksHomeView` sur chaque vue poussée par `navigationDestination` ; sans
   cela, ouvrir Préréglages ou un autre écran du menu arrêtait l'app
   (`EnvironmentObject.error()`, SIGTRAP).
-- **Licences** : code repris de GestaltX (huamidev), Erosion (lunginspector) et
-  Pocket Poster (leminlimez), GNU GPL v3, en-têtes SPDX conservés ; notices dans
-  `IOSTweaks/ThirdPartyNotices.txt` et textes dans `IOSTweaks/Licenses/`.
+- **Licences** : code repris de GestaltX (huamidev), Erosion (lunginspector),
+  Pocket Poster (leminlimez) et GestaltMoon (eliyaabouei-cloud, avec les
+  tonalités AirBeep de LinkPass888), GNU GPL v3, en-têtes SPDX conservés ;
+  notices dans `IOSTweaks/ThirdPartyNotices.txt` et textes dans
+  `IOSTweaks/Licenses/` (dont `GestaltMoon-GPL-3.0.txt`).
 - **Non inclus** : Appairage / console d'appareil et capture des sons de
   notification de GestaltX (tunnel LocalDevVPN), extension de partage. Depuis la
   4.1, ces écrans sont fusionnés avec WorkSlop dans le hub unique `Tweaks`
@@ -863,6 +915,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `IOSTweaks/ConfigTweaksView.swift`, `ConfigTweaksStore.swift` | Footnote écran verrouillé et supervision. |
 | `IOSTweaks/FileBrowserTweaksView.swift`, `FileBrowserSupport.swift` | Explorateur de fichiers, favoris, édition texte / plist, import / export. |
 | `IOSTweaks/IOSTweaksComponents.swift`, `IOSTweaksSupport.swift`, `NeoSpringView.swift` | Composants UI, journal, accès worse_query, ZIP, conteneurs, respring. |
+| `IOSTweaks/GestaltMoon/` | Fusion GestaltMoon : préférences cachées (SpringBoard, Appareil photo, Expérimental, Liquid Glass, Mises à jour logicielles), pastilles d'app (FrontBoard SQLite), résolution d'écran (Displays.json), restrictions / supervision (profils de configuration), tonalités d'appel (AirBeep), Liquid Glass de X ; `GestaltMoonStrings.swift` (français), `GestaltMoonSupport.swift` (Hotd0g sur worse_query), `Resources/Displays.json`, `Resources/SilentTones/`. |
 | `IOSTweaks/Engine/` | Moteur : worse_query, pathleak, helpers GestaltX / LaunchServices, LaunchArtwork, AppSound, ContainerOriginals, CustomizationSupport, GestaltDocument, Capabilities, bridging header, KITHelpers ; `Resources/VideoCAML` et licences. |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |
