@@ -1,4 +1,4 @@
-# Relance CI build 60 (runner xcode-27 indisponible, essai 2).
+# Relance CI build 60 (runner xcode-27 indisponible, essai 3).
 name: Build iOS IPA
 
 permissions:
