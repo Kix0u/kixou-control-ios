@@ -87,7 +87,7 @@ enum KixouControlClient {
 
 struct KixouLockControlIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Verrouille la session Windows du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows du PC.")))
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/system/lock")
@@ -97,7 +97,7 @@ struct KixouLockControlIntent: AppIntent {
 
 struct KixouNightModeControlIntent: SetValueIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le mode nuit du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC.")))
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("Activer")))
     var value: Bool
@@ -113,7 +113,7 @@ struct KixouNightModeControlIntent: SetValueIntent {
 
 struct KixouEcoControlIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Profil éco")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Applique le profil ULTRA_ECO au PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Applique le profil ULTRA_ECO au PC.")))
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/profile", body: ["profile": "ULTRA_ECO"])
@@ -136,7 +136,7 @@ struct KixouNightValueProvider: ControlValueProvider {
 
 struct KixouAudioControlIntent: SetValueIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Son du PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le son du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le son du PC.")))
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("Son activé")))
     var value: Bool
@@ -163,7 +163,7 @@ struct KixouAudioValueProvider: ControlValueProvider {
 
 struct KixouRgbControlIntent: SetValueIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("RGB du PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le RGB du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le RGB du PC.")))
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("RGB activé")))
     var value: Bool

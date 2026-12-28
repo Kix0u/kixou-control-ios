@@ -22,8 +22,11 @@ final class KixouLanguageStore: ObservableObject {
     }
 
     private init() {
-        let raw = KixouLanguageStore.storedValue()
-        language = KixouLanguage(rawValue: raw) ?? .fr
+        if let raw = KixouLanguageStore.storedValue(), let stored = KixouLanguage(rawValue: raw) {
+            language = stored
+        } else {
+            language = .fr
+        }
     }
 
     var isEnglish: Bool { language == .en }

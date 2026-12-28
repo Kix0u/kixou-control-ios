@@ -72,7 +72,7 @@ struct KixouIntentClient {
 
 struct PCStatusIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("État du PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Lit le processeur, les températures et la consommation du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Lit le processeur, les températures et la consommation du PC.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -104,7 +104,7 @@ struct PCStatusIntent: AppIntent {
 
 struct LockSessionIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Verrouille la session Windows du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows du PC.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -115,7 +115,7 @@ struct LockSessionIntent: AppIntent {
 
 struct ShutdownPCIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Éteindre le PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Éteint le PC après confirmation.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Éteint le PC après confirmation.")))
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -128,7 +128,7 @@ struct ShutdownPCIntent: AppIntent {
 
 struct NightModeIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le mode nuit du PC.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC.")))
     static var openAppWhenRun: Bool = false
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("Activer")), default: true)

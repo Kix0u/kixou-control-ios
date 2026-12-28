@@ -6,7 +6,7 @@ import WidgetKit
 
 struct KixouSceneIntent: AppIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Appliquer une scène")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Applique une scène Kixou en un geste.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Applique une scène Kixou en un geste.")))
     static var openAppWhenRun = false
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("Scène")))

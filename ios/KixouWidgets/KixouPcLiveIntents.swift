@@ -66,7 +66,7 @@ enum KixouPcIntentRunner {
 /// "Nuit": toggles the PC's night mode from the Dynamic Island.
 struct KixouPcNightModeIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Active ou coupe le mode nuit du PC depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.nightMode ?? false
@@ -81,7 +81,7 @@ struct KixouPcNightModeIntent: LiveActivityIntent {
 /// "Éco" / "Stock": switches the PC between an eco profile and STOCK_GAMING.
 struct KixouPcProfileToggleIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Profil éco")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Passe le PC en profil éco ou stock depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Passe le PC en profil éco ou stock depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.profile ?? ""
@@ -96,7 +96,7 @@ struct KixouPcProfileToggleIntent: LiveActivityIntent {
 /// "Son": mutes or unmutes the PC from the Dynamic Island.
 struct KixouPcAudioIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Son du PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Coupe ou rétablit le son du PC depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Coupe ou rétablit le son du PC depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.audioMuted ?? false
@@ -111,7 +111,7 @@ struct KixouPcAudioIntent: LiveActivityIntent {
 /// "Écran": turns the PC monitors off or back on from the Dynamic Island.
 struct KixouPcScreenIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Écran du PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Éteint ou rallume les écrans du PC depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Éteint ou rallume les écrans du PC depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         let current = Activity<KixouPcActivityAttributes>.activities.first?.content.state.screenOff ?? false
@@ -126,7 +126,7 @@ struct KixouPcScreenIntent: LiveActivityIntent {
 /// "Verrouiller": locks the Windows session from the Dynamic Island.
 struct KixouPcLockIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Verrouille la session Windows depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         await KixouPcIntentRunner.perform {
@@ -139,7 +139,7 @@ struct KixouPcLockIntent: LiveActivityIntent {
 /// "Réessayer": reads the PC again while the Dynamic Island shows it offline.
 struct KixouPcRefreshIntent: LiveActivityIntent {
     static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Réessayer")) }
-    static var description = IntentDescription(LocalizedStringKey(T("Relit l'état du PC depuis la Dynamic Island.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Relit l'état du PC depuis la Dynamic Island.")))
 
     func perform() async throws -> some IntentResult {
         if let fresh = await KixouPcIntentRunner.freshState() {

@@ -6,7 +6,7 @@ import AppIntents
 
 struct KixouWidgetConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "PC Control Center"
-    static var description = IntentDescription(LocalizedStringKey(T("Adresse et jeton du PC à surveiller. Laisse vide pour utiliser les réglages de l'app.")))
+    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Adresse et jeton du PC à surveiller. Laisse vide pour utiliser les réglages de l'app.")))
 
     @Parameter(title: LocalizedStringResource(stringLiteral: T("Adresse du PC")), description: LocalizedStringResource(stringLiteral: T("IP ou nom (vide = réglages de l'app)")))
     var host: String?
