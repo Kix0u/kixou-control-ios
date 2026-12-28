@@ -1,4 +1,4 @@
-# Relance CI build 62 (reste GestaltMoon, essai 1).
+# Relance CI build 63 (métadonnées Siri localisées).
 name: Build iOS IPA
 
 permissions:
@@ -187,9 +187,47 @@ jobs:
             "$APP/Frameworks/SideStoreApp.framework/Info.plist"
           rm -rf "$APP/Frameworks/SideStoreApp.framework/PlugIns"
           rm -rf "$APP/Frameworks/SideStoreApp.framework/_CodeSignature"
-          if [ -d "$APP/Frameworks/SideStoreApp.framework/Metadata.appintents" ]; then
-            rm -rf "$APP/Metadata.appintents"
-            cp -R "$APP/Frameworks/SideStoreApp.framework/Metadata.appintents" "$APP/Metadata.appintents"
+          # Kixou Control: keep the app's own App Intents metadata (Kixou + Side
+          # Installer intents, the 10 App Shortcuts and their localized
+          # strings/NLU models) and add built-in SideStore's actions to it.
+          # Replacing it wholesale dropped every Kixou/SideInstaller action and
+          # Siri phrase from the shipped app; Assistant actions are merged per
+          # dictionary key (the app's own InstallIPAIntent wins), the app's
+          # AppShortcutsProvider and its 10-shortcut cap stay as built.
+          SSMETA="$APP/Frameworks/SideStoreApp.framework/Metadata.appintents/extract.actionsdata"
+          if [ -f "$SSMETA" ]; then
+            test -f "$APP/Metadata.appintents/extract.actionsdata" || {
+              echo "::error::KixouControl.app has no Metadata.appintents/extract.actionsdata"; exit 1;
+            }
+            python3 - "$APP/Metadata.appintents/extract.actionsdata" "$SSMETA" <<'PY'
+          import json, sys
+          host_path, side_path = sys.argv[1], sys.argv[2]
+          with open(host_path, encoding='utf-8') as f:
+              host = json.load(f)
+          with open(side_path, encoding='utf-8') as f:
+              side = json.load(f)
+          if not host.get('actions'):
+              sys.exit('the app metadata has no actions: ' + host_path)
+          added = []
+          for key in ('actions', 'entities', 'queries'):
+              target = host.setdefault(key, {})
+              for name, value in (side.get(key) or {}).items():
+                  if name not in target:
+                      target[name] = value
+                      added.append(name)
+          for key in ('enums', 'assistantEntities', 'assistantIntents', 'assistantIntentNegativePhrases', 'negativePhrases'):
+              target = host.setdefault(key, [])
+              known = {entry.get('identifier') for entry in target if isinstance(entry, dict)}
+              for entry in side.get(key) or []:
+                  ident = entry.get('identifier') if isinstance(entry, dict) else None
+                  if ident not in known:
+                      target.append(entry)
+                      known.add(ident)
+                      added.append(str(ident))
+          with open(host_path, 'w', encoding='utf-8') as f:
+              json.dump(host, f, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+          print('[+] App Intents metadata merged; added from SideStore:', ', '.join(added))
+          PY
           fi
           if [ -f "$APP/Frameworks/SideStoreApp.framework/Intents.intentdefinition" ]; then
             cp "$APP/Frameworks/SideStoreApp.framework/Intents.intentdefinition" "$APP/"
@@ -277,6 +315,20 @@ jobs:
           grep "Payload/KixouControl.app/Frameworks/SideStoreApp.framework/SideStore" ipa-contents.txt \
             && echo "[+] Built-in SideStore embedded" \
             || { echo "::error::SideStoreApp missing from the IPA"; exit 1; }
+          # Localized Siri / Shortcuts / widget gallery strings and Siri phrases.
+          for f in \
+            Payload/KixouControl.app/en.lproj/Localizable.strings \
+            Payload/KixouControl.app/fr.lproj/Localizable.strings \
+            Payload/KixouControl.app/en.lproj/AppShortcuts.strings \
+            Payload/KixouControl.app/fr.lproj/AppShortcuts.strings \
+            Payload/KixouControl.app/PlugIns/KixouWidgets.appex/en.lproj/Localizable.strings \
+            Payload/KixouControl.app/PlugIns/KixouWidgets.appex/fr.lproj/Localizable.strings \
+            Payload/KixouControl.app/Metadata.appintents/extract.actionsdata \
+            Payload/KixouControl.app/PlugIns/KixouWidgets.appex/Metadata.appintents/extract.actionsdata; do
+            grep -F "$f" ipa-contents.txt >/dev/null \
+              && echo "[+] $f" \
+              || { echo "::error::$f missing from the IPA"; exit 1; }
+          done
 
       - name: Upload KixouControl.ipa
         uses: actions/upload-artifact@v4

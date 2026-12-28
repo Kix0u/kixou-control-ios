@@ -381,6 +381,11 @@ sont dans `ios/KixouControl/Resources/EnglishStrings.json` (copie widget dans
 `KixouLanguageStore`) ; GestaltMoon réutilise ses clés anglaises d'origine via
 `GMText`. La terminologie anglaise reprend celle des dépôts sources (GestaltX,
 Erosion, Pocket Poster, WorkSlop, SideStore/SideInstaller, LiveContainer).
+Les métadonnées système (App Intents, phrases Siri, noms des contrôles et
+widgets dans les galeries) sont localisées à part, en français et en anglais,
+dans `ios/KixouControl/Resources/{fr,en}.lproj/` (`Localizable.strings`,
+`AppShortcuts.strings`) et `ios/KixouWidgets/Resources/{fr,en}.lproj/Localizable.strings` ;
+elles suivent la langue de l'iPhone, pas le sélecteur de l'app.
 
 ---
 
@@ -398,7 +403,10 @@ L'app iOS embarque une extension WidgetKit et des App Intents :
   Écran, Verrouiller, bouton Réessayer hors ligne, alerte chaleur) et compte à
   rebours de l'arrêt programmé avec bouton Annuler.
 - **Siri / Raccourcis** : « État du PC », « Verrouille le PC », « Éteins le PC »
-  (confirmation obligatoire), « Active le mode nuit ».
+  (confirmation obligatoire), « Active le mode nuit », plus les 7 actions
+  SideInstaller (position, itinéraires, apps sideloadées, pairage, Loopback) ;
+  titres, descriptions et phrases sont localisés en français et en anglais
+  selon la langue de l'iPhone.
 - **Appairage** : *Réglages → Scanner le QR d'appairage* lit l'URL `?token=…`
   affichée par le PC et configure hôte, port, HTTPS et jeton d'un coup.
 - **Partage invités** : *Réseau → Partager le Wi-Fi (QR)* affiche le QR

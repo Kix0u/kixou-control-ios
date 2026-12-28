@@ -268,7 +268,7 @@ struct WorkSlopIconEditorView: View {
                 Section("Application") {
                     TextField(T("Nom de l'app"), text: $draft.appName)
                         .textInputAutocapitalization(.words)
-                    TextField("Bundle ID", text: $draft.bundleID)
+                    TextField(String("Bundle ID"), text: $draft.bundleID)
                         .font(.body.monospaced())
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

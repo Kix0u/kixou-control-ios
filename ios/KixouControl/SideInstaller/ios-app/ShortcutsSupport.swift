@@ -11,10 +11,12 @@ import UIKit
 // and never need a page on screen. Location spoofing keeps the app running
 // afterwards with the same silent audio the page uses.
 //
-// Their names and descriptions are what the Shortcuts app shows, in English
-// only: iOS reads those from the app bundle's string tables, which this app
-// doesn't have (its own translations are in the *Strings.swift tables). What
-// they report when they run goes through `L`, like the rest of the app.
+// Their names and descriptions are what the Shortcuts app shows: iOS reads
+// them from the app bundle's string tables for the device language, here
+// Resources/{en,fr}.lproj/Localizable.strings (metadata titles, descriptions,
+// parameters, entities and enums) and Resources/{en,fr}.lproj/AppShortcuts.strings
+// (the Siri phrases below). What they report when they run goes through `L`,
+// like the rest of the app.
 //
 // The actions are in LocationShortcuts.swift, AppsShortcuts.swift and
 // DeviceShortcuts.swift.

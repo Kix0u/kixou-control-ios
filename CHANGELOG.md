@@ -6,6 +6,34 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-28
 
+### Métadonnées Siri localisées (4.4, build 63)
+
+- **Tables système fr / en** : `ios/KixouControl/Resources/{fr,en}.lproj/Localizable.strings`
+  (192 clés) et `ios/KixouWidgets/Resources/{fr,en}.lproj/Localizable.strings`
+  (41 clés) portent les titres, descriptions, paramètres, catégories, mots-clés,
+  résumés de paramètres, entités et énumérations des App Intents, ainsi que les
+  noms et descriptions des contrôles et widgets dans les galeries système. Le
+  français reste la langue source des métadonnées Kixou (traduites en anglais)
+  et l'anglais celle des actions SideInstaller et SideStore (traduites en
+  français avec la terminologie de `FrenchStrings.swift`).
+- **Phrases Siri** : `ios/KixouControl/Resources/{fr,en}.lproj/AppShortcuts.strings`
+  (15 phrases des 10 raccourcis du `AppShortcutsProvider`, jetons
+  `${applicationName}`, `${place}` et `${app}` conservés) pour que Siri
+  reconnaisse et affiche les phrases dans la langue de l'iPhone.
+- **Métadonnées App Intents conservées** : la CI ne remplace plus
+  `KixouControl.app/Metadata.appintents` par celui de SideStoreApp ; les actions
+  de SideStore (`RefreshAllIntent`, `RefreshAllAppsWidgetIntent`, …) sont
+  fusionnées dans `extract.actionsdata`, en gardant les intents Kixou et
+  SideInstaller, le `AppShortcutsProvider` et ses 10 raccourcis (plafond Apple).
+- **Langue** : ces métadonnées suivent la langue système de l'iPhone (et la
+  langue par app des Réglages), pas le sélecteur *Langue* de l'app
+  (`KixouLanguageStore`, réservé aux textes rendus par l'app).
+- La CI vérifie la présence des tables `.lproj` et des `extract.actionsdata`
+  dans l'IPA.
+- *Non vérifié sur iPhone (la CI ne fait que compiler)* : rendu réel des titres,
+  descriptions et phrases Siri dans Raccourcis, Siri et les galeries de widgets,
+  en français et en anglais.
+
 ### Reste de GestaltMoon dans Tweaks (4.4, build 62)
 
 - **Cinq outils GestaltMoon manquants** ajoutés à la section « GestaltMoon » du

@@ -8,13 +8,16 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 62).
+Version courante : **4.4** (build 63).
 
 **Langue** : français par défaut ; la section *Langue* de Réglages › Connexion
 au PC (Français / English) bascule toute l'interface en anglais immédiatement,
 sans redémarrage (`KixouLocalization.swift`, `Resources/EnglishStrings.json`,
 helper `T()`, `GMText` pour GestaltMoon) ; le widget lit le même choix via
-l'App Group.
+l'App Group. Les métadonnées système (App Intents, phrases Siri, noms des
+contrôles et widgets) ont leurs propres tables fr / en (`Resources/{fr,en}.lproj/Localizable.strings`
+dans l'app et le widget, `Resources/{fr,en}.lproj/AppShortcuts.strings` dans
+l'app) et suivent la langue système de l'iPhone, pas le sélecteur de l'app.
 
 L'icône de l'app est le **Sceau K** : un disque ambre avec un K évidé. Les
 sources sont dans `brand/logo/` et le guide dans `brand/guidelines.md`.
@@ -888,7 +891,8 @@ Deux écrans de partage, sans exposer le jeton d'accès :
 
 ## Siri et Raccourcis
 
-`Intents.swift` expose quatre App Intents (et leurs phrases Siri en français) :
+`Intents.swift` expose quatre App Intents (et leurs phrases Siri, dans
+`SideInstallerShortcuts`) :
 
 | Action | Effet |
 | --- | --- |
@@ -899,6 +903,24 @@ Deux écrans de partage, sans exposer le jeton d'accès :
 
 Les intents lisent directement `UserDefaults` + trousseau (sans passer par l'UI)
 et signalent un jeton manquant par un dialogue explicite.
+
+**Localisation** : les titres, descriptions, titres de paramètres, catégories,
+mots-clés, résumés, entités et énumérations des App Intents (Kixou, Side
+Installer et SideStore intégré) sont des clés des tables
+`Resources/{fr,en}.lproj/Localizable.strings` de l'app ; celles du widget et
+des contrôles sont dans `ios/KixouWidgets/Resources/{fr,en}.lproj/Localizable.strings`.
+Les 15 phrases des 10 raccourcis du `AppShortcutsProvider` sont localisées par
+`ios/KixouControl/Resources/{fr,en}.lproj/AppShortcuts.strings` (jetons
+`${applicationName}`, `${place}`, `${app}`). Le système choisit la langue
+d'après la langue de l'iPhone (ou la langue par app), pas le sélecteur *Langue*
+de l'app. `appintentsmetadataprocessor` ne lit que les littéraux du code : les
+littéraux source restent donc en français pour Kixou et en anglais pour
+SideInstaller, et chaque clé existe dans les deux tables.
+
+Côté CI, `Metadata.appintents` de l'app n'est plus remplacé par celui de
+SideStoreApp : `extract.actionsdata` fusionne les actions de SideStore
+(`RefreshAllIntent`, `RefreshAllAppsWidgetIntent`) avec celles de l'app, en
+gardant le `AppShortcutsProvider` et ses 10 raccourcis.
 
 ## Architecture
 
@@ -927,7 +949,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `KixouActivity.swift` | Attributs et pilotage des Live Activities « arrêt programmé » et « PC en direct » (`ActivityKit`). |
 | `QRScannerView.swift` | Scanner AVFoundation, feuille d'appairage et parsing de l'URL `?token=…`. |
 | `ShareViews.swift` | Feuilles « Partager le Wi-Fi » (QR `WIFI:`) et « Partager le fichier » (lien signé + QR). |
-| `Intents.swift` | App Intents Siri/Raccourcis et phrases françaises. |
+| `Intents.swift` | App Intents Siri/Raccourcis (métadonnées localisées dans `Resources/{fr,en}.lproj/Localizable.strings`). |
 | `QRCodeView.swift` | QR code CoreImage de l'URL du serveur. |
 | `Assets.xcassets` | Icône d'application 1024 px, couleur d'accent, logo. |
 | `HomeView.swift` | Console native en `List` groupée : consommation murale et profil, live, mesure, pilotage, scènes, protection thermique et énergie. |
