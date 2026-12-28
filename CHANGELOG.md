@@ -15,7 +15,7 @@ encore de version numérotée, les sections sont datées.
   via l'App Group (`kixou_language`).
 - **Socle de localisation** `KixouLocalization.swift` : `KixouLanguage`,
   `KixouLanguageStore` (ObservableObject partagé), `KixouEnglishStrings`
-  (table chargée depuis `Resources/EnglishStrings.json`, 2 467 entrées) et le
+  (table chargée depuis `Resources/EnglishStrings.json`, 2 434 entrées) et le
   helper global `T(_ fr: String, _ args: CVarArg...)` qui renvoie l'anglais
   quand la langue est English ou le français d'origine sinon ; les marqueurs
   `%@` / `%%` sont remplis par `String(format:)`.
@@ -37,6 +37,11 @@ encore de version numérotée, les sections sont datées.
   GestaltMoon suit donc le sélecteur sans table supplémentaire).
 - Le widget (`KixouWidgets`) compile `KixouLocalization.swift` et embarque sa
   copie de `Resources/EnglishStrings.json`.
+- Les métadonnées AppIntents / WidgetKit (titres et descriptions d'intents
+  Siri, titres de paramètres, noms des contrôles et widgets dans les galeries
+  système) restent des littéraux français : `appintentsmetadataprocessor` les
+  lit à la compilation et exige une chaîne littérale. Les libellés rendus à
+  l'écran (`Label(T(...))`, dialogues, vues du widget) suivent bien la langue.
 - *Non vérifié sur iPhone (la CI ne fait que compiler)* : rendu réel du
   sélecteur et bascule live de chaque écran, y compris les vues présentées en
   feuille (Réglages) et le widget.

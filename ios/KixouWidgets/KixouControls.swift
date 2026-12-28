@@ -86,8 +86,8 @@ enum KixouControlClient {
 // MARK: - Intents
 
 struct KixouLockControlIntent: AppIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Verrouiller le PC")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows du PC.")))
+    static var title: LocalizedStringResource = "Verrouiller le PC"
+    static var description = IntentDescription("Verrouille la session Windows du PC.")
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/system/lock")
@@ -96,10 +96,10 @@ struct KixouLockControlIntent: AppIntent {
 }
 
 struct KixouNightModeControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Mode nuit")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC.")))
+    static var title: LocalizedStringResource = "Mode nuit"
+    static var description = IntentDescription("Active ou coupe le mode nuit du PC.")
 
-    @Parameter(title: LocalizedStringResource(stringLiteral: T("Activer")))
+    @Parameter(title: "Activer")
     var value: Bool
 
     init() {}
@@ -112,8 +112,8 @@ struct KixouNightModeControlIntent: SetValueIntent {
 }
 
 struct KixouEcoControlIntent: AppIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Profil éco")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Applique le profil ULTRA_ECO au PC.")))
+    static var title: LocalizedStringResource = "Profil éco"
+    static var description = IntentDescription("Applique le profil ULTRA_ECO au PC.")
 
     func perform() async throws -> some IntentResult {
         try await KixouControlClient.post("/api/profile", body: ["profile": "ULTRA_ECO"])
@@ -135,10 +135,10 @@ struct KixouNightValueProvider: ControlValueProvider {
 // MARK: - Audio / RGB
 
 struct KixouAudioControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Son du PC")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le son du PC.")))
+    static var title: LocalizedStringResource = "Son du PC"
+    static var description = IntentDescription("Active ou coupe le son du PC.")
 
-    @Parameter(title: LocalizedStringResource(stringLiteral: T("Son activé")))
+    @Parameter(title: "Son activé")
     var value: Bool
 
     init() {}
@@ -162,10 +162,10 @@ struct KixouAudioValueProvider: ControlValueProvider {
 }
 
 struct KixouRgbControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("RGB du PC")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Active ou coupe le RGB du PC.")))
+    static var title: LocalizedStringResource = "RGB du PC"
+    static var description = IntentDescription("Active ou coupe le RGB du PC.")
 
-    @Parameter(title: LocalizedStringResource(stringLiteral: T("RGB activé")))
+    @Parameter(title: "RGB activé")
     var value: Bool
 
     init() {}
@@ -196,8 +196,8 @@ struct KixouLockControl: ControlWidget {
                 Label(T("Verrouiller"), systemImage: "lock.fill")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("Verrouiller le PC")))
-        .description(LocalizedStringResource(stringLiteral: T("Verrouille la session Windows.")))
+        .displayName("Verrouiller le PC")
+        .description("Verrouille la session Windows.")
     }
 }
 
@@ -211,8 +211,8 @@ struct KixouNightModeControl: ControlWidget {
                 Label(T("Mode nuit"), systemImage: "moon.fill")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("Mode nuit")))
-        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le mode nuit du PC.")))
+        .displayName("Mode nuit")
+        .description("Active ou coupe le mode nuit du PC.")
     }
 }
 
@@ -226,8 +226,8 @@ struct KixouAudioControl: ControlWidget {
                 Label(T("Son du PC"), systemImage: "speaker.wave.2.fill")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("Son du PC")))
-        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le son du PC.")))
+        .displayName("Son du PC")
+        .description("Active ou coupe le son du PC.")
     }
 }
 
@@ -241,8 +241,8 @@ struct KixouRgbControl: ControlWidget {
                 Label(T("RGB du PC"), systemImage: "lightspectrum.horizontal")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("RGB du PC")))
-        .description(LocalizedStringResource(stringLiteral: T("Active ou coupe le RGB du PC.")))
+        .displayName("RGB du PC")
+        .description("Active ou coupe le RGB du PC.")
     }
 }
 
@@ -253,8 +253,8 @@ struct KixouEcoControl: ControlWidget {
                 Label(T("Profil éco"), systemImage: "leaf.fill")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("Profil éco")))
-        .description(LocalizedStringResource(stringLiteral: T("Applique le profil ULTRA_ECO au PC.")))
+        .displayName("Profil éco")
+        .description("Applique le profil ULTRA_ECO au PC.")
     }
 }
 
@@ -267,7 +267,7 @@ struct KixouSceneControl: ControlWidget {
                 Label(T("Scène Focus"), systemImage: "brain.head.profile")
             }
         }
-        .displayName(LocalizedStringResource(stringLiteral: T("Scène Focus")))
-        .description(LocalizedStringResource(stringLiteral: T("Applique la scène Focus (profil LIGHT-ECO, RGB coupé).")))
+        .displayName("Scène Focus")
+        .description("Applique la scène Focus (profil LIGHT-ECO, RGB coupé).")
     }
 }

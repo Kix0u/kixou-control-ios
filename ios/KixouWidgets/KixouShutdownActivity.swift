@@ -64,8 +64,8 @@ struct KixouShutdownActivity: Widget {
 /// Exécuté par le bouton « Annuler » de la Live Activity : annule l'arrêt
 /// côté PC puis referme l'activité. En cas d'échec, l'îlot affiche l'erreur.
 struct KixouShutdownCancelIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Annuler l'arrêt")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Annule l'arrêt programmé du PC depuis la Dynamic Island.")))
+    static var title: LocalizedStringResource = "Annuler l'arrêt"
+    static var description = IntentDescription("Annule l'arrêt programmé du PC depuis la Dynamic Island.")
 
     func perform() async throws -> some IntentResult {
         do {

@@ -366,7 +366,7 @@ et `ios/KixouControl/IOSTweaks/Licenses/`.
 
 Depuis le build 61, l'app iOS parle **français** (par défaut) et **anglais** :
 la section *Langue* de Réglages › Connexion au PC bascule toute l'interface
-immédiatement, sans redémarrage, widget compris. Les 2 467 chaînes anglaises
+immédiatement, sans redémarrage, widget compris. Les 2 434 chaînes anglaises
 sont dans `ios/KixouControl/Resources/EnglishStrings.json` (copie widget dans
 `ios/KixouWidgets/Resources/`), chargées par `KixouLocalization.swift` (`T()`,
 `KixouLanguageStore`) ; GestaltMoon réutilise ses clés anglaises d'origine via

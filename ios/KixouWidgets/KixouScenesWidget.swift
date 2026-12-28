@@ -5,11 +5,11 @@ import WidgetKit
 // MARK: - Intent
 
 struct KixouSceneIntent: AppIntent {
-    static var title: LocalizedStringResource { LocalizedStringResource(stringLiteral: T("Appliquer une scène")) }
-    static var description = IntentDescription(LocalizedStringResource(stringLiteral: T("Applique une scène Kixou en un geste.")))
+    static var title: LocalizedStringResource = "Appliquer une scène"
+    static var description = IntentDescription("Applique une scène Kixou en un geste.")
     static var openAppWhenRun = false
 
-    @Parameter(title: LocalizedStringResource(stringLiteral: T("Scène")))
+    @Parameter(title: "Scène")
     var sceneID: String
 
     init() {}
@@ -158,8 +158,8 @@ struct KixouScenesWidget: Widget {
                     )
                 }
         }
-        .configurationDisplayName(LocalizedStringKey(T("Scènes Kixou")))
-        .description(LocalizedStringKey(T("Applique une scène du PC en un geste.")))
+        .configurationDisplayName("Scènes Kixou")
+        .description("Applique une scène du PC en un geste.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
