@@ -8,7 +8,7 @@ Le nom affiché sur l'écran d'accueil est **Control Center** ; les identifiants
 techniques restent `com.kixou.control` (app) et `com.kixou.control.widgets`
 (extension widget).
 
-Version courante : **4.4** (build 61).
+Version courante : **4.4** (build 62).
 
 **Langue** : français par défaut ; la section *Langue* de Réglages › Connexion
 au PC (Français / English) bascule toute l'interface en anglais immédiatement,
@@ -48,7 +48,9 @@ natives. `KixouRouter` garde l'onglet actif pour les raccourcis internes.
   système (PosterBoard, wallpapers vidéo, images de lancement, audio des apps,
   Dialer Themer, configuration, fichiers système), GestaltMoon (préférences
   cachées, pastilles d'app, résolution d'écran, restrictions et supervision,
-  tonalités d'appel, Liquid Glass de X), Appliquer (tweaks préparés + icônes),
+  tonalités d'appel, Liquid Glass de X, barre d'état, préréglages d'écran
+  d'accueil, fond d'écran CarPlay, nettoyeur, actions système), Appliquer
+  (tweaks préparés + icônes),
   Tweaks iPhone (huit groupes WorkSlop), Conteneurs et Aide.
 - **Autre** (`AutreView`) : annuaire universel en sections avec recherche
   `.searchable` — toutes les catégories, tous les onglets et tous les écrans
@@ -197,7 +199,7 @@ route `/api/tweaks*` n'existe plus.
   privé `com.apple.private.assets.accessible-asset-types` pour les trois types
   `UAF.FM.*` : inerte sur iOS stock, honoré seulement si la méthode de
   signature le conserve (TrollStore, jailbreak, profil qui l'accorde).
-- **GestaltMoon (build 60)** (`IOSTweaks/GestaltMoon/`) : fonctions de
+- **GestaltMoon (build 60, complété au build 62)** (`IOSTweaks/GestaltMoon/`) : fonctions de
   l'app GestaltMoon (eliyaabouei-cloud, GPL-3.0) portées sur l'accès
   `worse_query` de Kixou, avec libellés français d'origine
   (`GestaltMoonStrings.fr`, helper `GMText`) et sauvegardes dans
@@ -238,13 +240,46 @@ route `/api/tweaks*` n'existe plus.
     dans le conteneur de l'app (via `GXCustomizationAccess`, bail
     `worse_query` tenu pendant l'opération), vérification après écriture et
     retour arrière automatique, aucune injection ni re-signature.
-  - Non repris de GestaltMoon : barre d'état, icônes CarPlay, préréglages de
-    l'écran d'accueil, nettoyeur, actions système, notes Wallet / code / Dialer
-    (déjà couverts par AirFlit, PosterBoard, Dialer Themer et Erosion).
+  - **Barre d'état (build 62)** (`StatusBarView`, `StatusBarStore`,
+    `StatusBarArchive`, `BinaryPlist`, `StatusBar.h/.m`) : opérateur principal
+    et second SIM, type de réseau, horloge, pourcentage de batterie, barres
+    cellulaire / second SIM / Wi-Fi, icônes masquées (VPN, localisation,
+    verrouillage d'orientation, alarme, sonnerie coupée, Focus, Bluetooth,
+    iOS 27+), aperçu, préréglages nommés, réinitialisation d'un élément et
+    diagnostic. Écrit `statusBarOverrides` (struct C de GestaltMoon/Nugget) ou
+    `StatusBarOverrides.archive` (archive binaire `NSKeyedArchiver`
+    reconstruite et validée avant écriture, relue après), sauvegarde l'original
+    avant la première écriture, restaure les deux formats ; pas de respring
+    proposé sur iOS 27 après une archive (redémarrage requis).
+  - **Préréglages d'écran d'accueil (build 62)** (`HomePresetView`,
+    `HomePresetModel`, `HomePresetStore`) : enregistre `IconState.plist` +
+    `DesiredIconState.plist` sous un nom, liste, applique (écriture brute
+    `open`/`write`/`fsync`, respring proposé) et supprime.
+  - **Fond d'écran CarPlay (build 62)** (`CarPlayWallpaperView`,
+    `CarPlayWallpaperStore`, `CPBitmapTemplate`, `CCBitmapWriter.h/.m`) :
+    emplacements Sombre / Clair du cache `com.apple.CarPlayWallpaper`, aperçus,
+    photo au `PhotosPicker` rendue à la taille exacte (écrivain CPBitmap
+    système sinon modèle CPBitmap), ordre des canaux BGRA/RGBA, sauvegarde de
+    l'original et restauration, guide de démarrage rapide.
+  - **Nettoyeur (build 62)** (`CleanerView`, `CleanerModel`, `CleanerStore`,
+    `ContainerLookup`) : caches par app (Données d'app, Groupes d'apps,
+    Extensions : `Library/Caches` + `tmp`), analyse avec progression,
+    nettoyage par app ou global, dossier `Library/Logs` (taille, analyse,
+    nettoyage).
+  - **Actions système (build 62)** (`SystemActionsView`,
+    `SystemActionsStore`) : neutraliser / restaurer Screen Time Agent
+    (`ScreenTimeAgent.plist` et `com.apple.ScreenTimeAgent.plist` déplacés en
+    `.bak`), activer la compatibilité watchOS / restaurer
+    `com.apple.NanoRegistry.plist` (clés d'appairage), sauvegarde avant
+    modification.
+  - Non repris de GestaltMoon : notes Wallet / code / Dialer (déjà couverts
+    par AirFlit, PosterBoard, Dialer Themer et Erosion), thèmes d'icônes
+    WebClip.
   - **Non vérifié sur iPhone** (la CI ne fait que compiler) : écriture réelle
     des plists, lecture/écriture SQLite des pastilles, changement de résolution,
-    tonalités, verrouillage, interrupteur X et effets après respring ou
-    redémarrage.
+    tonalités, verrouillage, interrupteur X, fichiers SpringBoard de la barre
+    d'état, archive iOS 27, conteneur CarPlay et rendu CPBitmap, caches et
+    préférences système, et effets après respring ou redémarrage.
 - **Moteur** (`IOSTweaks/Engine/`) : `worse_query` (Taj C / forcequit),
   `pathleak`, helpers GestaltX (`GXCacheDirectory`, `GXMobileGestaltImage`,
   `GXEntitlementsReader`, `GXDeviceIdentity`, `GXCustomizationAccess`,
@@ -921,7 +956,7 @@ et signalent un jeton manquant par un dialogue explicite.
 | `IOSTweaks/ConfigTweaksView.swift`, `ConfigTweaksStore.swift` | Footnote écran verrouillé et supervision. |
 | `IOSTweaks/FileBrowserTweaksView.swift`, `FileBrowserSupport.swift` | Explorateur de fichiers, favoris, édition texte / plist, import / export. |
 | `IOSTweaks/IOSTweaksComponents.swift`, `IOSTweaksSupport.swift`, `NeoSpringView.swift` | Composants UI, journal, accès worse_query, ZIP, conteneurs, respring. |
-| `IOSTweaks/GestaltMoon/` | Fusion GestaltMoon : préférences cachées (SpringBoard, Appareil photo, Expérimental, Liquid Glass, Mises à jour logicielles), pastilles d'app (FrontBoard SQLite), résolution d'écran (Displays.json), restrictions / supervision (profils de configuration), tonalités d'appel (AirBeep), Liquid Glass de X ; `GestaltMoonStrings.swift` (français), `GestaltMoonSupport.swift` (Hotd0g sur worse_query), `Resources/Displays.json`, `Resources/SilentTones/`. |
+| `IOSTweaks/GestaltMoon/` | Fusion GestaltMoon : préférences cachées (SpringBoard, Appareil photo, Expérimental, Liquid Glass, Mises à jour logicielles), pastilles d'app (FrontBoard SQLite), résolution d'écran (Displays.json), restrictions / supervision (profils de configuration), tonalités d'appel (AirBeep), Liquid Glass de X, barre d'état (statusBarOverrides / StatusBarOverrides.archive), préréglages d'écran d'accueil, fond d'écran CarPlay (CPBitmap), nettoyeur de caches et de journaux, actions système (Screen Time, NanoRegistry) ; `GestaltMoonStrings.swift` (français), `GestaltMoonSupport.swift` (Hotd0g sur worse_query), `Resources/Displays.json`, `Resources/SilentTones/`. |
 | `IOSTweaks/Engine/` | Moteur : worse_query, pathleak, helpers GestaltX / LaunchServices, LaunchArtwork, AppSound, ContainerOriginals, CustomizationSupport, GestaltDocument, Capabilities, bridging header, KITHelpers ; `Resources/VideoCAML` et licences. |
 | `EnergyView.swift` | Anneau de score éco, projections jour / mois / an, historique 24 h / 7 j, graphe, totaux, tarif, export CSV et économies vs baseline. |
 | `SystemView.swift` | Redémarrage, veille/hibernation/verrouillage, arrêt programmé, processus (recherche/tri), diagnostics, restauration, alertes, HTTPS, config (texte + fichier JSON). |

@@ -22,6 +22,10 @@
 #import "KITHelpers.h"
 #import "KITMobileAsset.h"
 
+// GestaltMoon : barre d'état (struct SpringBoard) et écrivain CPBitmap (CarPlay).
+#import "../GestaltMoon/StatusBar.h"
+#import "../GestaltMoon/CCBitmapWriter.h"
+
 // LiveContainer (fusion) : hôte d'apps invitées. Chemins relatifs à ce dossier.
 #import "../../LiveContainer/LCBootstrap.h"
 #import "../../LiveContainer/KixouLiveContainerGlue.h"

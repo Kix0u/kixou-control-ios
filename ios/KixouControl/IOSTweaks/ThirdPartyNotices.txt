@@ -71,12 +71,23 @@ file. Full license texts are in the Licenses folder.
    - TwitterGlass.swift (Glass/TwitterGlass.swift), GlassStore.swift, XGlassView.swift
    - GestaltMoonStrings.swift (French strings from fr.lproj/Localizable.strings)
    - GestaltMoonSupport.swift (Hotd0g shim on top of worse_query, GMApps, GMText)
+   - StatusBar.h/.m (StatusBarOverrideData struct layout from leminlimez/Nugget,
+     GPL-3.0), StatusBarArchive.swift, BinaryPlist.swift, StatusBarStore.swift,
+     StatusBarView.swift (status bar overrides, archive builder, presets)
+   - CPBitmapTemplate.swift, CCBitmapWriter.h/.m, CarPlayWallpaperStore.swift,
+     CarPlayWallpaperView.swift — CPBitmap template ported from
+     leminlimez/CarCanvas (GPL-3.0)
+   - HomePresetStore.swift, HomePresetView.swift, CleanerStore.swift,
+     CleanerView.swift, ContainerLookup.swift, SystemActionsStore.swift,
+     SystemActionsView.swift — adapted from the Samae fork
+     (https://github.com/Mikasa-san/Samae, GPL-3.0) of GestaltMoon
+   - StatusPreset rules and validation adapted from the Facet fork
+     (https://github.com/huami1314/Facet, GPL-3.0) of GestaltMoon
    Adapted for KixouControl: access through KITAccess/worse_query instead of
    hotd0g's carrier/siriactionsd transport, backups under
    Application Support/KixouTweaks/GestaltMoon, app names from the
    LaunchServices inventory (GXCustomizationAccess), native Aurora list
-   screens, status bar / CarPlay / Home presets / cleaner / system actions not
-   included. Full license text: Licenses/GestaltMoon-GPL-3.0.txt
+   screens. Full license text: Licenses/GestaltMoon-GPL-3.0.txt
 
 Changes made for KixouControl:
 - French messages and labels, Aurora UI built with the existing Kixou Theme.

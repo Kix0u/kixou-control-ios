@@ -297,7 +297,9 @@ Le module **Tweaks iOS** vit uniquement dans l'app iOS native (dossier
 version **4.1**, l'onglet Tweaks est le hub unique qui fusionne WorkSlop,
 Erosion et GestaltX ; depuis le build 60, il porte aussi **GestaltMoon**
 (préférences cachées, pastilles d'app, résolution d'écran, restrictions et
-supervision, tonalités d'appel, Liquid Glass de X). Le dashboard web et le
+supervision, tonalités d'appel, Liquid Glass de X), complété au build 62 par la
+barre d'état, les préréglages d'écran d'accueil, le fond d'écran CarPlay, le
+nettoyeur et les actions système. Le dashboard web et le
 backend Python n'exposent plus aucun tweak Windows.
 
 - **MobileGestalt** : lecture du cache système via `worse_query` et l'App Group
@@ -351,6 +353,13 @@ backend Python n'exposent plus aucun tweak Windows.
   personnalisée), restrictions et supervision (`UserSettings.plist`,
   `CloudConfigurationDetails.plist`), tonalités d'appel silencieuses
   (AirBeep) avec verrouillage, et Liquid Glass de X (Twitter) sans injection.
+- **GestaltMoon, reste (build 62)** : barre d'état (opérateur, second SIM,
+  horloge, batterie, barres, Wi-Fi, icônes masquées, préréglages ; struct
+  `statusBarOverrides` ou archive `StatusBarOverrides.archive` sur iOS 27+),
+  préréglages d'écran d'accueil (`IconState.plist` + `DesiredIconState.plist`),
+  fond d'écran CarPlay (cache `.cpbitmap` Sombre / Clair, sauvegarde et
+  restauration), nettoyeur (caches par app et `Library/Logs`), actions système
+  (neutraliser Screen Time Agent, clés watchOS de `com.apple.NanoRegistry.plist`).
 
 Compatibilité : `worse_query` fonctionne sur iOS 27.0 à 27.2.x et 27.3 bêta 1
 (build `24C5037i`) ; iOS 26 garde un support partiel (wallpapers, Dialer,
@@ -366,7 +375,7 @@ et `ios/KixouControl/IOSTweaks/Licenses/`.
 
 Depuis le build 61, l'app iOS parle **français** (par défaut) et **anglais** :
 la section *Langue* de Réglages › Connexion au PC bascule toute l'interface
-immédiatement, sans redémarrage, widget compris. Les 2 434 chaînes anglaises
+immédiatement, sans redémarrage, widget compris. Les 2 454 chaînes anglaises
 sont dans `ios/KixouControl/Resources/EnglishStrings.json` (copie widget dans
 `ios/KixouWidgets/Resources/`), chargées par `KixouLocalization.swift` (`T()`,
 `KixouLanguageStore`) ; GestaltMoon réutilise ses clés anglaises d'origine via

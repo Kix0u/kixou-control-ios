@@ -11,6 +11,7 @@ enum TweakRoute: Hashable {
     case apply, group(String), icons, airFlit, guide, about
     // GestaltMoon
     case hiddenPrefs, hiddenTool(String), badges, resolution, restrictions, callTones, xGlass
+    case statusBar, homePresets, carPlay, cleaner, systemActions
 }
 
 /// Hub fusionné « Tweaks » en liste native : appareil et accès (pairing,
@@ -191,6 +192,11 @@ struct IOSTweaksHomeView: View {
         case .restrictions: ProfileTweaksView()
         case .callTones: CallTonesView()
         case .xGlass: XGlassView()
+        case .statusBar: StatusBarView()
+        case .homePresets: HomePresetView()
+        case .carPlay: CarPlayWallpaperView()
+        case .cleaner: CleanerView()
+        case .systemActions: SystemActionsView()
         }
     }
 
@@ -429,6 +435,31 @@ struct IOSTweaksHomeView: View {
                 KixouLinkRow(title: T("Liquid Glass de X"),
                              subtitle: T("Active le redesign Liquid Glass de X (Twitter), sans injection."),
                              icon: "bird", tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.statusBar) {
+                KixouLinkRow(title: GMText("Status Bar"),
+                             subtitle: GMText("Carrier, battery and bars (dual-SIM)"),
+                             icon: "cellularbars", tone: .green)
+            }
+            NavigationLink(value: TweakRoute.homePresets) {
+                KixouLinkRow(title: GMText("Home Screen Presets"),
+                             subtitle: T("Enregistre la disposition de l'écran d'accueil sous un nom et la restaure à tout moment."),
+                             icon: "square.grid.2x2", tone: .cyan)
+            }
+            NavigationLink(value: TweakRoute.carPlay) {
+                KixouLinkRow(title: GMText("CarPlay Wallpaper"),
+                             subtitle: GMText("Replace the CarPlay wallpapers"),
+                             icon: "car.fill", tone: .orange)
+            }
+            NavigationLink(value: TweakRoute.cleaner) {
+                KixouLinkRow(title: GMText("Cleaner"),
+                             subtitle: GMText("Free app caches and logs"),
+                             icon: "internaldrive", tone: .green)
+            }
+            NavigationLink(value: TweakRoute.systemActions) {
+                KixouLinkRow(title: GMText("System Actions"),
+                             subtitle: GMText("Screen Time & watchOS compatibility"),
+                             icon: "gearshape.2", tone: .orange)
             }
         }
     }

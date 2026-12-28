@@ -28,6 +28,119 @@ enum GMApps {
     static func name(for id: String) -> String? {
         installed().first(where: { $0.id == id })?.name
     }
+
+    /// Nom affiché par identifiant (identifiant → nom), depuis l'inventaire LaunchServices.
+    static func names() -> [String: String] {
+        var map: [String: String] = [:]
+        for entry in installed() where map[entry.id] == nil { map[entry.id] = entry.name }
+        return map
+    }
+
+    /// Conteneur de données → identifiant d'app (chemin normalisé), depuis l'inventaire.
+    static func containerMap() -> [String: String] {
+        let raw = GXCustomizationAccess.launchApplicationInventory(false)
+        let items = raw["applications"] as? [[String: Any]] ?? []
+        var map: [String: String] = [:]
+        for item in items {
+            guard let id = item["identifier"] as? String, !id.isEmpty,
+                  let container = item["container"] as? String, !container.isEmpty else { continue }
+            var path = container
+            while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+            if path.hasPrefix("/var/") { path = "/private" + path }
+            if map[path] == nil { map[path] = id }
+        }
+        return map
+    }
+
+    private static var displayNameCache: [String: String]?
+
+    /// Identifiant → nom réel lu dans l'Info.plist de chaque bundle (dossiers
+    /// système et conteneurs d'apps utilisateur), mis en cache pour la session.
+    static func displayNameMap() -> [String: String] {
+        if let cached = displayNameCache { return cached }
+        let fm = FileManager.default
+        var map: [String: String] = [:]
+        func scanApp(_ appDir: String) {
+            let infoPath = appDir + "/Info.plist"
+            try? Hotd0g.grant(appDir)
+            let data: Data?
+            if let viaHotd0g = (try? Hotd0g.readOptional(infoPath)) ?? nil { data = viaHotd0g }
+            else { data = try? Data(contentsOf: URL(fileURLWithPath: infoPath)) }
+            guard let data,
+                  let info = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any],
+                  let bid = info["CFBundleIdentifier"] as? String, map[bid] == nil
+            else { return }
+            let name = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String)
+            if let name, !name.isEmpty { map[bid] = name }
+        }
+        for root in ["/Applications", "/private/var/containers/Bundle/Application"] {
+            try? Hotd0g.grant(root)
+            guard let entries = try? fm.contentsOfDirectory(atPath: root) else { continue }
+            for entry in entries {
+                let base = root + "/" + entry
+                if entry.hasSuffix(".app") { scanApp(base); continue }
+                try? Hotd0g.grant(base)
+                if let inner = try? fm.contentsOfDirectory(atPath: base) {
+                    for i in inner where i.hasSuffix(".app") { scanApp(base + "/" + i) }
+                }
+            }
+        }
+        displayNameCache = map
+        return map
+    }
+
+    /// Nom lisible pour un identifiant : nom LaunchServices, puis Info.plist,
+    /// puis liste curatée, puis dernier composant embelli du bundle id.
+    static func friendlyName(for bundleID: String) -> String {
+        let known: [String: String] = [
+            "com.tencent.xin": "WeChat",
+            "com.tencent.mqq": "QQ",
+            "com.alipay.iphoneclient": "Alipay",
+            "com.ss.iphone.ugc.Aweme": "Douyin",
+            "com.zhiliaoapp.musically": "TikTok",
+            "com.xingin.discover": "Xiaohongshu",
+            "tv.danmaku.bilianime": "Bilibili",
+            "com.taobao.taobao4iphone": "Taobao",
+            "com.360buy.jdmobile": "JD",
+            "com.sina.weibo": "Weibo",
+            "com.netease.cloudmusic": "NetEase Music",
+            "com.tencent.QQMusic": "QQ Music",
+            "com.autonavi.amap": "Amap",
+            "com.baidu.map": "Baidu Maps",
+            "ph.telegra.Telegraph": "Telegram",
+            "com.atebits.Tweetie2": "X",
+            "com.burbn.instagram": "Instagram",
+            "com.google.ios.youtube": "YouTube",
+            "com.apple.Preferences": "Settings",
+            "com.apple.mobilephone": "Phone",
+            "com.apple.MobileSMS": "Messages",
+            "com.apple.mobilesafari": "Safari",
+            "com.apple.mobileslideshow": "Photos",
+            "com.apple.camera": "Camera",
+            "com.apple.Music": "Music",
+            "com.apple.AppStore": "App Store",
+            "com.apple.Passbook": "Wallet",
+            "com.apple.mobilemail": "Mail",
+            "com.apple.mobilenotes": "Notes",
+            "com.apple.mobilecal": "Calendar",
+            "com.apple.mobiletimer": "Clock",
+            "com.apple.weather": "Weather",
+            "com.apple.Maps": "Maps",
+            "com.apple.DocumentsApp": "Files",
+            "com.apple.shortcuts": "Shortcuts",
+            "com.apple.calculator": "Calculator",
+            "com.apple.Health": "Health",
+            "com.apple.facetime": "FaceTime",
+            "com.apple.MobileAddressBook": "Contacts",
+            "com.google.Tachyon": "Google Meet",
+        ]
+        if bundleID == "com.apple.MobileStore" { return "iTunes Store" }
+        if let ls = name(for: bundleID), !ls.isEmpty, ls != bundleID { return ls }
+        if let real = displayNameMap()[bundleID], !real.isEmpty { return real }
+        if let name = known[bundleID] { return name }
+        let last = bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+        return last.isEmpty ? bundleID : last.prefix(1).uppercased() + last.dropFirst()
+    }
 }
 
 /// Shim compatible avec l'API `Hotd0g` de GestaltMoon, branché sur KITAccess

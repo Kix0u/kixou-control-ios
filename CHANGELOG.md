@@ -6,6 +6,53 @@ encore de version numérotée, les sections sont datées.
 
 ## 2026-12-28
 
+### Reste de GestaltMoon dans Tweaks (4.4, build 62)
+
+- **Cinq outils GestaltMoon manquants** ajoutés à la section « GestaltMoon » du
+  hub Tweaks (`IOSTweaks/IOSTweaksHomeView.swift` : routes `statusBar`,
+  `homePresets`, `carPlay`, `cleaner`, `systemActions`), sur l'accès
+  `worse_query` de Kixou, avec les libellés d'origine (`GMText`) et des
+  sauvegardes dans `Application Support/KixouTweaks/GestaltMoon/` :
+  - **Barre d'état** (`StatusBarView`, `StatusBarModel`, `StatusBarStore`,
+    `StatusBarArchive`, `BinaryPlist`, `StatusPresetsSection`) : opérateur
+    (nom principal, second SIM, type de réseau), horloge, pourcentage de
+    batterie, barres cellulaire / second SIM / Wi-Fi, icônes masquées (VPN,
+    localisation, verrouillage d'orientation, alarme, sonnerie coupée, Focus,
+    Bluetooth) sur iOS 27+, aperçu, préréglages nommés, réinitialisation d'un
+    élément, diagnostic. Écrit `statusBarOverrides` (struct C, `StatusBar.m`
+    de GestaltMoon/Nugget) ou `StatusBarOverrides.archive` (archive binaire
+    `NSKeyedArchiver` reconstruite et validée avant écriture, relue après),
+    sauvegarde l'original avant la première écriture, restaure les deux
+    formats. Pas de respring proposé après une écriture/restauration archive
+    iOS 27 (redémarrage requis).
+  - **Préréglages d'écran d'accueil** (`HomePresetView`, `HomePresetModel`,
+    `HomePresetStore`) : enregistre `IconState.plist` et
+    `DesiredIconState.plist` sous un nom, liste, applique (écriture brute
+    `open`/`write`/`fsync` + respring proposé) et supprime par glissement.
+  - **Fond d'écran CarPlay** (`CarPlayWallpaperView`, `CarPlayWallpaperStore`,
+    `CPBitmapTemplate`, `CCBitmapWriter.h/.m`) : emplacements Sombre / Clair
+    du cache `com.apple.CarPlayWallpaper`, aperçus, photo au `PhotosPicker`
+    rendue à la taille exacte (écrivain CPBitmap système sinon modèle
+    `CPBitmapTemplate`), ordre des canaux BGRA/RGBA, sauvegarde de l'original
+    et restauration, guide de démarrage rapide.
+  - **Nettoyeur** (`CleanerView`, `CleanerModel`, `CleanerStore`,
+    `ContainerLookup`) : analyse des caches par app (Données d'app, Groupes
+    d'apps, Extensions : `Library/Caches` + `tmp`), taille par élément, tout
+    nettoyer ou un par un, dossier `Library/Logs` (taille, analyse,
+    nettoyage), progression déterminée, noms résolus par métadonnées de
+    conteneur / LaunchServices / Info.plist.
+  - **Actions système** (`SystemActionsView`, `SystemActionsStore`) :
+    neutraliser / restaurer Screen Time Agent (`ScreenTimeAgent.plist` et
+    `com.apple.ScreenTimeAgent.plist` déplacés en `.bak`), activer la
+    compatibilité watchOS / restaurer `com.apple.NanoRegistry.plist` (clés
+    d'appairage), sauvegarde avant modification.
+- Chaînes ajoutées : table anglaise à 2 454 entrées (copie widget identique) ;
+  les nouveaux écrans réutilisent les clés anglaises d'origine de
+  `GestaltMoonStrings.fr` via `GMText`.
+- *Non vérifié sur iPhone (la CI ne fait que compiler)* : écriture réelle des
+  fichiers SpringBoard, conteneur CarPlay, caches et préférences système,
+  rendu CPBitmap et effets après respring/redémarrage.
+
 ### Langue anglaise dans les Réglages (4.4, build 61)
 
 - **Sélecteur de langue** dans Réglages › Connexion au PC : section *Langue*
